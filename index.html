@@ -62,6 +62,9 @@ html[data-theme="dark"]{
 }
 *,*::before,*::after{box-sizing:border-box}
 html,body{height:100%}
+/* Que el iPhone no agrande la letra por su cuenta (Juan, 27/11/2026: en Rutas, al alejar, la letra no se achicaba y se cortaba con «…»),
+   como ya lo hacen la app del conductor y el preoperacional */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;font-family:var(--font);font-size:13.5px;line-height:1.5;color:var(--text);
   background:var(--bg);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 h1,h2,h3,h4,h5{margin:0;font-weight:600;letter-spacing:-.01em;line-height:1.25}
@@ -25075,7 +25078,7 @@ const Rutas = {
     const todos = cams.concat([...ocupados].map(id => Q.unidad(id)).filter(u => u && !cams.includes(u)));
     const us = todos.filter(u => con.has(u.id)).concat(todos.filter(u => !con.has(u.id)));
     if (!us.length) return '<div class="card">' + UI.empty('truck', 'No hay vehículos de carga', 'Los camiones salen aquí cuando estén registrados en Flota.') + '</div>';
-    return '<div class="rt-girar">' + Icon('movil', '', 16) + '<span>Gire el celular para ver la semana completa.</span></div>' +
+    return '<div class="rt-girar">' + Icon('movil', '', 16) + '<span>Gire el celular para verla más grande.</span></div>' +
       '<div class="rt-zona" id="rtZona"><div class="rt-wrap"><div class="rt-tab"><div class="rt-h rt-hu">Camión</div>' +
       fs.map(f => '<div class="rt-h' + (f === hoyISO ? ' hoy' : '') + '"><b>' + this.diaSem(f) + '</b><span>' + this.dia(f) + (f === hoyISO ? ' · hoy' : '') + '</span></div>').join('') +
       us.map(u => {
@@ -26541,11 +26544,14 @@ const RutasCel = {
   /* Hasta 20 % (Juan, 26/11/2026: «no baja del 40%») */
   PASOS: [0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.25, 1.5],
   zoomU: null,
-  /* El de entrada: acostado, lo que cabe de lado a lado; si no, 100 % */
+  /* El celular, de pie (como el CSS de máximo 760 px) o acostado */
+  CELULAR: '(max-width: 760px), (orientation: landscape) and (max-height: 520px) and (max-width: 1024px)',
+  /* El de entrada: en el celular, de pie o acostado, lo que cabe de lado a lado, como la imagen de «Copiar imagen» en WhatsApp (Juan,
+     27/11/2026); en el computador, 100 % */
   base(t) {
-    if (!this.acostado()) return 1;
+    if (!matchMedia(this.CELULAR).matches) return 1;
     const z = (t.parentElement.clientWidth - 1) / t.scrollWidth;
-    return z < 0.995 ? Math.max(0.4, Math.floor(z * 1000) / 1000) : 1;
+    return z < 0.995 ? Math.max(0.2, Math.floor(z * 1000) / 1000) : 1;
   },
   ajustar() {
     $$('.rt-wrap > .rt-tab').forEach(t => {
