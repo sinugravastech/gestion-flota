@@ -2892,6 +2892,9 @@ html[data-theme="dark"] .gv-tot b{color:var(--brand-300)}
 .gv-b{display:flex;gap:6px}
 .gv-nt{font-size:11.5px;color:var(--text-3);margin-top:9px;display:flex;align-items:flex-start;gap:6px;line-height:1.4}
 .gv-nt svg{flex:0 0 auto;margin-top:2px}
+/* La solicitud de alguien ya retirado en RH (ver GastosViaje.retirado) */
+.gv-ret{display:flex;gap:7px;align-items:flex-start;margin-top:9px;padding:7px 10px;border-radius:var(--radius);background:var(--dang-50);color:var(--dang-700);font-size:12px;font-weight:600;line-height:1.35}
+.gv-ret svg{flex:none;margin-top:1px}
 .gv-nt.mal{color:var(--dang-500);font-weight:650}
 .gv-nt.ojo{color:var(--warn-700);font-weight:650}
 .gv-nt.bien{color:var(--ok-700)}
@@ -29405,6 +29408,8 @@ const GastosViaje = {
   filas: new Map(),
   listo: false, sinSql: false, sinPermiso: false, error: '',
   conceptosSrv: null,
+  /* Los conductores con solicitudes abiertas que ya están retirados en RH (SQL 042; sin él, ninguno) */
+  retirados: new Set(),
   _desde: null, _trayendo: null, _reloj: null, _usual: null, _firmas: new Map(),
   RAPIDA: 10000, LENTA: 60000,
   ESTADOS: { pendiente: ['warn', 'Por girar', 'var(--warn-500)'], girado: ['info', 'Girado', 'var(--info-500)'], vencido: ['bad', 'Recibos vencidos', 'var(--dang-500)'],
@@ -29451,6 +29456,8 @@ const GastosViaje = {
         cambio = true;
       });
       if (Array.isArray(r.conceptos) && r.conceptos.length) this.conceptosSrv = r.conceptos;
+      const ret = new Set(Array.isArray(r.retirados) ? r.retirados : []);
+      if (ret.size !== this.retirados.size || Array.from(ret).some(x => !this.retirados.has(x))) { this.retirados = ret; cambio = true; }
       this.listo = true;
       this._desde = Sincro.conMargen(r.ahora);
       if (cambio) this._usual = null;
@@ -29526,6 +29533,10 @@ const GastosViaje = {
     if (!u || u.n < 5 || v <= u.med * 1.4 || v - u.med < 10000) return '';
     return i.n + ' más alto de lo usual: pide ' + Money.format(Math.round(v)) + (noche ? ' por noche' : '') + ' y lo normal es ' + Money.format(Math.round(u.med));
   },
+  /* De alguien ya retirado en Gestión Humana (Juan, 03/12/2026: para no girarle sin darse cuenta): en las que están por girar y en las
+     giradas, que deben los recibos. No bloquea */
+  retirado(f) { return Boolean(f.conductor_id) && (f.estado === 'pendiente' || f.estado === 'girado') && this.retirados.has(f.conductor_id); },
+  retTxt: f => 'Retirado en Gestión Humana: ' + (f.estado === 'pendiente' ? 'confirme antes de girarle' : 'debe los recibos de este anticipo'),
   /* Lo que hay que mirar antes de girar: no bloquea */
   avisos(f) {
     if (f.estado !== 'pendiente') return [];
@@ -29652,6 +29663,7 @@ const GastosViaje = {
               : '<div class="gv-nt">' + Icon('x', '', 12) + '<span>' + esc(f.rechazo || 'Sin motivo') + ' · ' + esc(f.numero) + '</span></div>');
     return '<div class="gv-card' + (e === 'rechazado' ? ' gris' : '') + '" style="--c:' + st[2] + '"><div class="gv-t">' + this.avatar(f) + '<div class="gv-n"><b>' + esc(f.conductor) + '</b><span><span class="pl">' +
         esc(this.placa(f.placa)) + '</span>' + esc(f.vehiculo || '') + '</span></div>' + UI.pill(st[0], st[1]) + '</div>' +
+      (this.retirado(f) ? '<div class="gv-ret">' + Icon('warn', '', 13) + '<span>' + esc(this.retTxt(f)) + '</span></div>' : '') +
       '<div class="gv-r">' + Icon('ruta', '', 15) + '<span>' + esc(f.origen + ' → ' + f.destino) + '</span></div>' +
       '<div class="gv-m"><span>' + Icon('calendar', '', 13) + 'Cargue ' + esc(this.diaRel(f.fecha_cargue)) + '</span><span>' + Icon('moon', '', 13) + esc(this.noches(f.noches)) + '</span>' +
         (cuando ? '<span>' + Icon('clock', '', 13) + esc(cuando) + '</span>' : '') + '<span>' + Icon('caja', '', 13) + esc(f.cliente) + '</span></div>' +
@@ -29760,7 +29772,8 @@ const GastosViaje = {
     const m = Modal.abrir({
       titulo: (modo === 'girar' ? (corrige ? 'Corregir el giro · ' : 'Girar anticipo · ') : modo === 'recibos' ? 'Recibos · ' : 'Solicitud · ') + f.conductor,
       sub: esc('N° ' + f.numero + ' · ' + this.placa(f.placa) + ' · ' + f.origen + ' → ' + f.destino), ancho: 'm-hoja gv-modal', sinFoco: true,
-      cuerpo: av.map(x => '<div class="gv-nt ' + x[0] + '" style="margin:0 0 8px">' + Icon('warn', '', 12) + '<span>' + esc(x[1]) + '</span></div>').join('') + '<div class="gv-doc" id="gvDoc">' + this.doc(f, null) + '</div>' +
+      cuerpo: (this.retirado(f) ? '<div class="gv-ret" style="margin:0 0 10px">' + Icon('warn', '', 13) + '<span>' + esc(this.retTxt(f)) + '</span></div>' : '') +
+        av.map(x => '<div class="gv-nt ' + x[0] + '" style="margin:0 0 8px">' + Icon('warn', '', 12) + '<span>' + esc(x[1]) + '</span></div>').join('') + '<div class="gv-doc" id="gvDoc">' + this.doc(f, null) + '</div>' +
         (f.observacion ? '<div class="gv-obs">' + Icon('lapiz', '', 13) + '<div><b>El conductor anotó:</b> ' + esc(f.observacion) + '</div></div>' : '') + cuerpo,
       pie
     });
