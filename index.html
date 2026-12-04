@@ -1687,6 +1687,14 @@ html[data-theme="dark"] .plano .alerta circle{stroke:var(--surface)}
   table.tbl.tbl-mant th,table.tbl.tbl-mant td{padding-left:8px;padding-right:8px}
 }
 .tbl-mant .m-pila{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+/* El consecutivo (Juan, 03/12/2026: «bien pequeñito»), debajo de «Correctivo» o «Preventivo». Lo pone la base al guardar (ver Numeros) */
+.tbl-mant .m-num{margin-top:4px;font-size:10.5px;line-height:1.35;letter-spacing:-.01em;color:var(--text-3);white-space:nowrap}
+.tbl-mant .m-num:empty{display:none}
+/* El de uno recién guardado: mientras llega, tampoco se ven el punto ni los paréntesis */
+.num-m,.num-par{white-space:nowrap}
+.num-pto:not(:empty)::before{content:' · '}
+.num-par:not(:empty)::before{content:' ('}
+.num-par:not(:empty)::after{content:')'}
 /* «Pasarlo al taller» (ver RepTaller): debajo del taller y los repuestos, corto y en naranja; lo demás al pasar el cursor */
 .tbl-mant .m-pt{display:inline-flex;align-items:center;gap:3px;margin-top:3px;padding:0;border:0;background:none;font:inherit;font-size:10.5px;
   font-weight:600;line-height:1.3;color:var(--warn-700);cursor:pointer;white-space:nowrap}
@@ -1820,6 +1828,15 @@ html[data-theme="dark"] .nov-ab.grave{color:var(--dang-500)}
 .rt-h.rt-hu{border-left:0;display:flex;align-items:flex-end;text-transform:uppercase;letter-spacing:.05em;font-weight:700}
 .rt-h b{display:block;color:var(--text);font-size:12.5px}
 .rt-h.hoy{box-shadow:inset 0 -2px 0 var(--accent)}
+/* La ficha en la ventana de la ruta (ver Rutas.muestra): la casilla de un día, con su ficha, y al lado qué es */
+.rr-prev{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:10px 12px;border:1px dashed var(--border);border-radius:var(--radius);background:var(--surface-2)}
+.rr-prev-dia{flex:0 0 150px;width:150px;border:1px solid var(--border);border-radius:8px;background:var(--surface);overflow:hidden}
+.rr-prev-dia .rt-h{border-left:0;padding:6px 8px}
+.rr-prev-dia .rt-c{border:0;min-height:0}
+.rr-prev .rt-v{cursor:default}
+.rr-prev-t{display:grid;gap:3px;font-size:12px;line-height:1.4;color:var(--text-3);min-width:0}
+.rr-prev-t b{font-size:12.5px;color:var(--text)}
+@media (max-width:600px){ .rr-prev{flex-wrap:wrap} }
 .rt-h.hoy b{color:var(--accent)}
 .rt-c.hoy{background:color-mix(in srgb,var(--accent) 6%,transparent)}
 .rt-u{display:flex;align-items:center;gap:9px;padding:8px 10px;border-bottom:1px solid var(--border);min-width:0}
@@ -1927,6 +1944,11 @@ html[data-theme="dark"] .per-tbl th.hoy{color:var(--brand-300)}
 .per-c.mano{background:var(--surface-3);color:var(--text-2)}
 .per-c.antes{color:var(--text-3);font-weight:400;min-width:34px;justify-content:center}
 .per-c.sug{border-style:dashed;border-color:var(--ok-500);color:var(--ok-700);font-weight:500}
+/* Un preventivo programado para ese periodo (ver Periodicos.celda): todavía no cuenta */
+.per-c.prog{border-style:dashed;border-color:var(--violet-500);color:var(--violet-500);background:var(--violet-50)}
+/* El preventivo programado (ver Ventanas.preventivo): con «Programado» se esconde lo que se pone cuando se haga; con «Ya se hizo», lo de la cita */
+.mp-prog .mp-hecho{display:none!important}
+.modal-bd:not(.mp-prog) .mp-solo-prog{display:none!important}
 html[data-theme="dark"] .per-c.ok,html[data-theme="dark"] .per-c.sug{color:var(--ok-500)}
 html[data-theme="dark"] .per-c.falta{color:var(--warn-500);background:transparent}
 .per-ley{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--text-3);padding:10px 16px;border-top:1px solid var(--border)}
@@ -4950,7 +4972,9 @@ const UI = {
         (m.oc ? '<span class="chip">' + Icon('cart', '', 12) + esc(m.oc) + '</span>' : '') + this.chipsOrdenes(m, 12) + Pendiente.chips(m, 12) +
         '<button class="btn btn-sm" data-act="' + (prev ? 'pdfPreventivo' : 'pdfCorrectivo') + '" data-m="' + attr(m.id) + '" title="' +
           (prev ? 'El PDF del preventivo' : 'El PDF del arreglo, con sus fotos') + '">' + Icon('pdf', '', 12) + 'Ver PDF</button>' +
-        (m.estado === 'programado' ? '<button class="btn btn-sm" data-act="anotarAvance" data-m="' + m.id + '">' + Icon('edit', '', 12) + 'Anotar avance</button>' +
+        (m.estado === 'programado' && prev ? '<button class="btn btn-sm" data-act="editarMant" data-m="' + attr(m.id) + '" title="Ver o mover la cita">' + Icon('edit', '', 12) + 'Editar</button>' +
+          '<button class="btn btn-sm btn-primary" data-act="prevHecho" data-m="' + attr(m.id) + '">' + Icon('check', '', 12) + 'Ya se hizo</button>'
+          : m.estado === 'programado' ? '<button class="btn btn-sm" data-act="anotarAvance" data-m="' + m.id + '">' + Icon('edit', '', 12) + 'Anotar avance</button>' +
           '<button class="btn btn-sm btn-primary" data-act="ingresoArreglo" data-m="' + m.id + '">' + Icon('check', '', 12) + 'Ingresó</button>'
           : m.estado === 'taller' ? '<button class="btn btn-sm" data-act="anotarAvance" data-m="' + m.id + '">' + Icon('edit', '', 12) + 'Anotar avance</button>' +
           '<button class="btn btn-sm btn-primary" data-act="terminarArreglo" data-m="' + m.id + '">' + Icon('check', '', 12) + 'Terminar arreglo</button>'
@@ -6449,7 +6473,7 @@ const ProvFact = {
   },
   /* Para proponer en un preventivo nuevo: el del último preventivo */
   ultimoPreventivo() {
-    const m = Datos.mantenimientos.filter(x => x.tipo === 'preventivo' && x.provFact).sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''))[0];
+    const m = Datos.mantenimientos.filter(x => x.tipo === 'preventivo' && x.estado !== 'programado' && x.provFact).sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''))[0];
     const x = m && this.porId(m.provFact);
     return x && x.activo ? 'f:' + x.id : '';
   },
@@ -6919,7 +6943,7 @@ const Compras = {
       caja.innerHTML = li.length ? li.map(o => {
         /* Con «op» (la garantía, ver Venc.ordenesOp): dónde más está, sin que al marcarla salga de allá */
         const otro = op ? null : this.arregloDe(o, r), f = otro ? Fecha.num(otro.fecha) : '';
-        const ya = op ? op.ya(o) : !otro ? '' : otro.tipo === 'preventivo' ? 'Ya está en el preventivo del ' + f : 'Ya está en ' + (otro.numero ? otro.numero + ' · ' + f : 'el arreglo del ' + f);
+        const ya = op ? op.ya(o) : !otro ? '' : 'Ya está en ' + (otro.numero ? otro.numero + ' · ' + f : (otro.tipo === 'preventivo' ? 'el preventivo del ' : 'el arreglo del ') + f);
         const pasa = op ? op.pasa : 'Al guardar, pasa a este.';
         return '<label class="oc-op' + (ya ? ' ya' : '') + '"' + (ya ? ' title="' + attr(ya + '. ' + (op ? op.titulo : 'Si la marca aquí, al guardar pasa a este.')) + '"' : '') + '>' +
           '<input type="checkbox" value="' + attr(o.orden_id) + '"' + (marcadas.includes(o.orden_id) ? ' checked' : '') + '>' +
@@ -7028,7 +7052,7 @@ const Tablero = {
   },
   todosGastos() {
     return Compras.gastos()
-      .concat(Datos.mantenimientos.filter(m => !m.oc).map(m => ({ fecha: m.fecha, unidad: m.unidad, valor: Compras.deArreglo(m).propio })).filter(g => g.valor > 0))
+      .concat(Datos.mantenimientos.filter(m => !m.oc && !(m.tipo === 'preventivo' && m.estado === 'programado')).map(m => ({ fecha: m.fecha, unidad: m.unidad, valor: Compras.deArreglo(m).propio })).filter(g => g.valor > 0))
       .concat(Tanqueos.gastos())
       .concat(Peajes.gastos())
       /* Lo de antes de Flota, del Excel del ingeniero anterior: suma, marcado (ver Historico) */
@@ -8982,6 +9006,14 @@ const Aceite = {
     if (e.porDia && e.faltan > 0) e.estimada = Fecha.iso(new Date(Fecha.parse(act.fecha).getTime() + Math.ceil(e.faltan / e.porDia) * 864e5));
     return e;
   },
+  /* El cambio de aceite ya programado (ver Ventanas.preventivo), debajo del estado: «Programado · mañana 7:00 a. m.» */
+  programado(u) {
+    const m = Datos.mantenimientos.filter(x => x.unidad === u.id && x.tipo === 'preventivo' && x.estado === 'programado' && /aceite/i.test(x.trabajo || ''))
+      .sort((a, b) => a.fecha.localeCompare(b.fecha))[0];
+    if (!m) return '';
+    const c = Programado.de(m);
+    return '<div class="mt4" title="' + attr('Programado para el ' + Programado.txt(c)) + '">' + UI.pill('violet', 'Programado · ' + Programado.falta(c.f) + (c.h ? ' ' + Programado.hora(c.h) : '')) + '</div>';
+  },
   /* Las unidades con control, de la más urgente a la más holgada */
   todas() {
     return Datos.unidades.filter(this.aplica).map(u => this.estado(u))
@@ -9467,7 +9499,9 @@ const Plano = {
         ((m.novedades || []).length ? '<span class="chip">' + Icon('checkSquare', '', 11) + 'Vino del preoperacional</span>' : '') +
         (otras.length ? (k === null ? '<span class="chip">' + Icon('tool', '', 11) + esc(otras.map(r => this.nombre(u, r)).join(', ')) + '</span>'
           : '<span class="chip" title="Este arreglo también tocó otras partes">También: ' + esc(otras.map(r => this.nombre(u, r)).join(', ')) + '</span>') : '') +
-        (m.estado === 'programado' ? '<button type="button" class="btn btn-sm" data-act="anotarAvance" data-m="' + attr(m.id) + '">' + Icon('edit', '', 12) + 'Anotar avance</button>' +
+        (m.estado === 'programado' && prev ? '<button type="button" class="btn btn-sm" data-act="editarMant" data-m="' + attr(m.id) + '" title="Ver o mover la cita">' +
+            Icon('edit', '', 12) + 'Editar</button><button type="button" class="btn btn-sm" data-act="prevHecho" data-m="' + attr(m.id) + '">' + Icon('check', '', 12) + 'Ya se hizo</button>'
+          : m.estado === 'programado' ? '<button type="button" class="btn btn-sm" data-act="anotarAvance" data-m="' + attr(m.id) + '">' + Icon('edit', '', 12) + 'Anotar avance</button>' +
           '<button type="button" class="btn btn-sm" data-act="ingresoArreglo" data-m="' + attr(m.id) + '">' + Icon('check', '', 12) + 'Ingresó</button>'
           : m.estado === 'taller' ? '<button type="button" class="btn btn-sm" data-act="anotarAvance" data-m="' + attr(m.id) + '">' + Icon('edit', '', 12) + 'Anotar avance</button>' +
           '<button type="button" class="btn btn-sm" data-act="terminarArreglo" data-m="' + attr(m.id) + '">' + Icon('check', '', 12) + 'Terminar arreglo</button>'
@@ -10526,6 +10560,45 @@ const Programado = {
   /* Cuánto falta para la cita: «hoy», «mañana», «en 3 días»; si ya pasó, «ayer», «hace 2 días» */
   falta(f) { const n = Fecha.hasta(f); return n === 0 ? 'hoy' : n === 1 ? 'mañana' : n > 1 ? 'en ' + n + ' días' : n === -1 ? 'ayer' : 'hace ' + -n + ' días'; },
   vencido: m => m.estado === 'programado' && m.fecha < hoyISO,
+  /* Los que ya pasaron su día (arriba de Taller SINUGRAVAS): «no ha ingresado» el correctivo, «no se ha hecho» el preventivo */
+  avisoVencidos(l) {
+    const n = l.length, p = l.filter(m => m.tipo === 'preventivo').length, quien = esc(l.map(m => UI.placaTxt(Q.unidad(m.unidad)) + ' (' + Fecha.num(m.fecha) + ')').join(', '));
+    if (!p) return '<b>' + (n === 1 ? 'Un arreglo programado no ha ingresado' : n + ' arreglos programados no han ingresado') + ':</b> ' + quien +
+      '. Si ya llegó, use «Ingresó»; si se movió la cita, cámbiela con un clic en su fila.';
+    if (p === n) return '<b>' + (n === 1 ? 'Un preventivo programado no se ha hecho' : n + ' preventivos programados no se han hecho') + ':</b> ' + quien +
+      '. Si ya se hizo, use «Ya se hizo»; si se movió, cámbiele el día con un clic en su fila.';
+    return '<b>' + n + ' mantenimientos programados ya pasaron su día:</b> ' + quien + '. Use «Ingresó» o «Ya se hizo», según el caso; si se movió, cámbiele el día con un ' +
+      'clic en su fila.';
+  },
+  /* Lo programado para hoy y mañana (Juan, 03/12/2026: «para que no se me olvide»), arriba de Taller SINUGRAVAS y del Dashboard: los
+     correctivos y los preventivos, el camión con su remolque en uno solo, cada uno con lo que se va a hacer y la hora. Con un clic se abre.
+     En el Dashboard, también los que ya pasaron su día (en el Taller tienen su aviso) */
+  franja(conVencidos) {
+    const man = Fecha.rel(1), l = Datos.mantenimientos.filter(m => m.estado === 'programado' && (m.fecha === hoyISO || m.fecha === man || (conVencidos && m.fecha < hoyISO)));
+    if (!l.length) return '';
+    const van = new Set();
+    const item = m => {
+      if (van.has(m.id)) return '';
+      const s = MantRemolque.suyo(m), par = s && l.includes(s.o) && s.o.fecha === m.fecha ? s : null;
+      /* El camión adelante */
+      const a = par && !par.rem ? par.o : m, b = par ? (a === m ? par.o : m) : null, ua = Q.unidad(a.unidad), ub = b ? Q.unidad(b.unidad) : null;
+      van.add(m.id);
+      if (par) van.add(par.o.id);
+      const q0 = String((a.tipo === 'preventivo' ? a.trabajo : a.falla) || (a.tipo === 'preventivo' ? 'Preventivo' : 'Arreglo')).replace(/\s+/g, ' ').trim();
+      const q1 = q0.length > 60 ? q0.slice(0, 58).trim() + '…' : q0, q = /^[A-ZÁÉÍÓÚÑ][a-záéíóúñ]/.test(q1) ? q1.charAt(0).toLowerCase() + q1.slice(1) : q1, h = this.de(a).h;
+      return '<span class="link" data-act="verProgramado" data-m="' + attr(a.id) + '">' + esc(UI.placaTxt(ua) + (ub ? ' con ' + (ub.tipo === 'remolque' ? 'el remolque ' : 'el camión ') +
+        UI.placaTxt(ub) : '')) + '</span> (' + esc(q + (h ? ', ' + this.hora(h) : '')) + ')';
+    };
+    const orden = (x, y) => x.fecha.localeCompare(y.fecha) || (this.de(x).h || '').localeCompare(this.de(y).h || '');
+    const grupos = [['Programados para hoy', 'Hoy', l.filter(m => m.fecha === hoyISO)], ['Programados para mañana', 'Mañana', l.filter(m => m.fecha === man)],
+      ['Programados que ya pasaron su día', 'Ya pasaron su día', l.filter(m => m.fecha < hoyISO)]];
+    let n = 0;
+    const txt = grupos.map(g => {
+      const its = g[2].sort(orden).map(item).filter(Boolean);
+      return its.length ? '<b>' + (n++ ? g[1] : g[0]) + ':</b> ' + its.join(', ') + '.' : '';
+    }).filter(Boolean).join(' ');
+    return txt ? '<div class="alert a-info mb16 pp-av">' + Icon('calendar') + '<div class="f1">' + txt + '</div></div>' : '';
+  },
   /* En el formulario: con «Programado», el día y la hora de la cita debajo de
      «¿Qué pasó?», en vez de «Entró al taller» */
   campos(m, si, r) {
@@ -11251,12 +11324,14 @@ const MantRemolque = {
     }).join('');
   },
   html(pre) {
-    return '<div class="field hidden" id="' + pre + 'RemF"><label for="' + pre + 'Rem">Remolque <span class="txt-3">(si también entró)</span></label>' +
+    return '<div class="field hidden" id="' + pre + 'RemF"><label for="' + pre + 'Rem">Remolque ' + (pre === 'mp'
+        ? '<span class="txt-3 mp-hecho">(si también entró)</span><span class="txt-3 mp-solo-prog">(si también va)</span>' : '<span class="txt-3">(si también entró)</span>') + '</label>' +
       '<select class="inp" id="' + pre + 'Rem"></select><div class="hint">' +
       /* En el preventivo, sin orden y sin valor (Juan, 25/11/2026: «¿se asocia a ambos? ¿Eso quiere decir que me va a duplicar los
          valores?»): la orden va con la placa del camión (ver HacerOrden.dePrev) */
-      (pre === 'mp' ? 'Escójalo si también entró, como en un engrase: se abre su propio preventivo, con la misma fecha y el mismo proveedor, sin orden y ' +
-        'sin valor. La OS y el valor quedan en el del camión, así no se suman dos veces.'
+      (pre === 'mp' ? '<span class="mp-hecho">Escójalo si también entró, como en un engrase: se abre su propio preventivo, con la misma fecha y el mismo proveedor, sin orden y ' +
+        'sin valor. La OS y el valor quedan en el del camión, así no se suman dos veces.</span><span class="mp-solo-prog">Escójalo si también va, como en un engrase: se ' +
+        'programa también el suyo, con el mismo día y el mismo proveedor, sin orden y sin valor.</span>'
         : 'Escójalo solo si también entró: se abre su propio ingreso, con ' +
         (pre === 'mc' ? 'la misma entrada, el taller y «¿Qué pasó?»' : 'la misma fecha y el mismo proveedor') + '. Su valor, sus órdenes y sus partes van en él.') +
       '</div></div>';
@@ -11276,7 +11351,7 @@ const MantRemolque = {
     const f = $('#' + pre + 'RemF', m), s = $('#' + pre + 'Rem', m);
     return f && s && !f.classList.contains('hidden') ? s.value || null : null;
   },
-  /* El ingreso del remolque, hecho del del camión (que ya está en la lista, para su número) */
+  /* El ingreso del remolque, hecho del del camión. Su número se lo pone la base (ver Numeros) */
   crear(r, remId) {
     const x = { id: r.id + 'r', unidad: remId, tipo: r.tipo, fecha: r.fecha, estado: r.estado, hora: r.hora, ts: r.ts, enlace: r.id, trabajo: '' };
     ['salida', 'horaEntrada', 'programado', 'falla', 'prov', 'provFact', 'provNombre', 'provNit', 'trabajo'].forEach(k => {
@@ -11284,7 +11359,6 @@ const MantRemolque = {
     });
     /* Un remolque no lleva cambio de aceite */
     if (r.tipo === 'preventivo' && /aceite/i.test(x.trabajo || '')) x.trabajo = 'Mantenimiento del remolque';
-    if (r.tipo !== 'preventivo') x.numero = Num.mc();
     r.enlace = x.id;
     if (x.estado === 'cerrado') MantConductor.fijar(x);
     return x;
@@ -11316,16 +11390,17 @@ const MantRemolque = {
   banda(r) {
     const s = this.suyo(r);
     if (!s) return '';
-    const o = s.o, est = o.tipo === 'preventivo' ? 'preventivo del ' + Fecha.num(o.fecha) : o.estado === 'cerrado' ? 'ya salió' + (o.salida ? ' el ' + Fecha.num(o.salida) : '') : o.estado === 'programado' ? 'está programado' : 'sigue en el taller';
-    return '<div class="alert a-info mb12 cs-enl">' + Icon(s.rem ? 'trailer' : 'truck') + '<div class="f1"><b>Entró con ' + (s.rem ? 'el remolque ' : 'el camión ') +
-      esc(UI.placaTxt(s.u)) + '</b>' + (o.numero ? ' · ' + esc(o.numero) : '') + ' · ' + est + '. Cada uno lleva su valor, sus órdenes y sus partes.</div>' +
+    const o = s.o, est = o.tipo === 'preventivo' && o.estado === 'programado' ? 'está programado para el ' + Fecha.num(o.fecha) : o.tipo === 'preventivo' ? 'preventivo del ' + Fecha.num(o.fecha) : o.estado === 'cerrado' ? 'ya salió' + (o.salida ? ' el ' + Fecha.num(o.salida) : '') : o.estado === 'programado' ? 'está programado' : 'sigue en el taller';
+    return '<div class="alert a-info mb12 cs-enl">' + Icon(s.rem ? 'trailer' : 'truck') + '<div class="f1"><b>' + (r.estado === 'programado' ? 'Va con ' : 'Entró con ') +
+      (s.rem ? 'el remolque ' : 'el camión ') +
+      esc(UI.placaTxt(s.u)) + '</b>' + Numeros.marca(o, 'num-pto') + ' · ' + est + '. Cada uno lleva su valor, sus órdenes y sus partes.</div>' +
       '<button type="button" class="btn btn-sm" data-act="verEnlace" data-m="' + attr(o.id) + '">' + Icon('eye', '', 13) + (s.rem ? 'Ver el del remolque' : 'Ver el del camión') + '</button></div>';
   },
   /* En el caso, al anotar: «Anotar también en …», si el otro sigue abierto */
   tambien(r) {
     const s = this.suyo(r);
     return s && this.abierto(s.o) ? '<label class="cs-tambien" title="Se copia la nota y «Esperando repuestos»; las fotos quedan en este caso"><input type="checkbox" id="csTambien">' +
-      'Anotar también en ' + (s.rem ? 'el remolque ' : 'el camión ') + esc(UI.placaTxt(s.u)) + (s.o.numero ? ' (' + esc(s.o.numero) + ')' : '') + '</label>' : '';
+      '<span>Anotar también en ' + (s.rem ? 'el remolque ' : 'el camión ') + esc(UI.placaTxt(s.u)) + Numeros.marca(s.o, 'num-par') + '</span></label>' : '';
   },
   /* «Terminar los dos» (Juan, 03/12/2026: «un botón que cierre todo al mismo tiempo, tanto la unidad como el remolque»): al lado de
      «Terminar arreglo», que sigue cerrando solo el suyo, si los dos siguen en el taller. Cada uno sigue con su caso y su orden */
@@ -11377,7 +11452,7 @@ const MantRemolque = {
   /* En los avisos al guardar, terminar o ingresar */
   aviso(x) {
     const u = Q.unidad(x.unidad);
-    return 'También se abrió el ingreso del remolque <b>' + esc(u ? UI.placaTxt(u) : '') + '</b>' + (x.numero ? ' (' + esc(x.numero) + ')' : '') +
+    return 'También se abrió el ingreso del remolque <b>' + esc(u ? UI.placaTxt(u) : '') + '</b>' + Numeros.marca(x, 'num-par') +
       ': su valor, sus órdenes y sus partes van en él.';
   },
   sigue(r) {
@@ -11597,7 +11672,7 @@ const EditarPreventivo = {
     const f = m._archivo;
     return JSON.stringify([$('#mpF', m).value, $('#mpH', m).value, $('#mpL', m).value.trim(), $('#mpT', m).value.trim(), Leer.pesos(m._manualV), Boolean(m._manoV),
       PlanoForm.escogidas(m).map(p => p.k), Compras.leer($('#mpO', m), r).slice().sort(), f ? [f.name, f.size, f.lastModified] : null,
-      (m._fotos || []).map(x => [x.id, x.txt]), MantConductor.leer(m, 'mp')]);
+      (m._fotos || []).map(x => [x.id, x.txt]), MantConductor.leer(m, 'mp'), m._estado || '']);
   },
   vigilar(m, r) {
     m._editar = r.id;
@@ -11615,28 +11690,57 @@ const EditarPreventivo = {
   async guardar(m, el) {
     const r = Datos.mantenimientos.find(x => x.id === m._editar), u = r && Q.unidad(r.unidad);
     if (!u) { Modal.cerrar(m); return; }
+    /* Uno programado (ver Ventanas.preventivo): se mueve su cita o, con «Ya se hizo», queda hecho con lo que se completó. El del remolque,
+       si también está programado: se mueve con él si tenía la misma cita, y queda hecho si se marcó la casilla */
+    const eraProg = r.estado === 'programado', prog = eraProg && m._estado === 'programado', hecho = eraProg && !prog, cita0 = eraProg ? Programado.de(r) : null;
+    const s = eraProg ? MantRemolque.suyo(r) : null, o = s && s.o.tipo === 'preventivo' && s.o.estado === 'programado' ? s.o : null;
     /* El PDF nuevo, si lo cambió: se comprime poco, según la política */
-    const a = m._archivo ? await Archivos.conBoton(el, () => Archivos.preparar(m._archivo)) : null;
+    const a = !prog && m._archivo ? await Archivos.conBoton(el, () => Archivos.preparar(m._archivo)) : null;
     const antes = this.cambio(u, r), partes = PlanoForm.escogidas(m), valor = Leer.pesos(m._manualV);
     r.fecha = $('#mpF', m).value || r.fecha;
-    if ($('#mpH', m).value) r.horaEntrada = $('#mpH', m).value; else delete r.horaEntrada;
+    if (prog) { r.programado = { f: r.fecha, h: $('#mpH', m).value || '' }; delete r.horaEntrada; }
+    else if ($('#mpH', m).value) r.horaEntrada = $('#mpH', m).value; else delete r.horaEntrada;
     r.trabajo = $('#mpT', m).value.trim() || 'Cambio de aceite';
-    r.lectura = $('#mpL', m).value.trim();
+    r.lectura = prog ? '' : $('#mpL', m).value.trim();
     if (valor) r.valor = valor; else delete r.valor;
     if (m._manoV && ValorOrden.de([$('#mpO', m)]).length) r.aMano = { v: true }; else delete r.aMano;
-    if (partes.length) r.partes = partes; else delete r.partes;
-    if (a) { r.adjunto = a.nombre; r.adjuntoId = a.id; }
-    r.fotosData = m._fotos.map(f => Avances.dato(f));
-    if (r.fotosData.length) r.fotos = r.fotosData.length; else { delete r.fotosData; delete r.fotos; }
+    if (!prog) {
+      if (partes.length) r.partes = partes; else delete r.partes;
+      if (a) { r.adjunto = a.nombre; r.adjuntoId = a.id; }
+      r.fotosData = m._fotos.map(f => Avances.dato(f));
+      if (r.fotosData.length) r.fotos = r.fotosData.length; else { delete r.fotosData; delete r.fotos; }
+    }
     /* Solo si se cambió: así un preventivo con un proveedor de antes de Flota no lo pierde */
     if (ProvFact.cambio(m, 'mpP')) ProvFact.poner(r, ProvFact.leer($('#mpP', m).value));
     Compras.ponerOrdenes(r, Compras.leer($('#mpO', m), r));
     MantConductor.guardar(r, MantConductor.leer(m, 'mp'));
+    let dos = false, movio = false;
+    if (hecho) {
+      r.estado = 'cerrado';
+      r.programado = cita0;
+      MantConductor.fijar(r);
+      if (o && ($('#mpDos', m) || {}).checked) {
+        o.programado = Programado.de(o);
+        o.estado = 'cerrado';
+        o.fecha = r.fecha;
+        if (r.horaEntrada) o.horaEntrada = r.horaEntrada; else delete o.horaEntrada;
+        MantConductor.fijar(o);
+        dos = true;
+      }
+    } else if (prog && o && o.fecha === cita0.f && (Programado.de(o).h || '') === (cita0.h || '') && (r.fecha !== cita0.f || r.programado.h !== (cita0.h || ''))) {
+      o.fecha = r.fecha;
+      o.programado = Object.assign({}, r.programado);
+      movio = true;
+    }
     const despues = this.cambio(u, r);
     this.aceite(u, r, antes, despues);
     Modal.cerrar(m);
-    const e = antes || despues ? Aceite.estado(u) : null;
-    Toast.show('Listo: el preventivo de <b>' + esc(UI.placaTxt(u)) + '</b> quedó corregido.' + (a ? '<br>' + esc(Archivos.resumen(a)) : '') +
+    const e = antes || despues ? Aceite.estado(u) : null, otro = s ? (s.rem ? 'remolque' : 'camión') + ' <b>' + esc(UI.placaTxt(s.u)) + '</b>' : '';
+    Toast.show((hecho ? 'Listo: el preventivo ' + (r.numero ? '<b>' + esc(r.numero) + '</b> ' : '') + 'de <b>' + esc(UI.placaTxt(u)) + '</b> quedó hecho el ' + esc(Fecha.larga(r.fecha)) + '.' +
+          (dos ? ' También el del ' + otro + '.' : o ? ' El del ' + otro + ' sigue programado.' : '')
+        : prog ? 'Listo: el preventivo de <b>' + esc(UI.placaTxt(u)) + '</b> quedó programado para el <b>' + esc(Programado.txt(r.programado).replace(/\.$/, '')) + '</b>.' +
+          (movio ? ' El del ' + otro + ' también.' : '')
+        : 'Listo: el preventivo de <b>' + esc(UI.placaTxt(u)) + '</b> quedó corregido.') + (a ? '<br>' + esc(Archivos.resumen(a)) : '') +
       (e && e.proximo ? '<br>Próximo cambio de aceite: ' + esc(Aceite.fmt(u, e.proximo)) + '.' : ''));
     Router.pintar(true);
   },
@@ -11657,7 +11761,7 @@ const EditarPreventivo = {
     else if (despues) Aceite.leer(u, despues.fecha, despues.n, 'cambio');
     const a = u.aceite || {};
     if (antes && a.ultimo === antes.n && a.ultimoFecha === antes.fecha) {
-      const x = Datos.mantenimientos.filter(y => y.unidad === u.id && y.tipo === 'preventivo' && this.cambio(u, y))
+      const x = Datos.mantenimientos.filter(y => y.unidad === u.id && y.tipo === 'preventivo' && y.estado !== 'programado' && this.cambio(u, y))
         .sort((p, q) => q.fecha.localeCompare(p.fecha))[0];
       u.aceite = Object.assign({}, a, { ultimo: x ? Leer.pesos(x.lectura) : null, ultimoFecha: x ? x.fecha : null });
     } else if (despues && (a.ultimo == null || !a.ultimoFecha || despues.fecha >= a.ultimoFecha)) {
@@ -12404,6 +12508,7 @@ const Vistas = {
       UI.head('Dashboard', esc(Fecha.larga(hoyISO)) + ' · ' + u.length + ' unidades',
         '<div class="seg">' + Object.keys(Tablero.PERIODOS).map(k => '<button class="' + (p === k ? 'on' : '') + '" data-act="periodoDash" data-v="' + k + '">' +
           esc(Tablero.PERIODOS[k]) + '</button>').join('') + '</div>') +
+      Programado.franja(true) +
       '<div class="grid g4 mb16">' +
         UI.kpi({ label: 'En operación', valor: operan + '<small> de ' + u.length + '</small>', icono: 'truck', act: 'filtroMant', v: 'taller',
           meta: enTaller.size ? enTaller.size + ' en el taller · ' + Math.round(operan / u.length * 100) + ' % disponible' : 'Ninguna en el taller' }) +
@@ -13999,14 +14104,54 @@ document.addEventListener('change', e => {
   if (e.target && e.target.id === 'pjMesU') { UIState.peajesMesU = e.target.value === hoyISO.slice(0, 7) ? '' : e.target.value; Router.pintar(true); }
 });
 
-/* Consecutivos de los formatos */
+/* El consecutivo de las órdenes de compra de antes. El de los mantenimientos lo pone la base (ver Numeros) */
 const Num = {
   sig(lista, pref) {
     const n = lista.filter(Boolean).map(x => +String(x).split('-')[2] || 0);
     return pref + '-' + HOY.getFullYear() + '-' + String(Math.max(0, ...n) + 1).padStart(4, '0');
   },
-  mc() { return this.sig(Datos.mantenimientos.map(m => m.numero), 'MC'); },
   oc() { return this.sig(Datos.ocs.map(o => o.numero), 'OC'); }
+};
+
+/* El consecutivo de cada mantenimiento (Juan, 03/12/2026: «que dejaras el consecutivo firme para que la orden lo lleve… y que los
+   preventivos también lleven uno»): MC-2026-0049 el correctivo, MP-2026-0003 el preventivo.
+   · Lo pone la base al guardar (SQL 043), no la página: dos personas a la vez no sacan el mismo, el de uno borrado no se vuelve a usar y
+     nadie lo cambia. Con él, Facturación muestra en cada orden su mantenimiento (public.flota_consecutivos_de_ordenes).
+   · Los recién creados se guardan enseguida y se trae su número: sale en la fila, en el aviso y en el caso, si está abierto. Sin señal,
+     llega con lo demás cuando vuelva. */
+const Numeros = {
+  /* El número donde se ve. Si todavía no ha llegado, vacío: se llena solo (ver poner) */
+  marca(r, cls) { return '<span class="' + (cls || 'num-m') + '" data-num="' + attr(r.id) + '">' + esc(r.numero || '') + '</span>'; },
+  async traer(rs) {
+    const ids = rs.filter(Boolean).map(r => r.id);
+    const faltan = () => ids.filter(id => Datos.mantenimientos.some(x => x.id === id && !x.numero));
+    for (let i = 0; i < 4 && Sincro.activo && faltan().length; i++) {
+      if (i) await new Promise(ok => setTimeout(ok, 1500));
+      try {
+        await Sincro.ahora();
+        const l = faltan();
+        if (l.length) this.poner(await Nube.pedir('mantenimientos?select=*&id=in.(' + l.map(encodeURIComponent).join(',') + ')&order=id'));
+      } catch (e) { if (e.sesion) return; }
+    }
+  },
+  poner(filas) {
+    let n = 0;
+    (filas || []).forEach(f => {
+      const r = f && f.numero ? Datos.mantenimientos.find(x => x.id === f.id) : null, u = r && Q.unidad(r.unidad);
+      if (!r || r.numero === f.numero) return;
+      r.numero = f.numero;
+      Sincro.puesto('mantenimientos', f, 'numero');
+      $$('[data-num="' + CSS.escape(f.id) + '"]').forEach(el => { el.textContent = f.numero; });
+      $$('#modals .modal-bd').filter(b => b.dataset.caso === f.id).forEach(b => {
+        const h = $('.modal-h h3', b);
+        if (h && u) h.textContent = f.numero + ' · ' + UI.placaTxt(u);
+      });
+      n++;
+    });
+    if (!n) return;
+    TallerBusca._docs = null;
+    if (Sincro.seguro()) Router.pintar(true);
+  }
 };
 
 /* Opciones de las listas desplegables */
@@ -14075,20 +14220,24 @@ const Formatos = {
   preventivo(d) {
     const u = d.unidad, p = d.prov, c = MantConductor.de(d), conPlaca = u.tipo === 'carga' || u.tipo === 'remolque', horas = u.tipo === 'maquinaria';
     const k = Plano.clave(u), partes = d.partes || [], zonas = partes.map(x => (Plano.parte(k, x.k) || {}).zona).filter(Boolean);
-    return this.cabecera('Mantenimiento preventivo', 'Servicio programado de la unidad', Fecha.corta(d.fecha), 'Preventivo del',
-        [[UI.placaTxt(u), u.clase, MantRemolque.pdf(d), d.fecha ? 'el ' + Fecha.larga(d.fecha) + (d.horaEntrada ? ' a las ' + Programado.hora(d.horaEntrada) : '') : ''].filter(Boolean).join(' · '), d.lectura ? (horas ? 'Horómetro ' : 'Kilometraje ') + d.lectura : '']) +
+    /* Programado (ver Ventanas.preventivo): para cuándo, y todavía sin hacer; ya hecho, también para cuándo estaba */
+    const prog = d.estado === 'programado', cita = d.programado || { f: d.fecha, h: '' };
+    return this.cabecera('Mantenimiento preventivo', 'Servicio programado de la unidad', d.numero || Fecha.corta(d.fecha), d.numero ? null : 'Preventivo del',
+        [[UI.placaTxt(u), u.clase, MantRemolque.pdf(d), prog ? 'programado para el ' + Programado.txt(cita)
+          : d.fecha ? 'el ' + Fecha.larga(d.fecha) + (d.horaEntrada ? ' a las ' + Programado.hora(d.horaEntrada) : '') : ''].filter(Boolean).join(' · '), d.lectura ? (horas ? 'Horómetro ' : 'Kilometraje ') + d.lectura : '']) +
       this.sec('Unidad', this.campos([[conPlaca ? 'Placa' : 'Código', UI.placaTxt(u)], ['Tipo', TIPOS[u.tipo].nombre + ' · ' + u.clase],
         ['Marca y línea', UI.nombre(u) || '—'], ['Conductor', c ? c.nombre : 'Sin asignar']])) +
-      this.sec('Servicio', this.campos([['Proveedor', p ? p.nombre : '—'], ['NIT', p && p.nit ? p.nit : 'Por completar'],
-        ['Fecha', Fecha.larga(d.fecha) + (d.horaEntrada ? ' · ' + Programado.hora(d.horaEntrada) : '')],
-        [horas ? 'Horómetro' : 'Kilometraje', d.lectura || '—']].concat(TallerRep.campos(d))) + AdjImpresos.fila(d)) +
+      this.sec('Servicio', this.campos([['Proveedor', p ? p.nombre : '—'], ['NIT', p && p.nit ? p.nit : 'Por completar']].concat(prog
+        ? [['Programado para', Programado.txt(cita)], ['Estado', 'Todavía no se hace']]
+        : [['Fecha', Fecha.larga(d.fecha) + (d.horaEntrada ? ' · ' + Programado.hora(d.horaEntrada) : '')], [horas ? 'Horómetro' : 'Kilometraje', d.lectura || '—']]
+          .concat(d.programado ? [['Estaba programado', Programado.txt(d.programado)]] : []), TallerRep.campos(d))) + AdjImpresos.fila(d)) +
       (partes.length ? this.sec('Partes que tocó', '<div class="dp-arreglo"><div class="dp-plano">' + Plano.svg(k, { mini: true, sel: zonas }) + '</div>' +
         '<div class="dp-fields"><div class="dp-f"><label>Partes</label><span>' + esc(partes.map(x => Plano.nombre(u, x)).join(', ')) + '</span></div></div></div>') : '') +
       /* Lo que se hizo y, si tiene, sus fotos de dos en dos, como en el correctivo */
       ((d.fotos || []).length ? this.trabajoCorrectivo({ unidad: u, notas: [], trabajo: d.trabajo || '—', fotos: d.fotos })
-        : '<div class="dp-obs"><b>Trabajo realizado</b>' + esc(d.trabajo || '—') + '</div>') +
+        : '<div class="dp-obs"><b>' + (prog ? 'Lo que se va a hacer' : 'Trabajo realizado') + '</b>' + esc(d.trabajo || '—') + '</div>') +
       '<div class="dp-cierre">' + this.firmas([['Responsable de flota', '']], true) +
-      this.pie('Mantenimiento preventivo · ' + UI.placaTxt(u) + ' · ' + Fecha.corta(d.fecha)) + '</div>';
+      this.pie('Mantenimiento preventivo' + (d.numero ? ' ' + d.numero : '') + ' · ' + UI.placaTxt(u) + ' · ' + Fecha.corta(d.fecha)) + '</div>';
   },
 
   /* El historial de una visita al taller, con una foto por cambio */
@@ -14103,10 +14252,11 @@ const Formatos = {
       .concat(d.llanta ? [['Llanta que se puso', Llantas.txt(d.llanta) || 'Sin datos']].concat(Object.keys(d.llanta.pos || {})
         .filter(x => d.llanta.pos[x].serial || d.llanta.pos[x].sello).map(x => ['Serial · ' + Llantas.nombre(x, true),
           [d.llanta.pos[x].serial, d.llanta.pos[x].sello ? 'sello ' + d.llanta.pos[x].sello : ''].filter(Boolean).join(' · ')])) : []);
-    return this.cabecera('Historial de mantenimiento correctivo', 'Visita al taller con el registro fotográfico de cada cambio', d.numero, null,
+    /* En la vista previa de uno que no se ha guardado todavía no hay número: lo pone la base (ver Numeros) */
+    return this.cabecera('Historial de mantenimiento correctivo', 'Visita al taller con el registro fotográfico de cada cambio', d.numero || 'Por asignar', null,
         [[UI.placaTxt(u), u.clase, MantRemolque.pdf(d), d.estado === 'programado' ? 'programado para el ' + Programado.txt(d.programado || { f: d.entrada })
           : d.entrada ? 'entró el ' + Fecha.larga(d.entrada) + (d.horaEntrada ? ' a las ' + Programado.hora(d.horaEntrada) : '') : ''].filter(Boolean).join(' · '),
-          'Correctivo N.º ' + d.numero]) +
+          d.numero ? 'Correctivo N.º ' + d.numero : 'Correctivo']) +
       this.sec('Unidad', this.campos([[conPlaca ? 'Placa' : 'Código', UI.placaTxt(u)], ['Tipo', TIPOS[u.tipo].nombre + ' · ' + u.clase],
         ['Marca y línea', UI.nombre(u) || '—'], ['Conductor', c ? c.nombre : 'Sin asignar']])) +
       this.sec('Taller', this.campos([['Taller', p ? p.nombre : Cubre.quienPdf(d)], ['NIT', p && p.nit ? p.nit : Cubre.de(d) ? '—' : 'Por completar'],
@@ -14121,7 +14271,7 @@ const Formatos = {
       this.trabajoCorrectivo(d) +
       /* Solo la del responsable de flota, en el centro (Juan, 03/11/2026) */
       '<div class="dp-cierre">' + this.firmas([['Responsable de flota', '']], true) +
-      this.pie('Mantenimiento correctivo ' + d.numero) + '</div>';
+      this.pie('Mantenimiento correctivo' + (d.numero ? ' ' + d.numero : '')) + '</div>';
   },
 
   /* Lo que se hizo. Sin historial, «Trabajo realizado» y sus fotos, como
@@ -14233,7 +14383,7 @@ const Formatos = {
     const titulo = { carga: 'Hoja de vida vehículos', maquinaria: 'Hoja de vida maquinaria', remolque: 'Hoja de vida remolque / semirremolque',
       canoa: 'Hoja de vida patente / canoa / motocanoa' }[u.tipo];
     const req = Config.req[u.tipo] || [];
-    const ms = Datos.mantenimientos.filter(m => m.unidad === u.id).sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 6);
+    const ms = Datos.mantenimientos.filter(m => m.unidad === u.id && !(m.tipo === 'preventivo' && m.estado === 'programado')).sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 6);
     const sec = (t, html, cls) => '<div class="sst-sec' + (cls ? ' ' + cls : '') + '"><div class="sst-sec-t">' + esc(t) + '</div>' + html + '</div>';
     /* Las fotos, de dos en dos y en su orden (ver HojaVida.fotosImpresas), del
        tamaño que deja caber todo en la segunda hoja. Antes de imprimir se
@@ -14299,7 +14449,7 @@ const EliminarOrdenes = {
   anulable: o => o.estado === 'ESPERANDO',
   y: l => (l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0] || ''),
   /* El motivo que queda en Facturación */
-  motivo: r => 'Se eliminó ' + (r.tipo === 'preventivo' ? 'el preventivo del ' + Fecha.num(r.fecha) : 'el arreglo ' + (r.numero || 'del ' + Fecha.num(r.fecha))) + ' en Flota',
+  motivo: r => 'Se eliminó ' + (r.tipo === 'preventivo' ? 'el preventivo ' : 'el arreglo ') + (r.numero || 'del ' + Fecha.num(r.fecha)) + ' en Flota',
   caja(rs) {
     if (Compras.estado !== 'listo') {
       const n = rs.reduce((t, r) => t + (r.ordenes || []).length, 0);
@@ -14406,17 +14556,18 @@ const TallerFila = {
       .concat(falta.map(k => Pendiente.NOMBRE[k])).filter(Boolean);
     const avisos = [c.ajenas.length ? 'Orden de otro vehículo' : '', c.faltan ? 'Orden borrada' : ''].concat([...new Set(falta.map(k => Pendiente.LADO[k]))]).filter(Boolean);
     /* El correctivo cerrado también abre el caso, resumido (Juan, 05/11/2026); su «Editar todo» lleva a la vista completa */
-    return '<tr class="row-click' + cls + '" data-act="' + (enTaller || !prev ? 'anotarAvance' : 'editarMant') + '" data-m="' + attr(m.id) + '" title="' +
-        (enTaller ? 'Clic para ver el caso y anotar lo que se va haciendo' : prev ? 'Clic para ver o corregir el arreglo'
+    return '<tr class="row-click' + cls + '" data-act="' + (prev ? 'editarMant' : 'anotarAvance') + '" data-m="' + attr(m.id) + '" title="' +
+        (prev && progr ? 'Clic para ver o cambiar el preventivo programado' : enTaller ? 'Clic para ver el caso y anotar lo que se va haciendo' : prev ? 'Clic para ver o corregir el arreglo'
           : 'Clic para ver el arreglo; «Editar todo» abre la vista completa') + '" data-mid="' + attr(m.id) + '">' +
       /* Un programado: el día de la cita, cuánto falta y la hora */
       '<td class="nowrap">' + esc(Fecha.num(m.fecha)) + (progr ? '<div class="dias' + (Programado.vencido(m) ? ' d-warn' : '') + '">' +
-          esc([Programado.falta(m.fecha), Programado.hora(Programado.de(m).h)].filter(Boolean).join(' · ') + (Programado.vencido(m) ? ' · no ha ingresado' : '')) + '</div>'
+          esc([Programado.falta(m.fecha), Programado.hora(Programado.de(m).h)].filter(Boolean).join(' · ') + (Programado.vencido(m) ? (prev ? ' · no se ha hecho' : ' · no ha ingresado') : '')) + '</div>'
         : '<div class="dias">' + esc(Fecha.hace(m.fecha)) + '</div>') + '</td>' +
       '<td class="m-uni" data-act="verVehiculo" data-u="' + attr(u.id) + '" title="Ver el vehículo, su conductor y su remolque">' +
         UI.unidadCelda(u, (cd => '<span class="who-c' + (cd ? '' : ' sin') + '">' + Icon('user', '', 11) + esc(cd ? cd.nombre : 'Sin conductor') + '</span>')(MantConductor.de(m)),
           MantRemolque.junto(m)) + '</td>' +
-      '<td>' + UI.pill(prev ? 'info' : 'warn', prev ? 'Preventivo' : 'Correctivo') + Periodicos.fila(m) + '</td>' +
+      '<td>' + UI.pill(prev ? 'info' : 'warn', prev ? 'Preventivo' : 'Correctivo') +
+        '<div class="m-num mono" data-num="' + attr(m.id) + '" title="El consecutivo de este mantenimiento">' + esc(m.numero || '') + '</div>' + Periodicos.fila(m) + '</td>' +
       '<td title="' + attr([m.falla ? 'Qué pasó: ' + m.falla : Avances.titulo(m), como, m.lectura, partes.join(', ')].concat(novs).filter(Boolean).join('\n')) + '">' +
         '<div class="m-trab m-que">' + esc(que) + '</div>' + (abajo ? '<div class="dias m-1l m-trab">' + esc(abajo) + '</div>' : '') + '</td>' +
       /* Si el de repuestos es el taller de su OS, «Pasarlo al taller» (ver RepTaller) */
@@ -14431,8 +14582,9 @@ const TallerFila = {
         (m.fotos ? '<span class="chip" title="Fotos del taller">' + Icon('image', '', 12) + m.fotos + '</span>' : '') + '</div>' +
         '<button class="btn btn-sm" data-act="' + (prev ? 'pdfPreventivo' : 'pdfCorrectivo') + '" data-m="' + attr(m.id) + '" title="' +
           (prev ? 'El PDF del preventivo' : 'El PDF del arreglo, con sus fotos') + '">' + Icon('pdf', '', 12) + 'Ver PDF</button></div></td>' +
-      '<td><div class="m-pila">' + (progr ? UI.pill('violet', 'Programado') +
-        '<button class="btn btn-sm" data-act="ingresoArreglo" data-m="' + attr(m.id) + '" title="El vehículo llegó al taller">' + Icon('check', '', 12) + 'Ingresó</button>'
+      '<td><div class="m-pila">' + (progr ? UI.pill('violet', 'Programado') + (prev
+        ? '<button class="btn btn-sm" data-act="prevHecho" data-m="' + attr(m.id) + '" title="Se hizo el preventivo: completarlo">' + Icon('check', '', 12) + 'Ya se hizo</button>'
+        : '<button class="btn btn-sm" data-act="ingresoArreglo" data-m="' + attr(m.id) + '" title="El vehículo llegó al taller">' + Icon('check', '', 12) + 'Ingresó</button>')
         : enTaller ? (m.espera ? UI.pill('warn', 'Esperando repuestos') : UI.pill('bad', 'En taller')) +
         '<button class="btn btn-sm" data-act="terminarArreglo" data-m="' + attr(m.id) + '" title="La unidad salió del taller">' + Icon('check', '', 12) + 'Terminar</button>'
         /* Cerrado, sin «Editar»: la fila lo abre (Juan, 05/11/2026: «está de más») */
@@ -14450,8 +14602,8 @@ const TallerFila = {
      o de lugar. Una palabra a medio escribir también sirve («fren» encuentra «frenos»).
    · Primero los que tienen todas las palabras; después, los que tienen algunas. En cada grupo, los que más se parecen y, en un empate, el
      más reciente. Una palabra que sale en casi todos (como «2026») no basta para que salga uno, si hay otras palabras.
-   · Las palabras que coinciden se resaltan. Si lo que coincide no se ve en la fila (un avance, una orden, una foto, el número), sale
-     debajo de «Qué pasó», en lugar de la segunda línea.
+   · Las palabras que coinciden se resaltan. Si lo que coincide no se ve en la fila (un avance, una orden, una foto), sale debajo de «Qué
+     pasó», en lugar de la segunda línea.
    · Mientras se busca, las tarjetas, los avisos, los filtros y la tabla de siempre se esconden: solo se ve lo que se encontró. Se busca
      mientras se escribe, sin volver a pintar la página (el cursor no se pierde) */
 /* Los filtros de Taller SINUGRAVAS, en la misma barra del buscador (Juan, 26/11/2026: «al lado del campo para buscar… filtros básicos…
@@ -14829,7 +14981,7 @@ const TallerBusca = {
       nd.replaceWith(fr);
     });
   },
-  /* Si alguna palabra coincide en algo que no se ve en la fila (un avance, una orden, una foto, el número…), lo que dice, debajo de «Qué
+  /* Si alguna palabra coincide en algo que no se ve en la fila (un avance, una orden, una foto…), lo que dice, debajo de «Qué
      pasó» y en lugar de la segunda línea: la parte que más de esas palabras tenga, desde la primera que coincide (la columna es angosta:
      así se alcanza a ver). Completo, al pasar el mouse */
   donde(tr, x) {
@@ -14927,10 +15079,10 @@ Object.assign(Vistas, {
     const mesHoy = hoyISO.slice(0, 7), mesK = UIState.tallerMes || mesHoy, esHoy = mesK === mesHoy, iniK = mesK + '-01', finK = mesK + '-31';
     const mesTxtK = Fecha.mes(Fecha.parse(iniK), true).toLowerCase(), enMesK = fe => (fe || '').slice(0, 7) === mesK;
     const deTipoX = k => xs0.filter(x => enMesK(x.fecha) && String(x.tipo || '').toLowerCase() === k), prevX = deTipoX('preventivo'), corrX = deTipoX('correctivo');
-    const prevK = todos.filter(m => m.tipo === 'preventivo' && enMesK(m.fecha)), corrK = todos.filter(m => m.tipo === 'correctivo' && m.estado !== 'programado' && enMesK(m.fecha));
+    const prevK = todos.filter(m => m.tipo === 'preventivo' && m.estado !== 'programado' && enMesK(m.fecha)), corrK = todos.filter(m => m.tipo === 'correctivo' && m.estado !== 'programado' && enMesK(m.fecha));
     const pasaron = esHoy ? [] : [...new Set(todos.filter(m => m.tipo === 'correctivo' && m.estado !== 'programado' && m.fecha <= finK &&
       (m.estado === 'taller' || (m.salida || m.fecha) >= iniK)).map(m => m.unidad).concat(corrX.map(x => x.unidad).filter(Boolean)))];
-    const aceiteK = todos.find(m => m.tipo === 'preventivo' && /aceite/i.test(m.trabajo || '') && m.fecha <= finK);
+    const aceiteK = todos.find(m => m.tipo === 'preventivo' && m.estado !== 'programado' && /aceite/i.test(m.trabajo || '') && m.fecha <= finK);
     /* Del registro manual, los preventivos que hablan de aceite y no son de aceite hidráulico */
     const aceiteX = xs0.filter(x => x.fecha && x.fecha <= finK && String(x.tipo || '').toLowerCase() === 'preventivo' && /aceite/i.test(x.trabajo || '') &&
       !/hidr[aá]ulic/i.test(x.trabajo || '')).sort((a, b) => b.fecha.localeCompare(a.fecha))[0];
@@ -14964,8 +15116,8 @@ Object.assign(Vistas, {
         UI.kpi({ label: esHoy ? 'Último cambio de aceite' : 'Último cambio de aceite hasta ' + mesTxtK, valor: ultAc ? esc(esHoy ? Fecha.hace(ultAc.fecha) : Fecha.corta(ultAc.fecha)) : '—',
           icono: 'clock', meta: ultAc ? esc([ultAc.u ? UI.placaTxt(ultAc.u) : '', ultAc.quien].filter(Boolean).join(' · ')) : '' }) +
       '</div>' +
-      (vencidos.length ? '<div class="alert a-warn mb16">' + Icon('warn') + '<div><b>' + (vencidos.length === 1 ? 'Un arreglo programado no ha ingresado' : vencidos.length + ' arreglos programados no han ingresado') +
-        ':</b> ' + esc(vencidos.map(m => UI.placaTxt(Q.unidad(m.unidad)) + ' (' + Fecha.num(m.fecha) + ')').join(', ')) + '. Si ya llegó, use «Ingresó»; si se movió la cita, cámbiela con un clic en su fila.' +
+      Programado.franja(false) +
+      (vencidos.length ? '<div class="alert a-warn mb16">' + Icon('warn') + '<div>' + Programado.avisoVencidos(vencidos) +
         (f === 'programado' ? '' : ' <span class="link" data-act="filtroMant" data-v="programado">Ver los programados</span>') + '</div></div>' : '') +
       /* Cuál es y qué orden (Juan, 10/11/2026: «debe mostrarme en cuál o indicarme en cuál está el error»): la orden borrada no se ve en
          ningún lado (Flota guarda solo su número interno), así que aquí sale el arreglo, con «Ver el arreglo» y «Quitar la orden» */
@@ -15052,7 +15204,7 @@ Object.assign(Vistas, {
           (e.porDia ? '<div class="dias">' + esc(fmt(e, e.porDia)) + ' por día</div>' : '') + '</td>' +
         '<td class="nowrap">' + (e.estimada ? esc(Fecha.corta(e.estimada)) + '<div class="dias">' + (dias > 0 ? 'en ' + dias + (dias === 1 ? ' día' : ' días') : 'ya debería') + '</div>'
           : e.k === 'bad' ? '<span class="tx-bad">Ya le tocaba</span>' : '<span class="txt-3 fs12">' + (e.faltan != null ? 'Sin promedio diario' : '—') + '</span>') + '</td>' +
-        '<td>' + UI.pill(e.k, e.txt) + '</td>' +
+        '<td>' + UI.pill(e.k, e.txt) + Aceite.programado(u) + '</td>' +
         '<td class="tr nowrap"><button class="btn btn-sm" data-act="cambioAceite" data-u="' + u.id + '">' + Icon('gota', '', 12) + 'Cambio</button> ' +
           /* La lectura de esta unidad, sin escogerla en la lista (Juan, 24/11/2026; ver Ventanas.lectura) */
           '<button class="btn btn-sm" data-act="nuevaLectura" data-u="' + u.id + '" title="' + attr('Registrar ' + (u.tipo === 'maquinaria' ? 'el horómetro' : 'el kilometraje') +
@@ -16018,7 +16170,7 @@ Object.assign(Ventanas, {
       titulo: UI.placaTxt(u), sub: esc([u.clase || TIPOS[u.tipo].nombre, UI.nombre(u), u.modelo].filter(Boolean).join(' · ')), sinFoco: true,
       cuerpo: '<div class="vh-top"><div class="vh-foto">' + UI.foto(u) + '</div><div class="vh-dat">' +
           '<div class="vh-pills">' + (taller ? UI.pill('bad', 'En el taller') : UI.pill('ok', 'Trabajando')) +
-            (cita ? UI.pill('violet', 'Taller programado · ' + Programado.txt(Programado.de(cita), true)) : '') +
+            (cita ? UI.pill('violet', (cita.tipo === 'preventivo' ? 'Preventivo programado · ' : 'Taller programado · ') + Programado.txt(Programado.de(cita), true)) : '') +
             (est.k === 'nr' ? '' : UI.pill(est.k, 'Documentos: ' + est.txt.toLowerCase())) + '</div>' +
           (ult ? '<div class="vh-km"><span>' + (u.tipo === 'maquinaria' ? 'Horómetro' : 'Kilometraje') + '</span><b>' + esc(Aceite.fmt(u, ult.valor)) + '</b><em>' +
             esc(Fecha.hace(ult.fecha)) + '</em></div>' : '') + '</div></div>' +
@@ -16120,10 +16272,17 @@ Object.assign(Ventanas, {
        periódico en «¿Qué se hizo?» y el último proveedor de ese periódico; al guardar queda relacionado (ver Periodicos.alGuardarPrev) */
     const upe = !r0 && !nov && o.periodico ? Q.unidad(o.u) : null, per = upe ? o.periodico : null;
     const provIni = () => (r0 ? ProvFact.valor(r0) : (upe && Periodicos.provDe(per.p, upe)) || ProvFact.ultimoPreventivo());
+    /* Programado (Juan, 03/12/2026: «que también los preventivos se puedan programar porque a veces se hacen otro día… para que no se me
+       olvide»): «¿Ya se hizo?» arriba, en uno nuevo y en uno programado. Con «Programado» se pone el día, la hora y qué se va a hacer, con
+       el proveedor y la orden si ya se tienen; el kilometraje, el valor, las partes, el PDF y las fotos, cuando se haga. «Ya se hizo»
+       (o.hecho, el botón de su fila) abre el programado para completarlo, con la fecha de hoy y, si el remolque también estaba
+       programado, la casilla para dejarlo hecho también */
+    const prog0 = Boolean(r0 && r0.estado === 'programado'), conEst = !r0 || prog0, cita0 = prog0 ? Programado.de(r0) : null;
+    const sRem = prog0 ? MantRemolque.suyo(r0) : null, remProg = sRem && sRem.o.tipo === 'preventivo' && sRem.o.estado === 'programado' ? sRem : null;
     const m = Modal.abrir({
-      titulo: r0 ? 'Editar preventivo · ' + UI.placaTxt(u0) : nov ? 'Abrir caso · ' + UI.placaTxt(un) : upe ? 'Mantenimiento preventivo · ' + UI.placaTxt(upe)
+      titulo: r0 ? (prog0 ? (o.hecho ? 'Ya se hizo · ' : 'Preventivo programado · ') : 'Editar preventivo · ') + UI.placaTxt(u0) : nov ? 'Abrir caso · ' + UI.placaTxt(un) : upe ? 'Mantenimiento preventivo · ' + UI.placaTxt(upe)
         : 'Mantenimiento preventivo',
-      sub: r0 ? esc([u0.clase, UI.nombre(u0)].filter(Boolean).join(' · ')) : nov ? 'Preventivo: queda en «Taller SINUGRAVAS»'
+      sub: r0 ? esc([r0.numero, u0.clase, UI.nombre(u0)].filter(Boolean).join(' · ')) : nov ? 'Preventivo: queda en «Taller SINUGRAVAS»'
         : upe ? esc([upe.clase, UI.nombre(upe)].filter(Boolean).join(' · ')) : 'Cambio de aceite o servicio, con el PDF de Navitrans y las fotos', ancho: 'm-hoja',
       cuerpo:
         (r0 ? MantRemolque.banda(r0) : '') +
@@ -16133,38 +16292,45 @@ Object.assign(Ventanas, {
             (nov.manual ? 'registrada a mano ' + (nov.fecha === hoyISO ? 'hoy' : 'el ' + Fecha.corta(nov.fecha))
               : 'preoperacional ' + (nov.fecha === hoyISO ? 'de hoy' : 'del ' + Fecha.corta(nov.fecha)))) +
           '<br>Al guardar, la novedad pasa a «Abiertas».</div></div>' : '') +
+        (prog0 ? '<div class="alert a-info mb12 mp-hecho">' + Icon('calendar') + '<div>Estaba programado para el <b>' + esc(Programado.txt(cita0).replace(/\.$/, '')) + '</b>. ' +
+          'Complete lo que falte y guarde.</div></div>' : '') +
+        (conEst ? '<div class="field" id="mpEstC"><label>¿Ya se hizo?</label><div class="seg" id="mpEst">' +
+            [['cerrado', 'check', 'Ya se hizo'], ['programado', 'calendar', 'Programado']].map(x => '<button type="button" data-v="' + x[0] + '">' + Icon(x[1], '', 13) + x[2] +
+              '</button>').join('') + '</div>' +
+          '<div class="hint mp-solo-prog">Queda puesto para ese día. El kilometraje, el valor, el PDF y las fotos se ponen cuando se haga.</div></div>' : '') +
+        (remProg ? '<label class="cs-tambien mb12 mp-hecho"><input type="checkbox" id="mpDos" checked><span>También el ' + esc(MantRemolque.del(remProg)) + '</span></label>' : '') +
         /* Al corregirlo, o desde una novedad, la unidad no se cambia: va en el título */
         '<div class="row"><div class="field' + (r0 || nov || upe ? ' hidden' : '') + '"><label>Unidad</label><select class="inp" id="mpU">' + Opc.unidades(r0 ? u0.id : o.u) + '</select></div>' +
-        '<div class="field"><label>Fecha</label><input class="inp" type="date" id="mpF" value="' + attr(r0 ? r0.fecha : per ? per.f : hoyISO) + '"></div>' +
+        '<div class="field"><label id="mpFL">Fecha</label><input class="inp" type="date" id="mpF" value="' + attr(r0 ? r0.fecha : per ? per.f : hoyISO) + '"></div>' +
         /* La hora (Juan, 10/11/2026: «no tengo campo para poner la hora»), como la de entrada del correctivo */
-        '<div class="field" id="mpHC"><label>Hora</label><input class="inp" type="time" id="mpH" value="' + attr(r0 ? r0.horaEntrada || '' : ahora()) + '"></div></div>' +
+        '<div class="field" id="mpHC"><label>Hora</label><input class="inp" type="time" id="mpH" value="' + attr(r0 ? (prog0 ? cita0.h : r0.horaEntrada) || '' : ahora()) + '"></div></div>' +
         (r0 ? '' : MantRemolque.html('mp')) +
         /* El conductor de este mantenimiento (ver MantConductor) */
         MantConductor.html('mp') +
         '<div class="row"><div class="field"><label>Proveedor</label><select class="inp" id="mpP"><option value="">Sin proveedor</option>' +
           ProvFact.opciones(provIni()) + ProvFact.opcionNuevo() + '</select>' +
           '<div class="hint prov-nota" id="mpPn"></div></div>' +
-        '<div class="field"><label>Kilometraje u horómetro</label><input class="inp" id="mpL" placeholder="Ej.: 183.500 km"' + (r0 ? ' value="' + attr(r0.lectura || '') + '"' : '') + '>' +
+        '<div class="field mp-hecho"><label>Kilometraje u horómetro</label><input class="inp" id="mpL" placeholder="Ej.: 183.500 km"' + (r0 ? ' value="' + attr(r0.lectura || '') + '"' : '') + '>' +
           '<div class="hint">En un cambio de aceite, desde aquí se cuenta el próximo.</div></div></div>' +
         /* Con espacio para describirlo (Juan, 03/11/2026: «una que otra vez el mantenimiento preventivo se puede alargar») */
-        '<div class="field"><label>¿Qué se hizo?</label><textarea class="inp" id="mpT" rows="3" placeholder="Ej.: cambio de aceite y filtros, engrase general">' +
+        '<div class="field"><label id="mpTL">¿Qué se hizo?</label><textarea class="inp" id="mpT" rows="3" placeholder="Ej.: cambio de aceite y filtros, engrase general">' +
           esc(r0 ? r0.trabajo || '' : nov ? '' : per ? per.p : 'Cambio de aceite y filtros') + '</textarea></div>' +
-        '<div class="field" style="max-width:300px"><label>Valor</label><input class="inp" id="mpV" inputmode="numeric" placeholder="Ej.: 850.000"' +
+        '<div class="field mp-hecho" style="max-width:300px"><label>Valor</label><input class="inp" id="mpV" inputmode="numeric" placeholder="Ej.: 850.000"' +
           (r0 && r0.valor ? ' value="' + attr(r0.valor.toLocaleString('es-CO')) + '"' : '') + '><div class="hint" id="mpVn"></div></div>' +
         '<div class="field"><label>Órdenes de Facturación <span class="txt-3">(si tiene)</span></label><div class="oc-lista" id="mpO"></div>' +
           /* Hacer la OS o la OC aquí mismo, como en el caso (Juan, 24/11/2026; ver HacerOrden.botonesPrev) */
           HacerOrden.botonesPrev() +
           '<div class="hint">Márquela si el preventivo tiene orden. El valor de arriba cuenta hasta que la orden pase a contabilidad; desde ahí cuenta la orden.</div></div>' +
-        '<div class="field"><label>¿Qué partes tocó? <span class="txt-3">(opcional)</span></label><div class="reg-sel" id="mcSel"></div>' +
+        '<div class="field mp-hecho"><label>¿Qué partes tocó? <span class="txt-3">(opcional)</span></label><div class="reg-sel" id="mcSel"></div>' +
           '<div class="hint">Si las marca, este preventivo también sale en el plano de la unidad.</div></div>' +
         /* El PDF de Navitrans, pequeño, y al lado las fotos, cada una con lo que muestra (Juan, 03/11/2026) */
-        '<div class="row"><div class="field prev-pdf" style="flex:1 1 200px"><label>PDF de inspección rápida</label>' +
+        '<div class="row mp-hecho"><div class="field prev-pdf" style="flex:1 1 200px"><label>PDF de inspección rápida</label>' +
             Dz.html('mpDz', '<span class="solo-web">Arrastre aquí el PDF</span><span class="solo-cel">Subir el PDF</span>', 'El que manda Navitrans por WhatsApp',
               'application/pdf,image/*', false) + '</div>' +
           '<div class="field" style="flex:2 1 300px"><label>Fotos del mantenimiento <span class="txt-3">(opcional)</span></label>' +
             Dz.camara('mpFz') + Dz.html('mpFz', '<span class="solo-web">Arrastre aquí las fotos</span><span class="solo-cel">Escoger de la galería</span>',
               '<span class="solo-web">Puede soltar varias a la vez; a cada una se le escribe qué muestra</span>', 'image/*', true) + '</div></div>' +
-        '<div class="fotos" id="mpFotos"></div>',
+        '<div class="fotos mp-hecho" id="mpFotos"></div>',
       pie: (r0 ? '<span class="mf-left flex g8">' + Ventanas.botonEliminar(r0) + '</span>' : '') +
         '<button class="btn" data-act="cerrarModal">Cancelar</button><button class="btn btn-primary" data-act="guardarPreventivo">' + Icon('save', '', 14) + 'Guardar</button>'
     });
@@ -16204,8 +16370,8 @@ Object.assign(Ventanas, {
       inp.value = propuesta = a ? Aceite.fmt(u, a.valor) : '';
     };
     $('#mpU', m).addEventListener('change', proponer);
-    /* Al corregirlo, queda la suya */
-    if (!r0) proponer();
+    /* Al corregirlo, queda la suya; en uno programado todavía no tiene, y se propone para cuando se haga */
+    if (!r0 || prog0) proponer();
     /* Las partes, de la unidad escogida */
     m._casoNovs = nov ? [nov] : [];
     m._periodico = per ? per.p : null;
@@ -16242,7 +16408,31 @@ Object.assign(Ventanas, {
     const conductor = () => MantConductor.poner(m, 'mp', r0 || { unidad: $('#mpU', m).value });
     $('#mpU', m).addEventListener('change', conductor);
     conductor();
+    /* «¿Ya se hizo?» (ver arriba): lo que cambia con cada uno. El día y la hora, si no se han tocado: para programar, mañana a las 7:00 (en
+       uno programado, su cita); si ya se hizo, hoy y ahora */
+    m._estado = prog0 ? 'programado' : 'cerrado';
+    const ponerEstado = (v, porClic) => {
+      const prog = v === 'programado', f = $('#mpF', m), h = $('#mpH', m);
+      m._estado = v;
+      m.classList.toggle('mp-prog', prog);
+      $$('#mpEst button', m).forEach(b => b.classList.toggle('on', b.dataset.v === v));
+      $('#mpFL', m).textContent = prog ? 'Para cuándo' : 'Fecha';
+      $('#mpTL', m).textContent = prog ? '¿Qué se va a hacer?' : '¿Qué se hizo?';
+      $('[data-act="guardarPreventivo"]', m).innerHTML = prog ? Icon('calendar', '', 14) + (r0 ? 'Guardar' : 'Programar')
+        : Icon(prog0 ? 'check' : 'save', '', 14) + (prog0 ? 'Ya se hizo' : 'Guardar');
+      if (porClic && !m._fTocada) f.value = prog ? (prog0 ? cita0.f : Fecha.rel(1)) : prog0 || !per ? hoyISO : per.f;
+      if (porClic && !m._hTocada) h.value = prog ? (prog0 ? cita0.h || '' : '07:00') : ahora();
+      if (m._alCambiar) m._alCambiar();
+    };
+    if (conEst) {
+      $$('#mpEst button', m).forEach(b => b.addEventListener('click', () => ponerEstado(b.dataset.v, true)));
+      $('#mpF', m).addEventListener('input', () => { m._fTocada = true; });
+      $('#mpH', m).addEventListener('input', () => { m._hTocada = true; });
+      ponerEstado(m._estado, false);
+    }
     if (r0) EditarPreventivo.vigilar(m, r0);
+    /* Desde «Ya se hizo» de su fila: listo para completarlo */
+    if (prog0 && o.hecho) ponerEstado('cerrado', true);
     /* Si la orden que se hizo aquí no quedó relacionada al cerrar, se avisa (ver HacerOrden.alCerrarPrev) */
     m._alCerrar = () => HacerOrden.alCerrarPrev(m);
   },
@@ -17525,7 +17715,7 @@ const Leer = {
     const av = taller || m._conAvances ? AvancesForm.leer(m) : [], notas = av.map(a => a.n);
     const r0 = m._editar ? Datos.mantenimientos.find(x => x.id === m._editar) : null, tr = Cubre.leer(m, TallerRep.leer(m, 'mc', r0));
     return Object.assign({
-      numero: (r0 && r0.numero) || Num.mc(), unidad: u, prov: tr.prov, rep: tr.rep, repMismo: tr.repMismo, taller, notas,
+      numero: (r0 && r0.numero) || '', unidad: u, prov: tr.prov, rep: tr.rep, repMismo: tr.repMismo, taller, notas,
       entrada, horaEntrada: m._estado === 'programado' ? '' : ($('#mcEH', m) || {}).value || '', salida: taller ? '' : $('#mcS', m).value || entrada, horaSalida: taller ? '' : ($('#mcSH', m) || {}).value || '',
       programado: m._estado === 'programado' ? { f: entrada, h: $('#mcH', m).value } : null,
       trabajo: taller ? '' : $('#mcT', m).value.trim(),
@@ -18078,8 +18268,20 @@ Object.assign(Acciones, {
     Ventanas.caso(r);
     Toast.show(MantRemolque.aviso(x));
     Router.pintar(true);
+    Numeros.traer([x]);
   },
   casoIngreso(el) { const m = el.closest('.modal-bd'); if (m) Modal.cerrar(m); Acciones.ingresoArreglo(el); },
+  /* «Ya se hizo» del preventivo programado: su ventana, lista para completarlo (ver Ventanas.preventivo) */
+  prevHecho(el) {
+    const r = Datos.mantenimientos.find(x => x.id === el.dataset.m);
+    if (r && r.tipo === 'preventivo' && r.estado === 'programado') Ventanas.preventivo({ editar: r.id, hecho: true });
+  },
+  /* Uno de la franja de lo programado (ver Programado.franja) */
+  verProgramado(el) {
+    const r = Datos.mantenimientos.find(x => x.id === el.dataset.m);
+    if (!r) return;
+    if (r.tipo === 'preventivo') Ventanas.preventivo({ editar: r.id }); else Ventanas.caso(r);
+  },
   /* En el registro corto: la lista de todas las partes, si se pide */
   regVerLista(el) {
     const m = el.closest('.modal-bd'), v = m.classList.toggle('ver-lista');
@@ -18482,24 +18684,27 @@ Object.assign(Acciones, {
     const m = el.closest('.modal-bd'), u = Q.unidad($('#mpU', m).value);
     /* «Editar»: lo corregido queda en el mismo preventivo (ver EditarPreventivo) */
     if (m._editar) { await EditarPreventivo.guardar(m, el); return; }
+    /* Programado (ver Ventanas.preventivo): la cita y lo que se va a hacer; lo demás, cuando se haga */
+    const prog = m._estado === 'programado';
     /* El PDF de Navitrans se comprime poco, según la política */
-    const a = m._archivo ? await Archivos.conBoton(el, () => Archivos.preparar(m._archivo)) : null;
-    const fecha = $('#mpF', m).value || hoyISO, trabajo = $('#mpT', m).value.trim() || (m._casoNovs.length ? m._casoNovs[0].texto : 'Cambio de aceite'), lectura = $('#mpL', m).value.trim();
-    const partes = PlanoForm.escogidas(m);
+    const a = !prog && m._archivo ? await Archivos.conBoton(el, () => Archivos.preparar(m._archivo)) : null;
+    const fecha = $('#mpF', m).value || hoyISO, hora = $('#mpH', m).value, trabajo = $('#mpT', m).value.trim() || (m._casoNovs.length ? m._casoNovs[0].texto : 'Cambio de aceite');
+    const lectura = prog ? '' : $('#mpL', m).value.trim(), partes = prog ? [] : PlanoForm.escogidas(m), fotos = prog ? [] : m._fotos;
     const r = {
-      id: 'mt' + Date.now(), unidad: u.id, tipo: 'preventivo', fecha, horaEntrada: $('#mpH', m).value || undefined, trabajo, lectura, valor: Leer.pesos(m._manualV) || undefined,
+      id: 'mt' + Date.now(), unidad: u.id, tipo: 'preventivo', fecha, horaEntrada: prog ? undefined : hora || undefined, programado: prog ? { f: fecha, h: hora || '' } : undefined,
+      trabajo, lectura, valor: Leer.pesos(m._manualV) || undefined,
       aMano: m._manoV && ValorOrden.de([$('#mpO', m)]).length ? { v: true } : undefined,
-      adjunto: a ? a.nombre : 'Inspección rápida ' + u.placa + '.pdf', adjuntoId: a ? a.id : undefined, estado: 'cerrado', hora: ahora(), ts: marca(),
+      adjunto: prog ? undefined : a ? a.nombre : 'Inspección rápida ' + u.placa + '.pdf', adjuntoId: a ? a.id : undefined, estado: prog ? 'programado' : 'cerrado', hora: ahora(), ts: marca(),
       partes: partes.length ? partes : undefined,
       /* Sus fotos, con lo que muestran y su peso (ver Avances.dato) */
-      fotos: m._fotos.length || undefined, fotosData: m._fotos.length ? m._fotos.map(f => Avances.dato(f)) : undefined,
+      fotos: fotos.length || undefined, fotosData: fotos.length ? fotos.map(f => Avances.dato(f)) : undefined,
       /* La novedad que atiende, si se abrió como caso (ver Acciones.casoTipo) */
       novedades: m._casoNovs.length ? m._casoNovs.map(n => ({ i: n.i, f: n.fecha, p: n.preop, t: n.texto })) : undefined
     };
     ProvFact.poner(r, ProvFact.leer($('#mpP', m).value));
     Compras.ponerOrdenes(r, Compras.leer($('#mpO', m)));
     MantConductor.guardar(r, MantConductor.leer(m, 'mp'));
-    MantConductor.fijar(r);
+    if (!prog) MantConductor.fijar(r);
     Datos.mantenimientos.push(r);
     /* Y el preventivo del remolque, enlazado (ver MantRemolque) */
     const rem = MantRemolque.leer(m, 'mp'), x = rem && Q.unidad(rem) ? MantRemolque.crear(r, rem) : null;
@@ -18508,20 +18713,24 @@ Object.assign(Acciones, {
     Periodicos.alGuardarPrev(r, x, m);
     /* Si fue un cambio de aceite, su kilometraje u horómetro es el nuevo punto
        de partida para el próximo */
-    const n = Leer.pesos(lectura), reinicia = Aceite.aplica(u) && n && /aceite/i.test(trabajo);
+    const n = Leer.pesos(lectura), reinicia = !prog && Aceite.aplica(u) && n && /aceite/i.test(trabajo);
     if (reinicia) {
       u.aceite = Object.assign({ frecuencia: null }, u.aceite, { ultimo: n, ultimoFecha: fecha });
       Aceite.leer(u, fecha, n, 'cambio');
     }
     Modal.cerrar(m);
     const e = reinicia ? Aceite.estado(u) : null;
-    Toast.show('Preventivo guardado en <b>' + esc(UI.placaTxt(u)) + '</b>.' + (a ? '<br>' + esc(Archivos.resumen(a)) : '') +
+    Toast.show((prog ? 'Preventivo <b>' + Numeros.marca(r) + '</b> programado para el <b>' + esc(Programado.txt(r.programado)) + '</b> en <b>' + esc(UI.placaTxt(u)) + '</b>. ' +
+        'Sale en «Taller SINUGRAVAS»; cuando se haga, use «Ya se hizo».'
+      : 'Preventivo <b>' + Numeros.marca(r) + '</b> guardado en <b>' + esc(UI.placaTxt(u)) + '</b>.' + (a ? '<br>' + esc(Archivos.resumen(a)) : '')) +
       (m._casoNovs.length ? '<br>La novedad pasó a «Abiertas»; el caso está en «Taller SINUGRAVAS».' : '') +
       (e && e.proximo ? '<br>Próximo cambio de aceite: ' + esc(Aceite.fmt(u, e.proximo)) + '.' : e ? '<br>Falta decir cada cuánto se le cambia el aceite.' : '') +
       /* Sin orden y sin valor, como dice debajo del remolque (Juan, 25/11/2026) */
-      (x ? '<br>También se abrió el preventivo del remolque <b>' + esc(UI.placaTxt(Q.unidad(x.unidad))) + '</b>, sin orden y sin valor: ' +
+      (x ? '<br>También ' + (prog ? 'quedó programado' : 'se abrió') + ' el preventivo del remolque <b>' + esc(UI.placaTxt(Q.unidad(x.unidad))) + '</b>' + Numeros.marca(x, 'num-par') +
+        ', sin orden y sin valor: ' +
         'la OS y el valor quedan en el del camión.' : ''));
     Router.pintar(true);
+    Numeros.traer([r, x]);
   },
   /* Cambios de aceite */
   cambioAceite(el) { Ventanas.preventivo({ u: el.dataset.u }); },
@@ -18609,7 +18818,7 @@ Object.assign(Acciones, {
     /* Con sus adjuntos al final, como «Ver PDF» (ver AdjImpresos) */
     d.adjuntos = (d.adjuntos || []).map(a => Object.assign({}, a));
     const v = Ventanas.vistaPrevia('Historial de mantenimiento correctivo', Formatos.correctivo(d));
-    AdjImpresos.montar(v, d.adjuntos, 'Correctivo ' + d.numero + ' · ' + UI.placaTxt(d.unidad), () => {
+    AdjImpresos.montar(v, d.adjuntos, 'Correctivo' + (d.numero ? ' ' + d.numero : '') + ' · ' + UI.placaTxt(d.unidad), () => {
       const html = Formatos.correctivo(d);
       $('.doc-page', v).innerHTML = html;
       v._doc = '<div class="doc-page">' + html + '</div>' + (v._adjDoc || '');
@@ -18634,7 +18843,7 @@ Object.assign(Acciones, {
     const r = {
       id: 'mt' + Date.now(), unidad: d.unidad.id, tipo: 'correctivo', fecha: d.entrada, salida: d.salida || undefined,
       /* De cada foto se guarda su archivo (por su id) y lo que muestra */
-      trabajo: d.trabajo, fotos: d.fotos.length, fotosData: d.fotos.map(f => Avances.dato(f, f.nota)), numero: d.numero,
+      trabajo: d.trabajo, fotos: d.fotos.length, fotosData: d.fotos.map(f => Avances.dato(f, f.nota)),
       /* Sus adjuntos (ver Adjuntos); el PDF del arreglo no es uno: se arma con «Ver PDF» */
       adjuntos: d.adjuntos.length ? d.adjuntos : undefined,
       valor: d.valor || undefined, lectura: d.lectura || undefined, estado: d.programado ? 'programado' : d.salida ? 'cerrado' : 'taller', hora: ahora(), ts: marca(),
@@ -18662,12 +18871,13 @@ Object.assign(Acciones, {
     const x = d.remolque && Q.unidad(d.remolque) ? MantRemolque.crear(r, d.remolque) : null;
     if (x) Datos.mantenimientos.push(x);
     Modal.cerrar(m);
-    Toast.show('Correctivo <b>' + esc(d.numero) + '</b> guardado en <b>' + esc(UI.placaTxt(d.unidad)) + '</b>, con su PDF.' +
+    Toast.show('Correctivo <b>' + Numeros.marca(r) + '</b> guardado en <b>' + esc(UI.placaTxt(d.unidad)) + '</b>, con su PDF.' +
       (d.programado ? '<br>Programado para el ' + esc(Programado.txt(d.programado)) + ': cuando llegue, use «Ingresó».'
         : d.taller ? '<br>Caso abierto: con un clic en su fila del Taller SINUGRAVAS se anotan los avances.' : '') +
       (d.novedades.length ? '<br>' + (d.novedades.length === 1 ? 'La novedad pasó a «Abiertas»' : 'Las novedades pasaron a «Abiertas»') + '; el caso está en «Taller SINUGRAVAS».' : '') +
       (x ? '<br>' + MantRemolque.aviso(x) : ''));
     Router.pintar(true);
+    Numeros.traer([r, x]);
     Venc.trasArreglo(r);
   },
   /* PDF de un correctivo ya registrado. Los de ejemplo no tienen fotos reales:
@@ -18677,7 +18887,8 @@ Object.assign(Acciones, {
     const r = Datos.mantenimientos.find(x => x.id === el.dataset.m);
     if (!r) return;
     const fotos = () => (r.fotosData || []).map(f => ({ src: f.id && Archivos.vistos.has(f.id) ? Archivos.vistos.get(f.id).url : null, txt: f.txt }));
-    const d = { unidad: Q.unidad(r.unidad), prov: Q.provDe(r), fecha: r.fecha, horaEntrada: r.horaEntrada, lectura: r.lectura, trabajo: r.trabajo, partes: r.partes || [],
+    const d = { numero: r.numero || '', estado: r.estado, programado: r.programado, unidad: Q.unidad(r.unidad), prov: Q.provDe(r), fecha: r.fecha, horaEntrada: r.horaEntrada,
+      lectura: r.lectura, trabajo: r.trabajo, partes: r.partes || [],
       adjunto: r.adjuntoId ? r.adjunto : '', valor: r.valor, aMano: r.aMano, ordenes: r.ordenes || [], fotos: fotos(), enlace: r.enlace, cond: r.cond, condTxt: r.condTxt,
       /* Su PDF de Navitrans, seguido al final (ver AdjImpresos) */
       adjuntos: Adjuntos.de(r).map(a => Object.assign({}, a)) };
@@ -18693,13 +18904,13 @@ Object.assign(Acciones, {
       d.fotos = fotos();
       pintar();
     });
-    AdjImpresos.montar(v, d.adjuntos, 'Preventivo del ' + Fecha.num(r.fecha) + ' · ' + UI.placaTxt(d.unidad), pintar);
+    AdjImpresos.montar(v, d.adjuntos, 'Preventivo ' + (r.numero || 'del ' + Fecha.num(r.fecha)) + ' · ' + UI.placaTxt(d.unidad), pintar);
   },
   pdfCorrectivo(el) {
     const r = Datos.mantenimientos.find(x => x.id === el.dataset.m);
     const fotos = () => r.fotosData ? r.fotosData.map(f => ({ src: f.id && Archivos.vistos.has(f.id) ? Archivos.vistos.get(f.id).url : f.src || null, txt: f.txt, nota: f.nota }))
       : Array.from({ length: r.fotos || 0 }, (_, i) => ({ src: null, txt: 'Foto ' + (i + 1) + ' de ' + r.fotos + ' (ejemplo)' }));
-    const d = { numero: r.numero || Num.mc(), unidad: Q.unidad(r.unidad), prov: Q.provDe(r), rep: Q.repDe(r), repMismo: r.repMismo, entrada: r.fecha, horaEntrada: r.horaEntrada, salida: r.salida, horaSalida: r.horaSalida, trabajo: r.trabajo, fotos: fotos(),
+    const d = { numero: r.numero || '', unidad: Q.unidad(r.unidad), prov: Q.provDe(r), rep: Q.repDe(r), repMismo: r.repMismo, entrada: r.fecha, horaEntrada: r.horaEntrada, salida: r.salida, horaSalida: r.horaSalida, trabajo: r.trabajo, fotos: fotos(),
       partes: r.partes || [], componente: r.componente, falla: r.falla, lectura: r.lectura, llantas: r.llantas || [], llanta: r.llanta, notas: r.notas || [],
       valor: r.valor, valorTaller: r.valorTaller, valorRep: r.valorRep, aMano: r.aMano, ordenes: r.ordenes || [], estado: r.estado, programado: r.programado,
       enlace: r.enlace, cond: r.cond, condTxt: r.condTxt,
@@ -18719,7 +18930,7 @@ Object.assign(Acciones, {
       d.fotos = fotos();
       pintar();
     });
-    AdjImpresos.montar(v, d.adjuntos, 'Correctivo ' + d.numero + ' · ' + UI.placaTxt(d.unidad), pintar);
+    AdjImpresos.montar(v, d.adjuntos, 'Correctivo' + (d.numero ? ' ' + d.numero : '') + ' · ' + UI.placaTxt(d.unidad), pintar);
   },
 
   nuevaInspeccion(el) { Ventanas.inspeccion({ u: el.dataset.u }); },
@@ -24706,6 +24917,19 @@ const Sincro = {
       this.pintarEstado();
     }
   },
+  /* Lo que la nube puso por su cuenta en una fila que se acaba de guardar (el consecutivo, ver Numeros): la fila queda como está allá, y ese
+     dato, que ya no falta (ver Fila), no se sube otra vez */
+  puesto(t, fila, campo) {
+    const k = this.CLAVE[t] || 'id', m = this.ultimo[t], txt = m && m.get(fila[k]);
+    if (this.crudas[t]) this.crudas[t].set(fila[k], fila);
+    if (!txt) return;
+    const f = Object.assign(JSON.parse(txt), { [campo]: fila[campo] });
+    if (f.extra && Array.isArray(f.extra._sin)) {
+      f.extra._sin = f.extra._sin.filter(x => x !== campo);
+      if (!f.extra._sin.length) delete f.extra._sin;
+    }
+    m.set(fila[k], estable(f));
+  },
   /* Guardar ya (antes de una copia o de cerrar la sesión) */
   async ahora() {
     for (let i = 0; i < 3 && this.ocupado; i++) await new Promise(ok => setTimeout(ok, 300));
@@ -25807,8 +26031,10 @@ const Rutas = {
   ruta(id) { return Datos.rutas.find(r => r.id === id); },
   viaje(id) { return Datos.viajes.find(v => v.id === id); },
   nuevoId: p => p + marca().toString(36) + Math.random().toString(36).slice(2, 6),
-  corto: s => String(s || '').replace(/^(Fca\.|Ext\.)\s*/i, '').replace(/^El\s+/, ''),
-  nombre(r) { return r ? this.corto(r.origen) + ' → ' + this.corto(r.destino) : 'Ruta sin datos'; },
+  /* El nombre de la ruta, tal como se escribe en la pestaña «Rutas» (Juan, 04/12/2026: «quiero que se haga el cambio respectivo si yo hago
+     un cambio en las rutas, en el nombre de las rutas»): en las fichas, la lista, la imagen y el PDF. Antes se le quitaban «Fca.» y «Ext.»
+     del comienzo y el «El» que seguía, así que cambiar «Fca. Altamira» por «FCA. Altamira» no se veía en la semana */
+  nombre(r) { return r ? String(r.origen || '').trim() + ' → ' + String(r.destino || '').trim() : 'Ruta sin datos'; },
   /* El nombre largo, como en el Excel: TIPO | ORIGEN → DESTINO | CLIENTE */
   nombreTMS(r) { return [r.tipo, r.origen + ' → ' + r.destino, r.cliente].filter(x => String(x || '').trim()).join(' | ').toUpperCase(); },
   /* Programado es con día y con camión; si le falta uno, queda en «Por programar» */
@@ -25988,8 +26214,9 @@ const Rutas = {
   },
 
   /* ---- La ficha de un viaje ---- */
-  ficha(v) {
-    const r = this.ruta(v.ruta) || {}, al = this.revisar(v), prog = this.programado(v), fija = this.fija(v);
+  ficha(v, rx) {
+    /* rx: la ruta como va en la ventana de la ruta, para la ficha de ejemplo (ver muestra) */
+    const r = rx || this.ruta(v.ruta) || {}, al = rx ? [] : this.revisar(v), prog = this.programado(v), fija = !rx && this.fija(v);
     /* El peso real, con ✓ y en verde, si ya se puso (Juan, 08/11/2026); si no, las toneladas programadas */
     const peso = v.pesoReal != null ? '<i class="rt-real">' + Icon('check', '', 10) + esc(this.kgTxt(v.pesoReal)) + '</i>' : v.ton != null ? esc(this.tonTxt(v.ton)) : '';
     const det = prog ? [esc(v.hora || ''), peso].filter(Boolean).join(' · ')
@@ -26010,7 +26237,7 @@ const Rutas = {
       (u || v.conductor ? ' · Conductor: ' + (cd ? cd.nombre + (otro ? ' (el del camión es ' + (def ? def.nombre : 'ninguno') + ')' : '') : 'sin asignar') : '') +
       (v.pesoReal != null ? ' · Peso real: ' + this.kgTxt(v.pesoReal) + (v.ton != null ? ' (programadas ' + this.tonTxt(v.ton) + ')' : '') : '') +
       (v.racimos != null ? ' · ' + this.racTxt(v.racimos) : '') + (v.tiquete ? ' · con tiquete' : '') + this.appTit(v) + (al.length ? ' · Revisar: ' + al.join('; ') : '') +
-      (fija ? ' · semana liquidada' : ' · arrástrela para moverla');
+      (fija ? ' · semana liquidada' : rx ? '' : ' · arrástrela para moverla');
     /* La imagen del tipo, pequeña arriba a la derecha (Juan, 07/11/2026: «que salga en la tarjetita pequeñito») */
     const img = this.imagen(r.tipo);
     return '<div class="rt-v e-' + v.estado + (fija ? ' fija' : '') + '" role="button" tabindex="0" style="--c:' + this.color(r.tipo) + '" data-act="rtViaje" data-v="' + attr(v.id) +
@@ -26020,6 +26247,19 @@ const Rutas = {
       '</span>' + (linea ? '<span class="rt-esp">' + Icon('clock', '', 10) + '<i>' + esc(linea) + '</i></span>' : '') +
       (u || v.conductor ? '<span class="rt-cd' + (otro ? ' otro' : cd ? '' : ' sin') + '">' + Icon('user', '', 10) +
         '<i>' + esc(cd ? this.cortoNombre(cd.nombre) : 'Sin conductor') + '</i></span>' : '') + '</div>';
+  },
+  /* La ficha de ejemplo de la ventana de la ruta (Juan, 04/12/2026: «que cuando uno esté editando el nombre de la ruta, le muestre
+     gráficamente cómo se vería la ficha en la semana… a medida que uno va escribiendo»): la misma de la semana, con lo que se va escribiendo
+     (el tipo, el origen, el destino y las toneladas), hoy a las 6:00 y en el camión que más la ha usado (o el primero). No se abre ni se arrastra */
+  muestra(d, r0) {
+    const r = Object.assign({}, d, { origen: d.origen || 'Origen', destino: d.destino || 'Destino' });
+    const usa = r0 ? Datos.viajes.filter(x => x.ruta === r0.id && x.unidad && Q.unidad(x.unidad)) : [];
+    const cuenta = usa.reduce((o, x) => { o[x.unidad] = (o[x.unidad] || 0) + 1; return o; }, {});
+    const u = Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a])[0] || (this.camiones()[0] || {}).id || null;
+    const v = { id: '', ruta: '', unidad: u, conductor: null, fecha: hoyISO, hora: '06:00', ton: d.ton != null ? d.ton : null, estado: 'prog', nota: '', cambios: [] };
+    return '<div class="rr-prev-dia"><div class="rt-h"><b>' + this.diaSem(hoyISO) + '</b><span>' + this.dia(hoyISO) + '</span></div><div class="rt-c">' +
+      this.ficha(v, r).replace(/ data-act="rtViaje" data-v="[^"]*"/, '').replace(' draggable="true"', ' draggable="false"').replace(' role="button" tabindex="0"', '') + '</div></div>' +
+      '<div class="rr-prev-t"><b>Así se ve en la semana</b><span>Con lo que va escribiendo, en una casilla del tamaño más angosto. La hora y el camión son de ejemplo.</span></div>';
   },
   leyenda() {
     return '<div class="rt-ley">' + this.tipos().map(t => '<span>' + this.punto(t) + esc(t) + '</span>').join('') +
@@ -27418,6 +27658,8 @@ const Rutas = {
           '<div class="field"><label for="rrInt">Tipo interno</label><select class="inp" id="rrInt">' + opc(this.internos(), r.interno) + '</select></div></div>' +
         '<div class="row"><div class="field"><label for="rrO">Origen</label><input class="inp" id="rrO" autocomplete="off" value="' + attr(r.origen) + '" placeholder="Ej.: Fca. El Oyeto"></div>' +
           '<div class="field"><label for="rrD">Destino</label><input class="inp" id="rrD" autocomplete="off" value="' + attr(r.destino) + '" placeholder="Ej.: Ext. El Gran Sinú"></div></div>' +
+        /* La ficha, como queda en la semana (ver muestra) */
+        '<div class="rr-prev" id="rrPrev"></div>' +
         '<div class="row"><div class="field"><label for="rrC">Cliente o frente</label><input class="inp" id="rrC" autocomplete="off" value="' + attr(r.cliente) + '"></div>' +
           '<div class="field" style="max-width:160px"><label for="rrT">Ton. estándar</label><input class="inp" id="rrT" inputmode="decimal" autocomplete="off" value="' + attr(this.tonEsc(r.ton)) + '"></div></div>' +
         '<div class="field mb0"><label for="rrObs">Observación <span class="txt-3">(opcional)</span></label><input class="inp" id="rrObs" autocomplete="off" value="' + attr(r.obs || '') + '"></div>' +
@@ -27444,6 +27686,7 @@ const Rutas = {
       const d = this.leerRuta(m), k = x => Catalogo.clave([x.tipo, x.origen, x.destino, x.cliente].join('|'));
       const igual = d.origen && d.destino && Datos.rutas.find(x => x.id !== m._id && k(x) === k(d));
       $('#rrNom', m).textContent = 'El nombre largo, como en el Excel, se arma solo: ' + (d.origen || d.destino ? this.nombreTMS(d) : 'TIPO | ORIGEN → DESTINO | CLIENTE') + '.';
+      $('#rrPrev', m).innerHTML = this.muestra(d, r0);
       $('#rrAl', m).innerHTML = igual ? '<div class="alert a-warn mb12">' + Icon('warn') + '<div><b>Ya hay una ruta igual</b>' + esc(this.nombreTMS(igual)) +
         (igual.activa === false ? ' (inactiva)' : '') + '. Se puede guardar igual.</div></div>' : '';
       /* Si cambia el valor que tenía: desde un día (los viajes de antes se quedan con el de antes) o para todos (para corregir un error) */
@@ -27907,7 +28150,7 @@ const Venc = {
     const m = Modal.abrir({
       titulo: x0 ? 'Editar garantía' : 'Agregar garantía', sinFoco: true,
       sub: u ? esc(UI.placaTxt(u) + ' · ' + (UI.nombre(u) || TIPOS[u.tipo].nombre)) : 'El vehículo nuevo, la batería o cualquier repuesto con garantía',
-      cuerpo: (r ? '<div class="alert a-info mb16">' + Icon('tool') + '<div><b>Viene del arreglo ' + esc(r.numero || r.id) + '</b> · ' + esc(Comp.texto(Comp.de(r)) || 'Cambio de batería') +
+      cuerpo: (r ? '<div class="alert a-info mb16">' + Icon('tool') + '<div><b>Viene del arreglo ' + Numeros.marca(r) + '</b> · ' + esc(Comp.texto(Comp.de(r)) || 'Cambio de batería') +
           ', terminado el ' + esc(Fecha.corta(r.salida || hoyISO)) + '. Proveedor y órdenes tomados del arreglo. Si la batería no trae garantía porque fue garantía sobre garantía, ' +
           'márquelo abajo y guarde: queda anotado.</div></div>' : '') +
         /* La foto, como la de un perfil: se toca y se ve en grande */
@@ -28068,7 +28311,7 @@ const Venc = {
           if (g) return 'Ya está en la garantía de ' + String(g.tipo || 'otra cosa').toLowerCase() + (v.id !== o.flota_id ? ' · ' + UI.placaTxt(v) : '');
         }
         const a = Compras.arregloDe(o, null), f = a ? Fecha.num(a.fecha) : '';
-        return !a ? '' : a.tipo === 'preventivo' ? 'Ya está en el preventivo del ' + f : 'Ya está en ' + (a.numero ? a.numero + ' · ' + f : 'el arreglo del ' + f);
+        return !a ? '' : 'Ya está en ' + (a.numero ? a.numero + ' · ' + f : (a.tipo === 'preventivo' ? 'el preventivo del ' : 'el arreglo del ') + f);
       }
     };
   },
@@ -28329,6 +28572,10 @@ const Periodicos = {
       return '<button type="button" class="per-c ' + (a.r ? 'ok' : 'mano') + '"' + dat + ' title="' + attr(tit) + '">' + Icon('check', '', 11) +
         esc(this.diaTxt(c, a.f) + (a.r ? '' : ' · a mano') + mas) + '</button>';
     }
+    /* Uno programado en ese periodo (ver Ventanas.preventivo): todavía no cuenta; con un clic, su ventana */
+    const pg = Datos.mantenimientos.find(r => r.unidad === u.id && r.estado === 'programado' && this.es(r.periodicos, p) && r.fecha >= per.ini && r.fecha <= per.fin);
+    if (pg) return '<button type="button" class="per-c prog" data-act="editarMant" data-m="' + attr(pg.id) + '" title="' + attr('Programado para el ' +
+      Programado.txt(Programado.de(pg)).replace(/\.?$/, '.') + ' Cuenta cuando se haga. Clic para verlo') + '">' + Icon('calendar', '', 11) + esc(this.diaTxt(c, pg.fecha)) + '</button>';
     const sug = this.entradas(p, u, per).find(e => e.s);
     if (sug) return '<button type="button" class="per-c sug"' + dat + ' title="' + attr('Tiene una entrada con «' + c.comp + '» (' + (sug.r.numero || 'sin número') + '). Clic para relacionarla') + '">¿' +
       esc(this.diaTxt(c, sug.r.fecha)) + '?</button>';
@@ -28505,7 +28752,8 @@ const Periodicos = {
     if (!m || !m._periodico) return;
     const p = m._periodico, c = this.ajustes(p), tambien = this.parejaTxt(r, p);
     this.marcar(r, p);
-    setTimeout(() => Toast.show('Quedó como <b>' + esc(p) + '</b> de ' + esc(this.perLargo(c, this.periodo(c, r.fecha))) + ' en Periódicos.' + tambien), 400);
+    setTimeout(() => Toast.show((r.estado === 'programado' ? 'Cuando se haga, cuenta como <b>' : 'Quedó como <b>') + esc(p) + '</b> de ' +
+      esc(this.perLargo(c, this.periodo(c, r.fecha))) + ' en Periódicos.' + tambien), 400);
   },
   /* ---- Catálogo: cada cuánto, a qué vehículos y el componente que lo reconoce ---- */
   catExtras(l, v, i, puede) {
@@ -28678,7 +28926,7 @@ const HacerOrden = {
     const u = Q.unidad(($('#mpU', f) || {}).value);
     if (!u) return null;
     const r0 = f._editar ? Datos.mantenimientos.find(x => x.id === f._editar) : null, s = r0 ? MantRemolque.suyo(r0) : null;
-    return { id: '', form: f, tipo: 'preventivo', unidad: u.id, fecha: $('#mpF', f).value || hoyISO, trabajo: $('#mpT', f).value,
+    return { id: '', form: f, tipo: 'preventivo', numero: r0 ? r0.numero : undefined, unidad: u.id, fecha: $('#mpF', f).value || hoyISO, trabajo: $('#mpT', f).value,
       rem: MantRemolque.leer(f, 'mp') || (s && s.rem ? s.u.id : null) };
   },
   notaPrev(r, u) {
@@ -28789,7 +29037,7 @@ const HacerOrden = {
     if (!u) return;
     const que = this.que(r);
     const m = Modal.abrir({
-      titulo: 'Hacer la orden en Facturación', sub: esc([r.form ? 'Preventivo' : r.numero, UI.placaTxt(u), u.clase].filter(Boolean).join(' · ')), sinFoco: true, ancho: 'm-hoja',
+      titulo: 'Hacer la orden en Facturación', sub: esc([r.numero || (r.form ? 'Preventivo' : ''), UI.placaTxt(u), u.clase].filter(Boolean).join(' · ')), sinFoco: true, ancho: 'm-hoja',
       cuerpo: '<div class="field"><label>¿Qué orden?</label><div class="hor-tipo" id="hoT">' + Object.keys(this.TIPOS).map(k =>
           '<button type="button" class="zchip" data-v="' + k + '" aria-pressed="false"></button>').join('') + '</div></div>' +
         '<div class="field"><label>Proveedor</label><select class="inp" id="hoP"><option value="">Escoja el proveedor</option>' +
@@ -28888,6 +29136,9 @@ const HacerOrden = {
     return ok;
   },
   async crear(r, u, d, llave) {
+    /* El número que se le manda es el que puso la base (ver Numeros): si no ha llegado, se trae antes. El preventivo que todavía no se
+       guarda no lo tiene: Facturación lo muestra cuando se relacione */
+    if (!r.form && !r.numero) await Numeros.traer([r]);
     /* iva_incluido: los valores ya traen el IVA (SQL 217 de Facturación) */
     const p = { llave, tipo: d.tipo, flota_id: u.id, proveedor_id: d.x.id, items: d.items, arreglo: r.numero || (r.form ? 'Preventivo del ' + Fecha.num(r.fecha) : ''), iva_incluido: true };
     if (d.nota) p.nota = d.nota;
