@@ -1095,6 +1095,8 @@ html[data-theme="dark"] .tbl-busca mark{background:rgba(250,204,21,.32);color:va
 .pj-ch svg{width:11px;height:11px}
 tr.pj-sep td{background:var(--surface-2);font-size:11px;font-weight:650;color:var(--text-3);padding-top:7px;padding-bottom:7px}
 tr.pj-ter td{opacity:.62}
+.pj-sep.pj-fuera td{background:var(--warn-50);color:var(--warn-700)}
+.pj-sep.pj-fuera td svg{vertical-align:-2px;margin-right:6px}
 /* La llanta de un avance (Juan, 09/11/2026): el dibujo chico para tocarla en el caso, su etiqueta y lo anotado en el área Llantas */
 .cs-ll{display:flex;gap:16px;align-items:center;border:1px solid var(--border);background:var(--surface-2);border-radius:10px;padding:10px 14px;margin:8px 0 2px}
 .cs-ll-d{width:132px;flex:0 0 132px}
@@ -15467,9 +15469,9 @@ Object.assign(Vistas, {
   /* ---------------------------------------------------------------- Peajes
      Los pasos y las devoluciones de Gopass (ver Peajes), como la maqueta que
      aprobó Juan el 08/11/2026: el mes (por defecto el de hoy), lo que costó,
-     cada vehículo (los de un tercero aparte, sin sumar), las placas que no
-     están en Flota (en su recuadro, sin sumar en nada), las devoluciones que
-     pueden faltar, cada peaje por sentido, el gasto de cada mes y los
+     cada vehículo (desde el 05/12/2026 suma todo lo del Excel: la flota, los
+     de un tercero y, al final, las placas que no están en Flota, con su
+     aviso), las devoluciones que pueden faltar, cada peaje por sentido, el gasto de cada mes y los
      archivos cargados */
   peajes() {
     const titulo = 'Peajes', sub = 'Pasos y devoluciones de Gopass';
@@ -15496,10 +15498,13 @@ Object.assign(Vistas, {
     const det = Peajes.pasos(mes), lista = Array.isArray(det) ? det : null, fl = lista && Peajes.faltan(lista, mes);
     const abiertos = fl ? fl.viajes.filter(x => x.estado !== 'bien') : [];
     if (fl) filas.forEach(f => { const xs = abiertos.filter(x => x.placa === f.p); f.fn = xs.reduce((s, x) => s + x.faltan.length, 0); f.fv = xs.reduce((s, x) => s + x.v, 0); });
+    /* Todo lo del Excel suma (Juan, 05/12/2026: «metemos todo y que la sumatoria tenga en cuenta a todos los vehículos que estamos
+       cargando en el Excel… pero que salga el aviso de que no hacen parte de la flota»): la flota, los de un tercero y las placas
+       que no están en Flota, que salen al final de la tabla con su aviso. Del 09/11 al 05/12 solo sumaba la flota */
     const propias = filas.filter(f => f.u && !f.ter), terceros = filas.filter(f => f.ter), fuera = filas.filter(f => !f.u);
-    const s = k => propias.reduce((a, f) => a + (f[k] || 0), 0);
+    const s = k => filas.reduce((a, f) => a + (f[k] || 0), 0);
     const r = { pasos: s('pasos'), cob: s('cob'), dev: s('dev'), nDev: s('nDev'), neto: s('neto'), fn: s('fn'), fv: s('fv') };
-    const propiosF = abiertos.filter(x => x.u && !terU(x.u)), terF = abiertos.filter(x => terU(x.u)), reclamados = propiosF.filter(x => x.estado === 'reclamar').length;
+    const reclamados = abiertos.filter(x => x.estado === 'reclamar').length;
     const reintentar = '<span class="link" data-act="peajesReintentar">Intentar otra vez</span>';
     const kpis = UI.kpi({ label: 'Gasto en peajes', valor: n(r.neto), icono: 'pesos',
         meta: r.pasos + (r.pasos === 1 ? ' paso' : ' pasos') + ' en ' + esc(mesCorto) + ' · lo cobrado menos lo devuelto' }) +
@@ -15513,32 +15518,36 @@ Object.assign(Vistas, {
         : { label: 'Devoluciones que pueden faltar', icono: 'warn', color: 'var(--ink-400)', valor: det && det.error ? '—' : '…',
           meta: det && det.error ? 'No llegaron los pasos del mes · ' + reintentar : 'Revisando los regresos del mes…' });
 
-    /* Por vehículo; los de un tercero aparte, al final. Las flechitas ordenan; por defecto, el que más costó, y lo que sale con raya
-       va al final */
+    /* Por vehículo: la flota, después los de un tercero y al final las placas que no están en Flota, con su aviso y «Asignar»; todos
+       suman. Las flechitas ordenan dentro de cada grupo; por defecto, el que más costó, y lo que sale con raya va al final */
     const cols = [['pasos', 'Pasos'], ['cob', 'Cobrado'], ['dev', 'Devuelto'], ['neto', 'Neto'], ['fv', 'Pueden faltar']];
     const ord = UIState.peajesOrden, col = cols.find(c => c[0] === ord.k) || cols[3];
     const orden = (a, b) => { const x = a[col[0]] || null, z = b[col[0]] || null; return (x == null) - (z == null) || (x == null ? 0 : ord.asc ? x - z : z - x) || b.neto - a.neto; };
-    const celdaU = f => (f.u ? UI.unidadCelda(f.u) : '<span class="mono">' + esc(f.p) + '</span> <span class="txt-3 fs12">sin vehículo</span>');
-    const fila = f => '<tr class="' + [f.u ? 'row-click' : '', f.ter ? 'pj-ter' : ''].join(' ').trim() + '"' + (f.u ? ' data-act="irUnidad" data-u="' + f.u.id + '" data-tab="peajes"' : '') +
+    const celdaU = f => (f.u ? UI.unidadCelda(f.u) : '<span class="mono">' + esc(f.p) + '</span> ' + UI.pill('warn', 'No está en Flota', true) +
+      ' <span class="link fs12" data-act="asignarPlacaGopass" data-p="' + attr(f.p) + '" title="Si es de un vehículo de Flota, asígnela">Asignar</span>');
+    const fila = f => '<tr class="' + (f.u ? 'row-click' : '') + '"' + (f.u ? ' data-act="irUnidad" data-u="' + f.u.id + '" data-tab="peajes"' : '') +
       '><td>' + celdaU(f) + '</td><td class="num">' + f.pasos + '</td><td class="num nowrap">' + n(f.cob) + '</td><td class="num nowrap">' + (f.dev ? n(f.dev) : '—') + '</td>' +
       '<td class="num nowrap"><b>' + n(f.neto) + '</b></td><td class="num nowrap">' + (f.fn == null ? '…' : f.fn ? '<span class="tx-warn" style="font-weight:650">' + n(f.fv) +
         '</span><div class="dias d-warn">' + f.fn + (f.fn === 1 ? ' peaje' : ' peajes') + '</div>' : '—') + '</td></tr>';
-    const tablaU = !propias.length && !terceros.length ? UI.empty('peaje', 'Sin pasos de la flota en ' + esc(mesCorto), 'Cargue el Excel de Gopass con los días de este mes.')
+    const tablaU = !filas.length ? UI.empty('peaje', 'Sin pasos en ' + esc(mesCorto), 'Cargue el Excel de Gopass con los días de este mes.')
       : '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Vehículo</th>' + cols.map(c => '<th class="num ord' + (c === col ? ' on' : '') + '" data-act="ordenPeajes" data-k="' +
           c[0] + '" aria-sort="' + (c === col ? (ord.asc ? 'ascending' : 'descending') : 'none') + '" title="Ordenar por ' + c[1].toLowerCase() + '">' +
           Icon(c === col ? (ord.asc ? 'chevU' : 'chevD') : 'ordenar', 'ord-f', 11) + c[1] + '</th>').join('') + '</tr></thead><tbody>' +
         propias.sort(orden).map(fila).join('') +
-        (terceros.length ? '<tr class="pj-sep"><td colspan="6">De terceros · salen del saldo de SINUGRAVAS en Gopass, pero no suman al gasto de la flota</td></tr>' +
+        (terceros.length ? '<tr class="pj-sep"><td colspan="6">De terceros · salen del saldo de SINUGRAVAS en Gopass y suman en el total</td></tr>' +
           terceros.sort(orden).map(fila).join('') : '') +
-        '</tbody><tfoot><tr><td>Total de la flota</td><td class="num">' + r.pasos + '</td><td class="num nowrap">' + n(r.cob) + '</td><td class="num nowrap">' + n(r.dev) + '</td>' +
+        (fuera.length ? '<tr class="pj-sep pj-fuera"><td colspan="6">' + Icon('warn', '', 12) + (fuera.length === 1 ? 'No hace parte' : 'No hacen parte') +
+          ' del sistema de gestión de flota · ' + (fuera.length === 1 ? 'viene en el Excel de Gopass y suma' : 'vienen en el Excel de Gopass y suman') + ' en el total</td></tr>' +
+          fuera.sort(orden).map(fila).join('') : '') +
+        '</tbody><tfoot><tr><td>' + (terceros.length || fuera.length ? 'Total, con todas las placas' : 'Total') + '</td><td class="num">' + r.pasos + '</td><td class="num nowrap">' + n(r.cob) + '</td><td class="num nowrap">' + n(r.dev) + '</td>' +
         '<td class="num nowrap">' + n(r.neto) + '</td><td class="num nowrap">' + (!fl ? '…' : r.fn ? n(r.fv) + '<div class="dias">' + r.fn + (r.fn === 1 ? ' peaje' : ' peajes') +
           '</div>' : '—') + '</td></tr></tfoot></table></div>';
 
-    /* Los regresos a los que les puede faltar una devolución, el más reciente arriba; los de un tercero, en una nota */
+    /* Los regresos a los que les puede faltar una devolución, el más reciente arriba; de todas las placas (05/12/2026) */
     const filaF = x => {
       const a = x.rg[0], z = x.rg[x.rg.length - 1], ids = attr(x.faltan.map(f => f.p.id).join(',')), u = x.u && Q.unidad(x.u);
       const marcar = (k, t) => '<span class="link" data-act="peajeRevision" data-k="' + k + '" data-ids="' + ids + '">' + t + '</span>';
-      return '<tr><td>' + (u ? UI.unidadCelda(u) : '<span class="mono">' + esc(x.placa) + '</span>') + '</td>' +
+      return '<tr><td>' + (u ? UI.unidadCelda(u) : '<span class="mono">' + esc(x.placa) + '</span> <span class="txt-3 fs12">no está en Flota</span>') + '</td>' +
         '<td class="nowrap">' + esc(Fecha.corta(a.fecha)) + '<div class="txt-3 fs12">' + esc(hora(a.hora) + (z !== a ? ' a ' + hora(z.hora) : '')) + '</div></td>' +
         '<td><div class="pj-chs">' + x.rg.map(p => {
           const f = x.faltan.find(q => q.p === p);
@@ -15551,21 +15560,19 @@ Object.assign(Vistas, {
           : marcar('reclamar', 'Reclamar') + ' <span class="txt-3">·</span> ' + marcar('bien', 'Está bien')) + '</td></tr>';
     };
     const tablaF = !fl ? UI.empty('peaje', det && det.error ? 'No llegaron los pasos del mes' : 'Revisando los regresos del mes…', det && det.error ? reintentar : '')
-      : !propiosF.length ? UI.empty('check', 'Nada por revisar', 'En ' + esc(mesCorto) + ', ningún regreso quedó a medias: o devolvieron todos sus peajes, o ninguno.')
+      : !abiertos.length ? UI.empty('check', 'Nada por revisar', 'En ' + esc(mesCorto) + ', ningún regreso quedó a medias: o devolvieron todos sus peajes, o ninguno.')
       : '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Vehículo</th><th>Regreso</th><th>Peajes del regreso</th><th class="num">Podría faltar</th><th></th></tr></thead><tbody>' +
-        propiosF.sort((a, b) => (b.rg[0].fecha + b.rg[0].hora).localeCompare(a.rg[0].fecha + a.rg[0].hora)).map(filaF).join('') + '</tbody></table></div>';
-    const bien = fl ? fl.viajes.filter(x => x.estado === 'bien' && x.u && !terU(x.u)).length : 0;
-    const porTer = {};
-    terF.forEach(x => { const q = porTer[x.placa] || (porTer[x.placa] = { n: 0, v: 0 }); q.n += x.faltan.length; q.v += x.v; });
-    const pieF = !fl ? '' : [Object.keys(porTer).map(p => p + ' (de un tercero) tiene ' + porTer[p].n + ' más, por ' + Money.format(porTer[p].v) + '.').join(' '),
+        abiertos.sort((a, b) => (b.rg[0].fecha + b.rg[0].hora).localeCompare(a.rg[0].fecha + a.rg[0].hora)).map(filaF).join('') + '</tbody></table></div>';
+    const bien = fl ? fl.viajes.filter(x => x.estado === 'bien').length : 0;
+    const pieF = !fl ? '' : [
       bien ? (bien === 1 ? 'Un regreso revisado («Está bien») ya no sale.' : bien + ' regresos revisados («Está bien») ya no salen.') : '',
       fl.ninguno ? (fl.ninguno === 1 ? 'Además, un regreso no tuvo ninguna devolución' : 'Además, ' + fl.ninguno + ' regresos no tuvieron ninguna devolución') +
         ': puede que el camión volviera cargado.' : ''].filter(Boolean).join(' ');
 
-    /* Cada peaje por sentido, solo de los vehículos de la flota; el que más cobró arriba */
+    /* Cada peaje por sentido, de todas las placas del Excel; el que más cobró arriba */
     const pj = {};
     (lista || []).forEach(p => {
-      if (p.fecha.slice(0, 7) !== mes || !Peajes.cuenta(p.placa)) return;
+      if (p.fecha.slice(0, 7) !== mes) return;
       const k = p.peaje + '|' + p.sentido, g = pj[k] || (pj[k] = { c: Peajes.nombre(p.peaje), s: p.sentido, reg: Peajes.regreso(p.peaje) === p.sentido, pasos: 0, nDev: 0, cob: 0, dev: 0 });
       g.pasos++; g.cob += p.valor; g.dev += p.devuelto;
       if (p.devuelto > 0) g.nDev++;
@@ -15585,7 +15592,7 @@ Object.assign(Vistas, {
     /* Los doce meses del año escogido: lo neto abajo y lo devuelto encima (las dos juntas son lo cobrado) */
     const y = +mes.slice(0, 4), mm = Array.from({ length: 12 }, (_, i) => y + '-' + String(i + 1).padStart(2, '0'));
     const vals = mm.map(x => {
-      const l = Peajes.meses.filter(m => m.mes === x && Peajes.cuenta(m.placa));
+      const l = Peajes.meses.filter(m => m.mes === x);
       return { neto: l.reduce((a, m) => a + m.cobrado - m.devuelto, 0), dev: l.reduce((a, m) => a + m.devuelto, 0) };
     });
     const tope = Math.max.apply(null, vals.map(v => v.neto + v.dev).concat([1])), alto = v => Math.max(2, Math.round(v / tope * 100));
@@ -15604,24 +15611,12 @@ Object.assign(Vistas, {
         '<td class="nowrap">' + esc(Fecha.corta(a.desde) + ' a ' + Fecha.corta(a.hasta)) + '</td><td class="num">' + a.pasos.toLocaleString('es-CO') + '</td></tr>').join('') +
       '</tbody></table></div>';
 
-    /* Las placas de Gopass que no están en Flota (ni asignadas) en el mes: en su recuadro, con su total y «Asignar», sin sumar en nada */
-    const sF = k => fuera.reduce((a, f) => a + f[k], 0);
-    const cajaFuera = !fuera.length ? '' : UI.card('Placas que no están en Flota · ' + esc(mesTxt),
-      '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Placa</th><th class="num">Pasos</th><th class="num">Cobrado</th><th class="num">Devuelto</th>' +
-        '<th class="num">Neto</th><th></th></tr></thead><tbody>' +
-        fuera.sort((a, b) => b.neto - a.neto).map(f => '<tr><td class="mono">' + esc(f.p) + '</td><td class="num">' + f.pasos + '</td><td class="num nowrap">' + n(f.cob) + '</td>' +
-          '<td class="num nowrap">' + (f.dev ? n(f.dev) : '—') + '</td><td class="num nowrap"><b>' + n(f.neto) + '</b></td>' +
-          '<td class="tr"><span class="link fs12" data-act="asignarPlacaGopass" data-p="' + attr(f.p) + '">Asignar</span></td></tr>').join('') + '</tbody>' +
-        (fuera.length > 1 ? '<tfoot><tr><td>Total aparte</td><td class="num">' + sF('pasos') + '</td><td class="num nowrap">' + n(sF('cob')) + '</td>' +
-          '<td class="num nowrap">' + n(sF('dev')) + '</td><td class="num nowrap">' + n(sF('neto')) + '</td><td></td></tr></tfoot>' : '') + '</table></div>',
-      { flush: true, cls: 'mb16', sub: 'Van aparte y no suman al gasto de la flota. Si alguna es de un vehículo, asígnela y desde ahí suma' });
     const html = head +
       '<div class="toolbar"><label class="flex aic g8"><span class="txt-2 fs12">Mes</span><select class="inp" id="pjMes" style="width:auto">' +
         meses.map(x => '<option value="' + x + '"' + (x === mes ? ' selected' : '') + '>' + esc(Peajes.mesTxt(x)) + '</option>').join('') + '</select></label></div>' +
       '<div class="grid g4 mb16">' + kpis + '</div>' +
       UI.card('Por vehículo · ' + esc(mesTxt), tablaU, { flush: true, cls: 'mb16', sub: 'Clic en un vehículo para ver sus peajes',
         pie: '<span class="txt-3 fs12">Cada paso cuenta una vez, aunque Gopass repita la fila con la nota crédito de su devolución.</span>' }) +
-      cajaFuera +
       '<div id="pjFaltan">' + UI.card('Devoluciones que pueden faltar · ' + esc(mesTxt), tablaF, { flush: true, cls: 'mb16', sub: 'Regresos en los que unos peajes devolvieron la diferencia del eje levantado y otros no',
         pie: pieF ? '<span class="txt-3 fs12">' + esc(pieF) + '</span>' : '' }) + '</div>' +
       '<div class="grid g2">' +
@@ -17487,7 +17482,7 @@ Object.assign(Ventanas, {
         (x.r.malas.length === 1 ? ' fila no se entendió' : ' filas no se entendieron') + ' (fila ' + x.r.malas.slice(0, 8).join(', ') + (x.r.malas.length > 8 ? '…' : '') + ')').join(' · ') +
         '. No se cargan.') : '') +
       (sinU.length ? '<div class="oc-sec">Placas que no están en Flota</div>' + sinU.map(p => '<div class="field"><label class="mono">' + esc(p) + '</label>' +
-        '<select class="inp" data-pgp="' + attr(p) + '"><option value="">No es de la flota (va aparte, no suma)</option>' + Opc.unidades('') + '</select></div>').join('') +
+        '<select class="inp" data-pgp="' + attr(p) + '"><option value="">No es de la flota (suma en Peajes, con su aviso)</option>' + Opc.unidades('') + '</select></div>').join('') +
         '<div class="hint">Lo que asigne aquí queda guardado para las próximas cargas.</div>' : '');
     m._nuevos = nuevos;
     g.disabled = !nuevos.length;
