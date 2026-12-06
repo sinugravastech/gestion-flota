@@ -299,6 +299,8 @@ html:has(#modals > .modal-bd){overflow:hidden;padding-right:var(--barra,0px)}
 /* Una orden de Facturación vista en Flota (ver Compras) */
 .oc-datos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:6px}
 .oc-dato{border:1px solid var(--border);border-radius:var(--radius);padding:9px 11px;background:var(--surface)}
+.oc-datos.oc-d4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:700px){ .oc-datos.oc-d4{grid-template-columns:repeat(2,minmax(0,1fr))} }
 .oc-dato .l{font-size:10.5px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
 .oc-dato .v{font-size:13px;color:var(--text);font-weight:600}
 .oc-dato .m{font-size:11.5px;color:var(--text-3);margin-top:3px}
@@ -3819,6 +3821,7 @@ const Icon = (() => {
     ruta: '<circle cx="6" cy="19" r="3"/><circle cx="18" cy="5" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/>',
     medidor: '<path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
     /* Una caseta de peaje con su talanquera */
+    parqueo: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M10 16.5v-9h3a3 3 0 0 1 0 6h-3"/>',
     peaje: '<path d="M3 21V9.5l3-3 3 3V21"/><path d="M2 21h8"/><path d="M5 12.5h2"/><path d="M9 11.5h12v3H9"/><path d="M13.5 11.5l-1.5 3M17.5 11.5l-1.5 3"/>',
     sube: '<path d="M7 17L17 7M8 7h9v9"/>',
     baja: '<path d="M7 7l10 10M17 8v9H8"/>',
@@ -7978,7 +7981,9 @@ const Peajes = {
   COLS: { id: 'ID Transacción', codigo: 'Código Paso', fechaServ: 'Fecha Servicio', fechaTr: 'Fecha Transacción', placa: 'Placa', servicio: 'Servicio',
     comercio: 'Comercio', sentido: 'Sentido', estado: 'Estado Transacción', valor: 'Valor', ajuste: 'ID Transacción Ajuste',
     valorTotal: 'Valor Total', abonoTr: 'Abono Transacción', valorPaso: 'Valor Paso' },
-  SERVICIOS: { 'Peajes': 'paso', 'Abonos Peaje': 'devolucion', 'Cobro pendiente peaje': 'recobro' },
+  /* Desde el 05/12/2026 también los parqueaderos (Juan: «que lo sume y además de eso que salgan como una tarjetita más»), para que el
+     área cuadre con el estado de cuenta de Gopass. Necesita el SQL 044 */
+  SERVICIOS: { 'Peajes': 'paso', 'Abonos Peaje': 'devolucion', 'Cobro pendiente peaje': 'recobro', 'Parqueaderos': 'parqueadero' },
   /* Más de cinco horas entre un paso y el siguiente de la misma placa: es otro viaje */
   VIAJE_H: 5,
   /* El resumen: nada, trayendo, listo, falta (sin el SQL 032) o error */
@@ -7987,6 +7992,7 @@ const Peajes = {
   meses: [],
   archivos: [],
   sentidos: [],
+  parqueaderos: [],
   _trayendo: null,
   _regreso: null,
   _pasos: new Map(),
@@ -8036,14 +8042,14 @@ const Peajes = {
       if (!tipo) { if (servicio) otros[servicio] = (otros[servicio] || 0) + 1; continue; }
       const id = g('id');
       if (porId.has(id)) { repetidas++; continue; }
-      /* Lo que mueve la plata: en un paso, lo cobrado («Valor»); en una devolución o un recobro, «Valor Total», porque su «Valor» es
+      /* Lo que mueve la plata: en un paso o un parqueadero, lo cobrado («Valor»); en una devolución o un recobro, «Valor Total», porque su «Valor» es
          el precio nuevo del paso. Si no viene, |«Abono Transacción»| o «Valor Paso» − «Valor» */
       const fh = this.fechaHora(g('fechaServ')) || this.fechaHora(g('fechaTr')), n = k => (g(k) === '' ? NaN : Number(g(k).replace(',', '.')));
       const valor = n('valor'), total = n('valorTotal'), abono = n('abonoTr'), paso = n('valorPaso');
-      const monto = tipo === 'paso' ? valor : isFinite(total) ? total : isFinite(abono) ? abono : paso - valor;
-      if (!id || !fh || !isFinite(monto) || (tipo !== 'paso' && !g('ajuste'))) { malas.push(i + 1); continue; }
+      const ajusta = tipo === 'devolucion' || tipo === 'recobro', monto = !ajusta ? valor : isFinite(total) ? total : isFinite(abono) ? abono : paso - valor;
+      if (!id || !fh || !isFinite(monto) || (ajusta && !g('ajuste'))) { malas.push(i + 1); continue; }
       porId.set(id, { id, tipo, fecha: fh.fecha, hora: fh.hora, placa: this.norm(g('placa')), peaje: g('comercio'), sentido: g('sentido'), valor: Math.abs(monto),
-        paso_id: tipo === 'paso' ? null : g('ajuste'), codigo: g('codigo'), estado: g('estado'), archivo: String(archivo || '').slice(0, 200) });
+        paso_id: ajusta ? g('ajuste') : null, codigo: g('codigo'), estado: g('estado'), archivo: String(archivo || '').slice(0, 200) });
     }
     return { lista: Array.from(porId.values()), repetidas, otros, malas };
   },
@@ -8063,8 +8069,10 @@ const Peajes = {
     this.estado = 'trayendo';
     const num = x => Number(x) || 0;
     this._trayendo = Promise.all([this.leerTodo('peajes_meses?select=*&order=mes,placa'), this.leerTodo('peajes_archivos?select=*&order=hasta.desc,archivo'),
-      this.leerTodo('peajes_sentidos?select=*&order=peaje,sentido,valor')])
-      .then(([m, a, s]) => {
+      this.leerTodo('peajes_sentidos?select=*&order=peaje,sentido,valor'), this.leerTodo('peajes?select=id,fecha,hora,placa,peaje,valor&tipo=eq.parqueadero&order=fecha,hora,id')])
+      .then(([m, a, s, pq]) => {
+        /* Los parqueaderos (SQL 044): pocos, se traen todos. Sin el 044 no hay ninguno */
+        this.parqueaderos = pq.map(x => ({ id: x.id, fecha: String(x.fecha).slice(0, 10), hora: x.hora || '', placa: x.placa, comercio: x.peaje || '', valor: num(x.valor) }));
         this.meses = m.map(x => ({ mes: x.mes, placa: x.placa, pasos: num(x.pasos), cobrado: num(x.cobrado), devuelto: num(x.devuelto) - num(x.recobrado), conDev: num(x.con_devolucion) }));
         this.archivos = a.map(x => ({ archivo: x.archivo || '', desde: String(x.desde).slice(0, 10), hasta: String(x.hasta).slice(0, 10), pasos: num(x.pasos) }));
         this.sentidos = s.map(x => ({ peaje: x.peaje, sentido: x.sentido, valor: num(x.valor), conDev: num(x.con_devolucion), neto: x.neto_usual == null ? null : num(x.neto_usual) }));
@@ -8094,7 +8102,7 @@ const Peajes = {
       .finally(() => this.alLlegar());
     return null;
   },
-  olvidar() { this._pasos.clear(); this.estado = 'nada'; this.meses = []; this.archivos = []; this.sentidos = []; this._regreso = null; this._ultimo = null; },
+  olvidar() { this._pasos.clear(); this.estado = 'nada'; this.meses = []; this.archivos = []; this.sentidos = []; this.parqueaderos = []; this._regreso = null; this._ultimo = null; },
   /* Al llegar algo, se pinta otra vez la vista que lo espera */
   alLlegar() {
     const v = Router.actual().vista;
@@ -8166,6 +8174,8 @@ const Peajes = {
   gastos() {
     this.pedir();
     return this.meses.map(m => ({ fecha: m.mes + '-01', unidad: this.unidadDe(m.placa), valor: m.cobrado - m.devuelto, cat: 'peajes' }))
+      /* Y los parqueaderos de cada vehículo (05/12/2026), en el mes de su día */
+      .concat(this.parqueaderos.map(p => ({ fecha: p.fecha.slice(0, 7) + '-01', unidad: this.unidadDe(p.placa), valor: p.valor, cat: 'peajes' })))
       .filter(g => g.unidad && g.valor > 0);
   },
   /* Los ids que ya están entre dos fechas (para la vista previa) */
@@ -8173,14 +8183,27 @@ const Peajes = {
     const l = await this.leerTodo('peajes?select=id&fecha=gte.' + desde + '&fecha=lte.' + hasta + '&order=id');
     return new Set(l.map(r => r.id));
   },
-  /* Guarda de a 500. Lo que ya estaba se pisa con lo mismo (el id no cambia) y lo que Juan anotó (extra) no se toca */
+  /* Guarda de a 500. Lo que ya estaba se pisa con lo mismo (el id no cambia) y lo que Juan anotó (extra) no se toca. Los parqueaderos van
+     al final y aparte: sin el SQL 044 la base no los acepta (23514), pero lo demás queda guardado. Devuelve cuántos parqueaderos se
+     quedaron sin guardar por eso */
   async guardar(filas, avance) {
-    for (let i = 0; i < filas.length; i += 500) {
-      await Nube.pedir('peajes?on_conflict=id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-        body: JSON.stringify(filas.slice(i, i + 500)) });
-      if (avance) avance(Math.min(filas.length, i + 500), filas.length);
+    const pq = filas.filter(f => f.tipo === 'parqueadero'), resto = filas.filter(f => f.tipo !== 'parqueadero'), total = filas.length;
+    const lote = l => Nube.pedir('peajes?on_conflict=id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify(l) });
+    for (let i = 0; i < resto.length; i += 500) {
+      await lote(resto.slice(i, i + 500));
+      if (avance) avance(Math.min(resto.length, i + 500), total);
     }
+    let sinParq = 0;
+    try {
+      for (let i = 0; i < pq.length; i += 500) await lote(pq.slice(i, i + 500));
+    } catch (e) {
+      if (!e || e.codigo !== '23514') throw e;
+      sinParq = pq.length;
+    }
+    if (avance && pq.length) avance(total, total);
     this.olvidar();
+    return sinParq;
   },
   /* «Reclamar» o «Está bien» (k) en los pasos a los que les puede faltar la devolución. Se ve enseguida y se guarda en extra; si no se
      pudo guardar, vuelve como estaba. Lo de antes queda para «Deshacer» */
@@ -15471,7 +15494,8 @@ Object.assign(Vistas, {
      aprobó Juan el 08/11/2026: el mes (por defecto el de hoy), lo que costó,
      cada vehículo (desde el 05/12/2026 suma todo lo del Excel: la flota, los
      de un tercero y, al final, las placas que no están en Flota, con su
-     aviso), las devoluciones que pueden faltar, cada peaje por sentido, el gasto de cada mes y los
+     aviso), los parqueaderos (desde el 05/12/2026, con su tarjeta), las
+     devoluciones que pueden faltar, cada peaje por sentido, el gasto de cada mes y los
      archivos cargados */
   peajes() {
     const titulo = 'Peajes', sub = 'Pasos y devoluciones de Gopass';
@@ -15493,7 +15517,19 @@ Object.assign(Vistas, {
     /* Cada placa en el mes, del resumen; lo que puede faltar, de los pasos del mes (mientras llegan, null) */
     const filas = Peajes.meses.filter(m => m.mes === mes).map(m => {
       const id = Peajes.unidadDe(m.placa);
-      return { p: m.placa, u: id && Q.unidad(id), ter: terU(id), pasos: m.pasos, cob: m.cobrado, dev: m.devuelto, nDev: m.conDev, neto: m.cobrado - m.devuelto, fn: null, fv: null };
+      return { p: m.placa, u: id && Q.unidad(id), ter: terU(id), pasos: m.pasos, cob: m.cobrado, dev: m.devuelto, nDev: m.conDev, neto: m.cobrado - m.devuelto, fn: null, fv: null, pq: 0, nPq: 0 };
+    });
+    /* Los parqueaderos del mes (Juan, 05/12/2026: «que lo sume y además de eso que salgan como una tarjetita más»): suman en el neto de
+       su placa, como en el estado de cuenta de Gopass. Una placa que solo parqueó también sale */
+    const pqMes = Peajes.parqueaderos.filter(p => p.fecha.slice(0, 7) === mes);
+    pqMes.forEach(p => {
+      let f = filas.find(x => x.p === p.placa);
+      if (!f) {
+        const id = Peajes.unidadDe(p.placa);
+        f = { p: p.placa, u: id && Q.unidad(id), ter: terU(id), pasos: 0, cob: 0, dev: 0, nDev: 0, neto: 0, fn: null, fv: null, pq: 0, nPq: 0 };
+        filas.push(f);
+      }
+      f.pq += p.valor; f.nPq++; f.neto += p.valor;
     });
     const det = Peajes.pasos(mes), lista = Array.isArray(det) ? det : null, fl = lista && Peajes.faltan(lista, mes);
     const abiertos = fl ? fl.viajes.filter(x => x.estado !== 'bien') : [];
@@ -15503,14 +15539,19 @@ Object.assign(Vistas, {
        que no están en Flota, que salen al final de la tabla con su aviso. Del 09/11 al 05/12 solo sumaba la flota */
     const propias = filas.filter(f => f.u && !f.ter), terceros = filas.filter(f => f.ter), fuera = filas.filter(f => !f.u);
     const s = k => filas.reduce((a, f) => a + (f[k] || 0), 0);
-    const r = { pasos: s('pasos'), cob: s('cob'), dev: s('dev'), nDev: s('nDev'), neto: s('neto'), fn: s('fn'), fv: s('fv') };
+    const r = { pasos: s('pasos'), cob: s('cob'), dev: s('dev'), nDev: s('nDev'), neto: s('neto'), fn: s('fn'), fv: s('fv'), pq: s('pq'), nPq: s('nPq') };
+    const pqPl = Array.from(new Set(pqMes.map(p => p.placa))), yLista = a => (a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1] : a[0] || '');
     const reclamados = abiertos.filter(x => x.estado === 'reclamar').length;
     const reintentar = '<span class="link" data-act="peajesReintentar">Intentar otra vez</span>';
     const kpis = UI.kpi({ label: 'Gasto en peajes', valor: n(r.neto), icono: 'pesos',
-        meta: r.pasos + (r.pasos === 1 ? ' paso' : ' pasos') + ' en ' + esc(mesCorto) + ' · lo cobrado menos lo devuelto' }) +
+        meta: r.pasos + (r.pasos === 1 ? ' paso' : ' pasos') + ' en ' + esc(mesCorto) + ' · lo cobrado menos lo devuelto' + (r.pq ? ', más los parqueaderos' : '') }) +
       UI.kpi({ label: 'Cobrado por Gopass', valor: n(r.cob), icono: 'ticket', color: 'var(--info-500)', meta: 'Lo que se descontó del saldo' }) +
       UI.kpi({ label: 'Devuelto', valor: n(r.dev), icono: 'refresh', color: 'var(--ok-500)',
         meta: r.nDev + (r.nDev === 1 ? ' devolución' : ' devoluciones') + ' · el ' + pct(r.dev, r.cob) + ' % de lo cobrado' }) +
+      /* La tarjeta de los parqueaderos (Juan, 05/12/2026), después de «Devuelto», como en el estado de cuenta de Gopass */
+      UI.kpi({ label: 'Parqueaderos', valor: n(r.pq), icono: 'parqueo', color: 'var(--violet-500)',
+        meta: r.nPq ? r.nPq + (r.nPq === 1 ? ' vez' : ' veces') + ' · ' + esc(pqPl.length > 3 ? pqPl.slice(0, 3).join(', ') + ' y ' + (pqPl.length - 3) + ' más' : yLista(pqPl))
+          : 'Ninguno en ' + esc(mesCorto) }) +
       UI.kpi(fl ? { label: 'Devoluciones que pueden faltar', icono: 'warn', color: r.fn ? 'var(--warn-500)' : 'var(--ink-400)', act: r.fn ? 'verFaltanPeajes' : '',
           valor: r.fn + (r.fn ? '<span class="kpi-aviso" title="Hay regresos por revisar">!</span>' : ''),
           meta: r.fn ? 'Unos ' + n(r.fv) + (reclamados ? ' · ' + reclamados + (reclamados === 1 ? ' regreso reclamado' : ' regresos reclamados') : '') + ' · <span class="link">Ver</span>'
@@ -15520,13 +15561,14 @@ Object.assign(Vistas, {
 
     /* Por vehículo: la flota, después los de un tercero y al final las placas que no están en Flota, con su aviso y «Asignar»; todos
        suman. Las flechitas ordenan dentro de cada grupo; por defecto, el que más costó, y lo que sale con raya va al final */
-    const cols = [['pasos', 'Pasos'], ['cob', 'Cobrado'], ['dev', 'Devuelto'], ['neto', 'Neto'], ['fv', 'Pueden faltar']];
-    const ord = UIState.peajesOrden, col = cols.find(c => c[0] === ord.k) || cols[3];
+    const conPq = pqMes.length > 0, cols = [['pasos', 'Pasos'], ['cob', 'Cobrado'], ['dev', 'Devuelto']].concat(conPq ? [['pq', 'Parqueaderos']] : [], [['neto', 'Neto'], ['fv', 'Pueden faltar']]);
+    const ord = UIState.peajesOrden, col = cols.find(c => c[0] === ord.k) || cols.find(c => c[0] === 'neto');
     const orden = (a, b) => { const x = a[col[0]] || null, z = b[col[0]] || null; return (x == null) - (z == null) || (x == null ? 0 : ord.asc ? x - z : z - x) || b.neto - a.neto; };
     const celdaU = f => (f.u ? UI.unidadCelda(f.u) : '<span class="mono">' + esc(f.p) + '</span> ' + UI.pill('warn', 'No está en Flota', true) +
       ' <span class="link fs12" data-act="asignarPlacaGopass" data-p="' + attr(f.p) + '" title="Si es de un vehículo de Flota, asígnela">Asignar</span>');
     const fila = f => '<tr class="' + (f.u ? 'row-click' : '') + '"' + (f.u ? ' data-act="irUnidad" data-u="' + f.u.id + '" data-tab="peajes"' : '') +
       '><td>' + celdaU(f) + '</td><td class="num">' + f.pasos + '</td><td class="num nowrap">' + n(f.cob) + '</td><td class="num nowrap">' + (f.dev ? n(f.dev) : '—') + '</td>' +
+      (conPq ? '<td class="num nowrap">' + (f.nPq ? n(f.pq) : '—') + '</td>' : '') +
       '<td class="num nowrap"><b>' + n(f.neto) + '</b></td><td class="num nowrap">' + (f.fn == null ? '…' : f.fn ? '<span class="tx-warn" style="font-weight:650">' + n(f.fv) +
         '</span><div class="dias d-warn">' + f.fn + (f.fn === 1 ? ' peaje' : ' peajes') + '</div>' : '—') + '</td></tr>';
     const tablaU = !filas.length ? UI.empty('peaje', 'Sin pasos en ' + esc(mesCorto), 'Cargue el Excel de Gopass con los días de este mes.')
@@ -15534,12 +15576,13 @@ Object.assign(Vistas, {
           c[0] + '" aria-sort="' + (c === col ? (ord.asc ? 'ascending' : 'descending') : 'none') + '" title="Ordenar por ' + c[1].toLowerCase() + '">' +
           Icon(c === col ? (ord.asc ? 'chevU' : 'chevD') : 'ordenar', 'ord-f', 11) + c[1] + '</th>').join('') + '</tr></thead><tbody>' +
         propias.sort(orden).map(fila).join('') +
-        (terceros.length ? '<tr class="pj-sep"><td colspan="6">De terceros · salen del saldo de SINUGRAVAS en Gopass y suman en el total</td></tr>' +
+        (terceros.length ? '<tr class="pj-sep"><td colspan="' + (cols.length + 1) + '">De terceros · salen del saldo de SINUGRAVAS en Gopass y suman en el total</td></tr>' +
           terceros.sort(orden).map(fila).join('') : '') +
-        (fuera.length ? '<tr class="pj-sep pj-fuera"><td colspan="6">' + Icon('warn', '', 12) + (fuera.length === 1 ? 'No hace parte' : 'No hacen parte') +
+        (fuera.length ? '<tr class="pj-sep pj-fuera"><td colspan="' + (cols.length + 1) + '">' + Icon('warn', '', 12) + (fuera.length === 1 ? 'No hace parte' : 'No hacen parte') +
           ' del sistema de gestión de flota · ' + (fuera.length === 1 ? 'viene en el Excel de Gopass y suma' : 'vienen en el Excel de Gopass y suman') + ' en el total</td></tr>' +
           fuera.sort(orden).map(fila).join('') : '') +
         '</tbody><tfoot><tr><td>' + (terceros.length || fuera.length ? 'Total, con todas las placas' : 'Total') + '</td><td class="num">' + r.pasos + '</td><td class="num nowrap">' + n(r.cob) + '</td><td class="num nowrap">' + n(r.dev) + '</td>' +
+        (conPq ? '<td class="num nowrap">' + n(r.pq) + '</td>' : '') +
         '<td class="num nowrap">' + n(r.neto) + '</td><td class="num nowrap">' + (!fl ? '…' : r.fn ? n(r.fv) + '<div class="dias">' + r.fn + (r.fn === 1 ? ' peaje' : ' peajes') +
           '</div>' : '—') + '</td></tr></tfoot></table></div>';
 
@@ -15592,8 +15635,8 @@ Object.assign(Vistas, {
     /* Los doce meses del año escogido: lo neto abajo y lo devuelto encima (las dos juntas son lo cobrado) */
     const y = +mes.slice(0, 4), mm = Array.from({ length: 12 }, (_, i) => y + '-' + String(i + 1).padStart(2, '0'));
     const vals = mm.map(x => {
-      const l = Peajes.meses.filter(m => m.mes === x);
-      return { neto: l.reduce((a, m) => a + m.cobrado - m.devuelto, 0), dev: l.reduce((a, m) => a + m.devuelto, 0) };
+      const l = Peajes.meses.filter(m => m.mes === x), pq = Peajes.parqueaderos.filter(p => p.fecha.slice(0, 7) === x).reduce((a, p) => a + p.valor, 0);
+      return { neto: l.reduce((a, m) => a + m.cobrado - m.devuelto, 0) + pq, dev: l.reduce((a, m) => a + m.devuelto, 0) };
     });
     const tope = Math.max.apply(null, vals.map(v => v.neto + v.dev).concat([1])), alto = v => Math.max(2, Math.round(v / tope * 100));
     const columnas = '<div class="cols">' + mm.map((x, i) => {
@@ -15614,7 +15657,7 @@ Object.assign(Vistas, {
     const html = head +
       '<div class="toolbar"><label class="flex aic g8"><span class="txt-2 fs12">Mes</span><select class="inp" id="pjMes" style="width:auto">' +
         meses.map(x => '<option value="' + x + '"' + (x === mes ? ' selected' : '') + '>' + esc(Peajes.mesTxt(x)) + '</option>').join('') + '</select></label></div>' +
-      '<div class="grid g4 mb16">' + kpis + '</div>' +
+      '<div class="kpis4 kpis5">' + kpis + '</div>' +
       UI.card('Por vehículo · ' + esc(mesTxt), tablaU, { flush: true, cls: 'mb16', sub: 'Clic en un vehículo para ver sus peajes',
         pie: '<span class="txt-3 fs12">Cada paso cuenta una vez, aunque Gopass repita la fila con la nota crédito de su devolución.</span>' }) +
       '<div id="pjFaltan">' + UI.card('Devoluciones que pueden faltar · ' + esc(mesTxt), tablaF, { flush: true, cls: 'mb16', sub: 'Regresos en los que unos peajes devolvieron la diferencia del eje levantado y otros no',
@@ -15623,7 +15666,7 @@ Object.assign(Vistas, {
         UI.card('Por peaje · ' + esc(mesTxt), tablaP, { flush: true, sub: '«Regreso»: el sentido en que Gopass suele devolver',
           pie: ordenC.length > TOPE ? '<span class="link fs12" data-act="peajesTodos">' + (UIState.peajesTodos ? 'Ver solo los ' + TOPE + ' que más cobraron' : 'Ver los ' + ordenC.length + ' peajes') +
             '</span>' : '' }) +
-        '<div>' + UI.card('Gasto por mes · ' + y, columnas, { cls: 'mb16', sub: 'Lo que costaron los peajes, sin lo devuelto' }) + UI.card('Archivos cargados', archivos, { flush: true }) + '</div>' +
+        '<div>' + UI.card('Gasto por mes · ' + y, columnas, { cls: 'mb16', sub: 'Lo que costaron los peajes y los parqueaderos, sin lo devuelto' }) + UI.card('Archivos cargados', archivos, { flush: true }) + '</div>' +
       '</div>';
     return { titulo, sub, html, despues: () => {
       const sel = $('#pjMes');
@@ -17456,20 +17499,24 @@ Object.assign(Ventanas, {
     if (!document.body.contains(m) || m._vez !== vez) return;
     /* Los pasos que ya estaban no se repiten. Las devoluciones y los recobros se guardan siempre, con el valor del archivo: así,
        cargar otra vez el mismo Excel corrige lo cargado antes (lo que Juan anota va en los pasos y no se toca) */
-    const nuevos = todos.filter(x => x.tipo !== 'paso' || !ya.has(x.id)), suma = l => l.reduce((s, x) => s + x.valor, 0);
-    const yaPasos = todos.filter(x => x.tipo === 'paso' && ya.has(x.id)).length, otraVez = todos.filter(x => x.tipo !== 'paso' && ya.has(x.id)).length;
+    /* Los parqueaderos (05/12/2026), como los pasos: lo que ya estaba no se repite */
+    const fijo = x => x.tipo === 'paso' || x.tipo === 'parqueadero';
+    const nuevos = todos.filter(x => !fijo(x) || !ya.has(x.id)), suma = l => l.reduce((s, x) => s + x.valor, 0);
+    const yaPasos = todos.filter(x => x.tipo === 'paso' && ya.has(x.id)).length, otraVez = todos.filter(x => !fijo(x) && ya.has(x.id)).length;
     const pasos = todos.filter(x => x.tipo === 'paso'), devs = todos.filter(x => x.tipo === 'devolucion'), recs = todos.filter(x => x.tipo === 'recobro');
-    const placas = Array.from(new Set(pasos.map(x => x.placa))).sort(), sinU = placas.filter(p => !Peajes.unidadDe(p));
+    const pqs = todos.filter(x => x.tipo === 'parqueadero');
+    const placas = Array.from(new Set(pasos.concat(pqs).map(x => x.placa))).sort(), sinU = placas.filter(p => !Peajes.unidadDe(p));
     const repetidas = leidos.reduce((s, x) => s + x.r.repetidas, 0), malas = leidos.filter(x => x.r.malas.length), otros = {};
     leidos.forEach(x => Object.keys(x.r.otros).forEach(k => { otros[k] = (otros[k] || 0) + x.r.otros[k]; }));
     const dato = (l, v, s) => '<div class="oc-dato"><div class="l">' + esc(l) + '</div><div class="v">' + esc(v) + '</div>' + (s ? '<div class="m">' + esc(s) + '</div>' : '') + '</div>';
     const cifra = x => x.toLocaleString('es-CO');
-    caja.innerHTML = noSirven + '<div class="oc-datos mt12">' +
+    caja.innerHTML = noSirven + '<div class="oc-datos mt12' + (pqs.length ? ' oc-d4' : '') + '">' +
         dato('Fechas', Fecha.corta(fechas[0]) + ' a ' + Fecha.corta(fechas[fechas.length - 1]),
           cifra(pasos.length) + (pasos.length === 1 ? ' paso' : ' pasos') + ' · ' + placas.length + (placas.length === 1 ? ' placa' : ' placas')) +
         dato('Cobrado', Money.format(suma(pasos)), leidos.length > 1 ? leidos.length + ' archivos' : '') +
         dato('Devuelto', Money.format(suma(devs) - suma(recs)), cifra(devs.length) + (devs.length === 1 ? ' devolución' : ' devoluciones') +
-          (recs.length ? ' · ' + recs.length + (recs.length === 1 ? ' recobro' : ' recobros') : '')) + '</div>' +
+          (recs.length ? ' · ' + recs.length + (recs.length === 1 ? ' recobro' : ' recobros') : '')) +
+        (pqs.length ? dato('Parqueaderos', Money.format(suma(pqs)), cifra(pqs.length) + (pqs.length === 1 ? ' parqueadero' : ' parqueaderos')) : '') + '</div>' +
       (repetidas ? aviso('info', 'info', cifra(repetidas) + (repetidas === 1 ? ' fila sale repetida' : ' filas salen repetidas') +
         ' (Gopass repite el paso con la nota crédito de su devolución): cada uno va una sola vez.') : '') +
       (enDos ? aviso('info', 'info', cifra(enDos) + (enDos === 1 ? ' transacción viene en más de un archivo y va una sola vez.' : ' transacciones vienen en más de un archivo y van una sola vez.')) : '') +
@@ -19264,8 +19311,9 @@ Object.assign(Acciones, {
     $$('select[data-pgp]', m).forEach(s => { if (s.value) asignadas[s.dataset.pgp] = s.value; });
     if (Object.keys(asignadas).length) Config.placasGopass = Object.assign({}, Config.placasGopass, asignadas);
     el.disabled = true;
+    let sinParq = 0;
     try {
-      await Peajes.guardar(nuevos, (i, n) => { el.innerHTML = Icon('save', '', 14) + 'Guardando… ' + Math.round(i / n * 100) + ' %'; });
+      sinParq = await Peajes.guardar(nuevos, (i, n) => { el.innerHTML = Icon('save', '', 14) + 'Guardando… ' + Math.round(i / n * 100) + ' %'; });
     } catch (e) {
       el.disabled = false;
       el.innerHTML = Icon('save', '', 14) + 'Guardar otra vez';
@@ -19274,10 +19322,14 @@ Object.assign(Acciones, {
     }
     const pasos = nuevos.filter(x => x.tipo === 'paso').length, fechas = nuevos.map(x => x.fecha).sort();
     Modal.cerrar(m);
-    const otros = nuevos.length - pasos, c = x => x.toLocaleString('es-CO');
-    Toast.show('Listo: se guardaron <b>' + [pasos ? c(pasos) + (pasos === 1 ? ' paso' : ' pasos') : '',
-      otros ? c(otros) + (otros === 1 ? ' devolución o recobro' : ' devoluciones y recobros') : ''].filter(Boolean).join(' y ') + '</b> de Gopass, del ' +
-      esc(Fecha.corta(fechas[0])) + ' al ' + esc(Fecha.corta(fechas[fechas.length - 1])) + '.');
+    const pq = nuevos.filter(x => x.tipo === 'parqueadero').length, otros = nuevos.length - pasos - pq, pqG = pq - sinParq, c = x => x.toLocaleString('es-CO');
+    const partes = [pasos ? c(pasos) + (pasos === 1 ? ' paso' : ' pasos') : '', otros ? c(otros) + (otros === 1 ? ' devolución o recobro' : ' devoluciones y recobros') : '',
+      pqG ? c(pqG) + (pqG === 1 ? ' parqueadero' : ' parqueaderos') : ''].filter(Boolean);
+    const faltaSql = sinParq ? ' <b>' + (sinParq === 1 ? 'El parqueadero no se guardó' : 'Los ' + c(sinParq) + ' parqueaderos no se guardaron') +
+      ':</b> falta correr en Supabase el SQL 044. Después, cargue otra vez el mismo Excel.' : '';
+    Toast.show((partes.length ? 'Listo: se guardaron <b>' + (partes.length > 1 ? partes.slice(0, -1).join(', ') + ' y ' + partes[partes.length - 1] : partes[0]) +
+      '</b> de Gopass, del ' + esc(Fecha.corta(fechas[0])) + ' al ' + esc(Fecha.corta(fechas[fechas.length - 1])) + '.' : 'No se guardó nada nuevo de Gopass.') + faltaSql,
+      sinParq ? 'warn' : undefined);
     UIState.peajesMes = fechas[fechas.length - 1].slice(0, 7);
     if (Router.actual().vista === 'peajes') Router.pintar(true); else Router.ir('peajes');
   },
