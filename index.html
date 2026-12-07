@@ -299,7 +299,7 @@ html:has(#modals > .modal-bd){overflow:hidden;padding-right:var(--barra,0px)}
 /* Una orden de Facturación vista en Flota (ver Compras) */
 .oc-datos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:6px}
 .oc-dato{border:1px solid var(--border);border-radius:var(--radius);padding:9px 11px;background:var(--surface)}
-.oc-datos.oc-d4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.oc-datos.oc-d4{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
 @media (max-width:700px){ .oc-datos.oc-d4{grid-template-columns:repeat(2,minmax(0,1fr))} }
 .oc-dato .l{font-size:10.5px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
 .oc-dato .v{font-size:13px;color:var(--text);font-weight:600}
@@ -1571,7 +1571,10 @@ html[data-theme="dark"] .preview-shell{background:#0a0f13}
 .ses-botones{display:flex;gap:8px;flex-wrap:wrap}
 .ses-botones .btn{flex:1 1 auto;height:36px}
 .ses-panel{text-align:center;margin-top:14px}
+.modal-bd.solo-pdf{background:var(--surface-2)}
 .ses-panel a{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600}
+.ses-olvido{text-align:center;margin-top:12px}
+.ses-olvido a{font-size:12.5px;font-weight:600}
 .ses-panel a:hover{text-decoration:underline}
 /* En el celular, letra de 16 px en las casillas para que el teléfono no acerque la pantalla al escribir */
 @media (max-width:560px){ .ses .inp{font-size:16px} }
@@ -7980,10 +7983,14 @@ const Peajes = {
   /* Los títulos de las columnas del Excel de Gopass que se usan */
   COLS: { id: 'ID Transacción', codigo: 'Código Paso', fechaServ: 'Fecha Servicio', fechaTr: 'Fecha Transacción', placa: 'Placa', servicio: 'Servicio',
     comercio: 'Comercio', sentido: 'Sentido', estado: 'Estado Transacción', valor: 'Valor', ajuste: 'ID Transacción Ajuste',
-    valorTotal: 'Valor Total', abonoTr: 'Abono Transacción', valorPaso: 'Valor Paso' },
+    valorTotal: 'Valor Total', abonoTr: 'Abono Transacción', valorPaso: 'Valor Paso', mov: 'Tipo de movimiento' },
   /* Desde el 05/12/2026 también los parqueaderos (Juan: «que lo sume y además de eso que salgan como una tarjetita más»), para que el
      área cuadre con el estado de cuenta de Gopass. Necesita el SQL 044 */
   SERVICIOS: { 'Peajes': 'paso', 'Abonos Peaje': 'devolucion', 'Cobro pendiente peaje': 'recobro', 'Parqueaderos': 'parqueadero' },
+  /* Lo demás que cobra Gopass (Juan, 06/12/2026: «si hay un gasto adicional también debería salirme… en una tarjetita que diga otros y
+     describiéndome a qué se refiere ese gasto»): un servicio que no está arriba y es un débito (gasolina, SOAT, multas o lo que Gopass
+     agregue) se guarda como «otro», con su nombre (SQL 045). Las recargas son créditos: no son gasto */
+  debito: m => /^D[EÉ]B/i.test(String(m || '').trim()),
   /* Más de cinco horas entre un paso y el siguiente de la misma placa: es otro viaje */
   VIAJE_H: 5,
   /* El resumen: nada, trayendo, listo, falta (sin el SQL 032) o error */
@@ -7993,6 +8000,7 @@ const Peajes = {
   archivos: [],
   sentidos: [],
   parqueaderos: [],
+  otrosCobros: [],
   _trayendo: null,
   _regreso: null,
   _pasos: new Map(),
@@ -8038,7 +8046,7 @@ const Peajes = {
     for (let i = 1; i < filas.length; i++) {
       const f = filas[i] || [], g = k => (col[k] < 0 || f[col[k]] == null ? '' : String(f[col[k]]).trim());
       if (!f.some(x => x !== '' && x != null)) continue;
-      const servicio = g('servicio'), tipo = this.SERVICIOS[servicio];
+      const servicio = g('servicio'), tipo = this.SERVICIOS[servicio] || (servicio && this.debito(g('mov')) ? 'otro' : null);
       if (!tipo) { if (servicio) otros[servicio] = (otros[servicio] || 0) + 1; continue; }
       const id = g('id');
       if (porId.has(id)) { repetidas++; continue; }
@@ -8048,8 +8056,11 @@ const Peajes = {
       const valor = n('valor'), total = n('valorTotal'), abono = n('abonoTr'), paso = n('valorPaso');
       const ajusta = tipo === 'devolucion' || tipo === 'recobro', monto = !ajusta ? valor : isFinite(total) ? total : isFinite(abono) ? abono : paso - valor;
       if (!id || !fh || !isFinite(monto) || (ajusta && !g('ajuste'))) { malas.push(i + 1); continue; }
-      porId.set(id, { id, tipo, fecha: fh.fecha, hora: fh.hora, placa: this.norm(g('placa')), peaje: g('comercio'), sentido: g('sentido'), valor: Math.abs(monto),
-        paso_id: ajusta ? g('ajuste') : null, codigo: g('codigo'), estado: g('estado'), archivo: String(archivo || '').slice(0, 200) });
+      const fila = { id, tipo, fecha: fh.fecha, hora: fh.hora, placa: this.norm(g('placa')), peaje: g('comercio'), sentido: g('sentido'), valor: Math.abs(monto),
+        paso_id: ajusta ? g('ajuste') : null, codigo: g('codigo'), estado: g('estado'), archivo: String(archivo || '').slice(0, 200) };
+      /* El nombre del otro cobro, como lo trae Gopass (los otros cobros se guardan aparte, así que las filas de un lote siguen iguales) */
+      if (tipo === 'otro') fila.extra = { servicio: servicio.slice(0, 80) };
+      porId.set(id, fila);
     }
     return { lista: Array.from(porId.values()), repetidas, otros, malas };
   },
@@ -8069,8 +8080,12 @@ const Peajes = {
     this.estado = 'trayendo';
     const num = x => Number(x) || 0;
     this._trayendo = Promise.all([this.leerTodo('peajes_meses?select=*&order=mes,placa'), this.leerTodo('peajes_archivos?select=*&order=hasta.desc,archivo'),
-      this.leerTodo('peajes_sentidos?select=*&order=peaje,sentido,valor'), this.leerTodo('peajes?select=id,fecha,hora,placa,peaje,valor&tipo=eq.parqueadero&order=fecha,hora,id')])
-      .then(([m, a, s, pq]) => {
+      this.leerTodo('peajes_sentidos?select=*&order=peaje,sentido,valor'), this.leerTodo('peajes?select=id,fecha,hora,placa,peaje,valor&tipo=eq.parqueadero&order=fecha,hora,id'),
+      this.leerTodo('peajes?select=id,fecha,hora,placa,peaje,valor,extra&tipo=eq.otro&order=fecha,hora,id')])
+      .then(([m, a, s, pq, ot]) => {
+        /* Los otros cobros (SQL 045), con el nombre que les da Gopass. Sin el 045 no hay ninguno */
+        this.otrosCobros = ot.map(x => ({ id: x.id, fecha: String(x.fecha).slice(0, 10), hora: x.hora || '', placa: x.placa, comercio: x.peaje || '',
+          servicio: (x.extra && x.extra.servicio) || 'Otro cobro', valor: num(x.valor) }));
         /* Los parqueaderos (SQL 044): pocos, se traen todos. Sin el 044 no hay ninguno */
         this.parqueaderos = pq.map(x => ({ id: x.id, fecha: String(x.fecha).slice(0, 10), hora: x.hora || '', placa: x.placa, comercio: x.peaje || '', valor: num(x.valor) }));
         this.meses = m.map(x => ({ mes: x.mes, placa: x.placa, pasos: num(x.pasos), cobrado: num(x.cobrado), devuelto: num(x.devuelto) - num(x.recobrado), conDev: num(x.con_devolucion) }));
@@ -8102,7 +8117,7 @@ const Peajes = {
       .finally(() => this.alLlegar());
     return null;
   },
-  olvidar() { this._pasos.clear(); this.estado = 'nada'; this.meses = []; this.archivos = []; this.sentidos = []; this.parqueaderos = []; this._regreso = null; this._ultimo = null; },
+  olvidar() { this._pasos.clear(); this.estado = 'nada'; this.meses = []; this.archivos = []; this.sentidos = []; this.parqueaderos = []; this.otrosCobros = []; this._regreso = null; this._ultimo = null; },
   /* Al llegar algo, se pinta otra vez la vista que lo espera */
   alLlegar() {
     const v = Router.actual().vista;
@@ -8176,6 +8191,8 @@ const Peajes = {
     return this.meses.map(m => ({ fecha: m.mes + '-01', unidad: this.unidadDe(m.placa), valor: m.cobrado - m.devuelto, cat: 'peajes' }))
       /* Y los parqueaderos de cada vehículo (05/12/2026), en el mes de su día */
       .concat(this.parqueaderos.map(p => ({ fecha: p.fecha.slice(0, 7) + '-01', unidad: this.unidadDe(p.placa), valor: p.valor, cat: 'peajes' })))
+      /* Y los otros cobros de Gopass de cada vehículo (06/12/2026) */
+      .concat(this.otrosCobros.map(p => ({ fecha: p.fecha.slice(0, 7) + '-01', unidad: this.unidadDe(p.placa), valor: p.valor, cat: 'peajes' })))
       .filter(g => g.unidad && g.valor > 0);
   },
   /* Los ids que ya están entre dos fechas (para la vista previa) */
@@ -8184,26 +8201,29 @@ const Peajes = {
     return new Set(l.map(r => r.id));
   },
   /* Guarda de a 500. Lo que ya estaba se pisa con lo mismo (el id no cambia) y lo que Juan anotó (extra) no se toca. Los parqueaderos van
-     al final y aparte: sin el SQL 044 la base no los acepta (23514), pero lo demás queda guardado. Devuelve cuántos parqueaderos se
-     quedaron sin guardar por eso */
+     al final y aparte, y los otros cobros también: sin el SQL 044 (o el 045) la base no los acepta (23514), pero lo demás queda guardado.
+     Devuelve cuántos parqueaderos y cuántos otros cobros se quedaron sin guardar por eso */
   async guardar(filas, avance) {
-    const pq = filas.filter(f => f.tipo === 'parqueadero'), resto = filas.filter(f => f.tipo !== 'parqueadero'), total = filas.length;
+    const aparte = ['parqueadero', 'otro'], resto = filas.filter(f => !aparte.includes(f.tipo)), total = filas.length;
     const lote = l => Nube.pedir('peajes?on_conflict=id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
       body: JSON.stringify(l) });
     for (let i = 0; i < resto.length; i += 500) {
       await lote(resto.slice(i, i + 500));
       if (avance) avance(Math.min(resto.length, i + 500), total);
     }
-    let sinParq = 0;
-    try {
-      for (let i = 0; i < pq.length; i += 500) await lote(pq.slice(i, i + 500));
-    } catch (e) {
-      if (!e || e.codigo !== '23514') throw e;
-      sinParq = pq.length;
+    const sin = { parqueadero: 0, otro: 0 };
+    for (const t of aparte) {
+      const l = filas.filter(f => f.tipo === t);
+      try {
+        for (let i = 0; i < l.length; i += 500) await lote(l.slice(i, i + 500));
+      } catch (e) {
+        if (!e || e.codigo !== '23514') throw e;
+        sin[t] = l.length;
+      }
     }
-    if (avance && pq.length) avance(total, total);
+    if (avance && total > resto.length) avance(total, total);
     this.olvidar();
-    return sinParq;
+    return sin;
   },
   /* «Reclamar» o «Está bien» (k) en los pasos a los que les puede faltar la devolución. Se ve enseguida y se guarda en extra; si no se
      pudo guardar, vuelve como estaba. Lo de antes queda para «Deshacer» */
@@ -15517,7 +15537,7 @@ Object.assign(Vistas, {
     /* Cada placa en el mes, del resumen; lo que puede faltar, de los pasos del mes (mientras llegan, null) */
     const filas = Peajes.meses.filter(m => m.mes === mes).map(m => {
       const id = Peajes.unidadDe(m.placa);
-      return { p: m.placa, u: id && Q.unidad(id), ter: terU(id), pasos: m.pasos, cob: m.cobrado, dev: m.devuelto, nDev: m.conDev, neto: m.cobrado - m.devuelto, fn: null, fv: null, pq: 0, nPq: 0 };
+      return { p: m.placa, u: id && Q.unidad(id), ter: terU(id), pasos: m.pasos, cob: m.cobrado, dev: m.devuelto, nDev: m.conDev, neto: m.cobrado - m.devuelto, fn: null, fv: null, pq: 0, nPq: 0, ot: 0, nOt: 0 };
     });
     /* Los parqueaderos del mes (Juan, 05/12/2026: «que lo sume y además de eso que salgan como una tarjetita más»): suman en el neto de
        su placa, como en el estado de cuenta de Gopass. Una placa que solo parqueó también sale */
@@ -15526,10 +15546,21 @@ Object.assign(Vistas, {
       let f = filas.find(x => x.p === p.placa);
       if (!f) {
         const id = Peajes.unidadDe(p.placa);
-        f = { p: p.placa, u: id && Q.unidad(id), ter: terU(id), pasos: 0, cob: 0, dev: 0, nDev: 0, neto: 0, fn: null, fv: null, pq: 0, nPq: 0 };
+        f = { p: p.placa, u: id && Q.unidad(id), ter: terU(id), pasos: 0, cob: 0, dev: 0, nDev: 0, neto: 0, fn: null, fv: null, pq: 0, nPq: 0, ot: 0, nOt: 0 };
         filas.push(f);
       }
       f.pq += p.valor; f.nPq++; f.neto += p.valor;
+    });
+    /* Los otros cobros del mes (Juan, 06/12/2026): suman en el neto de su placa y salen en su tarjeta y en su lista, con lo que fueron */
+    const otMes = Peajes.otrosCobros.filter(p => p.fecha.slice(0, 7) === mes);
+    otMes.forEach(p => {
+      let f = filas.find(x => x.p === p.placa);
+      if (!f) {
+        const id = Peajes.unidadDe(p.placa);
+        f = { p: p.placa, u: id && Q.unidad(id), ter: terU(id), pasos: 0, cob: 0, dev: 0, nDev: 0, neto: 0, fn: null, fv: null, pq: 0, nPq: 0, ot: 0, nOt: 0 };
+        filas.push(f);
+      }
+      f.ot += p.valor; f.nOt++; f.neto += p.valor;
     });
     const det = Peajes.pasos(mes), lista = Array.isArray(det) ? det : null, fl = lista && Peajes.faltan(lista, mes);
     const abiertos = fl ? fl.viajes.filter(x => x.estado !== 'bien') : [];
@@ -15539,12 +15570,13 @@ Object.assign(Vistas, {
        que no están en Flota, que salen al final de la tabla con su aviso. Del 09/11 al 05/12 solo sumaba la flota */
     const propias = filas.filter(f => f.u && !f.ter), terceros = filas.filter(f => f.ter), fuera = filas.filter(f => !f.u);
     const s = k => filas.reduce((a, f) => a + (f[k] || 0), 0);
-    const r = { pasos: s('pasos'), cob: s('cob'), dev: s('dev'), nDev: s('nDev'), neto: s('neto'), fn: s('fn'), fv: s('fv'), pq: s('pq'), nPq: s('nPq') };
+    const r = { pasos: s('pasos'), cob: s('cob'), dev: s('dev'), nDev: s('nDev'), neto: s('neto'), fn: s('fn'), fv: s('fv'), pq: s('pq'), nPq: s('nPq'), ot: s('ot'), nOt: s('nOt') };
+    const otServ = Object.entries(otMes.reduce((o, p) => { o[p.servicio] = (o[p.servicio] || 0) + p.valor; return o; }, {})).sort((a, b) => b[1] - a[1]);
     const pqPl = Array.from(new Set(pqMes.map(p => p.placa))), yLista = a => (a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1] : a[0] || '');
     const reclamados = abiertos.filter(x => x.estado === 'reclamar').length;
     const reintentar = '<span class="link" data-act="peajesReintentar">Intentar otra vez</span>';
     const kpis = UI.kpi({ label: 'Gasto en peajes', valor: n(r.neto), icono: 'pesos',
-        meta: r.pasos + (r.pasos === 1 ? ' paso' : ' pasos') + ' en ' + esc(mesCorto) + ' · lo cobrado menos lo devuelto' + (r.pq ? ', más los parqueaderos' : '') }) +
+        meta: r.pasos + (r.pasos === 1 ? ' paso' : ' pasos') + ' en ' + esc(mesCorto) + ' · lo cobrado menos lo devuelto' + (r.pq || r.ot ? ', más ' + [r.pq ? 'los parqueaderos' : '', r.ot ? 'los otros cobros' : ''].filter(Boolean).join(' y ') : '') }) +
       UI.kpi({ label: 'Cobrado por Gopass', valor: n(r.cob), icono: 'ticket', color: 'var(--info-500)', meta: 'Lo que se descontó del saldo' }) +
       UI.kpi({ label: 'Devuelto', valor: n(r.dev), icono: 'refresh', color: 'var(--ok-500)',
         meta: r.nDev + (r.nDev === 1 ? ' devolución' : ' devoluciones') + ' · el ' + pct(r.dev, r.cob) + ' % de lo cobrado' }) +
@@ -15552,6 +15584,10 @@ Object.assign(Vistas, {
       UI.kpi({ label: 'Parqueaderos', valor: n(r.pq), icono: 'parqueo', color: 'var(--violet-500)',
         meta: r.nPq ? r.nPq + (r.nPq === 1 ? ' vez' : ' veces') + ' · ' + esc(pqPl.length > 3 ? pqPl.slice(0, 3).join(', ') + ' y ' + (pqPl.length - 3) + ' más' : yLista(pqPl))
           : 'Ninguno en ' + esc(mesCorto) }) +
+      /* Los otros cobros de Gopass (Juan, 06/12/2026), solo si el mes tiene: lo que fueron y cuánto */
+      (otMes.length ? UI.kpi({ label: 'Otros', valor: n(r.ot), icono: 'caja', color: 'var(--teal-500)', act: 'verOtrosPeajes',
+        meta: esc(otServ.slice(0, 2).map(([k, v]) => k + ' ' + Money.format(v)).join(' · ') + (otServ.length > 2 ? ' y ' + (otServ.length - 2) + ' más' : '')) +
+          ' · <span class="link">Ver</span>' }) : '') +
       UI.kpi(fl ? { label: 'Devoluciones que pueden faltar', icono: 'warn', color: r.fn ? 'var(--warn-500)' : 'var(--ink-400)', act: r.fn ? 'verFaltanPeajes' : '',
           valor: r.fn + (r.fn ? '<span class="kpi-aviso" title="Hay regresos por revisar">!</span>' : ''),
           meta: r.fn ? 'Unos ' + n(r.fv) + (reclamados ? ' · ' + reclamados + (reclamados === 1 ? ' regreso reclamado' : ' regresos reclamados') : '') + ' · <span class="link">Ver</span>'
@@ -15561,7 +15597,8 @@ Object.assign(Vistas, {
 
     /* Por vehículo: la flota, después los de un tercero y al final las placas que no están en Flota, con su aviso y «Asignar»; todos
        suman. Las flechitas ordenan dentro de cada grupo; por defecto, el que más costó, y lo que sale con raya va al final */
-    const conPq = pqMes.length > 0, cols = [['pasos', 'Pasos'], ['cob', 'Cobrado'], ['dev', 'Devuelto']].concat(conPq ? [['pq', 'Parqueaderos']] : [], [['neto', 'Neto'], ['fv', 'Pueden faltar']]);
+    const conPq = pqMes.length > 0, conOt = otMes.length > 0;
+    const cols = [['pasos', 'Pasos'], ['cob', 'Cobrado'], ['dev', 'Devuelto']].concat(conPq ? [['pq', 'Parqueaderos']] : [], conOt ? [['ot', 'Otros']] : [], [['neto', 'Neto'], ['fv', 'Pueden faltar']]);
     const ord = UIState.peajesOrden, col = cols.find(c => c[0] === ord.k) || cols.find(c => c[0] === 'neto');
     const orden = (a, b) => { const x = a[col[0]] || null, z = b[col[0]] || null; return (x == null) - (z == null) || (x == null ? 0 : ord.asc ? x - z : z - x) || b.neto - a.neto; };
     const celdaU = f => (f.u ? UI.unidadCelda(f.u) : '<span class="mono">' + esc(f.p) + '</span> ' + UI.pill('warn', 'No está en Flota', true) +
@@ -15569,6 +15606,7 @@ Object.assign(Vistas, {
     const fila = f => '<tr class="' + (f.u ? 'row-click' : '') + '"' + (f.u ? ' data-act="irUnidad" data-u="' + f.u.id + '" data-tab="peajes"' : '') +
       '><td>' + celdaU(f) + '</td><td class="num">' + f.pasos + '</td><td class="num nowrap">' + n(f.cob) + '</td><td class="num nowrap">' + (f.dev ? n(f.dev) : '—') + '</td>' +
       (conPq ? '<td class="num nowrap">' + (f.nPq ? n(f.pq) : '—') + '</td>' : '') +
+      (conOt ? '<td class="num nowrap">' + (f.nOt ? n(f.ot) : '—') + '</td>' : '') +
       '<td class="num nowrap"><b>' + n(f.neto) + '</b></td><td class="num nowrap">' + (f.fn == null ? '…' : f.fn ? '<span class="tx-warn" style="font-weight:650">' + n(f.fv) +
         '</span><div class="dias d-warn">' + f.fn + (f.fn === 1 ? ' peaje' : ' peajes') + '</div>' : '—') + '</td></tr>';
     const tablaU = !filas.length ? UI.empty('peaje', 'Sin pasos en ' + esc(mesCorto), 'Cargue el Excel de Gopass con los días de este mes.')
@@ -15583,6 +15621,7 @@ Object.assign(Vistas, {
           fuera.sort(orden).map(fila).join('') : '') +
         '</tbody><tfoot><tr><td>' + (terceros.length || fuera.length ? 'Total, con todas las placas' : 'Total') + '</td><td class="num">' + r.pasos + '</td><td class="num nowrap">' + n(r.cob) + '</td><td class="num nowrap">' + n(r.dev) + '</td>' +
         (conPq ? '<td class="num nowrap">' + n(r.pq) + '</td>' : '') +
+        (conOt ? '<td class="num nowrap">' + n(r.ot) + '</td>' : '') +
         '<td class="num nowrap">' + n(r.neto) + '</td><td class="num nowrap">' + (!fl ? '…' : r.fn ? n(r.fv) + '<div class="dias">' + r.fn + (r.fn === 1 ? ' peaje' : ' peajes') +
           '</div>' : '—') + '</td></tr></tfoot></table></div>';
 
@@ -15635,8 +15674,9 @@ Object.assign(Vistas, {
     /* Los doce meses del año escogido: lo neto abajo y lo devuelto encima (las dos juntas son lo cobrado) */
     const y = +mes.slice(0, 4), mm = Array.from({ length: 12 }, (_, i) => y + '-' + String(i + 1).padStart(2, '0'));
     const vals = mm.map(x => {
-      const l = Peajes.meses.filter(m => m.mes === x), pq = Peajes.parqueaderos.filter(p => p.fecha.slice(0, 7) === x).reduce((a, p) => a + p.valor, 0);
-      return { neto: l.reduce((a, m) => a + m.cobrado - m.devuelto, 0) + pq, dev: l.reduce((a, m) => a + m.devuelto, 0) };
+      const l = Peajes.meses.filter(m => m.mes === x), pq = Peajes.parqueaderos.filter(p => p.fecha.slice(0, 7) === x).reduce((a, p) => a + p.valor, 0),
+        ot = Peajes.otrosCobros.filter(p => p.fecha.slice(0, 7) === x).reduce((a, p) => a + p.valor, 0);
+      return { neto: l.reduce((a, m) => a + m.cobrado - m.devuelto, 0) + pq + ot, dev: l.reduce((a, m) => a + m.devuelto, 0) };
     });
     const tope = Math.max.apply(null, vals.map(v => v.neto + v.dev).concat([1])), alto = v => Math.max(2, Math.round(v / tope * 100));
     const columnas = '<div class="cols">' + mm.map((x, i) => {
@@ -15657,16 +15697,26 @@ Object.assign(Vistas, {
     const html = head +
       '<div class="toolbar"><label class="flex aic g8"><span class="txt-2 fs12">Mes</span><select class="inp" id="pjMes" style="width:auto">' +
         meses.map(x => '<option value="' + x + '"' + (x === mes ? ' selected' : '') + '>' + esc(Peajes.mesTxt(x)) + '</option>').join('') + '</select></label></div>' +
-      '<div class="kpis4 kpis5">' + kpis + '</div>' +
+      '<div class="kpis4 kpis5' + (otMes.length ? ' kpis6' : '') + '">' + kpis + '</div>' +
       UI.card('Por vehículo · ' + esc(mesTxt), tablaU, { flush: true, cls: 'mb16', sub: 'Clic en un vehículo para ver sus peajes',
         pie: '<span class="txt-3 fs12">Cada paso cuenta una vez, aunque Gopass repita la fila con la nota crédito de su devolución.</span>' }) +
+      /* La lista de los otros cobros del mes: cuándo, de qué vehículo, qué fue y dónde (Juan: «describiéndome a qué se refiere ese gasto») */
+      (otMes.length ? '<div id="pjOtros">' + UI.card('Otros cobros de Gopass · ' + esc(mesTxt),
+        '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Fecha</th><th>Vehículo</th><th>Qué fue</th><th>Dónde</th><th class="num">Valor</th></tr></thead><tbody>' +
+          otMes.map(p => {
+            const id = Peajes.unidadDe(p.placa), u = id && Q.unidad(id);
+            return '<tr><td class="nowrap">' + esc(Fecha.corta(p.fecha)) + (p.hora ? '<div class="txt-3 fs12">' + esc(hora(p.hora)) + '</div>' : '') + '</td>' +
+              '<td>' + (u ? UI.unidadCelda(u) : '<span class="mono">' + esc(p.placa) + '</span> ' + UI.pill('warn', 'No está en Flota', true)) + '</td>' +
+              '<td><b>' + esc(p.servicio) + '</b></td><td>' + esc(p.comercio || '—') + '</td><td class="num nowrap">' + n(p.valor) + '</td></tr>';
+          }).join('') + '</tbody></table></div>',
+        { flush: true, cls: 'mb16', sub: 'Lo que Gopass cobró que no es peaje ni parqueadero, con el nombre que le da Gopass. Suma en el gasto' }) + '</div>' : '') +
       '<div id="pjFaltan">' + UI.card('Devoluciones que pueden faltar · ' + esc(mesTxt), tablaF, { flush: true, cls: 'mb16', sub: 'Regresos en los que unos peajes devolvieron la diferencia del eje levantado y otros no',
         pie: pieF ? '<span class="txt-3 fs12">' + esc(pieF) + '</span>' : '' }) + '</div>' +
       '<div class="grid g2">' +
         UI.card('Por peaje · ' + esc(mesTxt), tablaP, { flush: true, sub: '«Regreso»: el sentido en que Gopass suele devolver',
           pie: ordenC.length > TOPE ? '<span class="link fs12" data-act="peajesTodos">' + (UIState.peajesTodos ? 'Ver solo los ' + TOPE + ' que más cobraron' : 'Ver los ' + ordenC.length + ' peajes') +
             '</span>' : '' }) +
-        '<div>' + UI.card('Gasto por mes · ' + y, columnas, { cls: 'mb16', sub: 'Lo que costaron los peajes y los parqueaderos, sin lo devuelto' }) + UI.card('Archivos cargados', archivos, { flush: true }) + '</div>' +
+        '<div>' + UI.card('Gasto por mes · ' + y, columnas, { cls: 'mb16', sub: 'Lo que costaron los peajes, los parqueaderos y los otros cobros, sin lo devuelto' }) + UI.card('Archivos cargados', archivos, { flush: true }) + '</div>' +
       '</div>';
     return { titulo, sub, html, despues: () => {
       const sel = $('#pjMes');
@@ -17500,23 +17550,25 @@ Object.assign(Ventanas, {
     /* Los pasos que ya estaban no se repiten. Las devoluciones y los recobros se guardan siempre, con el valor del archivo: así,
        cargar otra vez el mismo Excel corrige lo cargado antes (lo que Juan anota va en los pasos y no se toca) */
     /* Los parqueaderos (05/12/2026), como los pasos: lo que ya estaba no se repite */
-    const fijo = x => x.tipo === 'paso' || x.tipo === 'parqueadero';
+    const fijo = x => x.tipo === 'paso' || x.tipo === 'parqueadero' || x.tipo === 'otro';
     const nuevos = todos.filter(x => !fijo(x) || !ya.has(x.id)), suma = l => l.reduce((s, x) => s + x.valor, 0);
     const yaPasos = todos.filter(x => x.tipo === 'paso' && ya.has(x.id)).length, otraVez = todos.filter(x => !fijo(x) && ya.has(x.id)).length;
     const pasos = todos.filter(x => x.tipo === 'paso'), devs = todos.filter(x => x.tipo === 'devolucion'), recs = todos.filter(x => x.tipo === 'recobro');
-    const pqs = todos.filter(x => x.tipo === 'parqueadero');
-    const placas = Array.from(new Set(pasos.concat(pqs).map(x => x.placa))).sort(), sinU = placas.filter(p => !Peajes.unidadDe(p));
+    const pqs = todos.filter(x => x.tipo === 'parqueadero'), ots = todos.filter(x => x.tipo === 'otro');
+    const placas = Array.from(new Set(pasos.concat(pqs, ots).map(x => x.placa))).sort(), sinU = placas.filter(p => !Peajes.unidadDe(p));
     const repetidas = leidos.reduce((s, x) => s + x.r.repetidas, 0), malas = leidos.filter(x => x.r.malas.length), otros = {};
     leidos.forEach(x => Object.keys(x.r.otros).forEach(k => { otros[k] = (otros[k] || 0) + x.r.otros[k]; }));
     const dato = (l, v, s) => '<div class="oc-dato"><div class="l">' + esc(l) + '</div><div class="v">' + esc(v) + '</div>' + (s ? '<div class="m">' + esc(s) + '</div>' : '') + '</div>';
     const cifra = x => x.toLocaleString('es-CO');
-    caja.innerHTML = noSirven + '<div class="oc-datos mt12' + (pqs.length ? ' oc-d4' : '') + '">' +
+    caja.innerHTML = noSirven + '<div class="oc-datos mt12' + (pqs.length || ots.length ? ' oc-d4' : '') + '">' +
         dato('Fechas', Fecha.corta(fechas[0]) + ' a ' + Fecha.corta(fechas[fechas.length - 1]),
           cifra(pasos.length) + (pasos.length === 1 ? ' paso' : ' pasos') + ' · ' + placas.length + (placas.length === 1 ? ' placa' : ' placas')) +
         dato('Cobrado', Money.format(suma(pasos)), leidos.length > 1 ? leidos.length + ' archivos' : '') +
         dato('Devuelto', Money.format(suma(devs) - suma(recs)), cifra(devs.length) + (devs.length === 1 ? ' devolución' : ' devoluciones') +
           (recs.length ? ' · ' + recs.length + (recs.length === 1 ? ' recobro' : ' recobros') : '')) +
-        (pqs.length ? dato('Parqueaderos', Money.format(suma(pqs)), cifra(pqs.length) + (pqs.length === 1 ? ' parqueadero' : ' parqueaderos')) : '') + '</div>' +
+        (pqs.length ? dato('Parqueaderos', Money.format(suma(pqs)), cifra(pqs.length) + (pqs.length === 1 ? ' parqueadero' : ' parqueaderos')) : '') +
+        (ots.length ? dato('Otros cobros', Money.format(suma(ots)), Object.entries(ots.reduce((o, x) => { const k = x.extra.servicio; o[k] = (o[k] || 0) + 1; return o; }, {}))
+          .map(([k, v]) => k + ' (' + v + ')').join(', ')) : '') + '</div>' +
       (repetidas ? aviso('info', 'info', cifra(repetidas) + (repetidas === 1 ? ' fila sale repetida' : ' filas salen repetidas') +
         ' (Gopass repite el paso con la nota crédito de su devolución): cada uno va una sola vez.') : '') +
       (enDos ? aviso('info', 'info', cifra(enDos) + (enDos === 1 ? ' transacción viene en más de un archivo y va una sola vez.' : ' transacciones vienen en más de un archivo y van una sola vez.')) : '') +
@@ -17524,7 +17576,7 @@ Object.assign(Ventanas, {
       (otraVez ? aviso('info', 'info', cifra(otraVez) + (otraVez === 1 ? ' devolución que ya estaba se guarda otra vez' : ' devoluciones y recobros que ya estaban se guardan otra vez') +
         ', con el valor de este archivo.') : '') +
       (Object.keys(otros).length ? aviso('info', 'info', 'No se guardan las filas de ' + Object.keys(otros).map(k => '«' + esc(k) + '» (' + cifra(otros[k]) + ')').join(', ')
-        .replace(/, ([^,]*)$/, ' ni de $1') + ': no son peajes.') : '') +
+        .replace(/, ([^,]*)$/, ' ni de $1') + ': no son gasto.') : '') +
       (malas.length ? aviso('warn', 'warn', malas.map(x => (leidos.length > 1 ? esc(x.f.name) + ': ' : '') + x.r.malas.length +
         (x.r.malas.length === 1 ? ' fila no se entendió' : ' filas no se entendieron') + ' (fila ' + x.r.malas.slice(0, 8).join(', ') + (x.r.malas.length > 8 ? '…' : '') + ')').join(' · ') +
         '. No se cargan.') : '') +
@@ -19311,9 +19363,9 @@ Object.assign(Acciones, {
     $$('select[data-pgp]', m).forEach(s => { if (s.value) asignadas[s.dataset.pgp] = s.value; });
     if (Object.keys(asignadas).length) Config.placasGopass = Object.assign({}, Config.placasGopass, asignadas);
     el.disabled = true;
-    let sinParq = 0;
+    let sin = { parqueadero: 0, otro: 0 };
     try {
-      sinParq = await Peajes.guardar(nuevos, (i, n) => { el.innerHTML = Icon('save', '', 14) + 'Guardando… ' + Math.round(i / n * 100) + ' %'; });
+      sin = await Peajes.guardar(nuevos, (i, n) => { el.innerHTML = Icon('save', '', 14) + 'Guardando… ' + Math.round(i / n * 100) + ' %'; });
     } catch (e) {
       el.disabled = false;
       el.innerHTML = Icon('save', '', 14) + 'Guardar otra vez';
@@ -19322,14 +19374,16 @@ Object.assign(Acciones, {
     }
     const pasos = nuevos.filter(x => x.tipo === 'paso').length, fechas = nuevos.map(x => x.fecha).sort();
     Modal.cerrar(m);
-    const pq = nuevos.filter(x => x.tipo === 'parqueadero').length, otros = nuevos.length - pasos - pq, pqG = pq - sinParq, c = x => x.toLocaleString('es-CO');
+    const pq = nuevos.filter(x => x.tipo === 'parqueadero').length, ot = nuevos.filter(x => x.tipo === 'otro').length, otros = nuevos.length - pasos - pq - ot;
+    const pqG = pq - sin.parqueadero, otG = ot - sin.otro, c = x => x.toLocaleString('es-CO');
     const partes = [pasos ? c(pasos) + (pasos === 1 ? ' paso' : ' pasos') : '', otros ? c(otros) + (otros === 1 ? ' devolución o recobro' : ' devoluciones y recobros') : '',
-      pqG ? c(pqG) + (pqG === 1 ? ' parqueadero' : ' parqueaderos') : ''].filter(Boolean);
-    const faltaSql = sinParq ? ' <b>' + (sinParq === 1 ? 'El parqueadero no se guardó' : 'Los ' + c(sinParq) + ' parqueaderos no se guardaron') +
-      ':</b> falta correr en Supabase el SQL 044. Después, cargue otra vez el mismo Excel.' : '';
+      pqG ? c(pqG) + (pqG === 1 ? ' parqueadero' : ' parqueaderos') : '', otG ? c(otG) + (otG === 1 ? ' otro cobro' : ' otros cobros') : ''].filter(Boolean);
+    const faltan = [sin.parqueadero ? (sin.parqueadero === 1 ? 'El parqueadero no se guardó' : 'Los ' + c(sin.parqueadero) + ' parqueaderos no se guardaron') +
+        ': falta correr en Supabase el SQL 044.' : '',
+      sin.otro ? (sin.otro === 1 ? 'El otro cobro no se guardó' : 'Los ' + c(sin.otro) + ' otros cobros no se guardaron') + ': falta correr en Supabase el SQL 045.' : ''].filter(Boolean);
     Toast.show((partes.length ? 'Listo: se guardaron <b>' + (partes.length > 1 ? partes.slice(0, -1).join(', ') + ' y ' + partes[partes.length - 1] : partes[0]) +
-      '</b> de Gopass, del ' + esc(Fecha.corta(fechas[0])) + ' al ' + esc(Fecha.corta(fechas[fechas.length - 1])) + '.' : 'No se guardó nada nuevo de Gopass.') + faltaSql,
-      sinParq ? 'warn' : undefined);
+      '</b> de Gopass, del ' + esc(Fecha.corta(fechas[0])) + ' al ' + esc(Fecha.corta(fechas[fechas.length - 1])) + '.' : 'No se guardó nada nuevo de Gopass.') +
+      (faltan.length ? ' <b>' + faltan.join(' ') + '</b> Después, cargue otra vez el mismo Excel.' : ''), faltan.length ? 'warn' : undefined);
     UIState.peajesMes = fechas[fechas.length - 1].slice(0, 7);
     if (Router.actual().vista === 'peajes') Router.pintar(true); else Router.ir('peajes');
   },
@@ -19341,6 +19395,8 @@ Object.assign(Acciones, {
     Router.pintar(true);
   },
   peajesTodos() { UIState.peajesTodos = !UIState.peajesTodos; Router.pintar(true); },
+  /* La lista de los otros cobros del mes, desde su tarjeta */
+  verOtrosPeajes() { const c = $('#pjOtros'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
   verFaltanPeajes() { const c = $('#pjFaltan'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
   /* «Reclamar» o «Está bien» en un regreso al que le puede faltar una devolución, con «Deshacer» */
   async peajeRevision(el) {
@@ -23891,6 +23947,14 @@ const PASE = (() => {
 })();
 const PESTANA = (() => { try { return sessionStorage.getItem('panel.pestana'); } catch (e) { return null; } })();
 const DESDE_PANEL = Boolean(PESTANA);
+/* «Solo el PDF» (Juan, 06/12/2026, desde Facturación): «?pdf=MC-2026-0049» abre solo el «Ver PDF» de ese mantenimiento (ver SoloPdf).
+   «&volver=1»: se abrió en la misma pestaña de Facturación. Los links públicos no lo usan */
+const SOLO_PDF = (() => {
+  const q = new URLSearchParams(location.search);
+  if (['preoperacional', 'conductor', 'gastos'].some(k => q.has(k))) return null;
+  const n = (q.get('pdf') || '').trim().toUpperCase().slice(0, 40);
+  return n ? { numero: n, volver: q.get('volver') === '1' } : null;
+})();
 
 /* ==========================================================================
    §N  LA NUBE — Supabase: la sesión, las tablas del esquema «flota» y el
@@ -25175,6 +25239,9 @@ const Sesion = {
     'Se necesita conexión a internet y una cuenta autorizada.</div>',
   /* El camino al Panel de control, donde se entra a todas las plataformas */
   alPanel: '<div class="ses-panel"><a href="' + attr(PANEL_URL) + '">' + Icon('back', '', 13) + 'Panel de control</a></div>',
+  /* «¿Olvidó su contraseña?» (Juan, por el panel, 06/12/2026): la recupera en el Panel de control, que manda el correo. Solo «#olvido»:
+     ni el correo ni otro dato en la dirección. Flota no arma una recuperación propia */
+  olvido: '<div class="ses-olvido"><a href="' + attr(PANEL_URL + '/#olvido') + '">¿Olvidó su contraseña?</a></div>',
   /* Pide el correo y la contraseña. Termina cuando hay una sesión válida. */
   pedir(aviso) {
     return new Promise(listo => {
@@ -25190,6 +25257,7 @@ const Sesion = {
           '</div></div>' +
           '<div id="sesError"></div>' +
           '<button class="btn btn-primary ses-entrar" type="button" id="sesEntrar">' + Icon('shield', '', 15) + 'Entrar</button>' +
+          this.olvido +
           '<div class="ses-estado" id="sesEstado"><span class="spin"></span>Comprobando el servidor…</div>' +
         '</div></div>' + this.alPanel + this.nota +
       '</div></div>';
@@ -25287,6 +25355,57 @@ const Sesion = {
   }
 };
 
+/* «Solo el PDF» (ver SOLO_PDF), para abrirlo desde una orden de Facturación: trae los datos sin vigilar ni guardar nada (no corren
+   Sincro.vigilar, Comparendos.alDia ni lo de Recursos Humanos), busca el mantenimiento por su consecutivo y abre su «Ver PDF», con fotos,
+   adjuntos e «Imprimir o guardar PDF». No usa el enrutador, para que la pestaña tenga un solo paso en el historial. «Cerrar», la X y Esc
+   cierran la pestaña (con «&volver=1», vuelven a la orden); si el navegador no la deja cerrar, lo dice. Si algo falta, un aviso con
+   «Cerrar», nunca la página en blanco */
+const SoloPdf = {
+  aviso(titulo, txt) {
+    $('#modals').innerHTML = '';
+    $('#sesion').innerHTML = '<div class="ses"><div class="ses-caja ancha">' + Sesion.marca() +
+      '<div class="card"><div class="card-b">' +
+        '<div class="alert a-warn" style="padding:9px 11px;margin-bottom:12px">' + Icon('warn', '', 14) + '<div><b>' + esc(titulo) + '</b></div></div>' +
+        (txt ? '<p class="ses-txt">' + esc(txt) + '</p>' : '') +
+        '<div class="ses-botones"><button class="btn btn-primary" type="button" id="pdfCerrar">' + Icon('x', '', 14) + 'Cerrar</button></div>' +
+      '</div></div></div></div>';
+    $('#pdfCerrar').onclick = () => this.cerrar();
+  },
+  cerrar() {
+    if (SOLO_PDF.volver && history.length > 1) { history.back(); return; }
+    window.close();
+    /* Si el navegador no la dejó cerrar, se dice en vez de quedarse quieta */
+    setTimeout(() => {
+      $('#modals').innerHTML = '';
+      $('#sesion').innerHTML = '<div class="ses"><div class="ses-caja">' + Sesion.marca() +
+        '<div class="card"><div class="card-b"><p class="ses-txt" id="pdfListo" style="margin:0;text-align:center">Ya puede cerrar esta pestaña.</p></div></div></div></div>';
+    }, 400);
+  },
+  async abrir() {
+    if (Cuenta.soloGastos()) { this.aviso('Esta cuenta no puede ver los mantenimientos.', 'Pídale el acceso a Flota al administrador en el Panel de control.'); return; }
+    try {
+      await Sincro.cargar(Sesion.cargando());
+    } catch (e) {
+      console.error(e);
+      this.aviso(e && e.red ? 'No hay conexión con el servidor.' : 'No se pudieron traer los datos de Flota.', 'Revise el internet y ábralo otra vez desde la orden.');
+      return;
+    }
+    const n = SOLO_PDF.numero, r = Datos.mantenimientos.find(m => String(m.numero || '').toUpperCase() === n);
+    if (!r) { this.aviso('No se encontró el mantenimiento ' + n + ' en Flota.', 'Puede que se haya eliminado, o que el número de la orden no sea de un mantenimiento.'); return; }
+    /* La firma del responsable, para el formato; si se demora, sigue sin ella */
+    await Promise.race([Firma.traer().catch(() => false), new Promise(ok => setTimeout(ok, 4000))]);
+    $('#sesion').innerHTML = '';
+    document.title = (r.numero || n) + ' · Sistema de Gestión de Flota';
+    Acciones[r.tipo === 'preventivo' ? 'pdfPreventivo' : 'pdfCorrectivo']({ dataset: { m: r.id } });
+    const v = $$('#modals .modal-bd').pop();
+    if (!v) { this.aviso('No se pudo abrir el PDF de ' + n + '.', 'Ábralo otra vez desde la orden.'); return; }
+    v.classList.add('solo-pdf');
+    v._alCerrar = () => this.cerrar();
+    /* Un clic afuera no la cierra: detrás no hay nada */
+    v.addEventListener('mousedown', e => { if (e.target === v) e.stopImmediatePropagation(); }, true);
+  }
+};
+
 /* El arranque: sesión, acceso y datos. Mientras tanto, la pantalla de entrada
    tapa todo. */
 const Arranque = {
@@ -25313,6 +25432,8 @@ const Arranque = {
         await Sesion.pedir();
       }
       /* La cuenta que solo tiene los gastos de viaje: se abre ese apartado, sin traer ni sincronizar lo demás */
+      /* Desde una orden de Facturación: solo el PDF del mantenimiento (ver SoloPdf) */
+      if (SOLO_PDF) { await SoloPdf.abrir(); return; }
       if (Cuenta.soloGastos()) { GastosViaje.entrarSola(); return; }
       /* Los conductores, al día con Recursos Humanos antes de traer todo (ver
          ConductoresRH). Si RH se demora, se sigue sin esperarlo. */
