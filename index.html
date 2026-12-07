@@ -11765,10 +11765,10 @@ const MantRemolque = {
      camión a la fecha del tráiler… que visualmente uno vea la relación»). Si los dos están en la lista, el segundo sube al lado del
      primero; cls: la clase de cada fila de la pareja (par-a arriba, par-b abajo), para la línea */
   pares(lista) {
-    const ids = new Set(lista.map(m => m.id)), van = new Set(), l = [], cls = new Map();
+    const van = new Set(), l = [], cls = new Map();
     lista.forEach(m => {
       if (van.has(m.id)) return;
-      const o = m.enlace && ids.has(m.enlace) ? lista.find(x => x.id === m.enlace) : null;
+      const o = this.par(m, lista, van);
       if (!o) { l.push(m); van.add(m.id); return; }
       const rem = (Q.unidad(m.unidad) || {}).tipo === 'remolque', a = rem ? o : m, b = rem ? m : o;
       l.push(a, b);
@@ -11777,6 +11777,19 @@ const MantRemolque = {
     });
     return { l, cls };
   },
+  /* El otro ingreso de la pareja dentro de «de», con el enlace guardado en cualquiera de los dos, como los junta el 046 de Facturación;
+     sin los que ya salieron con otro («van») */
+  par: (m, de, van) => de.find(x => x !== m && !(van && van.has(x.id)) && (x.id === m.enlace || Boolean(x.enlace && x.enlace === m.id))) || null,
+  /* Con los filtros de la barra o con la búsqueda, el camión o el remolque de cada uno, aunque sea otro vehículo (Juan, 07/12/2026: «no
+     salen unidas por una raya, sino que salen unidas con el signo más»; «Sí, hazlo así»): los que faltan en la lista, para que entren a
+     su lado con la raya, sin contar en los números. de: de dónde se toman (en la tabla, los de la misma pestaña) */
+  acompanan(lista, de) {
+    const en = new Set(lista.map(m => m.id)), van = new Map();
+    lista.forEach(m => { const o = this.par(m, de); if (o && !en.has(o.id)) van.set(o.id, o); });
+    return [...van.values()];
+  },
+  /* «su remolque», «su camión» o los dos, según los que entraron a acompañar */
+  suyoTxt(xs) { const r = xs.filter(m => (Q.unidad(m.unidad) || {}).tipo === 'remolque').length; return r === xs.length ? 'su remolque' : r ? 'su camión o su remolque' : 'su camión'; },
   /* En el preventivo del camión, marcada de entrada (Juan, 26/11/2026: «se elimina solo la unidad y me queda el remolque ahí. Necesito que
      también se vaya con su remolque»): el del remolque va con él, sin orden y sin valor. Desde el del remolque, o en el correctivo (cada
      uno con su arreglo), sin marcar, como antes */
@@ -15271,16 +15284,29 @@ const TallerBusca = {
     const r = fil ? { lista: r0.lista.filter(x => (x.d.m ? TallerFiltro.m(x.d.m) : TallerFiltro.x(x.d.x))) } : r0;
     if (fil) r.todas = r.lista.filter(x => x.n === ts.length).length;
     const l = r.lista.slice(0, this.MAX), qq = esc(q.trim().replace(/\s+/g, ' ')), en = fil ? ' en ' + TallerFiltro.resumen() : '';
+    /* Cada uno con su camión o su remolque al lado, unido con la raya, como en la tabla (ver MantRemolque.acompanan): si el otro también
+       coincide, sube junto al primero; si no, entra sin contar y sin resaltar (sin data-b) */
     let parte = false;
+    const puestos = new Set(), acomp = [];
+    const fila = (m, k, cls) => TallerFila.html(m, cls).replace('<tr ', k >= 0 ? '<tr data-b="' + k + '" ' : '<tr ');
     const filas = l.map((x, i) => {
+      if (x.d.m && puestos.has(x.d.m.id)) return '';
       const sep = ts.length > 1 && x.n < ts.length && !parte;
       if (sep) parte = true;
-      return (sep ? '<tr class="hx-sep"><td colspan="8">' + Icon('search', '', 13) + 'Con <b>algunas</b> de las palabras</td></tr>' : '') +
-        (x.d.m ? TallerFila.html(x.d.m, '') : Historico.filaTaller(x.d.x)).replace('<tr ', '<tr data-b="' + i + '" ');
+      const antes = sep ? '<tr class="hx-sep"><td colspan="8">' + Icon('search', '', 13) + 'Con <b>algunas</b> de las palabras</td></tr>' : '';
+      if (!x.d.m) return antes + Historico.filaTaller(x.d.x).replace('<tr ', '<tr data-b="' + i + '" ');
+      const m = x.d.m, o = MantRemolque.par(m, Datos.mantenimientos, puestos);
+      puestos.add(m.id);
+      if (!o) return antes + fila(m, i, '');
+      puestos.add(o.id);
+      const j = l.findIndex(y => y.d.m === o), rem = (Q.unidad(m.unidad) || {}).tipo === 'remolque';
+      if (j < 0) acomp.push(o);
+      return antes + (rem ? fila(o, j, ' par-a') + fila(m, i, ' par-b') : fila(m, i, ' par-a') + fila(o, j, ' par-b'));
     }).join('');
     caja.innerHTML = '<div class="tb-res-h"><span>' + (r.lista.length ? '<b>' + r.lista.length + '</b> ' + (r.lista.length === 1 ? 'coincide' : 'coinciden') +
         ' con «' + qq + '»' + en + (ts.length > 1 ? ' · ' + (r.todas ? r.todas + ' con todas las palabras' : 'ninguno con todas las palabras') : '') +
-        '. Primero los que más se parecen.' : 'Nada coincide con «' + qq + '»' + en + '.') +
+        '. Primero los que más se parecen.' + (acomp.length ? ' Los que entraron con ' + MantRemolque.suyoTxt(acomp) + ' lo traen al lado, unido con la raya.' : '')
+        : 'Nada coincide con «' + qq + '»' + en + '.') +
         (fil && r0.lista.length > r.lista.length ? ' Sin los filtros: ' + r0.lista.length + '.' : '') + '</span><span class="tb-res-a">' +
         (fil ? '<span class="link" data-act="tallerFiltrosQuitar">Quitar filtros</span>' : '') + '<span class="link" data-act="tallerQLimpiar">Quitar la búsqueda</span></span></div>' +
       '<div class="card">' + (l.length ? '<div class="tbl-wrap"><table class="tbl tbl-mant tbl-busca"><thead><tr><th>Fecha</th><th>Unidad</th><th>Tipo</th><th>Qué pasó</th>' +
@@ -15386,7 +15412,11 @@ Object.assign(Vistas, {
     const fil = TallerFiltro.activo(), vis = fil ? todos.filter(m => TallerFiltro.m(m)) : todos;
     const deF = m => f === 'todos' || (f === 'taller' ? m.estado === 'taller' && !Fuera.de(m) : f === 'revision' ? Boolean(Fuera.de(m)) : f === 'programado' ? m.estado === f
       : f === 'pendientes' ? Pendiente.de(m).length : m.tipo === f);
-    const lista = vis.filter(deF);
+    const lista0 = vis.filter(deF);
+    /* Con los filtros de la barra, cada uno trae a su camión o su remolque de la misma pestaña, aunque sea otro vehículo u otra fecha:
+       entra a su lado con la raya y no cuenta en los números (ver MantRemolque.acompanan) */
+    const acomp = fil ? MantRemolque.acompanan(lista0, todos.filter(deF)) : [], enL = new Set(lista0.concat(acomp));
+    const lista = acomp.length ? todos.filter(m => enL.has(m)) : lista0;
     /* Debajo, el registro manual (ver Historico.filasTaller): en Todos, y en Preventivos o Correctivos las de ese tipo */
     Historico.pedir();
     const xsT = (f === 'todos' ? Historico.lista.slice() : f === 'preventivo' || f === 'correctivo' ? Historico.lista.filter(x => String(x.tipo || '').toLowerCase() === f) : [])
@@ -15471,7 +15501,8 @@ Object.assign(Vistas, {
           (s[3] ? ' title="' + attr(s[2] + ' en Flota y ' + s[3] + ' del ' + Historico.ETIQUETA.toLowerCase()) + '"' : '') + '>' + s[1] +
         '<span class="seg-n">' + (s[2] + s[3]) + '</span></button>').join('') + '</div>' +
         /* Cuántos se ven con los filtros (ver TallerFiltro) */
-        (fil ? '<span class="tb-fn"><span>Se ven <b>' + (lista.length + xs.length) + '</b> de ' + (todos.filter(deF).length + xsT.length) + ' por los filtros</span>' +
+        (fil ? '<span class="tb-fn"><span>Se ven <b>' + (lista0.length + xs.length) + '</b> de ' + (todos.filter(deF).length + xsT.length) + ' por los filtros' +
+          (acomp.length ? ' · con ' + MantRemolque.suyoTxt(acomp) + ' al lado, unido con la raya' : '') + '</span>' +
           '<span class="link" data-act="tallerFiltrosQuitar">Quitar filtros</span></span>' : '') +
         (Historico.lista.length ? '<span class="tb-sp"></span><label class="flex aic g8 txt-2" style="cursor:pointer;font-size:12.5px">' +
           '<input type="checkbox" data-act="tallerConManual"' + (UIState.tallerX ? ' checked' : '') + '>Contar también el ' + esc(Historico.ETIQUETA.toLowerCase()) + '</label>' : '') +
@@ -29667,7 +29698,17 @@ const Periodicos = {
       cuerpo, pie: '<button type="button" class="btn" data-act="cerrarModal">Cerrar</button>' });
   },
   /* ---- En el taller ---- */
-  fila(m) { const l = m.periodicos || []; return l.length ? '<div class="dias m-1l per-f" title="Cuenta como periódico">' + Icon(this.icono(l[0]), '', 10) + esc(l.join(', ')) + '</div>' : ''; },
+  /* El preventivo del camión y el de su remolque, enlazados, muestran los dos el periódico que tenga cualquiera de ellos (Juan, 07/12/2026:
+     «sale el icono de la gotita de aceite en azul con la palabra engrase general en el cabezote, pero no en su tráiler… Me gustaría que
+     saliera también»). Solo se ve: en Periódicos cuenta solo el que está relacionado (ver Periodicos.marcar) */
+  fila(m) {
+    const l = m.periodicos || [], o = !l.length && m.tipo === 'preventivo' ? MantRemolque.par(m, Datos.mantenimientos) : null;
+    const lo = o && o.tipo === 'preventivo' ? o.periodicos || [] : [], ver = l.length ? l : lo, u = lo.length ? Q.unidad(o.unidad) : null;
+    if (!ver.length) return '';
+    const tit = l.length ? 'Cuenta como periódico' : u ? 'Va con el del ' + (u.tipo === 'remolque' ? 'remolque ' : 'camión ') + UI.placaTxt(u) + ', que cuenta como periódico'
+      : 'Va con el de su pareja, que cuenta como periódico';
+    return '<div class="dias m-1l per-f" title="' + attr(tit) + '">' + Icon(this.icono(ver[0]), '', 10) + esc(ver.join(', ')) + '</div>';
+  },
   casoTxt(r) {
     const l = r.periodicos || [];
     if (!l.length) return '';
