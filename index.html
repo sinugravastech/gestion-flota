@@ -1875,6 +1875,27 @@ html[data-theme="dark"] .nov-ab.grave{color:var(--dang-500)}
 .vc-reg{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--text-3);border:1.5px dashed var(--border);border-radius:8px;padding:6px 10px;cursor:pointer}
 .vc-reg:hover,.vc-reg:focus-visible{color:var(--accent);border-color:var(--accent)}
 .vc-reg.vc-op{opacity:.7}
+/* Por vehículo: debajo de cada camión, su remolque, unidos con una línea (Juan, 07/12/2026); los remolques sin camión, al final */
+.vc-tbl tr.vc-par>td{border-bottom:0;padding-bottom:3px}
+.vc-tbl tr.vc-rem:not(.vc-solo)>td{padding-top:3px}
+.vc-tbl tr.vc-par>td:first-child,.vc-tbl tr.vc-rem:not(.vc-solo)>td:first-child{position:relative}
+.vc-tbl tr.vc-par>td:first-child::after{content:'';position:absolute;left:33px;top:calc(50% + 19px);bottom:0;border-left:1.5px solid color-mix(in srgb,var(--text-3) 50%,transparent)}
+.vc-tbl tr.vc-rem:not(.vc-solo)>td:first-child::before{content:'';position:absolute;left:33px;top:0;width:13px;height:calc(50% - 2px);border-left:1.5px solid color-mix(in srgb,var(--text-3) 50%,transparent);
+  border-bottom:1.5px solid color-mix(in srgb,var(--text-3) 50%,transparent);border-bottom-left-radius:7px}
+.vc-u.vc-ur{padding-left:34px}
+.vc-u.vc-ur .thumb{width:38px;height:26px}
+.vc-u.vc-ur span{max-width:200px}
+.vc-tbl tr.vc-par:hover+tr.vc-rem,.vc-tbl tr.vc-par:has(+tr.vc-rem:hover){background:var(--surface-2)}
+.vc-tbl tr.vc-sep>td{background:var(--surface-2);padding:8px 12px;font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text-3)}
+.vc-tbl tr.vc-sep svg{vertical-align:-2px;margin-right:6px}
+.vc-tbl tr.vc-sep small{font-size:11px;font-weight:500;letter-spacing:0;text-transform:none;margin-left:8px}
+/* «Cambiar», «Quitar» y «+ Remolque», ahí mismo */
+.vc-q{display:flex;align-items:center;gap:10px}
+.vc-acc{margin-left:auto;display:flex;align-items:center;gap:2px;flex:0 0 auto}
+.vc-mini{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--text-3);padding:4px 8px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.vc-mini:hover,.vc-mini:focus-visible{color:var(--accent);background:var(--accent-soft)}
+.vc-mini.vc-mas{border:1.5px dashed var(--border);padding:3px 8px}
+.vc-mini.vc-mas:hover,.vc-mini.vc-mas:focus-visible{border-color:var(--accent);background:none}
 .vc-g{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;margin:2px 4px 2px 0;border:1px solid var(--border);cursor:pointer}
 .vc-g.vc-ok{color:var(--ok-700);border-color:color-mix(in srgb,var(--ok-500) 40%,transparent)}
 .vc-g.vc-warn{color:var(--warn-500);border-color:color-mix(in srgb,var(--warn-500) 55%,transparent)}
@@ -4322,7 +4343,7 @@ const Catalogo = {
       : l.tipo ? 'La clase al crear una unidad y en su hoja de vida (' + TIPOS[l.tipo].plural.toLowerCase() + ')'
       : l.ruta === 'tipo' ? 'El tipo de operación de cada ruta, con la imagen y el color de sus fichas en Rutas'
       : l.ruta ? 'El tipo interno de cada ruta, como en el Excel de la programación'
-      : l.venc === 'el' ? 'Lo que vence en cada vehículo (Vencimientos y la ficha), con cuánto dura y si lo llevan todos'
+      : l.venc === 'el' ? 'Lo que vence en cada vehículo y remolque (Vencimientos y la ficha), con cuánto dura, si lo llevan todos y si va en los remolques'
       : l.venc === 'ga' ? 'De qué es cada garantía, en la ficha del vehículo'
       : l.per ? 'Lo que se hace cada semana o cada mes a cada vehículo (Mantenimientos → Periódicos): cada cuánto, a qué vehículos y el componente que lo reconoce'
       : l.gasto ? 'Los gastos que salen en el link de los conductores, en este orden (Rutas → Gastos de viaje)'
@@ -4338,15 +4359,26 @@ const Catalogo = {
       : l.gasto ? GastosViaje.usos(valor)
       : Datos.conductores.filter(c => c.cat === valor).length;
   },
-  usosTxt(l, n) {
-    return n + ' ' + (l.tipo ? (n === 1 ? 'unidad' : 'unidades') : l.ruta ? (n === 1 ? 'ruta' : 'rutas') : l.venc === 'el' ? (n === 1 ? 'vehículo' : 'vehículos')
+  /* Un elemento que vence puede estar en vehículos y en remolques (07/12/2026): «12 vehículos y 3 remolques», o con «quien»,
+     «los 12 vehículos y los 3 remolques que la tienen». Si ningún remolque lo tiene, el texto es el de antes */
+  elUnidades(v, n, quien) {
+    const con = v == null ? [] : Datos.unidades.filter(u => (u.vencen || []).some(x => x.tipo === v));
+    const r = con.filter(u => u.tipo === 'remolque').length, c = con.length - r;
+    if (!r) return quien ? (n === 1 ? 'el vehículo que la tiene' : 'los ' + n + ' vehículos que la tienen') : n + ' ' + (n === 1 ? 'vehículo' : 'vehículos');
+    if (!quien) return (c ? c + ' ' + (c === 1 ? 'vehículo' : 'vehículos') + ' y ' : '') + r + ' ' + (r === 1 ? 'remolque' : 'remolques');
+    const art = (k, s1, s2) => (k === 1 ? 'el ' + s1 : 'los ' + k + ' ' + s2);
+    return (c ? art(c, 'vehículo', 'vehículos') + ' y ' : '') + art(r, 'remolque', 'remolques') + (c + r === 1 ? ' que la tiene' : ' que la tienen');
+  },
+  usosTxt(l, n, v) {
+    if (l.venc === 'el') return Catalogo.elUnidades(v, n, false);
+    return n + ' ' + (l.tipo ? (n === 1 ? 'unidad' : 'unidades') : l.ruta ? (n === 1 ? 'ruta' : 'rutas')
       : l.venc === 'ga' ? (n === 1 ? 'garantía' : 'garantías') : l.per ? (n === 1 ? 'vez registrado' : 'veces registrado') : l.gasto ? (n === 1 ? 'vez pedido' : 'veces pedido') : (n === 1 ? 'conductor' : 'conductores'));
   },
   /* «las 3 unidades que la tienen»; con «conserva», «Las 3 unidades que la tienen la conservan» */
-  quienes(l, n, conserva) {
+  quienes(l, n, conserva, v) {
     const t = l.tipo ? (n === 1 ? 'la unidad que la tiene' : 'las ' + n + ' unidades que la tienen')
       : l.ruta ? (n === 1 ? 'la ruta que la tiene' : 'las ' + n + ' rutas que la tienen')
-      : l.venc === 'el' ? (n === 1 ? 'el vehículo que la tiene' : 'los ' + n + ' vehículos que la tienen')
+      : l.venc === 'el' ? Catalogo.elUnidades(v, n, true)
       : l.venc === 'ga' ? (n === 1 ? 'la garantía que la tiene' : 'las ' + n + ' garantías que la tienen')
       : l.per ? (n === 1 ? 'el registro que lo tiene' : 'los ' + n + ' registros que lo tienen')
       : l.gasto ? (n === 1 ? 'la solicitud que lo tiene' : 'las ' + n + ' solicitudes que lo tienen')
@@ -11368,7 +11400,7 @@ const MantConductor = {
    ahí sí se manejarían, pues, por separado»). Al crear el caso o el preventivo de un camión se escoge su remolque (el suyo ya escogido)
    y se crean dos mantenimientos, uno por vehículo, enlazados con «enlace» (el id del otro). Cada uno lleva su valor, sus órdenes, sus
    partes, sus avances y su salida, y cuenta su propio gasto. Al del remolque se le copia la entrada, dónde está, el taller y «¿Qué
-   pasó?». pre: 'mc' (correctivo) o 'mp' (preventivo) */
+   pasó?» y las fotos (ver MantRemolque.fotos). pre: 'mc' (correctivo) o 'mp' (preventivo) */
 const MantRemolque = {
   aplica: u => Boolean(u && u.tipo === 'carga'),
   /* Los remolques de la flota: el del camión primero */
@@ -11389,11 +11421,11 @@ const MantRemolque = {
       '<select class="inp" id="' + pre + 'Rem"></select><div class="hint">' +
       /* En el preventivo, sin orden y sin valor (Juan, 25/11/2026: «¿se asocia a ambos? ¿Eso quiere decir que me va a duplicar los
          valores?»): la orden va con la placa del camión (ver HacerOrden.dePrev) */
-      (pre === 'mp' ? '<span class="mp-hecho">Escójalo si también entró, como en un engrase: se abre su propio preventivo, con la misma fecha y el mismo proveedor, sin orden y ' +
+      (pre === 'mp' ? '<span class="mp-hecho">Escójalo si también entró, como en un engrase: se abre su propio preventivo, con la misma fecha, el mismo proveedor y las fotos, sin orden y ' +
         'sin valor. La OS y el valor quedan en el del camión, así no se suman dos veces.</span><span class="mp-solo-prog">Escójalo si también va, como en un engrase: se ' +
         'programa también el suyo, con el mismo día y el mismo proveedor, sin orden y sin valor.</span>'
         : 'Escójalo solo si también entró: se abre su propio ingreso, con ' +
-        (pre === 'mc' ? 'la misma entrada, el taller y «¿Qué pasó?»' : 'la misma fecha y el mismo proveedor') + '. Su valor, sus órdenes y sus partes van en él.') +
+        (pre === 'mc' ? 'la misma entrada, el taller, «¿Qué pasó?» y las fotos' : 'la misma fecha y el mismo proveedor') + '. Su valor, sus órdenes y sus partes van en él.') +
       '</div></div>';
   },
   /* Con el camión escogido, la lista de remolques, con el suyo de primero. De entrada, «Sin remolque»: casi siempre entra solo el
@@ -11423,6 +11455,17 @@ const MantRemolque = {
     if (x.estado === 'cerrado') MantConductor.fijar(x);
     return x;
   },
+  /* Las fotos también en el otro ingreso (Juan, 07/12/2026: «las fotos solamente salen en el PDF del cabezote, no del tráiler»): los
+     mismos archivos, sin subirlos otra vez; el depósito los guarda mientras alguno de los dos los tenga (ver Persistencia.usados).
+     nota: el avance con el que van, si van con uno. Las que ya tiene no se repiten */
+  fotos(o, fs, nota) {
+    const van = (fs || []).filter(f => !(f.id && (o.fotosData || []).some(x => x.id === f.id)));
+    if (!van.length) return;
+    o.fotosData = (o.fotosData || []).concat(van.map(f => Avances.dato(f, nota)));
+    o.fotos = o.fotosData.length;
+  },
+  /* Al abrirlo con el del camión: las fotos de cómo llegó o cómo quedó; las de cada avance se quedan con su avance */
+  fotosDe: r => (r.fotosData || []).filter(f => !f.nota),
   /* El otro ingreso, si sigue; y su vehículo */
   otro: m => (m && m.enlace ? Datos.mantenimientos.find(x => x.id === m.enlace) || null : null),
   suyo(m) { const o = this.otro(m), u = o && Q.unidad(o.unidad); return u ? { o, u, rem: u.tipo === 'remolque' } : null; },
@@ -11459,7 +11502,7 @@ const MantRemolque = {
   /* En el caso, al anotar: «Anotar también en …», si el otro sigue abierto */
   tambien(r) {
     const s = this.suyo(r);
-    return s && this.abierto(s.o) ? '<label class="cs-tambien" title="Se copia la nota y «Esperando repuestos»; las fotos quedan en este caso"><input type="checkbox" id="csTambien">' +
+    return s && this.abierto(s.o) ? '<label class="cs-tambien" title="Se copian la nota, sus fotos y «Esperando repuestos»"><input type="checkbox" id="csTambien">' +
       '<span>Anotar también en ' + (s.rem ? 'el remolque ' : 'el camión ') + esc(UI.placaTxt(s.u)) + Numeros.marca(s.o, 'num-par') + '</span></label>' : '';
   },
   /* «Terminar los dos» (Juan, 03/12/2026: «un botón que cierre todo al mismo tiempo, tanto la unidad como el remolque»): al lado de
@@ -11469,7 +11512,7 @@ const MantRemolque = {
   botonDos(r) {
     const s = this.dos(r);
     return s ? '<button class="btn btn-sm btn-fin" data-act="terminarCaso" data-dos="1" data-m="' + attr(r.id) + '" title="' +
-      attr('Cierra también el caso ' + this.del(s) + ': la misma fecha y hora de salida, y lo escrito queda como el último comentario en los dos') + '">' +
+      attr('Cierra también el caso ' + this.del(s) + ': la misma fecha y hora de salida, y lo escrito y sus fotos quedan como el último comentario en los dos') + '">' +
       Icon('check', '', 13) + 'Terminar los dos</button>' : '';
   },
   /* En la ventana de terminar un arreglo de llantas */
@@ -11485,9 +11528,10 @@ const MantRemolque = {
     return mal ? el + ': ' + mal.charAt(0).toLowerCase() + mal.slice(1) : '';
   },
   /* El otro, cerrado con la misma salida y lo escrito como su último comentario (sin historial, «¿Qué se hizo?», como en
-     Acciones.terminarCaso). Las fotos y los documentos se quedan donde se subieron */
-  cerrar(o, f, h, t) {
-    if (t) { if ((o.notas || []).length) Avances.agregar(o, Avances.nueva(f, h, t, true), []); else o.trabajo = t; }
+     Acciones.terminarCaso), con las mismas fotos (fs: las que se pusieron al terminar). Los documentos se quedan donde se subieron */
+  cerrar(o, f, h, t, fs) {
+    if ((o.notas || []).length) { if (t || (fs || []).length) Avances.agregar(o, Avances.nueva(f, h, t, true), fs || []); }
+    else { if (t) o.trabajo = t; this.fotos(o, fs); }
     MantConductor.fijar(o);
     o.estado = 'cerrado';
     o.salida = f;
@@ -11784,6 +11828,8 @@ const EditarPreventivo = {
         o.estado = 'cerrado';
         o.fecha = r.fecha;
         if (r.horaEntrada) o.horaEntrada = r.horaEntrada; else delete o.horaEntrada;
+        /* Con las fotos que se pusieron al completarlo (ver MantRemolque.fotos) */
+        MantRemolque.fotos(o, r.fotosData);
         MantConductor.fijar(o);
         dos = true;
       }
@@ -11797,7 +11843,7 @@ const EditarPreventivo = {
     Modal.cerrar(m);
     const e = antes || despues ? Aceite.estado(u) : null, otro = s ? (s.rem ? 'remolque' : 'camión') + ' <b>' + esc(UI.placaTxt(s.u)) + '</b>' : '';
     Toast.show((hecho ? 'Listo: el preventivo ' + (r.numero ? '<b>' + esc(r.numero) + '</b> ' : '') + 'de <b>' + esc(UI.placaTxt(u)) + '</b> quedó hecho el ' + esc(Fecha.larga(r.fecha)) + '.' +
-          (dos ? ' También el del ' + otro + '.' : o ? ' El del ' + otro + ' sigue programado.' : '')
+          (dos ? ' También el del ' + otro + '.' + (o.fotos ? ' Las fotos quedaron en los dos.' : '') : o ? ' El del ' + otro + ' sigue programado.' : '')
         : prog ? 'Listo: el preventivo de <b>' + esc(UI.placaTxt(u)) + '</b> quedó programado para el <b>' + esc(Programado.txt(r.programado).replace(/\.$/, '')) + '</b>.' +
           (movio ? ' El del ' + otro + ' también.' : '')
         : 'Listo: el preventivo de <b>' + esc(UI.placaTxt(u)) + '</b> quedó corregido.') + (a ? '<br>' + esc(Archivos.resumen(a)) : '') +
@@ -13605,7 +13651,7 @@ const Ventanas = {
   },
   /* El remolque de un camión: uno por camión. Si el escogido estaba con otro
      camión, pasa a este y el otro queda sin remolque (Juan, 02/11/2026) */
-  cambioRemolque(u) {
+  cambioRemolque(u, o = {}) {
     const r0 = Q.unidad(u.remolque), con = r => Datos.unidades.find(x => x !== u && x.remolque === r.id);
     const rs = Datos.unidades.filter(x => x.tipo === 'remolque').sort((a, b) => UI.placaTxt(a).localeCompare(UI.placaTxt(b)));
     const m = Modal.abrir({
@@ -13624,6 +13670,8 @@ const Ventanas = {
     });
     const s = $('#crR', m), g = $('[data-act="guardarRemolque"]', m);
     s.addEventListener('change', () => { g.disabled = s.value === (u.remolque || ''); });
+    /* «Quitar», desde Vencimientos (07/12/2026): ya en «Sin remolque»; se confirma con Guardar */
+    if (o.quitar) { s.value = ''; g.disabled = s.value === (u.remolque || ''); }
   },
 
   /* El documento de la foto en grande (ver DocFoto): el frente de la licencia
@@ -13870,6 +13918,7 @@ const Acciones = {
   },
   cambiarConductor(el) { Ventanas.cambioConductor(Q.unidad(el.dataset.u)); },
   cambiarRemolque(el) { Ventanas.cambioRemolque(Q.unidad(el.dataset.u)); },
+  quitarRemolque(el) { Ventanas.cambioRemolque(Q.unidad(el.dataset.u), { quitar: true }); },
   /* Queda en la actividad del camión y de los remolques que cambian */
   guardarRemolque(el) {
     const u = Q.unidad(el.dataset.u), m = el.closest('.modal-bd'), nuevo = $('#crR', m).value || null;
@@ -16147,7 +16196,7 @@ Object.assign(Vistas, {
       const rac = !conEstilo ? '' : '<label class="cat-rac" title="' + (puede ? 'Marcado: sus viajes llevan el número de racimos, junto al peso en báscula'
           : 'Si sus viajes llevan los racimos') + '"><input type="checkbox" data-tipo-rac="' + i + '"' + (Rutas.racimos(v) ? ' checked' : '') + (puede ? '' : ' disabled') + '>Racimos</label>';
       return '<div class="cat-op' + (conEstilo ? ' cat-tipo' : '') + (l.per ? ' cat-per' : '') + '" data-k="' + attr(Catalogo.clave(v)) + '">' + estilo + '<div class="cat-v"><b>' + esc(v) + '</b><span>' +
-        (n ? Catalogo.usosTxt(l, n) : 'Sin uso') + '</span></div>' + rac + color + Venc.catExtras(l, v, i, puede) + Periodicos.catExtras(l, v, i, puede) +
+        (n ? Catalogo.usosTxt(l, n, v) : 'Sin uso') + '</span></div>' + rac + color + Venc.catExtras(l, v, i, puede) + Periodicos.catExtras(l, v, i, puede) +
         (puede ? '<div class="cat-acc">' + (img ? btn('catTipoSinImg', 'x', 'Quitar la imagen', i) : '') +
           (propio ? btn('catTipoColorBase', 'refresh', 'Volver al color de siempre', i) : '') + btn('catSubir', 'arriba', 'Subir', i, i ? '' : ' disabled') + btn('catBajar', 'abajo', 'Bajar', i, i < items.length - 1 ? '' : ' disabled') +
           btn('catRenombrar', 'lapiz', 'Cambiar el nombre', i) + btn('catQuitar', 'trash', 'Quitar', i, items.length > 1 ? '' : ' disabled') + '</div>' : '') + '</div>';
@@ -16162,7 +16211,7 @@ Object.assign(Vistas, {
           : Icon('info', '', 13) + '<span>' + (puede && l.per ? 'Cada periódico se cumple con una entrada al taller relacionada (o hecha sin entrada) en esa semana o ese mes. ' +
             'Las entradas con su componente se sugieren para relacionarlas. «Cada 2 semanas» o «cada 3 meses» cuentan por bloques de ese tamaño.'
             : puede && l.venc === 'el' ? 'Cuánto dura cada elemento pone la fecha hasta al registrarlo o renovarlo. Con «Solo algunos», no todos los vehículos ' +
-            'lo llevan y no sale como faltante.' : puede && conEstilo ? 'La imagen y el color de cada tipo salen en sus fichas de Rutas. Haga clic en el cuadro o arrastre una imagen encima: se recorta y se achica sola. ' +
+            'lo llevan y no sale como faltante. En «Remolques», si también va en ellos.' : puede && conEstilo ? 'La imagen y el color de cada tipo salen en sus fichas de Rutas. Haga clic en el cuadro o arrastre una imagen encima: se recorta y se achica sola. ' +
             'Con «Racimos» marcado, sus viajes llevan el número de racimos junto al peso en báscula.'
             : puede ? 'Lo que agregue aquí sale enseguida en las listas desplegables, en todos los equipos.'
             : 'Solo quien puede configurar cambia el catálogo. Usted puede verlo.') + '</span>' });
@@ -18040,10 +18089,10 @@ Object.assign(Acciones, {
     Adjuntos.alAvance(r, m._docs || [], nota.id);
     Llantas.alArreglo(r, ll);
     if (m._espera) r.espera = true; else delete r.espera;
-    /* También en el otro ingreso, si se marcó (ver MantRemolque.tambien): la nota y «Esperando repuestos»; las fotos se quedan aquí */
-    const tb = $('#csTambien', m), o = tb && tb.checked && t ? MantRemolque.otro(r) : null, ou = MantRemolque.abierto(o) ? Q.unidad(o.unidad) : null;
+    /* También en el otro ingreso, si se marcó (ver MantRemolque.tambien): la nota, sus fotos y «Esperando repuestos» */
+    const tb = $('#csTambien', m), o = tb && tb.checked && (t || m._fotos.length) ? MantRemolque.otro(r) : null, ou = MantRemolque.abierto(o) ? Q.unidad(o.unidad) : null;
     if (ou) {
-      Avances.agregar(o, Object.assign(Avances.nueva($('#csF', m).value || hoyISO, $('#csH', m).value || ahora(), t), m._espera ? { espera: true } : {}), []);
+      Avances.agregar(o, Object.assign(Avances.nueva($('#csF', m).value || hoyISO, $('#csH', m).value || ahora(), t), m._espera ? { espera: true } : {}), m._fotos);
       if (m._espera) o.espera = true; else delete o.espera;
     }
     /* Los componentes que se tocaron debajo del texto (ver Menciona): al arreglo y, si son de otra parte, esa parte también */
@@ -18123,8 +18172,8 @@ Object.assign(Acciones, {
     /* El otro, con «Terminar los dos»: si es de llantas, se termina después en su ventana */
     const otroV = Boolean(dos) && Ventanas.terminaConVentana(dos.o), otro = dos && !otroV ? dos.o : null, malO = otro ? MantRemolque.faltaDos(dos, f, h, t) : '';
     if (malO) { Toast.show(esc(malO), 'err'); $(t ? '#csF' : '#csT', m).focus(); return; }
-    /* «Anotar también en …» (ver MantRemolque.tambien): la nota va al otro ingreso como un avance; el otro sigue abierto */
-    const tb = $('#csTambien', m), o0 = !dos && tb && tb.checked && t ? MantRemolque.otro(r) : null, o = MantRemolque.abierto(o0) ? o0 : null;
+    /* «Anotar también en …» (ver MantRemolque.tambien): la nota y sus fotos van al otro ingreso como un avance; el otro sigue abierto */
+    const tb = $('#csTambien', m), o0 = !dos && tb && tb.checked && (t || m._fotos.length) ? MantRemolque.otro(r) : null, o = MantRemolque.abierto(o0) ? o0 : null;
     Ventanas.cierre = { r: JSON.parse(JSON.stringify(r)), o: otro || o ? JSON.parse(JSON.stringify(otro || o)) : null, dos: Boolean(otro) };
     /* Los componentes que se tocaron debajo del texto (ver Menciona), como al anotar */
     const nuevos = (m._sel || []).filter(x => !Comp.de(r).some(c => Catalogo.clave(c) === Catalogo.clave(x.c)));
@@ -18151,8 +18200,8 @@ Object.assign(Acciones, {
       r.fotos = r.fotosData.length;
       Adjuntos.alAvance(r, docs, '');
     }
-    if (o) Avances.agregar(o, Avances.nueva(f, h, t), []);
-    if (otro) MantRemolque.cerrar(otro, f, h, t);
+    if (o) Avances.agregar(o, Avances.nueva(f, h, t), m._fotos);
+    if (otro) MantRemolque.cerrar(otro, f, h, t, m._fotos);
     MantConductor.fijar(r);
     r.estado = 'cerrado';
     r.salida = f;
@@ -18365,7 +18414,7 @@ Object.assign(Acciones, {
     Modal.abrir({
       titulo: 'Abrir el ingreso del remolque', sub: esc([r.numero, UI.placaTxt(u)].filter(Boolean).join(' · ')), sinFoco: true,
       cuerpo: '<div class="field"><label for="erRem">Remolque</label><select class="inp" id="erRem">' + MantRemolque.opciones(u, suyo, 'Escoja el remolque…') + '</select></div>' +
-        '<div class="hint">Se abre con la misma entrada, dónde está, el taller y «¿Qué pasó?» de este caso. Su valor, sus órdenes, sus partes y sus avances van en él.</div>',
+        '<div class="hint">Se abre con la misma entrada, dónde está, el taller, «¿Qué pasó?» y las fotos de este caso. Su valor, sus órdenes, sus partes y sus avances van en él.</div>',
       pie: '<button class="btn" data-act="cerrarModal">Cancelar</button><button class="btn btn-primary" data-act="enlazarRemolqueSi" data-m="' + attr(r.id) + '">' +
         Icon('plus', '', 14) + 'Abrir su ingreso</button>'
     });
@@ -18375,10 +18424,11 @@ Object.assign(Acciones, {
     if (!r || MantRemolque.otro(r)) { Modal.cerrar(m); return; }
     if (!rem || !Q.unidad(rem)) { Toast.show('Escoja el remolque.', 'warn'); return; }
     const x = MantRemolque.crear(r, rem);
+    MantRemolque.fotos(x, MantRemolque.fotosDe(r));
     Datos.mantenimientos.push(x);
     Modal.cerrarTodo();
     Ventanas.caso(r);
-    Toast.show(MantRemolque.aviso(x));
+    Toast.show(MantRemolque.aviso(x) + (x.fotos ? ' Las fotos quedaron en los dos.' : ''));
     Router.pintar(true);
     Numeros.traer([x]);
   },
@@ -18662,6 +18712,8 @@ Object.assign(Acciones, {
       const ll = LlantaForm.leer(m);
       if (ll) r.llanta = ll; else delete r.llanta;
     }
+    /* Las que se pusieron en la ventana, para el otro con «Terminar también» (sin historial, la ventana trae también las que ya tenía) */
+    const nuevas = hay ? m._fotos : m._fotos.filter(f => !(r.fotosData || []).some(x => x.id === f.id));
     /* Con historial, lo que se escribió y sus fotos son la última anotación; sin historial, como siempre */
     if (hay) {
       if (trabajo || m._fotos.length) Avances.agregar(r, Avances.nueva(salida, hora, trabajo, true), m._fotos);
@@ -18675,7 +18727,7 @@ Object.assign(Acciones, {
     r.salida = salida;
     if (hora) r.horaSalida = hora; else delete r.horaSalida;
     delete r.espera;
-    if (otro) MantRemolque.cerrar(otro, salida, hora, trabajo);
+    if (otro) MantRemolque.cerrar(otro, salida, hora, trabajo, nuevas);
     Modal.cerrar(m);
     Toast.show(otro ? 'Los dos salieron del taller el ' + esc(Fecha.larga(salida)) + ': <b>' + esc(UI.placaTxt(u)) + '</b> y <b>' + esc(UI.placaTxt(dos.u)) + '</b>.'
       : 'Arreglo terminado: <b>' + esc(UI.placaTxt(u)) + '</b> salió del taller el ' + esc(Fecha.larga(salida)) + '.' +
@@ -18820,7 +18872,8 @@ Object.assign(Acciones, {
     Datos.mantenimientos.push(r);
     /* Y el preventivo del remolque, enlazado (ver MantRemolque) */
     const rem = MantRemolque.leer(m, 'mp'), x = rem && Q.unidad(rem) ? MantRemolque.crear(r, rem) : null;
-    if (x) Datos.mantenimientos.push(x);
+    /* Con las fotos del camión, como en el correctivo (Juan, 07/12/2026: «Sí, también»; ver MantRemolque.fotos) */
+    if (x) { MantRemolque.fotos(x, MantRemolque.fotosDe(r)); Datos.mantenimientos.push(x); }
     /* Abierto desde Periódicos: queda relacionado (ver Periodicos.alGuardarPrev) */
     Periodicos.alGuardarPrev(r, x, m);
     /* Si fue un cambio de aceite, su kilometraje u horómetro es el nuevo punto
@@ -18840,7 +18893,7 @@ Object.assign(Acciones, {
       /* Sin orden y sin valor, como dice debajo del remolque (Juan, 25/11/2026) */
       (x ? '<br>También ' + (prog ? 'quedó programado' : 'se abrió') + ' el preventivo del remolque <b>' + esc(UI.placaTxt(Q.unidad(x.unidad))) + '</b>' + Numeros.marca(x, 'num-par') +
         ', sin orden y sin valor: ' +
-        'la OS y el valor quedan en el del camión.' : ''));
+        'la OS y el valor quedan en el del camión.' + (x.fotos ? ' Las fotos quedaron en los dos.' : '') : ''));
     Router.pintar(true);
     Numeros.traer([r, x]);
   },
@@ -18981,13 +19034,13 @@ Object.assign(Acciones, {
     Datos.mantenimientos.push(r);
     /* Y el ingreso del remolque, enlazado (ver MantRemolque) */
     const x = d.remolque && Q.unidad(d.remolque) ? MantRemolque.crear(r, d.remolque) : null;
-    if (x) Datos.mantenimientos.push(x);
+    if (x) { MantRemolque.fotos(x, MantRemolque.fotosDe(r)); Datos.mantenimientos.push(x); }
     Modal.cerrar(m);
     Toast.show('Correctivo <b>' + Numeros.marca(r) + '</b> guardado en <b>' + esc(UI.placaTxt(d.unidad)) + '</b>, con su PDF.' +
       (d.programado ? '<br>Programado para el ' + esc(Programado.txt(d.programado)) + ': cuando llegue, use «Ingresó».'
         : d.taller ? '<br>Caso abierto: con un clic en su fila del Taller SINUGRAVAS se anotan los avances.' : '') +
       (d.novedades.length ? '<br>' + (d.novedades.length === 1 ? 'La novedad pasó a «Abiertas»' : 'Las novedades pasaron a «Abiertas»') + '; el caso está en «Taller SINUGRAVAS».' : '') +
-      (x ? '<br>' + MantRemolque.aviso(x) : ''));
+      (x ? '<br>' + MantRemolque.aviso(x) + (x.fotos ? ' Las fotos quedaron en los dos.' : '') : ''));
     Router.pintar(true);
     Numeros.traer([r, x]);
     Venc.trasArreglo(r);
@@ -19709,7 +19762,7 @@ Object.assign(Acciones, {
       titulo: 'Cambiar el nombre', sub: esc(l.titulo + ' · ' + viejo),
       cuerpo: '<div class="field"><label for="catNom">Nombre nuevo</label><input class="inp" id="catNom" value="' + attr(viejo) + '" autocomplete="off"></div>' +
         (n && !l.gasto ? '<label class="flex aic g8 mt8" style="cursor:pointer;font-size:13px"><input type="checkbox" id="catProp" checked>Cambiarla también en ' +
-          esc(Catalogo.quienes(l, n)) + '</label>' : ''),
+          esc(Catalogo.quienes(l, n, false, viejo)) + '</label>' : ''),
       pie: '<button class="btn" data-act="cerrarModal">Cancelar</button><button class="btn btn-primary" data-act="catGuardarNombre" data-l="' + l.id + '" data-i="' + i +
         '" data-v="' + attr(viejo) + '" disabled>' + Icon('save', '', 14) + 'Guardar</button>'
     });
@@ -19731,7 +19784,7 @@ Object.assign(Acciones, {
     const prop = $('#catProp', m), n = Catalogo.renombrar(l, i, nuevo, Boolean(prop && prop.checked));
     Modal.cerrar(m);
     Router.pintar(true);
-    Toast.show('<b>' + esc(viejo) + '</b> ahora se llama <b>' + esc(nuevo) + '</b>' + (n ? ', también en ' + esc(Catalogo.usosTxt(l, n)) : '') + '.');
+    Toast.show('<b>' + esc(viejo) + '</b> ahora se llama <b>' + esc(nuevo) + '</b>' + (n ? ', también en ' + esc(Catalogo.usosTxt(l, n, nuevo)) : '') + '.');
   },
   /* Quitar: los registros que la tienen la conservan. Siempre queda una. */
   catQuitar(el) {
@@ -19741,7 +19794,7 @@ Object.assign(Acciones, {
     Modal.abrir({
       titulo: 'Quitar ' + v, sub: esc(l.titulo), sinFoco: true,
       cuerpo: '<div class="alert a-warn">' + Icon('warn') + '<div><b>Sale de la lista: ya no se podrá escoger.</b> ' +
-        (n ? esc(Catalogo.quienes(l, n, true)) + '; nada se daña.' : 'Ningún registro la tiene.') + '</div></div>',
+        (n ? esc(Catalogo.quienes(l, n, true, v)) + '; nada se daña.' : 'Ningún registro la tiene.') + '</div></div>',
       pie: '<button class="btn" data-act="cerrarModal">Cancelar</button><button class="btn btn-danger" data-act="catConfirmarQuitar" data-l="' + l.id + '" data-i="' + i +
         '" data-v="' + attr(v) + '">' + Icon('trash', '', 14) + 'Quitar</button>'
     });
@@ -28325,31 +28378,47 @@ Vistas.rutas = () => Rutas.vista();
    - u.vencen: el extintor, el botiquín y lo demás que vence: [{ id, tipo, detalle, desde, hasta, archivo, nota, antes: [lo de antes] }]
    - u.garantias: [{ id, tipo, detalle, desde, hasta, hastaKm, proveedor, orden, arreglo, arregloNum, archivo, nota }]
    Los elementos y las clases de garantía son listas de Catálogo; cuánto dura cada elemento y si lo llevan todos, Config.vencEl. Avisa
-   con los mismos días de los documentos (Config.diasAviso). Los vehículos de terceros no entran (como en mantenimiento y combustible)
+   con los mismos días de los documentos (Config.diasAviso). Los vehículos de terceros no entran (como en mantenimiento y combustible).
+   Los remolques también (Juan, 07/12/2026: «hay trailers que tienen extintores»), con lo que va en ellos: en «Por vehículo», cada uno
+   debajo de su camión («que aparezca el vehículo con su tráiler y el vencimiento de cada uno por separado») y los demás al final
    ========================================================================== */
 const Venc = {
   /* Cuánto dura cada elemento si no se ha cambiado en Catálogo, y los que no lleva todo vehículo */
-  INICIAL: { extintor: { meses: 12 }, botiquin: { meses: 12 }, 'kit de derrames': { meses: 12, opcional: 'si' } },
+  /* «remolques»: si el elemento también va en los remolques (Juan, 07/12/2026): 'no', 'algunos' (se registra en los que lo lleven y no
+     sale como faltante) o 'todos'. De entrada, solo el extintor, en algunos */
+  INICIAL: { extintor: { meses: 12, remolques: 'algunos' }, botiquin: { meses: 12 }, 'kit de derrames': { meses: 12, opcional: 'si' } },
   ajustes(t) { const k = Catalogo.clave(t); return Object.assign({}, this.INICIAL[k], (Config.vencEl || {})[k]); },
-  elementos() {
+  /* Con «tipo» 'remolque', solo lo que va en los remolques, y «opcional» según lo de los remolques */
+  elementos(tipo) {
+    const rem = tipo === 'remolque';
     return Catalogo.lista('venc.elementos').map(t => {
-      const c = this.ajustes(t);
-      return { t, meses: +c.meses > 0 ? Math.round(+c.meses) : 12, opcional: c.opcional === 'si', ic: this.icE(t) };
-    });
+      const c = this.ajustes(t), r = this.enRemolques(c);
+      return { t, meses: +c.meses > 0 ? Math.round(+c.meses) : 12, opcional: rem ? r !== 'todos' : c.opcional === 'si', ic: this.icE(t), rem: r };
+    }).filter(e => !rem || e.rem !== 'no');
   },
-  /* Las columnas del área: los de la lista y los que tengan los vehículos con un nombre de antes */
-  columnas() {
-    const els = this.elementos(), ks = new Set(els.map(e => Catalogo.clave(e.t)));
-    this.unidades().forEach(u => (u.vencen || []).forEach(x => {
-      if (!ks.has(Catalogo.clave(x.tipo))) { ks.add(Catalogo.clave(x.tipo)); els.push({ t: x.tipo, meses: 12, opcional: true, ic: this.icE(x.tipo), fuera: true }); }
+  enRemolques: c => (['algunos', 'todos'].includes(c.remolques) ? c.remolques : 'no'),
+  /* Las columnas del área: los de la lista y los que tengan los vehículos con un nombre de antes. Con «tipo» 'remolque', las de los
+     remolques: lo que va en ellos y lo que alguno tenga registrado aunque ya no vaya en los remolques («fuera»: 'rem') */
+  columnas(tipo) {
+    const rem = tipo === 'remolque', els = this.elementos(tipo), ks = new Set(els.map(e => Catalogo.clave(e.t))), todos = rem ? this.elementos() : els;
+    (rem ? this.remolques() : this.vehiculos()).forEach(u => (u.vencen || []).forEach(x => {
+      const k = Catalogo.clave(x.tipo), e = todos.find(y => Catalogo.clave(y.t) === k);
+      if (!ks.has(k)) { ks.add(k); els.push({ t: x.tipo, meses: e ? e.meses : 12, opcional: true, ic: this.icE(x.tipo), fuera: e ? 'rem' : true }); }
     }));
     return els;
   },
   clases: () => Catalogo.lista('garantias.tipos'),
   icE(t) { const k = sinTildes(t); return /extint/.test(k) ? 'extintor' : /botiq/.test(k) ? 'botiquin' : /derram|kit/.test(k) ? 'gota' : 'calendar'; },
   icG(t) { const k = sinTildes(t); return /bater/.test(k) ? 'bateria' : /llant/.test(k) ? 'disc' : /motor|caja|transm/.test(k) ? 'tool' : /vehic|nuevo|camion/.test(k) ? 'truck' : 'shieldOk'; },
-  /* Las unidades con extintor, botiquín…: las de carga y la maquinaria, sin las de terceros */
-  unidades() { return Datos.unidades.filter(u => HojaVida.conDotacion(u) && !Q.tercero(u)).sort((a, b) => String(a.placa).localeCompare(String(b.placa))); },
+  /* Las unidades con extintor, botiquín…: las de carga y la maquinaria (vehiculos) y los remolques (remolques), sin las de terceros */
+  vehiculos() { return Datos.unidades.filter(u => HojaVida.conDotacion(u) && !Q.tercero(u)).sort((a, b) => String(a.placa).localeCompare(String(b.placa))); },
+  /* Los remolques (Juan, 07/12/2026: «los extintores no solamente se encuentran en el vehículo, sino que hay trailers que tienen
+     extintores»): si algo de la lista va en ellos (ver INICIAL y Catálogo) o si alguno ya tiene algo registrado */
+  remolques() {
+    const rs = Datos.unidades.filter(u => u.tipo === 'remolque' && !Q.tercero(u));
+    return this.elementos('remolque').length || rs.some(u => (u.vencen || []).length) ? rs.sort((a, b) => String(a.placa).localeCompare(String(b.placa))) : [];
+  },
+  unidades() { return this.vehiculos().concat(this.remolques()); },
   /* Las que pueden tener garantías: todas menos las de terceros */
   conGarantias: u => Boolean(u) && !Q.tercero(u),
   mas(f, meses) { const d = Fecha.parse(f || hoyISO), dia = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + meses); d.setDate(Math.min(dia, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return Fecha.iso(d); },
@@ -28371,8 +28440,10 @@ const Venc = {
     return (this.unidades().includes(u) ? (u.vencen || []).filter(x => ['bad', 'warn'].includes(this.est(x).k)).length : 0) +
       (this.conGarantias(u) ? (u.garantias || []).filter(x => this.est(x, true).k === 'warn').length : 0);
   },
-  /* Lo que falta anotar: solo lo que lleva todo vehículo (lo de «Solo algunos», no) */
-  faltan(u) { return this.elementos().filter(el => !el.opcional && !(u.vencen || []).some(x => Catalogo.clave(x.tipo) === Catalogo.clave(el.t))); },
+  /* Lo que falta anotar: solo lo que lleva todo vehículo (lo de «Solo algunos», no); en un remolque, lo que va en «Todos» */
+  faltan(u) {
+    return this.elementos(u.tipo === 'remolque' ? 'remolque' : '').filter(el => !el.opcional && !(u.vencen || []).some(x => Catalogo.clave(x.tipo) === Catalogo.clave(el.t)));
+  },
   arregloTxt(x) { const r = x.arreglo && Datos.mantenimientos.find(m => m.id === x.arreglo); return r ? r.numero || r.id : x.arregloNum || ''; },
   limpio(o) { Object.keys(o).forEach(k => { if (o[k] == null || o[k] === '') delete o[k]; }); return o; },
   nuevoId: p => p + marca().toString(36) + Math.random().toString(36).slice(2, 5),
@@ -28382,7 +28453,8 @@ const Venc = {
     const tab = UIState.venc || 'vehiculos', els = this.elementosTodos(), gas = this.garantiasTodas();
     const n = k => els.filter(y => y.e.k === k).length, gPor = gas.filter(y => y.e.k === 'warn').length, faltan = this.unidades().reduce((s, u) => s + this.faltan(u).length, 0);
     const req = this.elementos().filter(e => !e.opcional).map(e => e.t.toLowerCase());
-    const head = UI.head('Vencimientos', 'Extintores, botiquines, garantías y lo demás que vence en cada vehículo. Los documentos siguen en Documentos',
+    const head = UI.head('Vencimientos', 'Extintores, botiquines, garantías y lo demás que vence en cada vehículo' + (this.remolques().length ? ' y remolque' : '') +
+      '. Los documentos siguen en Documentos',
       '<button type="button" class="btn" data-act="vcGarantia">' + Icon('shieldOk', '', 14) + 'Agregar garantía</button>' +
       '<button type="button" class="btn btn-primary" data-act="vcElemento">' + Icon('plus', '', 14) + 'Registrar vencimiento</button>');
     const kpis = '<div class="grid g4 mb16">' +
@@ -28395,10 +28467,15 @@ const Venc = {
       '<div class="tab tab-ic' + (tab === t[0] ? ' active' : '') + '" data-act="vcTab" data-v="' + t[0] + '">' + Icon(t[2], '', 14) + t[1] + (t[3] ? '<span class="tb-count">' + t[3] + '</span>' : '') + '</div>').join('') + '</div>';
     return { titulo: 'Vencimientos', sub: 'Extintores, botiquines y garantías', html: head + kpis + tabs + (tab === 'garantias' ? this.tablaGarantias(gas) : this.porVehiculo()) };
   },
-  /* Una fila por vehículo y una columna por elemento; la última, sus garantías. Un clic en lo registrado abre su ficha, donde se renueva */
+  /* Una fila por vehículo y una columna por elemento; la última, sus garantías. Un clic en lo registrado abre su ficha, donde se renueva.
+     Debajo de cada camión, su remolque, con lo suyo aparte (Juan, 07/12/2026: «que aparezca el vehículo con su tráiler y el vencimiento
+     de cada uno por separado»), y al final los remolques que no arrastra ninguno. En la fila del remolque, lo que va en los remolques y
+     lo que tenga registrado; lo demás, vacío */
   porVehiculo() {
-    const us = this.unidades(), cols = this.columnas();
-    if (!us.length) return '<div class="card">' + UI.empty('truck', 'No hay vehículos de carga ni maquinaria', 'Salen aquí cuando estén registrados en Flota.') + '</div>';
+    const us = this.vehiculos(), rs = this.remolques(), cols = this.columnas(), ks = new Set(cols.map(e => Catalogo.clave(e.t)));
+    /* Lo que un remolque tenga con un nombre que ya no está en Catálogo, también con su columna */
+    this.columnas('remolque').forEach(e => { const k = Catalogo.clave(e.t); if (e.fuera === true && !ks.has(k)) { ks.add(k); cols.push(e); } });
+    if (!us.length && !rs.length) return '<div class="card">' + UI.empty('truck', 'No hay vehículos de carga ni maquinaria', 'Salen aquí cuando estén registrados en Flota.') + '</div>';
     const celda = (u, el) => {
       const xs = (u.vencen || []).filter(x => Catalogo.clave(x.tipo) === Catalogo.clave(el.t)).sort((a, b) => String(a.hasta).localeCompare(String(b.hasta)));
       if (!xs.length) return '<td><button type="button" class="vc-reg' + (el.opcional ? ' vc-op' : '') + '" data-act="vcElemento" data-u="' + attr(u.id) + '" data-t="' + attr(el.t) + '">' +
@@ -28407,19 +28484,41 @@ const Venc = {
         return '<div class="vc-c vc-' + e.k + '" role="button" tabindex="0" data-act="irUnidad" data-u="' + attr(u.id) + '" data-tab="venc" title="' + attr(e.det + (x.detalle ? ' · ' + x.detalle : '') + ' · Clic para verlo en su ficha') + '">' +
           '<b>' + esc(e.k === 'ok' ? Fecha.corta(x.hasta) : e.txt) + '</b><span>' + esc([x.detalle, e.k === 'ok' ? '' : Fecha.corta(x.hasta)].filter(Boolean).join(' · ') || ' ') + '</span></div>'; }).join('') + '</td>';
     };
+    /* En el remolque: lo que tenga registrado o lo que va en los remolques («Registrar», tenue si no lo llevan todos); lo demás, vacío */
+    const celdaR = (r, el) => ((r.vencen || []).some(x => Catalogo.clave(x.tipo) === Catalogo.clave(el.t)) ? celda(r, el)
+      : !el.fuera && el.rem && el.rem !== 'no' ? celda(r, Object.assign({}, el, { opcional: el.rem !== 'todos' })) : '<td></td>');
     const garCelda = u => {
       const gs = (u.garantias || []).map(x => ({ x, e: this.est(x, true) })).filter(y => y.e.k !== 'nr');
       return '<td>' + (gs.length ? gs.map(y => '<span class="vc-g vc-' + y.e.k + '" role="button" data-act="irUnidad" data-u="' + attr(u.id) + '" data-tab="venc" title="' + attr(y.x.tipo + ': ' + y.e.det) + '">' +
         Icon(this.icG(y.x.tipo), '', 11) + esc(y.x.tipo) + '</span>').join('') : '<span class="txt-3 fs12">—</span>') + '</td>';
     };
-    return '<div class="card"><div class="tbl-wrap"><table class="tbl vc-tbl"><thead><tr><th>Vehículo</th>' + cols.map(el => '<th>' + Icon(el.ic, '', 12) + esc(el.t) +
+    const quien = (u, txt, cls, mas) => '<td><div class="vc-q"><div class="vc-u' + cls + '" role="button" data-act="irUnidad" data-u="' + attr(u.id) + '" data-tab="venc">' + UI.thumb(u) +
+      '<div><b class="mono">' + esc(UI.placaTxt(u)) + '</b><span>' + esc(txt) + '</span></div></div>' + (mas || '') + '</div></td>';
+    /* El remolque de cada camión (el mismo de su ficha, en Flota) y los que no arrastra ninguno de la lista */
+    const suyo = u => (u.tipo === 'carga' && u.remolque && rs.find(r => r.id === u.remolque)) || null;
+    const enCamion = new Set(us.map(suyo).filter(Boolean).map(r => r.id)), solos = rs.filter(r => !enCamion.has(r.id));
+    /* Cambiarlo, quitarlo o ponerle uno ahí mismo, con la ventana de la ficha del camión (Juan, 07/12/2026: «que yo pueda modificar
+       o quitar ese remolque y poner otro»); lo que se cambie aquí es lo mismo de la ficha */
+    const mini = (act, u, ic, txt, title, cls) => '<button type="button" class="vc-mini' + (cls || '') + '" data-act="' + act + '" data-u="' + attr(u.id) + '" title="' + attr(title) + '">' +
+      Icon(ic, '', 12) + txt + '</button>';
+    const filaR = (r, c) => '<tr class="vc-rem' + (c ? '' : ' vc-solo') + '">' + quien(r, (c ? 'Remolque · ' : '') + (UI.nombre(r) || TIPOS.remolque.nombre), c ? ' vc-ur' : '',
+        c ? '<div class="vc-acc">' + mini('cambiarRemolque', c, 'refresh', 'Cambiar', 'Ponerle otro remolque a ' + UI.placaTxt(c)) +
+          mini('quitarRemolque', c, 'x', 'Quitar', 'Dejar a ' + UI.placaTxt(c) + ' sin remolque') + '</div>' : '') +
+      cols.map(el => celdaR(r, el)).join('') + garCelda(r) + '</tr>';
+    const filas = us.map(u => { const r = suyo(u);
+        const poner = !r && u.tipo === 'carga' && rs.length ? '<div class="vc-acc">' + mini('cambiarRemolque', u, 'plus', 'Remolque',
+          (Q.unidad(u.remolque) ? 'Cambiar el remolque de ' : 'Ponerle un remolque a ') + UI.placaTxt(u), ' vc-mas') + '</div>' : '';
+        return '<tr' + (r ? ' class="vc-par"' : '') + '>' + quien(u, UI.nombre(u) || TIPOS[u.tipo].nombre, '', poner) + cols.map(el => celda(u, el)).join('') + garCelda(u) + '</tr>' +
+          (r ? filaR(r, u) : ''); }).join('') +
+      (solos.length ? '<tr class="vc-sep"><td colspan="' + (cols.length + 2) + '">' + Icon('trailer', '', 13) + (solos.some(r => Q.camionDe(r)) ? 'Los demás remolques' : 'Remolques sin camión') +
+        '<small>' + solos.length + ' · para ponérselo a un camión, «Remolque» en la fila del camión</small></td></tr>' + solos.map(r => filaR(r, null)).join('') : '');
+    return '<div class="card"><div class="tbl-wrap"><table class="tbl vc-tbl"><thead><tr><th>Vehículo' + (rs.length ? ' y su remolque' : '') + '</th>' + cols.map(el => '<th>' + Icon(el.ic, '', 12) + esc(el.t) +
         '<small>' + (el.fuera ? 'ya no está en Catálogo' : 'cada ' + el.meses + (el.meses === 1 ? ' mes' : ' meses') + (el.opcional ? ' · solo algunos' : '')) + '</small></th>').join('') +
-        '<th>' + Icon('shieldOk', '', 12) + 'Garantías<small>vigentes</small></th></tr></thead><tbody>' +
-      us.map(u => '<tr><td><div class="vc-u" role="button" data-act="irUnidad" data-u="' + attr(u.id) + '" data-tab="venc">' + UI.thumb(u) + '<div><b class="mono">' + esc(UI.placaTxt(u)) + '</b><span>' +
-          esc(UI.nombre(u) || TIPOS[u.tipo].nombre) + '</span></div></div></td>' + cols.map(el => celda(u, el)).join('') + garCelda(u) + '</tr>').join('') + '</tbody></table></div></div>' +
+        '<th>' + Icon('shieldOk', '', 12) + 'Garantías<small>vigentes</small></th></tr></thead><tbody>' + filas + '</tbody></table></div></div>' +
       '<div class="rt-ley mt8"><span><i class="vc-p vc-bad"></i>Vencido</span><span><i class="vc-p vc-warn"></i>Vence en ' + Config.diasAviso + ' días o menos (avisa en el dashboard)</span>' +
-      '<span><i class="vc-p vc-ok"></i>Al día, con la fecha hasta</span><span>' + Icon('plus', '', 11) + 'Sin registrar</span><span class="rt-ley-sep"></span>' +
-      '<span>Clic en una fecha para renovarla en la ficha del vehículo · los elementos y cuánto dura cada uno se cambian en <span class="link" data-ir="catalogo">Catálogo</span></span></div>';
+      '<span><i class="vc-p vc-ok"></i>Al día, con la fecha hasta</span><span>' + Icon('plus', '', 11) + 'Sin registrar</span>' +
+      (rs.length ? '<span>' + Icon('trailer', '', 11) + 'Debajo de cada camión, su remolque</span>' : '') + '<span class="rt-ley-sep"></span>' +
+      '<span>Clic en una fecha para renovarla en la ficha del vehículo' + (rs.length ? ' o del remolque' : '') + ' · los elementos y cuánto dura cada uno se cambian en <span class="link" data-ir="catalogo">Catálogo</span></span></div>';
   },
   tablaGarantias(gas) {
     const orden = gas.slice().sort((a, b) => (a.e.k === 'nr') - (b.e.k === 'nr') || String(a.x.hasta).localeCompare(String(b.x.hasta)));
@@ -28485,11 +28584,15 @@ const Venc = {
     const vacio = el => '<div class="vc-fg vc-falta"><span class="vc-fg-ic">' + Icon(el.ic, '', 18) + '</span><div class="vc-fg-t"><b>' + esc(el.t) + '</b><span>Sin registrar: no se sabe cuándo vence</span></div>' +
       '<div class="vc-fg-e"><button type="button" class="btn btn-sm" data-act="vcElemento" data-u="' + attr(u.id) + '" data-t="' + attr(el.t) + '">' + Icon('plus', '', 12) + 'Registrar</button></div></div>';
     const malos = xs.filter(y => y.e.k === 'bad').length, pronto = xs.filter(y => y.e.k === 'warn').length;
-    return UI.card('Extintor, botiquín y demás', xs.length || falta.length ? '<div class="vc-fl">' + xs.map(fila).join('') + falta.map(vacio).join('') + '</div>'
-        : UI.empty('extintor', 'Nada registrado', 'Registre el extintor, el botiquín o lo que tenga fecha de vencimiento.'),
+    /* En un remolque, con lo que va en él: «Extintor», si es lo único */
+    const rem = u.tipo === 'remolque', van = rem ? this.columnas('remolque').filter(e => !e.fuera || (u.vencen || []).some(x => Catalogo.clave(x.tipo) === Catalogo.clave(e.t))) : [];
+    const uno = van.length === 1 ? van[0].t : '';
+    return UI.card(!rem ? 'Extintor, botiquín y demás' : uno || 'Extintor y demás', xs.length || falta.length ? '<div class="vc-fl">' + xs.map(fila).join('') + falta.map(vacio).join('') + '</div>'
+        : UI.empty('extintor', 'Nada registrado', rem ? 'Si este remolque lleva ' + (uno ? uno.toLowerCase() : 'extintor') + ', regístrelo: avisa en el dashboard antes de que venza.'
+          : 'Registre el extintor, el botiquín o lo que tenga fecha de vencimiento.'),
       { flush: true, sub: [malos ? malos + (malos === 1 ? ' vencido' : ' vencidos') : '', pronto ? pronto + (pronto === 1 ? ' vence pronto' : ' vencen pronto') : '',
           !malos && !pronto && xs.length ? 'Todo al día' : ''].filter(Boolean).concat(['avisa en el dashboard ' + Config.diasAviso + ' días antes']).join(' · '),
-        act: '<button class="btn btn-sm" data-act="vcElemento" data-u="' + attr(u.id) + '">' + Icon('plus', '', 12) + 'Registrar otro</button>' });
+        act: '<button class="btn btn-sm" data-act="vcElemento" data-u="' + attr(u.id) + '">' + Icon('plus', '', 12) + (rem && !xs.length ? 'Registrar' : 'Registrar otro') + '</button>' });
   },
   tarjetaGarantias(u, conMargen) {
     const gs = (u.garantias || []).map(x => ({ x, e: this.est(x, true) })).sort((a, b) => (a.e.k === 'nr') - (b.e.k === 'nr') || String(a.x.hasta).localeCompare(String(b.x.hasta)));
@@ -28528,20 +28631,26 @@ const Venc = {
   /* ---- Registrar, renovar o corregir un elemento ---- */
   ventanaElemento(o) {
     const u = o.u || null, x0 = u && o.x ? (u.vencen || []).find(y => y.id === o.x) : null, modo = x0 ? (o.modo === 'corregir' ? 'corregir' : 'renovar') : 'nuevo';
-    const els = this.columnas(), tipo0 = x0 ? x0.tipo : o.t || (els[0] || {}).t || '';
+    /* Lo que se puede registrar depende de la unidad: en un remolque, lo que va en los remolques (ver elementos) */
+    const elsDe = v => this.columnas(v && v.tipo === 'remolque' ? 'remolque' : '');
+    let els = elsDe(u);
+    const tipo0 = x0 ? x0.tipo : o.t || (els[0] || {}).t || '';
     const dura = t => (els.find(e => Catalogo.clave(e.t) === Catalogo.clave(t)) || { meses: 12 }).meses;
+    const opT = (l, sel) => l.filter(e => !e.fuera || Catalogo.clave(e.t) === Catalogo.clave(sel))
+      .map(e => '<option' + (Catalogo.clave(e.t) === Catalogo.clave(sel) ? ' selected' : '') + '>' + esc(e.t) + '</option>').join('');
     const desde0 = modo === 'corregir' ? x0.desde || '' : hoyISO, hasta0 = modo === 'corregir' ? x0.hasta || '' : this.mas(desde0, dura(tipo0));
-    const us = this.unidades(), nom = t => String(t || '').toLowerCase();
+    const vs = this.vehiculos(), rs = this.remolques(), nom = t => String(t || '').toLowerCase();
+    const opU = l => l.map(v => '<option value="' + attr(v.id) + '">' + esc(UI.placaTxt(v) + (UI.nombre(v) ? ' · ' + UI.nombre(v) : '')) + '</option>').join('');
     const m = Modal.abrir({
       titulo: modo === 'renovar' ? 'Renovar: ' + nom(tipo0) : modo === 'corregir' ? 'Corregir: ' + nom(tipo0) : 'Registrar vencimiento', sinFoco: true,
       sub: u ? esc(UI.placaTxt(u) + ' · ' + (UI.nombre(u) || TIPOS[u.tipo].nombre)) : 'El extintor, el botiquín o lo que tenga fecha de vencimiento',
       cuerpo: (modo === 'renovar' ? '<div class="alert a-info mb16">' + Icon('refresh') + '<div>El de ahora (hasta el ' + esc(Fecha.corta(x0.hasta)) + ') queda en su historial.</div></div>'
           : modo === 'corregir' ? '<div class="alert a-info mb16">' + Icon('lapiz') + '<div>Para arreglar un dato mal escrito. Si se recargó o se cambió, use «Renovar»: así queda el historial.</div></div>' : '') +
         '<div class="grid g2">' +
-          (u ? '' : '<div class="field"><label>Vehículo</label><select class="inp" id="vcU"><option value="">Escoja el vehículo</option>' +
-            us.map(v => '<option value="' + attr(v.id) + '">' + esc(UI.placaTxt(v) + (UI.nombre(v) ? ' · ' + UI.nombre(v) : '')) + '</option>').join('') + '</select></div>') +
-          '<div class="field"><label>Elemento</label><select class="inp" id="vcT"' + (x0 ? ' disabled' : '') + '>' +
-            els.filter(e => !e.fuera || Catalogo.clave(e.t) === Catalogo.clave(tipo0)).map(e => '<option' + (Catalogo.clave(e.t) === Catalogo.clave(tipo0) ? ' selected' : '') + '>' + esc(e.t) + '</option>').join('') + '</select></div>' +
+          (u ? '' : '<div class="field"><label>' + (rs.length ? 'Vehículo o remolque' : 'Vehículo') + '</label><select class="inp" id="vcU"><option value="">' +
+            (rs.length ? 'Escoja el vehículo o el remolque' : 'Escoja el vehículo') + '</option>' +
+            (rs.length ? '<optgroup label="Vehículos">' + opU(vs) + '</optgroup><optgroup label="Remolques">' + opU(rs) + '</optgroup>' : opU(vs)) + '</select></div>') +
+          '<div class="field"><label>Elemento</label><select class="inp" id="vcT"' + (x0 ? ' disabled' : '') + '>' + opT(els, tipo0) + '</select></div>' +
           '<div class="field"><label>Detalle <span class="txt-3">(opcional)</span></label><input class="inp" id="vcD" maxlength="80" placeholder="Ej.: 20 lb · ABC · cabina" value="' + attr(x0 ? x0.detalle || '' : '') + '"></div>' +
           '<div class="field"><label>Desde <span class="txt-3">(la recarga o la compra)</span></label><input class="inp" type="date" id="vcDe" value="' + attr(desde0) + '"></div>' +
           '<div class="field"><label>Hasta</label><input class="inp" type="date" id="vcHa" value="' + attr(hasta0) + '"><div class="hint" id="vcHaN"></div></div>' +
@@ -28572,6 +28681,14 @@ const Venc = {
     de.addEventListener('input', ponerHasta);
     ha.addEventListener('input', () => { aMano = true; revisar(); });
     ['#vcD', '#vcN', '#vcU'].forEach(s => { const el = $(s, m); if (el) { el.addEventListener('input', revisar); el.addEventListener('change', revisar); } });
+    /* Al escoger un remolque, solo lo que va en los remolques; si lo escogido sigue, se queda */
+    const vu = $('#vcU', m);
+    if (vu) vu.addEventListener('change', () => {
+      const antes = t.value;
+      els = elsDe(Q.unidad(vu.value));
+      t.innerHTML = opT(els, els.some(e => Catalogo.clave(e.t) === Catalogo.clave(antes)) ? antes : (els[0] || {}).t);
+      ponerHasta();
+    });
     this.soporte(m, 'vcF', revisar);
     revisar();
   },
@@ -28605,7 +28722,7 @@ const Venc = {
   },
   guardarElemento(el) {
     const m = el.closest('.modal-bd'), modo = el.dataset.modo, u = Q.unidad(el.dataset.u || ($('#vcU', m) || {}).value);
-    if (!u) { Toast.show('Escoja el vehículo.', 'err'); return; }
+    if (!u) { Toast.show(this.remolques().length ? 'Escoja el vehículo o el remolque.' : 'Escoja el vehículo.', 'err'); return; }
     const tipo = $('#vcT', m).value, desde = $('#vcDe', m).value, hasta = $('#vcHa', m).value;
     if (!hasta) { Toast.show('Escriba hasta cuándo.', 'err'); $('#vcHa', m).focus(); return; }
     if (desde && hasta < desde) { Toast.show('La fecha hasta queda antes de la fecha desde.', 'err'); $('#vcHa', m).focus(); return; }
@@ -28891,7 +29008,11 @@ const Venc = {
     return '<label class="cat-mes" title="Cuánto dura: pone la fecha hasta al registrarlo o renovarlo">Dura<input type="number" min="1" max="120" class="inp" value="' + meses + '" data-el-meses="' + i + '"' +
         (puede ? '' : ' disabled') + '>meses</label>' +
       '<label class="cat-rac" title="Marcado: no todos los vehículos lo llevan, así que no sale como faltante"><input type="checkbox" data-el-opc="' + i + '"' + (c.opcional === 'si' ? ' checked' : '') +
-        (puede ? '' : ' disabled') + '>Solo algunos</label>';
+        (puede ? '' : ' disabled') + '>Solo algunos</label>' +
+      /* Si también va en los remolques (Juan, 07/12/2026: «hay trailers que tienen extintores») */
+      '<label class="cat-mes" title="Si también va en los remolques: en ninguno, en algunos (no sale como faltante) o en todos">Remolques<select class="inp" data-el-rem="' + i + '"' +
+        (puede ? '' : ' disabled') + '>' + [['no', 'No'], ['algunos', 'Solo algunos'], ['todos', 'Todos']].map(o => '<option value="' + o[0] + '"' + (this.enRemolques(c) === o[0] ? ' selected' : '') + '>' +
+        o[1] + '</option>').join('') + '</select></label>';
   },
   catBind() {
     $$('[data-el-meses]').forEach(c => c.addEventListener('change', () => {
@@ -28903,6 +29024,12 @@ const Venc = {
     $$('[data-el-opc]').forEach(c => c.addEventListener('change', () => {
       const v = this.ajustar(+c.dataset.elOpc, { opcional: c.checked ? 'si' : 'no' });
       if (v) Toast.show(c.checked ? 'Listo: <b>' + esc(v) + '</b> lo llevan solo algunos vehículos; ya no sale como faltante.' : 'Listo: <b>' + esc(v) + '</b> lo debe llevar todo vehículo de carga y maquinaria.');
+    }));
+    $$('[data-el-rem]').forEach(c => c.addEventListener('change', () => {
+      const v = this.ajustar(+c.dataset.elRem, { remolques: c.value });
+      if (v) Toast.show(c.value === 'no' ? 'Listo: <b>' + esc(v) + '</b> ya no va en los remolques.'
+        : c.value === 'todos' ? 'Listo: <b>' + esc(v) + '</b> lo debe llevar todo remolque; el que no lo tenga registrado sale como faltante.'
+        : 'Listo: <b>' + esc(v) + '</b> se registra en los remolques que lo lleven; los que no, no salen como faltantes.');
     }));
   },
   ajustar(i, cambio) {
