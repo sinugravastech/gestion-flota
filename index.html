@@ -1762,6 +1762,31 @@ table.tbl:not(.tbl-mant) tr.hx-sep svg{vertical-align:-2px;margin-right:6px}
 .tbl-mant tr.hx-sep td{grid-column:1 / -1;color:var(--text-2);font-size:12px;padding:10px 12px;border-top:2px solid var(--border-strong)}
 .tbl-mant tr.hx-sep td b{color:var(--text);font-weight:650}
 .tbl-mant tr.hx-sep svg{vertical-align:-2px;margin-right:6px}
+/* Fijar arriba (ver Fijados): la chincheta en la fecha; se ve al pasar el mouse y queda puesta en los fijados.
+   Su espacio a la derecha le gana al de todas las celdas (table.tbl.tbl-mant td), para que nunca tape la fecha */
+table.tbl.tbl-mant td.m-fe{position:relative;padding-right:32px}
+.m-fijo{position:absolute;right:5px;top:9px;width:24px;height:24px;display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:var(--text-3);
+  cursor:pointer;padding:0;opacity:0;transition:opacity .12s,background .12s}
+.tbl-mant tr:hover .m-fijo,.m-fijo:focus-visible{opacity:.8}
+.m-fijo:hover{background:var(--surface-3);color:var(--text);opacity:1}
+.m-fijo.on{opacity:1;color:var(--accent)}
+.m-fijo.on svg,.btn-fijo svg{fill:currentColor}
+@media (hover:none){.m-fijo{opacity:.5}}
+.btn-fijo{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--border))}
+.tbl-mant tr.fj-sep td{border-top-width:1px}
+.tbl-mant tr.fj-sep svg{color:var(--accent);fill:currentColor}
+/* Fuera del taller, en revisión (ver Fuera): la barra de los días adentro y afuera, y los nodos de salida y regreso */
+.fz{margin-top:12px}
+.fz-barra{display:flex;gap:2px;height:8px}
+.fz-t{border-radius:4px;background:var(--dang-500);min-width:6px}
+.fz-t.fuera{background:var(--info-500)}
+.fz-ley{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:7px;font-size:12px;color:var(--text-2)}
+.fz-ley b{color:var(--text);font-weight:650}
+.fz-k{display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--dang-500);margin-right:6px}
+.fz-k.fuera{background:var(--info-500)}
+.cs-it.sale .cs-dot{background:var(--info-500);box-shadow:0 0 0 3px color-mix(in srgb,var(--info-500) 18%,transparent)}
+.cs-it.vuelve .cs-dot{background:var(--dang-500);box-shadow:0 0 0 3px color-mix(in srgb,var(--dang-500) 16%,transparent)}
+.cs-mov:empty{display:none}
 /* La ficha corta del vehículo (ver Ventanas.vehiculo) */
 .vh-top{display:flex;gap:14px;align-items:center}
 .vh-foto{flex:0 0 150px;height:96px;border-radius:var(--radius);overflow:hidden;border:1px solid var(--border);background:var(--surface-3);display:flex;align-items:center;justify-content:center}
@@ -1930,6 +1955,38 @@ tr.vc-ven .vc-gt svg{color:var(--text-3)}
 .vc-fg.vc-falta .vc-fg-ic{background:var(--surface-2);color:var(--text-3)}
 .vc-fg.vc-falta .vc-fg-t b{color:var(--text-2)}
 .vc-fg.vc-falta .vc-fg-t > span{color:var(--text-3)}
+/* La ventanita de lo que vence (ver Venc.ver): la foto en grande, las dos fechas, lo demás y lo de antes */
+.modal.vv-modal{max-width:460px}
+.vv{display:grid;gap:14px}
+.vv-fw{position:relative}
+.vc-foto.vv-foto{width:100%;height:240px;border-radius:12px;color:var(--text-3)}
+.vc-foto.vv-foto img{object-fit:contain}
+.vc-foto.vv-foto svg{width:28px;height:28px}
+.vv-lupa{position:absolute;right:8px;bottom:8px;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;
+  background:rgba(13,19,25,.62);color:#fff;pointer-events:none}
+.vv-sin{display:flex;gap:12px;align-items:center;padding:16px;border:1px dashed var(--border-strong);border-radius:12px;color:var(--text-3);background:var(--surface-2)}
+.vv-sin svg{flex:0 0 auto}
+.vv-sin b{display:block;color:var(--text-2);font-size:13px}
+.vv-sin span{font-size:12px}
+.vv-sin.vv-doc{border-style:solid;color:var(--accent)}
+.vv-fechas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vv-f{display:grid;gap:4px;align-content:start;padding:10px 12px;border:1px solid var(--border);border-left:3px solid var(--border);border-radius:10px}
+.vv-f > span{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
+.vv-f b{font-size:14px}
+.vv-f small{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:11.5px;color:var(--text-3)}
+.vv-f.vv-ok{border-left-color:var(--ok-500)}
+.vv-f.vv-warn{border-left-color:var(--warn-500)}
+.vv-f.vv-bad{border-left-color:var(--dang-500)}
+.vv-f.vv-bad b{color:var(--dang-500)}
+.vv-ds{display:grid;gap:6px;font-size:12.5px}
+.vv-d{display:grid;grid-template-columns:92px 1fr;gap:8px}
+.vv-d > span{color:var(--text-3)}
+.vv-h{display:grid;gap:6px;padding-top:12px;border-top:1px solid var(--border)}
+.vv-h-t{display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
+.vv-hi{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;font-size:12px}
+.vv-hi span{color:var(--text-3)}
+.vv-ficha{display:inline-flex;align-items:center;gap:5px;font-size:13px}
+@media (max-width:600px){.vc-foto.vv-foto{height:200px}}
 .vc-fl-sep{padding:8px 16px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);background:var(--surface-2);border-bottom:1px solid var(--border)}
 .vc-dur{display:flex;gap:6px}
 /* Periódicos (18/11/2026; ver Periodicos): los periódicos arriba, la tabla vehículos × periodos y su ventana */
@@ -3911,6 +3968,8 @@ const Icon = (() => {
     checkSquare: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
     send: '<path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>',
     pin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+    /* La chincheta de «Fijar arriba» en Taller SINUGRAVAS (ver Fijados) */
+    fijar: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
     lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
     copiar: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
     movil: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>',
@@ -4697,7 +4756,8 @@ const Q = {
     return {
       unidades: Datos.unidades.length,
       docs: docs.filter(x => x.e.k === 'bad' || x.e.k === 'warn').length,
-      taller: Datos.mantenimientos.filter(m => m.estado === 'taller').length,
+      /* Fuera del taller, en revisión, ya no cuenta (ver Fuera) */
+      taller: Datos.mantenimientos.filter(m => m.estado === 'taller' && !Fuera.de(m)).length,
       aceite: Aceite.todas().filter(e => e.k === 'bad' || e.k === 'warn').length + KmRaro.todas().length,
       insp: Datos.unidades.filter(u => Est.insp(u).k !== 'ok').length,
       comp: this.conComparendos().filter(u => u.comp.estado === 'pend').length,
@@ -4767,7 +4827,8 @@ const Actividad = {
       fecha: m.fecha, hora: m.hora, ts: m.ts, tipo: m.tipo,
       titulo: (m.tipo === 'preventivo' ? 'Mantenimiento preventivo: ' : 'Mantenimiento correctivo: ') + m.trabajo,
       det: [MantRemolque.txt(m, true) ? 'Entró ' + MantRemolque.txt(m, true) : '', prov(m), m.lectura, Compras.valorTxt(m), m.tipo === 'correctivo' ? (m.estado === 'programado' ? 'programado para el ' + Programado.txt(Programado.de(m), true)
-        : m.estado === 'taller' ? 'sigue en el taller' : m.salida ? 'salió el ' + Fecha.corta(m.salida) : '') : '',
+        : m.estado === 'taller' ? (Fuera.de(m) ? 'en revisión, fuera del taller desde el ' + Fecha.corta(Fuera.de(m).f) : 'sigue en el taller')
+          : m.salida ? 'salió el ' + Fecha.corta(m.salida) : '') : '',
         m.fotos ? m.fotos + ' fotos' : ''].filter(Boolean).join(' · '),
       adjuntos: Adjuntos.de(m).map(a => ({ n: a.nombre, id: a.id })) }));
     Datos.inspecciones.filter(i => i.unidad === u.id).forEach(i => {
@@ -5001,7 +5062,7 @@ const UI = {
     const u = Q.unidad(m.unidad), prev = m.tipo === 'preventivo', valor = Compras.deArreglo(m).valor;
     return '<div class="tl-i" style="--c:' + (prev ? 'var(--info-500)' : 'var(--warn-500)') + '"><span class="tl-dot">' + Icon(prev ? 'tool' : 'camera', '', 10) + '</span>' +
       '<div class="tl-h">' + this.pill(prev ? 'info' : 'warn', prev ? 'Preventivo' : 'Correctivo') + '<b>' + esc(Avances.titulo(m)) + '</b>' +
-        (m.estado === 'taller' ? this.pill('bad', 'En taller') : m.estado === 'programado' ? this.pill('violet', 'Programado · ' + Programado.txt(Programado.de(m), true)) : '') + '</div>' +
+        (m.estado === 'taller' ? (Fuera.de(m) ? this.pill('info', 'En revisión') : this.pill('bad', 'En taller')) : m.estado === 'programado' ? this.pill('violet', 'Programado · ' + Programado.txt(Programado.de(m), true)) : '') + '</div>' +
       '<div class="tl-m">' + esc(Fecha.larga(m.fecha)) + (m.salida ? ' a ' + esc(Fecha.larga(m.salida)) : '') + ' · ' + esc(this.provTxt(m)) +
         (m.lectura ? ' · ' + esc(m.lectura) : '') + (valor ? ' · ' + Money.format(valor) : '') + (conUnidad && u ? ' · ' + esc(this.placaTxt(u)) : '') + '</div>' +
       MantRemolque.linea(m) +
@@ -7559,7 +7620,9 @@ const ExcelMant = {
     ['¿Qué se hizo?', 46], ['Repuestos (qué se compró)', 40], ['Taller', 28], ['Valor del taller', 14, 'pesos'], ['OS', 13], ['Proveedor de repuestos', 28],
     ['Valor de repuestos', 14, 'pesos'], ['OC u OP', 13], ['Factura', 14], ['Valor total', 15, 'pesos'], ['Avances', 9, 'cuenta'], ['Fotos', 7, 'cuenta'], ['Nota', 46],
     /* El otro ingreso de la misma visita, camión o remolque (08/11/2026, ver MantRemolque): al final, como pide el formato */
-    ['Entró con', 26]],
+    ['Entró con', 26],
+    /* Los días afuera con el caso abierto, en revisión (07/12/2026, ver Fuera): al final, como pide el formato; «Días en el taller» los resta */
+    ['Días fuera del taller', 9, 'entero']],
   COLS_AV: [['N.º del arreglo', 14], ['Vehículo', 20], ['Paso', 6, 'entero'], ['Fecha', 11, 'fecha'], ['Hora', 7, 'hora'], ['Qué pasó o qué hay de nuevo', 62],
     ['Marca', 20], ['Fotos', 7, 'cuenta']],
   COLS_OR: [['N.º del arreglo', 14], ['Vehículo', 20], ['Orden', 13], ['Tipo', 18], ['Proveedor', 30], ['Fecha de la orden', 12, 'fecha'], ['Valor', 15, 'pesos'],
@@ -7599,6 +7662,8 @@ const ExcelMant = {
   },
   nombre: p => (p && p.nombre && p.nombre !== '—' ? p.nombre : ''),
   ordenesDe: m => (m.ordenes || []).map(id => Compras.porId(id)).filter(o => o && o.flota_id === m.unidad),
+  /* «Días en el taller»: de la entrada a la salida, menos los días afuera con el caso abierto (ver Fuera), que van en la última columna */
+  diasFx(i) { const z = Xlsx.col(this.COLS.length - 1); return { fx: 'IF(OR(G' + i + '="",I' + i + '=""),"",I' + i + '-G' + i + '-N(' + z + i + '))' }; },
   /* Una fila de «Mantenimientos» (i: su fila en Excel; fa: la última de «Avances») */
   deFlota(m, i, fa) {
     const u = Q.unidad(m.unidad), l = TallerRep.lados(m), v = TallerRep.valores(m), prog = m.estado === 'programado', os = this.ordenesDe(m);
@@ -7607,23 +7672,24 @@ const ExcelMant = {
     const nota = [l.partido || !v.total ? '' : 'Taller y repuestos en un solo valor', prog ? 'Cita: ' + Programado.txt(Programado.de(m), true) : '',
       Cubre.excel(m), Periodicos.excel(m), Pendiente.de(m).map(k => Pendiente.NOMBRE[k]).join(', '),
       Compras.malas(m) ? 'Tiene una orden que ya no está en Facturación o es de otro vehículo' : ''];
-    return [m.numero || m.id, this.FLOTA, m.tipo === 'preventivo' ? 'Preventivo' : 'Correctivo', this.ESTADOS[m.estado] || m.estado,
+    return [m.numero || m.id, this.FLOTA, m.tipo === 'preventivo' ? 'Preventivo' : 'Correctivo', Fuera.de(m) ? 'En revisión (fuera del taller)' : this.ESTADOS[m.estado] || m.estado,
       u ? this.vehiculo(u) : '(sin vehículo)', u ? u.clase || '' : '', m.fecha, m.horaEntrada || (prog && m.programado ? m.programado.h : '') || '',
-      m.estado === 'cerrado' ? m.salida || '' : '', { fx: 'IF(OR(G' + i + '="",I' + i + '=""),"",I' + i + '-G' + i + ')' }, this.km(m.lectura),
+      m.estado === 'cerrado' ? m.salida || '' : '', this.diasFx(i), this.km(m.lectura),
       (m.partes || []).map(p => (u ? Plano.nombre(u, p) : p.n || p.k)).join(', '), Comp.de(m).join(', '), m.falla || '', m.trabajo || '', items.join('; '),
       this.nombre(Q.provDe(m)), l.partido ? v.t.valor : null, TallerRep.codigos(m, ['SERVICIO']), l.partido ? this.nombre(Q.repDe(m)) : '',
       l.partido && v.r ? v.r.valor : null, TallerRep.codigos(m, ['COMPRA', 'PEDIDO']), [...new Set(os.map(o => o.factura_numero).filter(Boolean))].join(', '),
-      v.total, { fx: 'COUNTIF(Avances!$A$2:$A$' + fa + ',A' + i + ')' }, (m.fotosData || []).length, nota.filter(Boolean).join(' · '), MantRemolque.excel(m)];
+      v.total, { fx: 'COUNTIF(Avances!$A$2:$A$' + fa + ',A' + i + ')' }, (m.fotosData || []).length, nota.filter(Boolean).join(' · '), MantRemolque.excel(m),
+      (z => (z.salio ? z.fuera : null))(Fuera.dias(m))];
   },
   /* Una línea del Excel del ingeniero: la mano de obra va con el taller y los repuestos con su proveedor */
   delExcel(x, i, fa) {
     const u = x.unidad ? Q.unidad(x.unidad) : null, prov = Historico.prov(x), cs = Historico.comps(x);
     const vm = x.valor_mano == null ? null : +x.valor_mano, vr = x.valor_repuestos == null ? null : +x.valor_repuestos;
     return [x.id, this.EXCEL, x.tipo || 'Sin tipo', 'Terminado', u ? this.vehiculo(u) : x.nota || x.placa_excel || '(sin vehículo)', u ? u.clase || '' : '',
-      x.fecha || '', '', '', { fx: 'IF(OR(G' + i + '="",I' + i + '=""),"",I' + i + '-G' + i + ')' }, null, x.parte || '', cs.join(', '), x.falla || '', x.trabajo || '',
+      x.fecha || '', '', '', this.diasFx(i), null, x.parte || '', cs.join(', '), x.falla || '', x.trabajo || '',
       x.repuestos || '', vm > 0 || !(vr > 0) ? prov : '', vm, '', vr > 0 ? prov : '', vr, '', x.factura || '', x.valor,
       { fx: 'COUNTIF(Avances!$A$2:$A$' + fa + ',A' + i + ')' }, null,
-      [u ? x.nota || '' : (x.nota ? x.nota + ': no' : 'No') + ' es de un solo vehículo', cs.length ? 'Componentes deducidos del texto' : ''].filter(Boolean).join(' · '), ''];
+      [u ? x.nota || '' : (x.nota ? x.nota + ': no' : 'No') + ' es de un solo vehículo', cs.length ? 'Componentes deducidos del texto' : ''].filter(Boolean).join(' · '), '', null];
   },
   /* Los nodos de un arreglo, como en el caso: cómo llegó (o la cita), cada avance y, si se cerró sin anotarlo, la salida */
   nodos(m) {
@@ -7631,9 +7697,15 @@ const ExcelMant = {
     const notas = Avances.de(m), fotos = m.fotosData || [];
     const l = [[n, veh, 1, m.fecha, m.horaEntrada || (prog && m.programado ? m.programado.h : '') || '', m.falla || '', prog ? 'Programado' : 'Entró al taller',
       fotos.filter(f => !f.nota || !notas.some(x => x.id === f.nota)).length]];
-    notas.forEach(x => l.push([n, veh, l.length + 1, x.f, x.h || '', x.t || '', x.cierre ? 'Salió del taller' : x.espera ? 'Esperando repuestos' : 'Avance',
-      fotos.filter(f => f.nota === x.id).length]));
-    if (m.estado === 'cerrado' && !notas.some(x => x.cierre)) l.push([n, veh, l.length + 1, m.salida || m.fecha, '', m.trabajo || '', 'Salió del taller', 0]);
+    /* La salida y el regreso con el caso abierto (ver Fuera); cerrarlo estando afuera es «Terminó la revisión» */
+    let af = false;
+    notas.forEach(x => {
+      l.push([n, veh, l.length + 1, x.f, x.h || '', x.t || '', x.cierre ? (af ? 'Terminó la revisión' : 'Salió del taller') : x.sale ? 'Salió del taller, sigue en revisión'
+        : x.vuelve ? 'Volvió al taller' : x.espera ? 'Esperando repuestos' : 'Avance', fotos.filter(f => f.nota === x.id).length]);
+      if (x.sale) af = true;
+      if (x.vuelve) af = false;
+    });
+    if (m.estado === 'cerrado' && !notas.some(x => x.cierre)) l.push([n, veh, l.length + 1, m.salida || m.fecha, '', m.trabajo || '', af ? 'Terminó la revisión' : 'Salió del taller', 0]);
     return l;
   },
   ordenes(m) {
@@ -7727,7 +7799,7 @@ const ExcelMant = {
         '. Período: ' + p.nombre + '.'],
       ['Trae ' + c.txt + '.'], [''], ['Las hojas', 'cab'],
       ['Mantenimientos: una fila por arreglo, con su valor. El valor va una sola vez, aquí, para que al sumar no se cuente dos veces.'],
-      ['Avances: una fila por cada nodo de la línea de tiempo (entró, cada avance, esperando repuestos, salió). Se juntan con su arreglo por el N.º.'],
+      ['Avances: una fila por cada nodo de la línea de tiempo (entró, cada avance, esperando repuestos, salió y volvió con el caso abierto, salió). Se juntan con su arreglo por el N.º.'],
       ['Órdenes: una fila por cada orden de Facturación (OS, OC u OP) de un arreglo.'],
       ['Componentes: una fila por componente, para contar cuántas veces se cambia cada cosa y en qué vehículos. Los del registro manual se deducen del texto de cada línea (columna «Cómo se sabe»).'],
       ['Vehículos: la flota, con cuántos arreglos y cuánto gasto lleva cada uno en el período.'],
@@ -7737,6 +7809,7 @@ const ExcelMant = {
         [[''], ['Lo que hay que saber', 'cab'],
           ['El valor de cada arreglo es el de sus órdenes de Facturación o, si no tiene, el escrito en Flota: el mismo que se ve en Taller SINUGRAVAS.'],
           ['Es solo mantenimiento: no trae el combustible ni las compras que no están en un arreglo, que sí suman en el Dashboard.'],
+          ['Días en el taller: de la entrada a la salida, sin los días en que el vehículo estuvo afuera con el caso abierto (en revisión). Esos van en la última columna, «Días fuera del taller».'],
           ['Las fotos y los adjuntos no van en el Excel: cada arreglo dice cuántas fotos tiene, y se ven en Flota y en su PDF.'],
           ['Es una foto del momento: lo que se corrija aquí no vuelve a Flota. Las correcciones se hacen en Flota.'],
           ['Formato de Flota, versión ' + this.VERSION + ': las columnas no cambian de nombre; si se agrega una, va al final.']]);
@@ -9397,8 +9470,10 @@ const Plano = {
       const top = this.visibles(k).filter(p => pp[p.k]).sort((a, b) => pp[b.k].n - pp[a.k].n).slice(0, 3);
       const exU = Historico.suma(Historico.de(u), desde), g = ar.reduce((s, m) => s + this.costo(m), 0) + exU;
       const nx = Historico.cuantas(u, desde), n = ar.length + nx;
-      const enTaller = taller.some(m => m.unidad === u.id);
+      /* Fuera del taller con el caso abierto: «En revisión» (ver Fuera) */
+      const enTaller = taller.some(m => m.unidad === u.id && !Fuera.de(m)), enRev = !enTaller && taller.some(m => m.unidad === u.id);
       const est = enTaller ? UI.pill('bad', 'En el taller')
+        : enRev ? '<span title="Salió del taller y sigue en revisión, con el caso abierto">' + UI.pill('info', 'En revisión') + '</span>'
         : nov.length ? '<span title="Del preoperacional, sin arreglar">' + UI.pill('warn', nov.length === 1 ? '1 novedad' : nov.length + ' novedades') + '</span>' : '';
       return '<article class="uc uc-plano' + (enTaller ? ' en-taller' : '') + '" data-ir="mantenimientos/' + attr(u.id) + '" tabindex="0" data-buscar="' +
           attr(sinTildes([u.placa, UI.placaTxt(u), u.clase, UI.nombre(u), u.alias].join(' '))) + '">' +
@@ -9471,7 +9546,8 @@ const Plano = {
           '<button class="btn btn-primary" data-act="registrarArreglo" data-u="' + attr(u.id) + '"' + (sel ? ' data-p="' + attr(sel.k) + '"' : '') + '>' + Icon('plus', '', 14) + 'Registrar arreglo</button></div></div>' +
       /* Lo que está en el taller, arriba: se termina cuando la unidad sale */
       this.arreglos(u, '').filter(m => m.estado === 'taller').map(m => '<div class="pl-taller">' + Icon('tool', '', 16) +
-        '<div class="f1"><b>En el taller desde el ' + esc(Fecha.larga(m.fecha)) + '</b><span>' + esc([m.trabajo, (m.partes || []).map(x => this.nombre(u, x)).join(', '),
+        '<div class="f1"><b>' + esc(Fuera.de(m) ? 'En revisión desde el ' + Fecha.larga(m.fecha) + ' · fuera del taller desde el ' + Fecha.larga(Fuera.de(m).f)
+          : 'En el taller desde el ' + Fecha.larga(m.fecha)) + '</b><span>' + esc([m.trabajo, (m.partes || []).map(x => this.nombre(u, x)).join(', '),
           Avances.ultima(m) ? 'último avance: ' + Avances.cuando(Avances.ultima(m)) + (Avances.ultima(m).t ? ', ' + Avances.ultima(m).t : '') : ''].filter(Boolean).join(' · ')) + '</span></div>' +
         '<button class="btn btn-sm" data-act="anotarAvance" data-m="' + attr(m.id) + '">' + Icon('edit', '', 12) + 'Anotar avance</button>' +
         '<button class="btn btn-sm btn-primary" data-act="terminarArreglo" data-m="' + attr(m.id) + '">' + Icon('check', '', 12) + 'Terminar arreglo</button></div>').join('') +
@@ -9576,7 +9652,7 @@ const Plano = {
       : v ? esc(Money.format(v)) + '<small>de ' + esc(Money.format(c)) + ' del arreglo</small>'
       : '<small' + (k === 'llantas' ? ' title="En el avance no se escribió cuánto costó lo de la llanta"' : '') + '>Sin valor ' + (k === 'llantas' ? 'en llantas' : 'en esta parte') + '</small>';
     return '<div class="pm-tl-i"><div class="pm-tl-f"><span>' + esc(Fecha.corta(m.fecha)) + '</span>' + UI.pill(prev ? 'info' : 'warn', prev ? 'Preventivo' : 'Correctivo') +
-        (m.estado === 'taller' ? UI.pill('bad', 'En taller') : m.estado === 'programado' ? UI.pill('violet', 'Programado') : '') + '<span class="v">' + valor + '</span></div>' +
+        (m.estado === 'taller' ? (Fuera.de(m) ? UI.pill('info', 'En revisión') : UI.pill('bad', 'En taller')) : m.estado === 'programado' ? UI.pill('violet', 'Programado') : '') + '<span class="v">' + valor + '</span></div>' +
       '<div class="pm-tl-t">' + esc(Avances.titulo(m)) + (m.componente ? '<span> · ' + esc(m.componente) + '</span>' : '') + '</div>' + (nota || '') +
       (m.falla ? '<div class="pm-tl-q"><span>Qué pasó:</span> ' + esc(m.falla) + '</div>' : '') + Avances.lista(m) +
       '<div class="pm-tl-m">' + MantRemolque.chip(m) + UI.chipsProv(m, 11) +
@@ -9832,7 +9908,7 @@ const NovLista = {
         '<div class="dias">' + esc(prog ? 'Programado para el ' + Programado.txt(Programado.de(m), true) + (a ? ' · último avance ' + Avances.cuando(a) : '')
           : taller ? (a ? 'Último avance ' + Avances.cuando(a) + (a.t ? ': ' + a.t : '') : 'Abierto el ' + Fecha.corta(m.fecha) + ', sin avances todavía')
           : (prev ? 'Hecho el ' + Fecha.corta(m.fecha) : 'Salió del taller el ' + Fecha.corta(m.salida || m.fecha))) + '</div></td>' +
-      '<td>' + (prog ? UI.pill('violet', 'Programado') : UI.pill(taller ? 'bad' : 'ok', taller ? 'En el taller' : 'Terminado')) + '</td>' +
+      '<td>' + (prog ? UI.pill('violet', 'Programado') : taller && Fuera.de(m) ? UI.pill('info', 'En revisión') : UI.pill(taller ? 'bad' : 'ok', taller ? 'En el taller' : 'Terminado')) + '</td>' +
       '<td class="tr nowrap">' + this.ojo(c.preop) + '</td></tr>';
   }
 };
@@ -10170,17 +10246,21 @@ const Avances = {
     const n = (m.notas || []).length;
     /* Un programado: lo que presenta y, si los tiene, sus avances */
     if (m.estado === 'programado') return m.trabajo || [m.falla || 'Programado', n ? n + (n === 1 ? ' avance' : ' avances') : ''].filter(Boolean).join(' · ');
-    return m.trabajo || (n ? (m.estado === 'taller' ? 'En el taller' : 'Reparación') + ' · ' + n + (n === 1 ? ' avance' : ' avances')
+    return m.trabajo || (n ? (m.estado === 'taller' ? (Fuera.de(m) ? 'En revisión' : 'En el taller') : 'Reparación') + ' · ' + n + (n === 1 ? ' avance' : ' avances')
       : m.estado === 'taller' ? 'En el taller, sin avances todavía' : 'Sin descripción');
   },
   /* Las anotaciones, una debajo de otra, con cuántas fotos tiene cada una */
   lista(m) {
     const l = this.de(m);
     if (!l.length) return '';
+    /* Si estaba afuera al cerrarlo (ver Fuera): «terminó la revisión», como en el caso y el PDF */
+    let af = false;
     return '<div class="av-l">' + l.map(n => {
-      const f = this.fotos(m, n.id).length, dn = Adjuntos.deAvance(m, n.id).length;
-      return '<div class="av-i' + (n.cierre ? ' cierre' : '') + '"><span class="av-c">' + esc(this.cuando(n)) + (n.cierre ? ' · salió del taller' : '') + '</span>' +
-        esc(n.t || (f ? 'Fotos' : dn ? 'Documento' : '—')) + (f ? '<span class="av-f">' + Icon('image', '', 11) + f + (f === 1 ? ' foto' : ' fotos') + '</span>' : '') +
+      const f = this.fotos(m, n.id).length, dn = Adjuntos.deAvance(m, n.id).length, fuera = af;
+      if (n.sale) af = true;
+      if (n.vuelve) af = false;
+      return '<div class="av-i' + (n.cierre ? ' cierre' : '') + '"><span class="av-c">' + esc(this.cuando(n)) + (n.cierre ? (fuera ? ' · terminó la revisión' : ' · salió del taller') : n.sale ? ' · salió del taller, sigue en revisión' : n.vuelve ? ' · volvió al taller' : '') + '</span>' +
+        esc(n.t || (f ? 'Fotos' : dn ? 'Documento' : n.sale || n.vuelve ? '' : '—')) + (f ? '<span class="av-f">' + Icon('image', '', 11) + f + (f === 1 ? ' foto' : ' fotos') + '</span>' : '') +
         (dn ? '<span class="av-f">' + Icon('clip', '', 11) + dn + (dn === 1 ? ' documento' : ' documentos') + '</span>' : '') +
         ((n.llantas || []).length ? '<span class="av-ll">' + Icon('disc', '', 11) + esc(Llantas.nombres(n.llantas, true) + Llantas.valorTxt(n)) + '</span>' : '') + '</div>';
     }).join('') + '</div>';
@@ -10197,6 +10277,87 @@ const Avances = {
     if (!fotos.length) return;
     r.fotosData = (r.fotosData || []).concat(fotos.map(f => this.dato(f, n.id)));
     r.fotos = r.fotosData.length;
+  }
+};
+
+/* Fuera del taller, con el caso abierto (Juan, 07/12/2026: «debo tener alguna manera de yo decir que el vehículo salió del taller, pero
+   no que terminó su caso, sino que sigue en revisión con el caso abierto… ya operativo… De esa manera puedo contabilizar bien los días
+   que pasó allá y los que pasó fuera»). Cada salida y cada regreso es un avance del caso con su marca (n.sale o n.vuelve), con lo escrito,
+   la fecha y la hora de la caja: el estado sale del último. Sin SQL: van en las notas. Mientras está afuera, el vehículo cuenta como
+   operando (el tablero, el plano, Rutas) y no como «En el taller» */
+const Fuera = {
+  movs: m => Avances.de(m).filter(n => n.sale || n.vuelve),
+  /* Si salió y no ha vuelto: la nota de esa salida. Solo con el caso abierto */
+  de(m) {
+    if (!m || m.estado !== 'taller') return null;
+    const l = this.movs(m), u = l[l.length - 1];
+    return u && u.sale ? u : null;
+  },
+  /* Los tramos, de la entrada a la salida (o a hoy), adentro y afuera, con sus días de calendario, como «N días en el taller». Una marca
+     repetida (dos salidas seguidas) no cuenta */
+  tramos(m) {
+    const fin = m.estado === 'cerrado' ? m.salida || m.fecha : hoyISO, l = [], dias = (a, b) => Math.max(0, Fecha.hasta(b) - Fecha.hasta(a));
+    let desde = m.fecha, afuera = false;
+    this.movs(m).forEach(n => {
+      if (Boolean(n.sale) === afuera) return;
+      l.push({ afuera, desde, hasta: n.f, dias: dias(desde, n.f) });
+      desde = n.f;
+      afuera = !afuera;
+    });
+    l.push({ afuera, desde, hasta: fin, dias: dias(desde, fin), sigue: m.estado !== 'cerrado' });
+    return l;
+  },
+  /* Los días adentro y afuera; salio: si alguna vez salió con el caso abierto */
+  dias(m) {
+    const t = m && m.fecha && m.estado !== 'programado' ? this.tramos(m) : [];
+    const suma = af => t.filter(x => x.afuera === af).reduce((s, x) => s + x.dias, 0);
+    return { dentro: suma(false), fuera: suma(true), salio: t.length > 1 };
+  },
+  n: (k, uno, varios) => k + ' ' + (k === 1 ? uno : varios),
+  /* «12 días en el taller y 23 afuera» */
+  diasTxt(d) { return this.n(d.dentro, 'día', 'días') + ' en el taller y ' + d.fuera + ' afuera'; },
+  /* La barra de los tramos, con su leyenda: adentro en rojo, como «En el taller», y afuera en azul, como «En revisión». Cada tramo dice
+     sus fechas al pasar el mouse */
+  barra(m) {
+    const d = this.dias(m);
+    if (!d.salio) return '';
+    return '<div class="fz"><div class="fz-barra" role="img" aria-label="' + attr(this.diasTxt(d)) + '">' + this.tramos(m).map(x => '<span class="fz-t' +
+        (x.afuera ? ' fuera' : '') + '" style="flex:' + x.dias + '" title="' + attr((x.afuera ? 'Fuera del taller' : 'En el taller') + ' del ' + Fecha.num(x.desde) +
+        (x.sigue ? ' a hoy' : ' al ' + Fecha.num(x.hasta)) + ' · ' + this.n(x.dias, 'día', 'días')) + '"></span>').join('') + '</div>' +
+      '<div class="fz-ley"><span><i class="fz-k"></i>En el taller <b>' + this.n(d.dentro, 'día', 'días') + '</b></span>' +
+        '<span><i class="fz-k fuera"></i>Afuera <b>' + this.n(d.fuera, 'día', 'días') + '</b></span></div></div>';
+  },
+  /* «Fuera del taller desde el 22/11/2026» */
+  txt(m) { const f = this.de(m); return f ? 'Fuera del taller desde el ' + Fecha.num(f.f) : ''; }
+};
+
+/* Fijar arriba (Juan, 07/12/2026: «agrega una forma en donde yo pueda como fijar mantenimientos que yo considero importante, que quiero
+   que siempre me salgan de primero»): m.fijo, en el extra (sin SQL). En Taller SINUGRAVAS salen de primero, con los filtros que estén
+   puestos, hasta que se suelten; su camión o su remolque los acompaña (ver MantRemolque.pares) */
+const Fijados = {
+  /* La chincheta en la fecha de la fila: se ve al pasar el mouse y queda puesta en los fijados */
+  pin(m) {
+    return '<button type="button" class="m-fijo' + (m.fijo ? ' on' : '') + '" data-act="fijarMant" data-m="' + attr(m.id) + '" aria-pressed="' + Boolean(m.fijo) +
+      '" title="' + (m.fijo ? 'Fijado arriba: clic para soltarlo' : 'Fijarlo arriba: sale de primero hasta que lo suelte') + '" aria-label="' +
+      (m.fijo ? 'Soltar' : 'Fijar arriba') + '">' + Icon('fijar', '', 14) + '</button>';
+  },
+  /* El botón en el caso */
+  boton(m) {
+    return '<button type="button" class="btn btn-sm' + (m.fijo ? ' btn-fijo' : '') + '" data-act="fijarMant" data-m="' + attr(m.id) + '" aria-pressed="' + Boolean(m.fijo) +
+      '" title="' + (m.fijo ? 'Sale de primero en Taller SINUGRAVAS: clic para soltarlo' : 'Que salga de primero en Taller SINUGRAVAS, hasta que lo suelte') + '">' +
+      Icon('fijar', '', 13) + (m.fijo ? 'Fijado arriba' : 'Fijar arriba') + '</button>';
+  },
+  /* Las filas de la tabla: primero los fijados (con su pareja), después los demás, cada grupo en el orden de siempre */
+  filas(lista) {
+    const ids = new Set(lista.filter(m => m.fijo).map(m => m.id));
+    lista.forEach(m => { if (ids.has(m.id) && m.enlace) ids.add(m.enlace); });
+    const fij = lista.filter(m => ids.has(m.id)), resto = lista.filter(m => !ids.has(m.id));
+    const filas = l => (par => par.l.map(m => TallerFila.html(m, par.cls.get(m.id) || '')).join(''))(MantRemolque.pares(l));
+    if (!fij.length) return filas(resto);
+    const n = fij.filter(m => m.fijo).length;
+    return '<tr class="hx-sep fj-sep"><td colspan="8">' + Icon('fijar', '', 13) + '<b>Fijados</b> · ' + n + (n === 1 ? ' mantenimiento' : ' mantenimientos') +
+        ' · salen de primero hasta que los suelte con la chincheta</td></tr>' + filas(fij) +
+      (resto.length ? '<tr class="hx-sep fj-sep"><td colspan="8"><b>Los demás</b>, del más nuevo al más viejo</td></tr>' + filas(resto) : '');
   }
 };
 
@@ -11207,8 +11368,11 @@ const AvancesForm = {
   },
   pintar(m) {
     const cont = m._avCont, pre = m._avPre, varios = m._av.length > 1;
+    /* Si estaba afuera antes de cada bloque (ver Fuera): el de la salida es «terminó la revisión» */
+    let af = false;
+    const fuera = m._av.map(a => { const x = af; if (a.sale) af = true; if (a.vuelve) af = false; return x; });
     cont.innerHTML = m._av.map((a, i) => '<div class="av-b" data-av="' + a.k + '">' +
-        (varios ? '<div class="av-b-h"><b>Avance ' + (i + 1) + (a.cierre ? ' · salió del taller' : '') + '</b><button type="button" class="btn btn-sm btn-ghost btn-icon" data-av-quitar="' + a.k +
+        (varios ? '<div class="av-b-h"><b>Avance ' + (i + 1) + (a.cierre ? (fuera[i] ? ' · terminó la revisión' : ' · salió del taller') : a.sale ? ' · salió, sigue en revisión' : a.vuelve ? ' · volvió al taller' : '') + '</b><button type="button" class="btn btn-sm btn-ghost btn-icon" data-av-quitar="' + a.k +
           '" title="Quitar este avance" aria-label="Quitar este avance">' + Icon('x', '', 12) + '</button></div>' : '') +
         '<div class="row"><div class="field"><label>Fecha</label><input class="inp" type="date" data-c="f" value="' + attr(a.f) + '"></div>' +
           '<div class="field"><label>Hora</label><input class="inp" type="time" data-c="h" value="' + attr(a.h) + '"></div></div>' +
@@ -11262,10 +11426,10 @@ const AvancesForm = {
   preguntaValor: (m, a) => !(m._partes || []).includes('llantas') || Boolean(a.llValor),
   /* Los bloques con algo escrito o con fotos, listos para guardar (ver Avances) */
   leer(m) {
-    /* También el que solo tiene documentos (ver Adjuntos.deAvance) */
-    return (m._av || []).filter(a => a.t.trim() || a.fotos.length || (a.id && (m._adj || []).some(x => x.av === a.id)))
+    /* También el que solo tiene documentos (ver Adjuntos.deAvance) y la salida o el regreso sin nada escrito (ver Fuera): solo se quitan con su «x» */
+    return (m._av || []).filter(a => a.t.trim() || a.fotos.length || (a.id && (a.sale || a.vuelve || (m._adj || []).some(x => x.av === a.id))))
       .map(a => ({ n: a.id ? Object.assign({ id: a.id, f: a.f || hoyISO, h: a.h || '', t: a.t.trim(), ts: a.ts || marca() }, a.cierre ? { cierre: true } : {},
-          a.espera ? { espera: true } : {}, (a.llantas || []).length ? { llantas: a.llantas } : {}, (a.llantas || []).length && Money.leer(a.llValor) ? { llValor: Money.leer(a.llValor) } : {})
+          a.sale ? { sale: true } : {}, a.vuelve ? { vuelve: true } : {}, a.espera ? { espera: true } : {}, (a.llantas || []).length ? { llantas: a.llantas } : {}, (a.llantas || []).length && Money.leer(a.llValor) ? { llValor: Money.leer(a.llValor) } : {})
         : Avances.nueva(a.f || hoyISO, a.h || '', a.t.trim()),
         fotos: a.fotos.map(f => ({ id: f.id, src: f.src, txt: f.txt, tam: f.tam, antes: f.antes })) }));
   },
@@ -11493,7 +11657,8 @@ const MantRemolque = {
   banda(r) {
     const s = this.suyo(r);
     if (!s) return '';
-    const o = s.o, est = o.tipo === 'preventivo' && o.estado === 'programado' ? 'está programado para el ' + Fecha.num(o.fecha) : o.tipo === 'preventivo' ? 'preventivo del ' + Fecha.num(o.fecha) : o.estado === 'cerrado' ? 'ya salió' + (o.salida ? ' el ' + Fecha.num(o.salida) : '') : o.estado === 'programado' ? 'está programado' : 'sigue en el taller';
+    const o = s.o, est = o.tipo === 'preventivo' && o.estado === 'programado' ? 'está programado para el ' + Fecha.num(o.fecha) : o.tipo === 'preventivo' ? 'preventivo del ' + Fecha.num(o.fecha) : o.estado === 'cerrado' ? 'ya salió' + (o.salida ? ' el ' + Fecha.num(o.salida) : '') : o.estado === 'programado' ? 'está programado'
+      : Fuera.de(o) ? 'en revisión, fuera del taller desde el ' + Fecha.num(Fuera.de(o).f) : 'sigue en el taller';
     return '<div class="alert a-info mb12 cs-enl">' + Icon(s.rem ? 'trailer' : 'truck') + '<div class="f1"><b>' + (r.estado === 'programado' ? 'Va con ' : 'Entró con ') +
       (s.rem ? 'el remolque ' : 'el camión ') +
       esc(UI.placaTxt(s.u)) + '</b>' + Numeros.marca(o, 'num-pto') + ' · ' + est + '. Cada uno lleva su valor, sus órdenes y sus partes.</div>' +
@@ -11561,7 +11726,7 @@ const MantRemolque = {
   },
   sigue(r) {
     const s = this.suyo(r);
-    return s && this.abierto(s.o) ? '<br>' + (s.rem ? 'El remolque <b>' : 'El camión <b>') + esc(UI.placaTxt(s.u)) + '</b> sigue ' + (s.o.estado === 'programado' ? 'programado' : 'en el taller') +
+    return s && this.abierto(s.o) ? '<br>' + (s.rem ? 'El remolque <b>' : 'El camión <b>') + esc(UI.placaTxt(s.u)) + '</b> sigue ' + (s.o.estado === 'programado' ? 'programado' : Fuera.de(s.o) ? 'en revisión, fuera del taller' : 'en el taller') +
       (s.o.numero ? ' (' + esc(s.o.numero) + ')' : '') + '. <span class="link" data-act="anotarAvance" data-m="' + attr(s.o.id) + '">Abrir su caso</span>' : '';
   },
   ingreso(r) {
@@ -11615,8 +11780,11 @@ const EditarArreglo = {
     Programado.campos(m, prog, r);
     $('#mcEstC', m).innerHTML = '<label>Estado</label><div class="hint mt0">' + esc(prog
       ? 'Programado para el ' + Programado.txt(Programado.de(r)).replace(/\.?$/, '.') + ' El día y la hora se corrigen abajo; cuando llegue, use «Ingresó».'
+      /* Fuera del taller con el caso abierto (ver Fuera) */
+      : taller && Fuera.de(r) ? 'En revisión: entró el ' + Fecha.larga(r.fecha) + ' y está fuera del taller desde el ' + Fecha.larga(Fuera.de(r).f) +
+        '. Cuando termine la revisión, use «Terminar arreglo».'
       : taller ? 'Sigue en el taller desde el ' + Fecha.larga(r.fecha) + '. Cuando salga, use «Terminar arreglo».'
-      : 'Terminado: salió del taller el ' + Fecha.larga(r.salida || r.fecha) + '. La fecha se corrige abajo.') + '</div>';
+      : (Fuera.dias(r).salio ? 'Terminado: el caso se cerró el ' : 'Terminado: salió del taller el ') + Fecha.larga(r.salida || r.fecha) + '. La fecha se corrige abajo.') + '</div>';
     /* «¿Qué se hizo?» si terminó sin avances (o si ya lo tenía escrito); los avances, si los tuvo */
     $('#mcT', m).value = r.trabajo || '';
     $('#mcTC', m).classList.toggle('hidden', abierto || (notas && !r.trabajo));
@@ -11659,7 +11827,7 @@ const EditarArreglo = {
     const fotos = id => Avances.fotos(r, id).map(f => ({ id: f.id, txt: f.txt || '', src: src(f), tam: f.tam, antes: f.antes }));
     m._fotos = fotos('');
     m._av = Avances.de(r).map(n => Object.assign(AvancesForm.bloque(n.f), { id: n.id, ts: n.ts, h: n.h || '', t: n.t || '', fotos: fotos(n.id) }, n.cierre ? { cierre: true } : {},
-      n.espera ? { espera: true } : {}, (n.llantas || []).length ? { llantas: n.llantas.slice() } : {}, +n.llValor > 0 ? { llValor: Money.campo(n.llValor) } : {}))
+      n.sale ? { sale: true } : {}, n.vuelve ? { vuelve: true } : {}, n.espera ? { espera: true } : {}, (n.llantas || []).length ? { llantas: n.llantas.slice() } : {}, +n.llValor > 0 ? { llValor: Money.campo(n.llValor) } : {}))
       .concat(abierto || !notas ? [AvancesForm.bloque(hoyISO)] : []);
     if (!abierto) this.salidaJunta(m);
     AvancesForm.pintar(m);
@@ -12393,7 +12561,9 @@ const Vistas = {
     const docs = Q.docsTodos();
     const venc = docs.filter(x => x.e.k === 'bad');
     const porv = docs.filter(x => x.e.k === 'warn');
-    const enTaller = new Set(Datos.mantenimientos.filter(m => m.estado === 'taller').map(m => m.unidad));
+    /* Fuera del taller, en revisión, opera (ver Fuera) */
+    const enTaller = new Set(Datos.mantenimientos.filter(m => m.estado === 'taller' && !Fuera.de(m)).map(m => m.unidad));
+    const enRev = new Set(Datos.mantenimientos.filter(m => Fuera.de(m) && !enTaller.has(m.unidad)).map(m => m.unidad)).size;
     const operan = u.filter(x => !enTaller.has(x.id)).length;
     const compU = Q.conComparendos();
     const conComp = compU.filter(x => x.comp.estado === 'con');
@@ -12617,7 +12787,8 @@ const Vistas = {
       Programado.franja(true) +
       '<div class="grid g4 mb16">' +
         UI.kpi({ label: 'En operación', valor: operan + '<small> de ' + u.length + '</small>', icono: 'truck', act: 'filtroMant', v: 'taller',
-          meta: enTaller.size ? enTaller.size + ' en el taller · ' + Math.round(operan / u.length * 100) + ' % disponible' : 'Ninguna en el taller' }) +
+          meta: (enTaller.size ? enTaller.size + ' en el taller · ' + Math.round(operan / u.length * 100) + ' % disponible' : 'Ninguna en el taller') +
+            (enRev ? ' · ' + enRev + ' en revisión' : '') }) +
         UI.kpi({ label: p === 'trimestre' ? 'Gasto del trimestre' : 'Gasto de ' + per.nombre, valor: esc(Money.compacto(total)), icono: 'pesos', color: 'var(--info-500)',
           meta: delta + Historico.meta(exTotal), ir: 'compras' }) +
         UI.kpi({ label: 'Documentos', valor: venc.length ? venc.length + (venc.length === 1 ? ' vencido' : ' vencidos') : 'Al día', icono: 'shield',
@@ -14350,8 +14521,14 @@ const Formatos = {
   },
 
   /* El historial de una visita al taller, con una foto por cambio */
+  /* Fuera del taller con el caso abierto (ver Fuera), para el PDF: los días de cada lado y la salida que sigue abierta. La vista previa del
+     formulario no trae el estado: lo dice d.taller */
+  fueraPdf(d) {
+    const x = { fecha: d.entrada, salida: d.salida, notas: d.notas || [], estado: d.estado || (d.programado ? 'programado' : d.taller ? 'taller' : 'cerrado') };
+    return Object.assign(Fuera.dias(x), { fz: Fuera.de(x) });
+  },
   correctivo(d) {
-    const u = d.unidad, p = d.prov, c = MantConductor.de(d), conPlaca = u.tipo === 'carga' || u.tipo === 'remolque';
+    const u = d.unidad, p = d.prov, c = MantConductor.de(d), conPlaca = u.tipo === 'carga' || u.tipo === 'remolque', fzP = this.fueraPdf(d);
     /* La parte que se arregló, marcada en el plano de la unidad */
     const k = Plano.clave(u), partes = d.partes || [], zonas = partes.map(x => (Plano.parte(k, x.k) || {}).zona).filter(Boolean);
     const arreglo = [['Parte del vehículo', partes.length ? partes.map(x => Plano.nombre(u, x)).join(', ') : 'Sin marcar'], ['Componente', d.componente || '—']]
@@ -14372,7 +14549,10 @@ const Formatos = {
         /* Quien puso los repuestos (Juan, 03/11/2026) */
         ['Repuestos', d.repMismo ? 'Los puso el mismo taller' : d.rep ? d.rep.nombre + (d.rep.nit ? ' · NIT ' + d.rep.nit : '') : '—'],
         ...(d.estado === 'programado' ? [['Programado para', Programado.txt(d.programado || { f: d.entrada })], ['Estado', 'Todavía no ingresa al taller']]
-          : [['Entró', Fecha.larga(d.entrada)], ['Salió', d.salida ? Fecha.larga(d.salida) : 'Sigue en el taller']]
+          : [['Entró', Fecha.larga(d.entrada)], fzP.salio && d.salida ? ['Cerró el caso', Fecha.larga(d.salida)]
+            : ['Salió', d.salida ? Fecha.larga(d.salida) : fzP.fz ? 'Fuera del taller desde el ' + Fecha.larga(fzP.fz.f) + ', sigue en revisión' : 'Sigue en el taller']]
+            /* Los días adentro y afuera, si salió con el caso abierto (ver Fuera) */
+            .concat(fzP.salio ? [['Días', Fuera.diasTxt(fzP)]] : [])
             .concat(d.programado ? [['Estaba programado', Programado.txt(d.programado)]] : []))].concat(TallerRep.campos(d))) + AdjImpresos.fila(d)) +
       this.sec('Arreglo', '<div class="dp-arreglo"><div class="dp-plano">' + Plano.svg(k, { mini: true, sel: zonas }) + '</div>' +
         '<div class="dp-fields">' + arreglo.map(x => '<div class="dp-f"><label>' + esc(x[0]) + '</label><span>' + esc(x[1]) + '</span></div>').join('') + '</div></div>') +
@@ -14422,11 +14602,16 @@ const Formatos = {
     /* Terminado sin nota de salida (con avances y sin escribir nada al terminar): la salida va de último, como en la ventana del caso, con
        lo que se hizo (Juan, 10/11/2026: «no me sale el último nodo, que es cuando sale del taller») */
     const salio = Boolean(d.salida) && !d.taller && d.estado !== 'taller' && d.estado !== 'programado' && !notas.some(n => n.cierre);
+    /* Si estaba afuera en cada nota (ver Fuera): la salida y el regreso con el caso abierto; cerrarlo afuera es «Terminó la revisión» */
+    const afuera = {};
+    let af = false;
+    notas.forEach(n => { afuera[n.id] = af; if (n.sale) af = true; if (n.vuelve) af = false; });
     const lista = [{ c: 'ini', fs: sueltas, h: esc(d.estado === 'programado' ? 'Programado · ' + Programado.txt(d.programado || { f: d.entrada }, true)
       : Fecha.corta(d.entrada) + (d.horaEntrada ? ' · ' + d.horaEntrada : '') + ' · Entró al taller') }].concat(notas.map(n => ({ adj: AdjImpresos.lineas(d, n.id), c: n.cierre ? 'fin' : '', t: n.t, fs: fotos.filter(f => f.nota === n.id),
-      h: esc(Avances.cuando(n) + (n.cierre ? ' · Salió del taller' : '')) + (n.espera ? '<span class="pn-tag">Esperando repuestos</span>' : '') +
+      h: esc(Avances.cuando(n) + (n.cierre ? (afuera[n.id] ? ' · Terminó la revisión' : ' · Salió del taller') : n.sale ? ' · Salió del taller, sigue en revisión'
+        : n.vuelve ? ' · Volvió al taller' : '')) + (n.espera ? '<span class="pn-tag">Esperando repuestos</span>' : '') +
         ((n.llantas || []).length ? '<span class="pn-tag">' + esc((n.llantas.length > 1 ? 'Llantas: ' : 'Llanta: ') + Llantas.nombres(n.llantas) + Llantas.valorTxt(n)) + '</span>' : '') })),
-      salio ? [{ c: 'fin', t: d.trabajo || '', fs: [], h: esc(Fecha.corta(d.salida) + (d.horaSalida ? ' · ' + d.horaSalida : '') + ' · Salió del taller') }] : []);
+      salio ? [{ c: 'fin', t: d.trabajo || '', fs: [], h: esc(Fecha.corta(d.salida) + (d.horaSalida ? ' · ' + d.horaSalida : '') + (af ? ' · Terminó la revisión' : ' · Salió del taller')) }] : []);
     const nodos = lista.map((x, k) => nodo(x, k === lista.length - 1));
     /* Lo que se hizo va arriba, salvo que ya vaya en la salida */
     return (d.trabajo && !salio ? '<div class="dp-obs"><b>Trabajo realizado</b>' + esc(d.trabajo) + '</div>' : '') +
@@ -14647,8 +14832,11 @@ const TallerFila = {
        arriba lo que pasó; debajo, cómo va (en el taller con sus avances, programado o lo que se hizo) con lo demás. El preventivo, su
        servicio; los de antes, sin «¿Qué pasó?», como siempre */
     const nAv = (m.notas || []).length, avTxt = nAv ? nAv + (nAv === 1 ? ' avance' : ' avances') : '';
-    const como = !m.falla ? '' : progr ? ['Programado', avTxt].filter(Boolean).join(' · ') : m.estado === 'taller' ? 'En el taller · ' + (avTxt || 'sin avances todavía')
-      : m.trabajo ? 'Se hizo: ' + m.trabajo : ['Reparación', avTxt].filter(Boolean).join(' · ');
+    /* Fuera del taller con el caso abierto (ver Fuera): desde cuándo y los días de cada lado */
+    const fz = Fuera.de(m), dz = Fuera.dias(m), diasZ = dz.salio ? Fuera.diasTxt(dz) : '';
+    const como = fz ? ['En revisión, fuera del taller desde el ' + Fecha.num(fz.f), diasZ, avTxt].filter(Boolean).join(' · ')
+      : !m.falla ? '' : progr ? ['Programado', avTxt].filter(Boolean).join(' · ') : m.estado === 'taller' ? 'En el taller · ' + ([diasZ, avTxt].filter(Boolean).join(' · ') || 'sin avances todavía')
+      : m.trabajo ? 'Se hizo: ' + m.trabajo + (diasZ ? ' · ' + diasZ : '') : ['Reparación', diasZ, avTxt].filter(Boolean).join(' · ');
     const que = m.falla || Avances.titulo(m), abajo = [como, trab].filter(Boolean).join(' · ');
     /* Lo que cuenta (ver Compras): sus órdenes de Facturación cuando ya
        son gasto; si no, su valor. Debajo, sus órdenes y lo que falta */
@@ -14669,7 +14857,7 @@ const TallerFila = {
         (prev && progr ? 'Clic para ver o cambiar el preventivo programado' : enTaller ? 'Clic para ver el caso y anotar lo que se va haciendo' : prev ? 'Clic para ver o corregir el arreglo'
           : 'Clic para ver el arreglo; «Editar todo» abre la vista completa') + '" data-mid="' + attr(m.id) + '">' +
       /* Un programado: el día de la cita, cuánto falta y la hora */
-      '<td class="nowrap">' + esc(Fecha.num(m.fecha)) + (progr ? '<div class="dias' + (Programado.vencido(m) ? ' d-warn' : '') + '">' +
+      '<td class="nowrap m-fe">' + Fijados.pin(m) + esc(Fecha.num(m.fecha)) + (progr ? '<div class="dias' + (Programado.vencido(m) ? ' d-warn' : '') + '">' +
           esc([Programado.falta(m.fecha), Programado.hora(Programado.de(m).h)].filter(Boolean).join(' · ') + (Programado.vencido(m) ? (prev ? ' · no se ha hecho' : ' · no ha ingresado') : '')) + '</div>'
         : '<div class="dias">' + esc(Fecha.hace(m.fecha)) + '</div>') + '</td>' +
       '<td class="m-uni" data-act="verVehiculo" data-u="' + attr(u.id) + '" title="Ver el vehículo, su conductor y su remolque">' +
@@ -14694,7 +14882,8 @@ const TallerFila = {
       '<td><div class="m-pila">' + (progr ? UI.pill('violet', 'Programado') + (prev
         ? '<button class="btn btn-sm" data-act="prevHecho" data-m="' + attr(m.id) + '" title="Se hizo el preventivo: completarlo">' + Icon('check', '', 12) + 'Ya se hizo</button>'
         : '<button class="btn btn-sm" data-act="ingresoArreglo" data-m="' + attr(m.id) + '" title="El vehículo llegó al taller">' + Icon('check', '', 12) + 'Ingresó</button>')
-        : enTaller ? (m.espera ? UI.pill('warn', 'Esperando repuestos') : UI.pill('bad', 'En taller')) +
+        : enTaller ? (fz ? '<span title="' + attr(Fuera.txt(m) + '. El caso sigue abierto') + '">' + UI.pill('info', 'En revisión') + '</span>'
+          : m.espera ? UI.pill('warn', 'Esperando repuestos') : UI.pill('bad', 'En taller')) +
         '<button class="btn btn-sm" data-act="terminarArreglo" data-m="' + attr(m.id) + '" title="La unidad salió del taller">' + Icon('check', '', 12) + 'Terminar</button>'
         /* Cerrado, sin «Editar»: la fila lo abre (Juan, 05/11/2026: «está de más») */
         : UI.pill('nr', 'Cerrado')) + '</div></td></tr>';
@@ -14921,7 +15110,7 @@ const TallerBusca = {
     const t = Q.provDe(m), r = m.repMismo ? null : Q.repDe(m), partes = u ? (m.partes || []).map(x => Plano.nombre(u, x)) : [];
     return [['Fecha', this.fechaTxt(m.fecha)], ['Vehículo', this.vehiculo(u), u ? [UI.placaTxt(u)] : []], ['Conductor', cd ? cd.nombre : ''],
       ['Número', m.numero || '', m.numero ? [m.numero] : []], ['Tipo', [prev ? 'Preventivo' : 'Correctivo'].concat(m.periodicos || []).join(' · ')],
-      ['Estado', m.estado === 'taller' ? (m.espera ? 'Esperando repuestos' : 'En el taller') : m.estado === 'programado' ? 'Programado' : 'Cerrado'],
+      ['Estado', m.estado === 'taller' ? (Fuera.de(m) ? 'En revisión, fuera del taller' : m.espera ? 'Esperando repuestos' : 'En el taller') : m.estado === 'programado' ? 'Programado' : 'Cerrado'],
       ['Qué pasó', m.falla || ''], [prev ? 'Servicio' : 'Se hizo', m.trabajo || ''], ['Lectura', m.lectura || ''], ['Partes', partes.join(', ')],
       ['Componentes', Comp.texto(Comp.de(m))], ['Llantas', Llantas.nombres(Llantas.deArreglo(m))],
       ['Novedad', (m.novedades || []).map(n => n.t).join(' · ')],
@@ -15161,10 +15350,13 @@ Object.assign(Vistas, {
     const todos = Datos.mantenimientos.slice().sort((a, b) => b.fecha.localeCompare(a.fecha) || grupo(a) - grupo(b) || hora(b).localeCompare(hora(a)) ||
       (b.ts || 0) - (a.ts || 0));
     const taller = todos.filter(m => m.estado === 'taller'), prog = todos.filter(m => m.estado === 'programado'), vencidos = prog.filter(Programado.vencido);
+    /* Adentro y fuera del taller con el caso abierto (ver Fuera) */
+    const adentro = taller.filter(m => !Fuera.de(m)), afuera = taller.filter(m => Fuera.de(m));
     const sinOrden = todos.filter(m => Compras.malas(m)), pend = todos.filter(m => Pendiente.de(m).length);
     /* Con los filtros de la barra (ver TallerFiltro): la tabla, sus números y el registro manual; las tarjetas y los avisos, de todo */
     const fil = TallerFiltro.activo(), vis = fil ? todos.filter(m => TallerFiltro.m(m)) : todos;
-    const deF = m => f === 'todos' || (f === 'taller' || f === 'programado' ? m.estado === f : f === 'pendientes' ? Pendiente.de(m).length : m.tipo === f);
+    const deF = m => f === 'todos' || (f === 'taller' ? m.estado === 'taller' && !Fuera.de(m) : f === 'revision' ? Boolean(Fuera.de(m)) : f === 'programado' ? m.estado === f
+      : f === 'pendientes' ? Pendiente.de(m).length : m.tipo === f);
     const lista = vis.filter(deF);
     /* Debajo, el registro manual (ver Historico.filasTaller): en Todos, y en Preventivos o Correctivos las de ese tipo */
     Historico.pedir();
@@ -15177,7 +15369,9 @@ Object.assign(Vistas, {
     const xs0f = fil ? xs0.filter(x => TallerFiltro.x(x)) : xs0;
     const deTipo = k => xs0f.filter(x => String(x.tipo || '').toLowerCase() === k).length, nP = deTipo('preventivo'), nC = deTipo('correctivo');
     const segs = [['todos', 'Todos', vis.length, xs0f.length], ['preventivo', 'Preventivos', vis.filter(m => m.tipo === 'preventivo').length, nP],
-      ['correctivo', 'Correctivos', vis.filter(m => m.tipo === 'correctivo').length, nC], ['taller', 'En taller', vis.filter(m => m.estado === 'taller').length, 0],
+      ['correctivo', 'Correctivos', vis.filter(m => m.tipo === 'correctivo').length, nC], ['taller', 'En taller', vis.filter(m => m.estado === 'taller' && !Fuera.de(m)).length, 0],
+      /* Fuera del taller con el caso abierto (ver Fuera): solo si hay alguno, o si es el filtro escogido */
+      ...(vis.some(m => Fuera.de(m)) || f === 'revision' ? [['revision', 'En revisión', vis.filter(m => Fuera.de(m)).length, 0]] : []),
       ['programado', 'Programados', vis.filter(m => m.estado === 'programado').length, 0], ['pendientes', 'Sin valor u orden', vis.filter(m => Pendiente.de(m).length).length, 0]];
     /* Los otros tipos del registro manual (llantas, lavado…), que solo van en Todos */
     const otros = Object.entries(xs0f.reduce((o, x) => { const k = String(x.tipo || 'sin tipo').toLowerCase(); if (k !== 'preventivo' && k !== 'correctivo') o[k] = (o[k] || 0) + 1; return o; }, {}))
@@ -15217,8 +15411,10 @@ Object.assign(Vistas, {
           meta: 'Cambios de aceite y otros servicios' + conManual(prevX.length), act: 'filtroMant', v: 'preventivo' }) +
         UI.kpi({ label: esHoy ? 'Correctivos del mes' : 'Correctivos de ' + mesTxtK, valor: corrK.length + corrX.length, icono: 'camera', color: 'var(--warn-500)',
           meta: 'Visitas al taller' + conManual(corrX.length), act: 'filtroMant', v: 'correctivo' }) +
-        (esHoy ? UI.kpi({ label: 'En el taller ahora', valor: taller.length, icono: 'warn', color: 'var(--dang-500)', vcolor: taller.length ? 'var(--dang-500)' : '',
-          meta: esc((taller.map(m => UI.placaTxt(Q.unidad(m.unidad))).join(' · ') || 'Ninguna') +
+        (esHoy ? UI.kpi({ label: 'En el taller ahora', valor: adentro.length, icono: 'warn', color: 'var(--dang-500)', vcolor: adentro.length ? 'var(--dang-500)' : '',
+          meta: esc((adentro.map(m => UI.placaTxt(Q.unidad(m.unidad))).join(' · ') || 'Ninguna') +
+            /* Los que salieron y siguen en revisión, aparte (ver Fuera) */
+            (afuera.length ? ' · ' + afuera.length + ' en revisión: ' + afuera.map(m => UI.placaTxt(Q.unidad(m.unidad))).join(' · ') : '') +
             (prog.length ? ' · ' + prog.length + (prog.length === 1 ? ' programado' : ' programados') : '')), act: 'filtroMant', v: 'taller' })
           : UI.kpi({ label: 'Pasaron por el taller en ' + mesTxtK, valor: pasaron.length, icono: 'warn', color: 'var(--dang-500)',
             meta: esc(pasaron.map(id => Q.unidad(id)).filter(Boolean).map(u => UI.placaTxt(u)).join(' · ') || 'Ninguno') })) +
@@ -15257,7 +15453,8 @@ Object.assign(Vistas, {
         '</div>' : '') +
       '<div class="card">' + (lista.length || xs.length ? '<div class="tbl-wrap"><table class="tbl tbl-mant"><thead><tr><th>Fecha</th><th>Unidad</th><th>Tipo</th><th>Qué pasó</th><th>Taller y repuestos</th><th class="num">Valor</th><th>Soporte</th><th>Estado</th></tr></thead><tbody>' +
         /* El camión y su remolque, juntos y unidos por una línea (ver MantRemolque.pares) */
-        (par => par.l.map(m => TallerFila.html(m, par.cls.get(m.id) || '')).join(''))(MantRemolque.pares(lista)) + Historico.filasTaller(xs) +
+        /* Los fijados arriba (ver Fijados) */
+        Fijados.filas(lista) + Historico.filasTaller(xs) +
           '</tbody></table></div>' : (fil ? UI.empty('tool', 'Nada con esos filtros', 'Pruebe con otro vehículo u otras fechas, o quite los filtros.')
           : UI.empty('tool', 'Nada que mostrar', 'No hay mantenimientos con ese filtro.'))) + '</div>' +
       /* Mientras se busca, lo de arriba se esconde y aquí sale lo que se encontró (ver TallerBusca) */
@@ -16307,7 +16504,7 @@ Object.assign(Ventanas, {
     const cd = Q.conductorDe(u), rem = u.tipo === 'carga' && u.remolque ? Q.unidad(u.remolque) : null, cam = u.tipo === 'remolque' ? Q.camionDe(u) : null;
     const lic = cd ? Est.doc((cd.docs || {}).licencia, 'licencia') : null, vence = cd && cd.docs && cd.docs.licencia && cd.docs.licencia.vence;
     const ult = Aceite.aplica(u) ? Aceite.actual(u) : null, est = Est.unidad(u);
-    const taller = Datos.mantenimientos.some(m => m.estado === 'taller' && m.unidad === u.id), cita = Datos.mantenimientos.find(m => m.estado === 'programado' && m.unidad === u.id);
+    const taller = Datos.mantenimientos.some(m => m.estado === 'taller' && !Fuera.de(m) && m.unidad === u.id), revision = Datos.mantenimientos.some(m => Fuera.de(m) && m.unidad === u.id), cita = Datos.mantenimientos.find(m => m.estado === 'programado' && m.unidad === u.id);
     const fila = (attrs, izq, b, span, quieta) => '<div class="mrow' + (quieta ? ' quieta' : '') + '"' + attrs + '>' + izq + '<div class="mrow-t"><b>' + b + '</b><span>' + span + '</span></div>' +
       (quieta ? '' : '<div class="mrow-r">' + Icon('chevR', '', 14) + '</div>') + '</div>';
     /* Si su ficha ya está abierta detrás (Juan, 05/11/2026), se ve pero no se
@@ -16324,7 +16521,7 @@ Object.assign(Ventanas, {
     const m = Modal.abrir({
       titulo: UI.placaTxt(u), sub: esc([u.clase || TIPOS[u.tipo].nombre, UI.nombre(u), u.modelo].filter(Boolean).join(' · ')), sinFoco: true,
       cuerpo: '<div class="vh-top"><div class="vh-foto">' + UI.foto(u) + '</div><div class="vh-dat">' +
-          '<div class="vh-pills">' + (taller ? UI.pill('bad', 'En el taller') : UI.pill('ok', 'Trabajando')) +
+          '<div class="vh-pills">' + (taller ? UI.pill('bad', 'En el taller') : UI.pill('ok', 'Trabajando') + (revision ? UI.pill('info', 'En revisión') : '')) +
             (cita ? UI.pill('violet', (cita.tipo === 'preventivo' ? 'Preventivo programado · ' : 'Taller programado · ') + Programado.txt(Programado.de(cita), true)) : '') +
             (est.k === 'nr' ? '' : UI.pill(est.k, 'Documentos: ' + est.txt.toLowerCase())) + '</div>' +
           (ult ? '<div class="vh-km"><span>' + (u.tipo === 'maquinaria' ? 'Horómetro' : 'Kilometraje') + '</span><b>' + esc(Aceite.fmt(u, ult.valor)) + '</b><em>' +
@@ -16900,16 +17097,21 @@ Object.assign(Ventanas, {
   terminaConVentana: r => (r.partes || []).some(p => p.k === 'llantas'),
   /* El último «Terminar arreglo» desde el caso, para «Deshacer» */
   cierre: null,
+  /* Debajo del título del caso: la clase, el nombre y dónde está (fuera del taller, en revisión: ver Fuera) */
+  subCaso(r, u) {
+    const prog = r.estado === 'programado', fin = !prog && r.estado !== 'taller', fz = Fuera.de(r);
+    return [u.clase, UI.nombre(u)].filter(Boolean).join(' · ') +
+      (prog ? ' · programado para el ' + Programado.txt(Programado.de(r))
+        : fin ? ' · entró el ' + Fecha.num(r.fecha) + (r.salida ? (Fuera.dias(r).salio ? ' · cerró el ' : ' · salió el ') + Fecha.num(r.salida) : '')
+          : fz ? ' · entró el ' + Fecha.num(r.fecha) + ' · fuera del taller desde el ' + Fecha.num(fz.f) + ', en revisión'
+            : ' · en el taller desde el ' + Fecha.num(r.fecha));
+  },
   caso(r) {
     const u = r && Q.unidad(r.unidad);
     if (!u) return;
-    const prog = r.estado === 'programado', fin = !prog && r.estado !== 'taller';
     const m = Modal.abrir({
       titulo: [r.numero, UI.placaTxt(u)].filter(Boolean).join(' · '), ancho: 'xwide m-hoja', sinFoco: true,
-      sub: esc([u.clase, UI.nombre(u)].filter(Boolean).join(' · ') +
-        (prog ? ' · programado para el ' + Programado.txt(Programado.de(r))
-          : fin ? ' · entró el ' + Fecha.num(r.fecha) + (r.salida ? ' · salió el ' + Fecha.num(r.salida) : '')
-            : ' · en el taller desde el ' + Fecha.num(r.fecha))),
+      sub: esc(this.subCaso(r, u)),
       cuerpo: MantRemolque.banda(r) + '<div class="cs"><div class="cs-main">' +
           '<div class="cs-nuevo" id="csCaja"><textarea class="inp" id="csT" rows="2" placeholder="¿Qué hay de nuevo en el taller?"></textarea>' +
             '<div class="cs-ll hidden" id="csLlP"></div>' +
@@ -16932,7 +17134,7 @@ Object.assign(Ventanas, {
               /* Abajo, «Anotar avance» a la izquierda y «Terminar arreglo» a la derecha (Juan, 08/11/2026): con este, lo escrito queda como el
                  último comentario y la fecha y la hora son las de la salida (ver Acciones.terminarCaso) */
               '<div class="cs-nuevo-b"><button class="btn btn-primary btn-sm" data-act="anotarCaso" data-m="' + attr(r.id) + '" disabled>' + Icon('send', '', 13) + 'Anotar avance</button>' +
-                (r.estado === 'taller' ? '<span class="f1"></span><button class="btn btn-sm btn-fin" data-act="terminarCaso" data-m="' + attr(r.id) + '" title="' +
+                (r.estado === 'taller' ? '<span class="f1"></span><span id="csMov" class="cs-mov"></span><button class="btn btn-sm btn-fin" data-act="terminarCaso" data-m="' + attr(r.id) + '" title="' +
                   attr('Lo escrito queda como el último comentario y el arreglo se cierra con esa fecha y hora de salida') + '">' + Icon('check', '', 13) + 'Terminar arreglo</button>' + MantRemolque.botonDos(r) : '') +
               '</div></div>' +
           '<div class="cs-tl" id="csTl"></div></div>' +
@@ -17093,22 +17295,33 @@ Object.assign(Ventanas, {
       (fotos.length ? '<div class="cs-fs">' + fotos.map(foto).join('') + '</div>' : '') + '</div></div>';
     /* El más nuevo arriba; al final, cómo llegó: lo que pasó y las fotos del registro */
     const notas = Avances.de(r).reverse(), salio = ' ' + UI.pill('ok', 'Salió del taller');
+    /* Si estaba afuera en cada nota (ver Fuera): cerrarlo estando afuera es «Terminó la revisión» */
+    const afuera = {}, termino = ' ' + UI.pill('ok', 'Terminó la revisión'), fz = Fuera.de(r);
+    let af = false;
+    Avances.de(r).forEach(n => { afuera[n.id] = af; if (n.sale) af = true; if (n.vuelve) af = false; });
+    const mov = n => (n.sale ? '<b>Salió del taller.</b> ' + esc(n.t || 'Sigue en revisión, con el caso abierto.') : '<b>Volvió al taller.</b> ' + esc(n.t || ''));
     /* Cerrado: ya no se anotan avances aquí (se corrige con «Editar todo») */
     $('#csCaja', m).classList.toggle('hidden', fin);
-    $('#csTl', m).innerHTML = (fin && !notas.some(n => n.cierre) ? it(Fecha.corta(r.salida || r.fecha) + (r.horaSalida ? ' · ' + r.horaSalida : ''), esc(r.trabajo || ''), [], salio) : '') +
-      notas.map(n => it(Avances.cuando(n), esc(n.t || (Avances.fotos(r, n.id).length ? 'Fotos' : Adjuntos.deAvance(r, n.id).length ? 'Documento' : '—')), Avances.fotos(r, n.id),
-        (n.espera ? ' ' + UI.pill('warn', 'Esperando repuestos') : '') + (n.cierre ? salio : '') + ((n.llantas || []).length ? ' <span class="chip cs-ll-c">' + Icon('disc', '', 11) +
-          esc((n.llantas.length > 1 ? 'Llantas · ' : 'Llanta · ') + Llantas.nombres(n.llantas) + Llantas.valorTxt(n)) + '</span>' : ''), '', Adjuntos.deAvance(r, n.id))).join('') +
+    $('#csTl', m).innerHTML = (fin && !notas.some(n => n.cierre) ? it(Fecha.corta(r.salida || r.fecha) + (r.horaSalida ? ' · ' + r.horaSalida : ''), esc(r.trabajo || ''), [], af ? termino : salio) : '') +
+      notas.map(n => it(Avances.cuando(n), n.sale || n.vuelve ? mov(n) : esc(n.t || (Avances.fotos(r, n.id).length ? 'Fotos' : Adjuntos.deAvance(r, n.id).length ? 'Documento' : '—')),
+        Avances.fotos(r, n.id), (n.espera ? ' ' + UI.pill('warn', 'Esperando repuestos') : '') + (n.cierre ? (afuera[n.id] ? termino : salio) : '') + ((n.llantas || []).length ? ' <span class="chip cs-ll-c">' + Icon('disc', '', 11) +
+          esc((n.llantas.length > 1 ? 'Llantas · ' : 'Llanta · ') + Llantas.nombres(n.llantas) + Llantas.valorTxt(n)) + '</span>' : ''), n.sale ? 'sale' : n.vuelve ? 'vuelve' : '', Adjuntos.deAvance(r, n.id))).join('') +
       it(prog ? 'Programado · ' + Programado.txt(Programado.de(r), true) : Fecha.corta(r.fecha) + (r.horaEntrada ? ' · ' + r.horaEntrada : ''),
         '<b>' + (prog ? 'Programado.' : 'Entró al taller.') + '</b> ' + esc(r.falla || ''),
         Avances.fotos(r, ''), '', 'ini');
     const dato = (l, v) => (v ? '<div class="cs-d"><span class="l">' + l + '</span>' + v + '</div>' : '');
     const dias = Math.max(0, -Fecha.hasta(r.fecha)), prov = UI.provTxt(r), comps = Comp.de(r);
-    const estuvo = Math.max(0, Fecha.hasta(r.salida || hoyISO) - Fecha.hasta(r.fecha));
+    const estuvo = Math.max(0, Fecha.hasta(r.salida || hoyISO) - Fecha.hasta(r.fecha)), dz = Fuera.dias(r), ultMov = Fuera.movs(r).pop();
     $('#csLado', m).innerHTML = '<div class="cs-est">' + (prog ? UI.pill('violet', 'Programado') + '<span class="txt-3 fs12">' + esc(Programado.falta(r.fecha)) + '</span>'
-        : fin ? UI.pill('nr', 'Cerrado') + '<span class="txt-3 fs12">' + (estuvo ? estuvo + (estuvo === 1 ? ' día' : ' días') + ' en el taller' : 'salió el mismo día') + '</span>'
+        : fin ? UI.pill('nr', 'Cerrado') + '<span class="txt-3 fs12">' + (dz.salio ? esc(Fuera.diasTxt(dz)) : estuvo ? estuvo + (estuvo === 1 ? ' día' : ' días') + ' en el taller'
+          : 'salió el mismo día') + '</span>'
+        /* Fuera del taller con el caso abierto (ver Fuera) */
+        : fz ? UI.pill('info', 'En revisión') + '<span class="txt-3 fs12">fuera del taller desde el ' + esc(Fecha.num(fz.f)) + '</span>' +
+          (r.espera ? UI.pill('warn', 'Esperando repuestos') : '')
         : (r.espera ? UI.pill('warn', 'Esperando repuestos') : UI.pill('bad', 'En el taller')) +
-          '<span class="txt-3 fs12">' + (dias ? dias + (dias === 1 ? ' día' : ' días') : 'desde hoy') + '</span>') + '</div>' +
+          '<span class="txt-3 fs12">' + (ultMov ? 'volvió el ' + esc(Fecha.num(ultMov.f)) : dias ? dias + (dias === 1 ? ' día' : ' días') : 'desde hoy') + '</span>') + '</div>' +
+      /* Los días adentro y afuera, si salió alguna vez con el caso abierto */
+      Fuera.barra(r) +
       MantConductor.caso(r) +
       (zonas.length ? '<div class="plano-caja claro cs-plano">' + Plano.svg(k, { sel: zonas, halo: true }) + '</div>' : '') +
       dato('Parte', esc((r.partes || []).map(x => Plano.nombre(u, x)).join(', '))) +
@@ -17139,11 +17352,25 @@ Object.assign(Ventanas, {
           (Plano.costo(r) ? 'Sale de ese valor' : 'Cuenta cuando el arreglo tenga su valor') + '</div>') : '') +
       (Adjuntos.de(r).length ? '<div class="cs-d"><span class="l">Adjuntos</span>' + UI.clip(r, 13) + '</div>' : '') +
       '<div class="cs-acc"><button class="btn btn-sm" data-act="casoEditar" data-m="' + attr(r.id) + '">' + Icon('edit', '', 13) + 'Editar todo</button>' +
+        /* Que salga de primero en Taller SINUGRAVAS (ver Fijados) */
+        Fijados.boton(r) +
         /* «Terminar arreglo» va abajo del recuadro de los avances (Juan, 08/11/2026) */
         (prog ? '<button class="btn btn-primary btn-sm" data-act="casoIngreso" data-m="' + attr(r.id) + '">' + Icon('check', '', 13) + 'Ingresó</button>' : '') + '</div>' +
       MantRemolque.abrirDespues(r, u);
     Cubre.montar(m, r);
     MantConductor.montarCaso(m, r);
+    /* Al lado de «Terminar arreglo», la salida con el caso abierto o el regreso (ver Fuera); el subtítulo y la caja, según dónde esté */
+    const mv = $('#csMov', m);
+    if (mv) mv.innerHTML = r.estado !== 'taller' ? '' : fz ? '<button type="button" class="btn btn-sm btn-vuelve" data-act="anotarCaso" data-mov="vuelve" data-m="' + attr(r.id) +
+        '" title="' + attr('El vehículo volvió a entrar al taller: desde aquí los días cuentan otra vez como en el taller. Lo escrito queda con el regreso') + '">' +
+        Icon('tool', '', 13) + 'Volvió al taller</button>'
+      : '<button type="button" class="btn btn-sm btn-sale" data-act="anotarCaso" data-mov="sale" data-m="' + attr(r.id) + '" title="' +
+        attr('El vehículo sale del taller y vuelve a operar, pero el caso sigue abierto: los días afuera se cuentan aparte. Lo escrito queda con la salida') + '">' +
+        Icon('truck', '', 13) + 'Salió · sigue en revisión</button>';
+    const sb = $('.mh-sub', m), ta = $('#csT', m), be = $('.cs-enl', m);
+    if (sb) sb.textContent = this.subCaso(r, u);
+    if (be) be.outerHTML = MantRemolque.banda(r);
+    if (ta) ta.placeholder = fz ? '¿Qué hay de nuevo en la revisión?' : '¿Qué hay de nuevo en el taller?';
   },
 
   /* Los componentes del caso (Juan, 05/11/2026: «como si fueran hashtags… y
@@ -17985,7 +18212,7 @@ Object.assign(Acciones, {
   irCaso(el) {
     const m = Datos.mantenimientos.find(x => x.id === el.dataset.m);
     if (!m) return;
-    Object.assign(UIState, { mantTab: 'historial', mant: m.estado === 'taller' ? 'taller' : m.estado === 'programado' ? 'programado' : 'todos', resaltar: m.id, tallerQ: '', tallerU: '', tallerD: '', tallerH: '', tallerFP: '' });
+    Object.assign(UIState, { mantTab: 'historial', mant: m.estado === 'taller' ? (Fuera.de(m) ? 'revision' : 'taller') : m.estado === 'programado' ? 'programado' : 'todos', resaltar: m.id, tallerQ: '', tallerU: '', tallerD: '', tallerH: '', tallerFP: '' });
     Router.pintar(true);
   },
   filtroNov(el) { UIState.novF = el.dataset.v; Router.pintar(true); },
@@ -18074,15 +18301,31 @@ Object.assign(Acciones, {
     const r = Datos.mantenimientos.find(x => x.id === el.dataset.m);
     if (r) Ventanas.caso(r);
   },
+  /* Fijar arriba o soltar (ver Fijados) */
+  fijarMant(el) {
+    const r = Datos.mantenimientos.find(x => x.id === el.dataset.m), u = r && Q.unidad(r.unidad);
+    if (!r) return;
+    if (r.fijo) delete r.fijo; else r.fijo = true;
+    const cual = esc([r.numero, u ? UI.placaTxt(u) : ''].filter(Boolean).join(' · '));
+    Toast.show(r.fijo ? 'Fijado: <b>' + cual + '</b> sale de primero en Taller SINUGRAVAS hasta que lo suelte.' : 'Listo: <b>' + cual + '</b> ya no está fijado y vuelve a su lugar.');
+    const m = el.closest('.modal-bd');
+    if (m && m._pintarCaso && m.dataset.caso === r.id) m._pintarCaso();
+    Router.pintar(true);
+  },
   /* Un avance desde el caso: hoy, a esta hora, con sus fotos y, si se marcó, esperando repuestos */
   anotarCaso(el) {
     const m = el.closest('.modal-bd'), r = Datos.mantenimientos.find(x => x.id === el.dataset.m), u = r && Q.unidad(r.unidad);
-    if (!u || el.disabled) return;
+    /* «Salió · sigue en revisión» y «Volvió al taller» (ver Fuera): un avance con su marca, aunque no se escriba nada */
+    const mov = el.dataset.mov || '';
+    if (!u || (el.disabled && !mov)) return;
     const t = $('#csT', m).value.trim();
-    if ((m._docsVan || []).length || (!t && !m._fotos.length && !(m._docs || []).length)) return;
+    if (mov && (m._docsVan || []).length) { Toast.show('Espere un momento: el documento todavía se está preparando.', 'warn'); return; }
+    if (!mov && ((m._docsVan || []).length || (!t && !m._fotos.length && !(m._docs || []).length))) return;
+    /* Si en otro equipo ya se marcó, se vuelve a pintar sin anotar nada */
+    if (mov && (r.estado !== 'taller' || Boolean(Fuera.de(r)) === (mov === 'sale'))) { m._pintarCaso(); return; }
     /* Cuándo pasó (Juan, 05/11/2026: «no es la hora actual, sino algo que pasó hace 2 horas»): lo de la caja */
     const ll = (m._llantas || []).slice(), lv = ll.length && Llantas.preguntaValor(r) ? Money.leer(m._llValor) : null;
-    const nota = Object.assign(Avances.nueva($('#csF', m).value || hoyISO, $('#csH', m).value || ahora(), t), m._espera ? { espera: true } : {},
+    const nota = Object.assign(Avances.nueva($('#csF', m).value || hoyISO, $('#csH', m).value || ahora(), t), mov ? { [mov]: true } : {}, m._espera ? { espera: true } : {},
       ll.length ? { llantas: ll } : {}, lv ? { llValor: lv } : {}), nd = (m._docs || []).length;
     Avances.agregar(r, nota, m._fotos);
     /* Sus documentos, con el avance (ver Adjuntos.alAvance) */
@@ -18090,9 +18333,11 @@ Object.assign(Acciones, {
     Llantas.alArreglo(r, ll);
     if (m._espera) r.espera = true; else delete r.espera;
     /* También en el otro ingreso, si se marcó (ver MantRemolque.tambien): la nota, sus fotos y «Esperando repuestos» */
-    const tb = $('#csTambien', m), o = tb && tb.checked && (t || m._fotos.length) ? MantRemolque.otro(r) : null, ou = MantRemolque.abierto(o) ? Q.unidad(o.unidad) : null;
+    const tb = $('#csTambien', m), o = tb && tb.checked && (t || m._fotos.length || mov) ? MantRemolque.otro(r) : null, ou = MantRemolque.abierto(o) ? Q.unidad(o.unidad) : null;
+    /* Con la salida o el regreso, el otro también, si estaba igual (en el taller o afuera) */
+    const movO = mov && ou && o.estado === 'taller' && Boolean(Fuera.de(o)) === (mov === 'vuelve') ? { [mov]: true } : {};
     if (ou) {
-      Avances.agregar(o, Object.assign(Avances.nueva($('#csF', m).value || hoyISO, $('#csH', m).value || ahora(), t), m._espera ? { espera: true } : {}), m._fotos);
+      Avances.agregar(o, Object.assign(Avances.nueva($('#csF', m).value || hoyISO, $('#csH', m).value || ahora(), t), movO, m._espera ? { espera: true } : {}), m._fotos);
       if (m._espera) o.espera = true; else delete o.espera;
     }
     /* Los componentes que se tocaron debajo del texto (ver Menciona): al arreglo y, si son de otra parte, esa parte también */
@@ -18117,6 +18362,14 @@ Object.assign(Acciones, {
     m._pintarFotos();
     m._pintarDocs();
     m._pintarCaso();
+    if (mov) {
+      const ou2 = ou && movO[mov] ? ou : null;
+      Toast.show('<b>' + esc(UI.placaTxt(u)) + '</b>' + (ou2 ? ' y <b>' + esc(UI.placaTxt(ou2)) + '</b>' : '') + (mov === 'sale'
+        ? (ou2 ? ' salieron' : ' salió') + ' del taller el ' + esc(Fecha.larga(nota.f)) + ' y ' + (ou2 ? 'siguen' : 'sigue') + ' en revisión: el caso queda abierto y los días afuera se cuentan aparte.'
+        : (ou2 ? ' volvieron' : ' volvió') + ' al taller el ' + esc(Fecha.larga(nota.f)) + '.'));
+      Router.pintar(true);
+      return;
+    }
     const y = l => (l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0] || '');
     Toast.show('Avance anotado en <b>' + esc(UI.placaTxt(u)) + '</b>' + (ll.length ? ', en ' + (ll.length > 1 ? 'las llantas ' : 'la llanta ') + '<b>' +
       esc(Llantas.nombres(ll)) + '</b>' + (lv ? ' (' + esc(Money.format(lv)) + ')' : '') : '') + (ou ? ' y en <b>' + esc(UI.placaTxt(ou)) + '</b>' : '') + (nuevos.length ? ' con ' + esc(y(nuevos.map(x => x.c))) : '') +
@@ -18147,7 +18400,7 @@ Object.assign(Acciones, {
        lo escrito */
     const dos = el.dataset.dos ? MantRemolque.dos(r) : null;
     if (el.dataset.dos && !dos) { el.remove(); Toast.show('El otro ya salió del taller: cierre este con «Terminar arreglo».', 'warn'); return; }
-    const docs = m._docs || [];
+    const docs = m._docs || [], fz0 = Fuera.de(r);
     const t = $('#csT', m).value.trim(), f = $('#csF', m).value || hoyISO, h = $('#csH', m).value || '', hay = (r.notas || []).length > 0;
     /* Lo que costó lo de la llanta, antes de que los componentes tocados le sumen otra parte */
     const lv0 = Llantas.preguntaValor(r) ? Money.leer(m._llValor) : null;
@@ -18211,7 +18464,8 @@ Object.assign(Acciones, {
     Modal.cerrar(m);
     Ventanas.caso(r);
     Toast.show((otro ? 'Los dos salieron del taller el ' + esc(Fecha.larga(f)) + ': <b>' + esc(UI.placaTxt(u)) + '</b> y <b>' + esc(UI.placaTxt(dos.u)) + '</b>.'
-      : 'Arreglo terminado: <b>' + esc(UI.placaTxt(u)) + '</b> salió del taller el ' + esc(Fecha.larga(f)) + '.' +
+      : (fz0 ? 'Caso cerrado: <b>' + esc(UI.placaTxt(u)) + '</b> terminó la revisión el ' + esc(Fecha.larga(f)) + ' (estaba fuera del taller desde el ' + esc(Fecha.num(fz0.f)) + ').'
+        : 'Arreglo terminado: <b>' + esc(UI.placaTxt(u)) + '</b> salió del taller el ' + esc(Fecha.larga(f)) + '.') +
         (o ? ' La nota quedó también en <b>' + esc(UI.placaTxt(Q.unidad(o.unidad))) + '</b>.' : '') +
         (otroV ? '<br>El ' + esc(MantRemolque.del(dos)) + ' es de llantas: termínelo en su ventana, que ya está abierta.' : MantRemolque.sigue(r))) +
       ' <span class="link" data-act="deshacerCierre">Deshacer</span>');
@@ -18234,7 +18488,9 @@ Object.assign(Acciones, {
     Modal.cerrarTodo();
     const r = Datos.mantenimientos.find(y => y.id === c.r.id);
     if (r) Ventanas.caso(r);
-    Toast.show(c.dos ? 'Listo: los dos siguen en el taller.' : 'Listo: el arreglo sigue en el taller.');
+    const o = c.o && Datos.mantenimientos.find(y => y.id === c.o.id), af = [r, o].some(x => x && Fuera.de(x));
+    Toast.show(c.dos ? (af ? 'Listo: los dos siguen abiertos, como estaban.' : 'Listo: los dos siguen en el taller.')
+      : r && Fuera.de(r) ? 'Listo: el arreglo sigue en revisión, fuera del taller.' : 'Listo: el arreglo sigue en el taller.');
     Router.pintar(true);
   },
   /* Las órdenes, ahí mismo en el caso (Juan, 08/11/2026: «que las órdenes se pueden hacer en esa misma ventana»): la lista de las del
@@ -18628,7 +18884,8 @@ Object.assign(Acciones, {
     const hay = (r.notas || []).length > 0, dias = Math.max(0, -Fecha.hasta(r.fecha));
     const m = Modal.abrir({
       titulo: 'Terminar arreglo · ' + UI.placaTxt(u), ancho: 'wide m-hoja', sinFoco: true,
-      sub: esc([r.numero, 'entró el ' + Fecha.num(r.fecha), dias ? dias + (dias === 1 ? ' día' : ' días') + ' en el taller' : ''].filter(Boolean).join(' · ')),
+      sub: esc([r.numero, 'entró el ' + Fecha.num(r.fecha), Fuera.dias(r).salio ? Fuera.diasTxt(Fuera.dias(r)) + ' hasta hoy'
+        : dias ? dias + (dias === 1 ? ' día' : ' días') + ' en el taller' : ''].filter(Boolean).join(' · ')),
       cuerpo: (r.falla ? '<div class="ta-paso"><b>Qué pasó:</b> ' + esc(r.falla) + '</div>' : '') +
         '<div class="field"><label>¿Qué se hizo?' + (hay ? ' <span class="txt-3">(opcional: queda como la última anotación del historial)</span>' : '') + '</label>' +
           '<textarea class="inp" id="mcT" rows="3" placeholder="El arreglo: qué se cambió o se reparó">' + (hay ? '' : esc(r.trabajo || '')) + '</textarea></div>' +
@@ -26655,7 +26912,8 @@ const Rutas = {
     const u = Q.unidad(v.unidad), out = [];
     if (!u) return out;
     const vence = (que, f) => que + (f < hoyISO ? ' venció el ' + this.dia(f) : ' vence el ' + this.dia(f) + ', antes del viaje');
-    const taller = Datos.mantenimientos.find(m => m.estado === 'taller' && m.unidad === u.id);
+    /* Fuera del taller, en revisión, puede viajar (ver Fuera) */
+    const taller = Datos.mantenimientos.find(m => m.estado === 'taller' && !Fuera.de(m) && m.unidad === u.id);
     if (taller) out.push(UI.placaTxt(u) + ' está en el taller desde el ' + this.dia(taller.fecha));
     const rem = u.remolque ? Q.unidad(u.remolque) : null;
     [u].concat(rem ? [rem] : []).forEach(x => (Config.req[x.tipo] || []).forEach(t => {
@@ -28467,7 +28725,7 @@ const Venc = {
       '<div class="tab tab-ic' + (tab === t[0] ? ' active' : '') + '" data-act="vcTab" data-v="' + t[0] + '">' + Icon(t[2], '', 14) + t[1] + (t[3] ? '<span class="tb-count">' + t[3] + '</span>' : '') + '</div>').join('') + '</div>';
     return { titulo: 'Vencimientos', sub: 'Extintores, botiquines y garantías', html: head + kpis + tabs + (tab === 'garantias' ? this.tablaGarantias(gas) : this.porVehiculo()) };
   },
-  /* Una fila por vehículo y una columna por elemento; la última, sus garantías. Un clic en lo registrado abre su ficha, donde se renueva.
+  /* Una fila por vehículo y una columna por elemento; la última, sus garantías. Un clic en lo registrado abre su ventanita (ver Venc.ver), donde también se renueva.
      Debajo de cada camión, su remolque, con lo suyo aparte (Juan, 07/12/2026: «que aparezca el vehículo con su tráiler y el vencimiento
      de cada uno por separado»), y al final los remolques que no arrastra ninguno. En la fila del remolque, lo que va en los remolques y
      lo que tenga registrado; lo demás, vacío */
@@ -28481,7 +28739,7 @@ const Venc = {
       if (!xs.length) return '<td><button type="button" class="vc-reg' + (el.opcional ? ' vc-op' : '') + '" data-act="vcElemento" data-u="' + attr(u.id) + '" data-t="' + attr(el.t) + '">' +
         Icon('plus', '', 12) + 'Registrar</button></td>';
       return '<td>' + xs.map(x => { const e = this.est(x);
-        return '<div class="vc-c vc-' + e.k + '" role="button" tabindex="0" data-act="irUnidad" data-u="' + attr(u.id) + '" data-tab="venc" title="' + attr(e.det + (x.detalle ? ' · ' + x.detalle : '') + ' · Clic para verlo en su ficha') + '">' +
+        return '<div class="vc-c vc-' + e.k + '" role="button" tabindex="0" data-act="vcVer" data-u="' + attr(u.id) + '" data-x="' + attr(x.id) + '" title="' + attr(e.det + (x.detalle ? ' · ' + x.detalle : '') + ' · Clic para ver la foto y las fechas') + '">' +
           '<b>' + esc(e.k === 'ok' ? Fecha.corta(x.hasta) : e.txt) + '</b><span>' + esc([x.detalle, e.k === 'ok' ? '' : Fecha.corta(x.hasta)].filter(Boolean).join(' · ') || ' ') + '</span></div>'; }).join('') + '</td>';
     };
     /* En el remolque: lo que tenga registrado o lo que va en los remolques («Registrar», tenue si no lo llevan todos); lo demás, vacío */
@@ -28489,7 +28747,8 @@ const Venc = {
       : !el.fuera && el.rem && el.rem !== 'no' ? celda(r, Object.assign({}, el, { opcional: el.rem !== 'todos' })) : '<td></td>');
     const garCelda = u => {
       const gs = (u.garantias || []).map(x => ({ x, e: this.est(x, true) })).filter(y => y.e.k !== 'nr');
-      return '<td>' + (gs.length ? gs.map(y => '<span class="vc-g vc-' + y.e.k + '" role="button" data-act="irUnidad" data-u="' + attr(u.id) + '" data-tab="venc" title="' + attr(y.x.tipo + ': ' + y.e.det) + '">' +
+      return '<td>' + (gs.length ? gs.map(y => '<span class="vc-g vc-' + y.e.k + '" role="button" tabindex="0" data-act="vcVerG" data-u="' + attr(u.id) + '" data-x="' + attr(y.x.id) + '" title="' +
+        attr(y.x.tipo + ': ' + y.e.det + ' · Clic para ver la foto y las fechas') + '">' +
         Icon(this.icG(y.x.tipo), '', 11) + esc(y.x.tipo) + '</span>').join('') : '<span class="txt-3 fs12">—</span>') + '</td>';
     };
     const quien = (u, txt, cls, mas) => '<td><div class="vc-q"><div class="vc-u' + cls + '" role="button" data-act="irUnidad" data-u="' + attr(u.id) + '" data-tab="venc">' + UI.thumb(u) +
@@ -28518,7 +28777,7 @@ const Venc = {
       '<div class="rt-ley mt8"><span><i class="vc-p vc-bad"></i>Vencido</span><span><i class="vc-p vc-warn"></i>Vence en ' + Config.diasAviso + ' días o menos (avisa en el dashboard)</span>' +
       '<span><i class="vc-p vc-ok"></i>Al día, con la fecha hasta</span><span>' + Icon('plus', '', 11) + 'Sin registrar</span>' +
       (rs.length ? '<span>' + Icon('trailer', '', 11) + 'Debajo de cada camión, su remolque</span>' : '') + '<span class="rt-ley-sep"></span>' +
-      '<span>Clic en una fecha para renovarla en la ficha del vehículo' + (rs.length ? ' o del remolque' : '') + ' · los elementos y cuánto dura cada uno se cambian en <span class="link" data-ir="catalogo">Catálogo</span></span></div>';
+      '<span>Clic en una fecha o en una garantía para ver su foto y sus fechas, y renovarla ahí mismo · los elementos y cuánto dura cada uno se cambian en <span class="link" data-ir="catalogo">Catálogo</span></span></div>';
   },
   tablaGarantias(gas) {
     const orden = gas.slice().sort((a, b) => (a.e.k === 'nr') - (b.e.k === 'nr') || String(a.x.hasta).localeCompare(String(b.x.hasta)));
@@ -28625,6 +28884,59 @@ const Venc = {
       cuerpo: '<div class="vc-hist">' + l.map(a => '<div class="vc-h' + (a.ahora ? ' ahora' : '') + '"><b>' + esc((a.desde ? Fecha.corta(a.desde) + ' → ' : 'Hasta ') + Fecha.corta(a.hasta)) + '</b>' +
         '<span>' + esc([a.ahora ? 'El de ahora' : 'Renovado después', a.detalle, a.nota].filter(Boolean).join(' · ')) + '</span>' + (a.archivo ? this.soporteLink(a.archivo, 'Ver el soporte') : '') + '</div>').join('') + '</div>',
       pie: '<button type="button" class="btn btn-primary" data-act="cerrarModal">Cerrar</button>'
+    });
+  },
+
+  /* «hace 9 meses»: cuánto hace de una fecha, como faltaTxt */
+  haceTxt(d) {
+    const m = Math.round(d / 30.4);
+    return d < 0 ? '' : d === 0 ? 'hoy' : d === 1 ? 'ayer' : d < 60 ? 'hace ' + d + ' días' : m < 24 ? 'hace ' + m + ' meses' : 'hace ' + (m / 12).toFixed(m % 12 ? 1 : 0).replace('.', ',') + ' años';
+  },
+  /* La ventanita de lo que vence, desde «Por vehículo» (Juan, 07/12/2026: «que se me abra ahí una ventanita donde muestre la foto que
+     tomé en su momento, la fecha del último recargo, la fecha del próximo recargo… no que lo dirija a la ficha del vehículo en flota,
+     porque luego uno pierde el hilo»; «lo mismo con lo que yo ponga en botiquín, kit de derrame y garantía»). La foto en grande (baja
+     al abrir la ventanita; con un clic, a pantalla completa), las dos fechas, lo demás que se anotó y, abajo, lo mismo de la ficha:
+     «Corregir» y «Renovar» (en una garantía, «Editar») y «Ver la ficha». Al usar uno, la ventanita se cierra (ver vcVerIr) */
+  ver(u, x, garantia) {
+    const e = this.est(x, garantia), d = x.hasta ? Fecha.hasta(x.hasta) : null, ext = !garantia && /extint/.test(sinTildes(x.tipo));
+    const f = garantia ? x.foto || null : x.archivo || null, pdf = Boolean(f) && /\.pdf$/i.test(f.nombre || ''), ed = garantia ? 'Editar' : 'Corregir';
+    const foto = f && !pdf ? '<div class="vv-fw">' + this.fotoHtml(f, 'vv-foto') + '<span class="vv-lupa">' + Icon('search', '', 12) + 'Ver en grande</span></div>'
+      : f ? '<div class="vv-sin vv-doc">' + Icon('pdf', '', 22) + '<div><b>' + (garantia ? 'Soporte en PDF' : 'Certificado en PDF') + '</b>' +
+          this.soporteLink(f, garantia ? 'Ver el soporte' : 'Ver el certificado') + '</div></div>'
+      : '<div class="vv-sin">' + Icon(garantia ? this.icG(x.tipo) : this.icE(x.tipo), '', 22) + '<div><b>Sin foto' + (ext ? ' de la etiqueta' : '') + '</b>' +
+          '<span>Se le pone con «' + ed + '», abajo</span></div></div>';
+    /* Las dos fechas: en el extintor, «recarga» (como dice Juan); en lo demás, «renovación»; en una garantía, desde y hasta */
+    const tt = garantia ? ['Garantía desde', 'Garantía hasta'] : ext ? ['Última recarga', 'Próxima recarga'] : ['Última renovación', 'Próxima renovación'];
+    const dd = x.desde ? -Fecha.hasta(x.desde) : null;
+    const cuando = x.sinGarantia ? '' : e.k === 'bad' ? 'hace ' + -d + (d === -1 ? ' día' : ' días') : e.k === 'ok' && d != null ? this.faltaTxt(d)
+      : e.k === 'warn' && d > 0 ? 'quedan ' + d + (d === 1 ? ' día' : ' días') : e.k === 'nr' && x.hasta ? 'ya no cubre' : '';
+    const fechas = '<div class="vv-fechas"><div class="vv-f"><span>' + tt[0] + '</span><b>' + esc(x.desde ? Fecha.larga(x.desde) : '—') + '</b><small>' +
+        esc(dd != null ? this.haceTxt(dd) : 'Sin fecha') + '</small></div>' +
+      '<div class="vv-f vv-' + e.k + '"><span>' + tt[1] + '</span><b>' + esc(x.hasta ? Fecha.larga(x.hasta) : '—') + '</b><small>' + UI.pill(e.k, e.txt) +
+        (cuando ? '<span>' + esc(cuando) + '</span>' : '') + '</small></div></div>';
+    const dato = (l, v) => (v ? '<div class="vv-d"><span>' + l + '</span><div>' + v + '</div></div>' : '');
+    const datos = dato('Detalle', esc(x.detalle || '')) + (garantia ? (x.sinGarantia ? dato('Garantía', esc(this.motivoTxt(x))) : '') +
+        dato('Kilómetros', x.hastaKm ? 'Hasta ' + esc(Number(x.hastaKm).toLocaleString('es-CO')) + ' km, lo que llegue primero' : '') +
+        dato('Proveedor', esc(x.proveedor || '')) + dato('Orden', esc(x.orden || '')) +
+        dato('Arreglo', this.arregloTxt(x) ? '<span class="link" data-act="vcArreglo" data-m="' + attr(x.arreglo || '') + '">' + Icon('tool', '', 11) + ' ' + esc(this.arregloTxt(x)) + '</span>' : '') +
+        dato('Soporte', this.soportes(x, 'Ver', '')) : '') + dato('Nota', esc(x.nota || ''));
+    /* Lo de antes (cada vez que se renovó), del más nuevo al más viejo */
+    const antes = garantia ? [] : x.antes || [];
+    const hist = antes.length ? '<div class="vv-h"><div class="vv-h-t">' + Icon('clock', '', 12) + (ext ? 'Recargas anteriores' : 'Renovaciones anteriores') + '</div>' +
+      antes.map(a => '<div class="vv-hi"><b>' + esc((a.desde ? Fecha.corta(a.desde) + ' → ' : 'Hasta ') + Fecha.corta(a.hasta)) + '</b>' +
+        '<span>' + esc([a.detalle, a.nota].filter(Boolean).join(' · ')) + '</span>' +
+        (a.archivo ? this.soporteLink(a.archivo, /\.pdf$/i.test(a.archivo.nombre || '') ? 'Ver el certificado' : 'Ver la foto') : '') + '</div>').join('') + '</div>' : '';
+    const ir = (a, mas, html, cls) => '<button type="button" class="btn' + (cls || '') + '" data-act="vcVerIr" data-a="' + a + '" data-u="' + attr(u.id) + '" data-x="' + attr(x.id) + '"' +
+      mas + '>' + html + '</button>';
+    const urge = !garantia && e.k !== 'ok';
+    Modal.abrir({
+      titulo: garantia ? 'Garantía: ' + x.tipo.toLowerCase() : x.tipo, sub: esc(UI.placaTxt(u) + ' · ' + (UI.nombre(u) || TIPOS[u.tipo].nombre)), ancho: 'vv-modal', sinFoco: true,
+      cuerpo: '<div class="vv">' + foto + fechas + (datos ? '<div class="vv-ds">' + datos + '</div>' : '') + hist + '</div>',
+      pie: '<span class="link mf-left vv-ficha" data-act="vcVerIr" data-a="irUnidad" data-u="' + attr(u.id) + '" data-tab="venc">' + Icon(u.tipo === 'remolque' ? 'trailer' : 'truck', '', 13) +
+          'Ver la ficha</span>' +
+        (garantia ? ir('vcGarantia', '', Icon('edit', '', 13) + 'Editar')
+          : ir('vcElemento', ' data-modo="corregir"', Icon('lapiz', '', 13) + 'Corregir') + ir('vcElemento', ' data-modo="renovar"', Icon('refresh', '', 13) + 'Renovar', urge ? ' btn-primary' : '')) +
+        '<button type="button" class="btn' + (urge ? '' : ' btn-primary') + '" data-act="cerrarModal">Cerrar</button>'
     });
   },
 
@@ -29862,6 +30174,10 @@ Object.assign(Acciones, {
   vcGuardarGa(el) { Venc.guardarGarantia(el); },
   vcQuitar(el) { Venc.quitar(el); },
   vcQuitarSi(el) { Venc.quitarSi(el); },
+  /* La ventanita de un elemento o de una garantía (ver Venc.ver) y, desde ella, lo de la ficha: se cierra y sigue */
+  vcVer(el) { const u = Q.unidad(el.dataset.u), x = u && (u.vencen || []).find(y => y.id === el.dataset.x); if (x) Venc.ver(u, x); },
+  vcVerG(el) { const u = Q.unidad(el.dataset.u), x = u && (u.garantias || []).find(y => y.id === el.dataset.x); if (x) Venc.ver(u, x, true); },
+  vcVerIr(el) { Modal.cerrar(el); Acciones[el.dataset.a](el); },
   vcHistorial(el) { const u = Q.unidad(el.dataset.u), x = u && (u.vencen || []).find(y => y.id === el.dataset.x); if (x) Venc.historial(u, x); },
   vcArreglo(el) { const r = Datos.mantenimientos.find(x => x.id === el.dataset.m); if (r) Ventanas.caso(r); else Toast.show('Ese arreglo ya no está en Mantenimientos.', 'warn'); }
 });
