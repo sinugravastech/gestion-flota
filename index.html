@@ -7021,18 +7021,33 @@ const Compras = {
   /* Las vistas que muestran compras las piden al pintarse («pintada»: la vista
      acaba de pintarse con lo que había), se vuelven a pintar cuando llega algo
      nuevo y, mientras se vean, se ponen al día cada minuto. Si llegó mientras
-     se escribía o había una ventana abierta, se pinta en la siguiente vuelta. */
-  alDia(vista, pintada) {
+     se escribía o había una ventana abierta, se pinta en la siguiente vuelta.
+     «forzar»: se piden aunque lo de antes tenga menos de un minuto */
+  alDia(vista, pintada, forzar) {
     clearTimeout(this._reloj);
     if (pintada) this._sinPintar = false;
+    this.vigilarPestana();
     if (!this.VISTAS.includes(vista)) return;
     this._reloj = setTimeout(() => this.alDia(Router.actual().vista), this.FRESCO + 500);
     if (document.hidden || this._esperando) return;
     this._esperando = true;
-    this.traer().then(cambio => {
+    this.traer(forzar).then(cambio => {
       if (cambio) this._sinPintar = true;
       if (this._sinPintar && this.VISTAS.includes(Router.actual().vista) && Sincro.seguro()) Router.pintar(true);
     }).finally(() => { this._esperando = false; });
+  },
+  /* Apenas se vuelve a la pestaña, las órdenes se piden (Juan, 07/12/2026: «quiero que Flota las pida apenas yo entre o vuelva a la
+     pestaña»). Con la pestaña escondida no se piden y, antes, al volver había que esperar hasta un minuto: mientras tanto los valores de
+     Taller SINUGRAVAS salían en «—». Lo traído hace más de 15 segundos se pide otra vez: puede que se acabe de crear o pagar una orden
+     en Facturación. Una sola vez, para todas las vistas que las muestran */
+  vigilarPestana() {
+    if (this._vuelta) return;
+    this._vuelta = () => {
+      if (document.hidden || !Nube.sesion() || Cuenta.soloGastos()) return;
+      const v = Router.actual().vista;
+      if (this.VISTAS.includes(v)) this.alDia(v, false, this.estado !== 'listo' || Date.now() - this._cuando > 15000);
+    };
+    document.addEventListener('visibilitychange', this._vuelta);
   }
 };
 
@@ -8088,7 +8103,7 @@ const Peajes = {
           servicio: (x.extra && x.extra.servicio) || 'Otro cobro', valor: num(x.valor) }));
         /* Los parqueaderos (SQL 044): pocos, se traen todos. Sin el 044 no hay ninguno */
         this.parqueaderos = pq.map(x => ({ id: x.id, fecha: String(x.fecha).slice(0, 10), hora: x.hora || '', placa: x.placa, comercio: x.peaje || '', valor: num(x.valor) }));
-        this.meses = m.map(x => ({ mes: x.mes, placa: x.placa, pasos: num(x.pasos), cobrado: num(x.cobrado), devuelto: num(x.devuelto) - num(x.recobrado), conDev: num(x.con_devolucion) }));
+        this.meses = m.map(x => ({ mes: x.mes, placa: x.placa, pasos: num(x.pasos), cobrado: num(x.cobrado), devuelto: num(x.devuelto) - num(x.recobrado), recobrado: num(x.recobrado), conDev: num(x.con_devolucion) }));
         this.archivos = a.map(x => ({ archivo: x.archivo || '', desde: String(x.desde).slice(0, 10), hasta: String(x.hasta).slice(0, 10), pasos: num(x.pasos) }));
         this.sentidos = s.map(x => ({ peaje: x.peaje, sentido: x.sentido, valor: num(x.valor), conDev: num(x.con_devolucion), neto: x.neto_usual == null ? null : num(x.neto_usual) }));
         this._regreso = null;
@@ -15696,7 +15711,10 @@ Object.assign(Vistas, {
 
     const html = head +
       '<div class="toolbar"><label class="flex aic g8"><span class="txt-2 fs12">Mes</span><select class="inp" id="pjMes" style="width:auto">' +
-        meses.map(x => '<option value="' + x + '"' + (x === mes ? ' selected' : '') + '>' + esc(Peajes.mesTxt(x)) + '</option>').join('') + '</select></label></div>' +
+        meses.map(x => '<option value="' + x + '"' + (x === mes ? ' selected' : '') + '>' + esc(Peajes.mesTxt(x)) + '</option>').join('') + '</select></label>' +
+        /* El informe del mes en PDF, de una hoja (Juan, 07/12/2026; ver InformePeajes) */
+        '<button type="button" class="btn" data-act="pjInforme" data-v="' + attr(mes) + '"' + (filas.length ? ' title="Descarga en PDF el informe de ' + attr(mesCorto) +
+          ' en una hoja, para imprimir o mandar"' : ' disabled title="Este mes no tiene peajes"') + '>' + Icon('pdf', '', 14) + 'Informe del mes</button></div>' +
       '<div class="kpis4 kpis5' + (otMes.length ? ' kpis6' : '') + '">' + kpis + '</div>' +
       UI.card('Por vehículo · ' + esc(mesTxt), tablaU, { flush: true, cls: 'mb16', sub: 'Clic en un vehículo para ver sus peajes',
         pie: '<span class="txt-3 fs12">Cada paso cuenta una vez, aunque Gopass repita la fila con la nota crédito de su devolución.</span>' }) +
@@ -19397,6 +19415,8 @@ Object.assign(Acciones, {
   peajesTodos() { UIState.peajesTodos = !UIState.peajesTodos; Router.pintar(true); },
   /* La lista de los otros cobros del mes, desde su tarjeta */
   verOtrosPeajes() { const c = $('#pjOtros'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+  /* El informe del mes en PDF (ver InformePeajes) */
+  pjInforme(el) { if (!el.disabled) InformePeajes.bajar(el.dataset.v, el); },
   verFaltanPeajes() { const c = $('#pjFaltan'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
   /* «Reclamar» o «Está bien» en un regreso al que le puede faltar una devolución, con «Deshacer» */
   async peajeRevision(el) {
@@ -26013,6 +26033,298 @@ const InformeRutas = {
   }
 };
 
+/* El informe de peajes del mes (Juan, 07/12/2026: «un botoncito en nuestra plataforma que nos permita bajar un reporte de un mes
+   específico o del mes que está seleccionado… No muy extenso, algo bastante resumido»), con el estado de cuenta de Gopass de ejemplo.
+   Una hoja carta dibujada con las piezas del informe semanal de Rutas (InformeRutas): solo en azul y sin recuadros llenos, porque se
+   suele imprimir en blanco y negro, y en un PDF sin pérdida (Rutas.pdfDeLienzos). Lleva:
+   · el gasto, los pasos, lo devuelto y el promedio por vehículo, cada uno frente al mes anterior;
+   · el cuadre con los nombres del estado de cuenta de Gopass (Peajes − Abono peajes + Parqueaderos = Total servicios), para ponerlo al
+     lado del que baja de Gopass;
+   · cada vehículo, del que más costó al que menos, con lo que pesa en el total; los de un tercero y las placas que no están en Flota,
+     al final con su aviso, y todos suman, como en el área;
+   · los peajes que más cobraron y el gasto de los últimos seis meses.
+   Sin «Para revisar» (Juan, 07/12/2026: «solamente quítalo de por revisar. Solo lo quitas del informe, no del programa»).
+   Usa lo mismo que el área (Peajes.meses, parqueaderos, otrosCobros y los pasos del mes), así los números son los mismos */
+const InformePeajes = {
+  /* Hasta dónde se dibuja: la raya del pie va 44 puntos arriba del borde */
+  FONDO: 990,
+  /* «noviembre» */
+  mesSolo: mes => Peajes.mesTxt(mes).toLowerCase().replace(/ de \d{4}$/, ''),
+  mas(mes, n) { const d = new Date(+mes.slice(0, 4), +mes.slice(5, 7) - 1 + n, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); },
+  /* La placa como en Flota («LKK 116»), también la que no está */
+  placaTxt: f => (f.u ? UI.placaTxt(f.u) : String(f.p).replace(/^([A-Z]{3})(\d)/, '$1 $2')),
+
+  /* ---- Los datos del mes ---- */
+  /* Cada placa en el mes, como la tabla «Por vehículo» del área: lo cobrado y lo devuelto (neto de lo recobrado) de Peajes.meses, y los
+     parqueaderos y los otros cobros, que suman en su neto */
+  filas(mes) {
+    const fs = new Map(), de = p => {
+      if (!fs.has(p)) {
+        const id = Peajes.unidadDe(p), u = id && Q.unidad(id);
+        fs.set(p, { p, u: u || null, ter: Boolean(u && Q.tercero(u)), fuera: !u, pasos: 0, cob: 0, dev: 0, rec: 0, nDev: 0, pq: 0, nPq: 0, ot: 0, nOt: 0, neto: 0 });
+      }
+      return fs.get(p);
+    };
+    Peajes.meses.filter(m => m.mes === mes).forEach(m => {
+      const f = de(m.placa);
+      f.pasos += m.pasos; f.cob += m.cobrado; f.dev += m.devuelto; f.rec += m.recobrado || 0; f.nDev += m.conDev;
+    });
+    Peajes.parqueaderos.filter(p => p.fecha.slice(0, 7) === mes).forEach(p => { const f = de(p.placa); f.pq += p.valor; f.nPq++; });
+    Peajes.otrosCobros.filter(p => p.fecha.slice(0, 7) === mes).forEach(p => { const f = de(p.placa); f.ot += p.valor; f.nOt++; });
+    fs.forEach(f => { f.neto = f.cob - f.dev + f.pq + f.ot; });
+    return [...fs.values()];
+  },
+  suma(fs) {
+    const s = k => fs.reduce((a, f) => a + f[k], 0);
+    return { pasos: s('pasos'), cob: s('cob'), dev: s('dev'), rec: s('rec'), nDev: s('nDev'), pq: s('pq'), nPq: s('nPq'), ot: s('ot'), nOt: s('nOt'), neto: s('neto'),
+      veh: fs.length };
+  },
+  datos(mes, lista) {
+    const filas = this.filas(mes), ant = this.mas(mes, -1);
+    /* Por peaje, de todas las placas: lo que cobró y lo que devolvió (como «Por peaje» del área) */
+    const xs = lista.filter(p => p.fecha.slice(0, 7) === mes), pj = new Map();
+    xs.forEach(p => {
+      const c = Peajes.nombre(p.peaje), x = pj.get(c) || { c, pasos: 0, cob: 0, dev: 0 };
+      x.pasos++; x.cob += p.valor; x.dev += p.devuelto;
+      pj.set(c, x);
+    });
+    /* Del primer al último día con algo en el mes: si el Excel del mes todavía no está completo, se nota */
+    const dias = xs.map(p => p.fecha).concat(Peajes.parqueaderos.concat(Peajes.otrosCobros).filter(p => p.fecha.slice(0, 7) === mes).map(p => p.fecha)).sort();
+    return { mes, mesTxt: Peajes.mesTxt(mes), ant: this.mesSolo(ant), r: this.suma(filas), ra: this.suma(this.filas(ant)), filas,
+      porPeaje: [...pj.values()].sort((a, b) => b.cob - a.cob),
+      meses: [-5, -4, -3, -2, -1, 0].map(k => { const m = this.mas(mes, k); return { m, neto: this.suma(this.filas(m)).neto }; }),
+      desde: dias[0] || '', hasta: dias[dias.length - 1] || '' };
+  },
+  /* Los pasos del mes (ver Peajes.pasos): si todavía no han llegado, se esperan */
+  async pasos(mes) {
+    const fin = Date.now() + 25000;
+    for (;;) {
+      const l = Peajes.pasos(mes);
+      if (Array.isArray(l)) return l;
+      if (l && l.error) throw new Error('no llegaron los pasos del mes');
+      if (Date.now() > fin) throw new Error('los pasos del mes no llegaron a tiempo');
+      await new Promise(ok => setTimeout(ok, 200));
+    }
+  },
+
+  /* ---- Para dibujar ---- */
+  raya(g, x, y, w, color, alto) { g.fillStyle = color; g.fillRect(x, y, w, alto || 1); },
+  /* «$ 40,2 M», para la gráfica */
+  compacto: v => (v >= 1e6 ? '$ ' + (Math.round(v / 1e5) / 10).toLocaleString('es-CO') + ' M' : Money.format(v)),
+  /* Frente al mes anterior, corto para que quepa en el cuadro: «▲ 5,3 % más que octubre», «▼ 28 pasos menos que octubre» */
+  cambio(a, b, ant, como) {
+    if (!b) return '';
+    const d = a - b, p = Math.round(d / b * 1000) / 10;
+    if (!d || (como !== 'n' && !p)) return '= igual que ' + ant;
+    return (d > 0 ? '▲ ' : '▼ ') + (como === 'n' ? Math.abs(d).toLocaleString('es-CO') + (Math.abs(d) === 1 ? ' paso' : ' pasos') : Math.abs(p).toLocaleString('es-CO') + ' %') +
+      ' ' + (d > 0 ? 'más' : 'menos') + ' que ' + ant;
+  },
+  /* Arriba: el logo, el título y el mes; a la derecha, de dónde sale, qué días tiene y cuántos vehículos */
+  cabeza(g, d) {
+    const IR = InformeRutas, C = IR.C, M = IR.M, W = IR.W, img = Rutas._logo, h = 42, y0 = 38;
+    let x = M;
+    if (img && img.naturalWidth) { const w = h * img.naturalWidth / img.naturalHeight; g.drawImage(img, M, y0, w, h); x += w + 18; }
+    this.raya(g, x - 9, y0 + 3, 1, C.linea, h - 6);
+    IR.txt(g, 'Informe de peajes', x, y0 + 21, C.osc, '700', 21);
+    IR.txt(g, d.mesTxt, x, y0 + 40, C.t2, '400', 13);
+    IR.txt(g, 'Gopass · cuenta de SINUGRAVAS S.A.S.', W - M, y0 + 21, C.t3, '400', 10.5, 'right');
+    const dias = !d.desde ? '' : 'Pasos del ' + +d.desde.slice(8) + (d.hasta !== d.desde ? ' al ' + +d.hasta.slice(8) : '') + ' de ' + this.mesSolo(d.mes) + ' · ';
+    IR.txt(g, dias + Rutas.pl(d.r.veh, 'vehículo', 'vehículos'), W - M, y0 + 40, C.t3, '400', 10.5, 'right');
+    this.raya(g, M, 96, W - 2 * M, C.az, 1.5);
+    return 96;
+  },
+  /* El cuadre, con los nombres del estado de cuenta de Gopass. Lo recobrado («Cobro pendiente peaje» en el Excel) va aparte si hay: así
+     «Abono peajes» es todo lo que Gopass devolvió */
+  cuadre(g, y, d) {
+    const IR = InformeRutas, C = IR.C, M = IR.M, W = IR.W, r = d.r, x = M, w = W - 2 * M, h = 50;
+    Rutas.caja(g, x + 0.5, y + 0.5, w - 1, h - 1, 10);
+    g.strokeStyle = C.claro2;
+    g.lineWidth = 1;
+    g.stroke();
+    IR.txt(g, 'CUADRE CON EL ESTADO DE CUENTA DE GOPASS', x + 14, y + 19, C.t2, '600', 9.5);
+    IR.txt(g, 'El total es su «Total servicios»', x + w - 14, y + 19, C.t3, '400', 9.5, 'right');
+    const partes = [['Peajes', r.cob], ['−'], ['Abono peajes', r.dev + r.rec]].concat(r.rec ? [['+'], ['Cobro pendiente', r.rec]] : [], [['+'], ['Parqueaderos', r.pq]],
+      r.ot ? [['+'], ['Otros', r.ot]] : [], [['='], ['Total servicios', r.neto]]);
+    /* Que quepa en el renglón: con todo, la letra baja de 11 hasta 9 */
+    const largo = t => partes.reduce((a, [s, v]) => a + (v == null ? IR.ancho(g, s, '400', t + 1) + 12 : IR.ancho(g, s, '400', t) + 5 + IR.ancho(g, Money.format(v), '700', t + 1) + 6), 0);
+    let t = 11;
+    while (t > 9 && largo(t) > w - 28) t -= 0.5;
+    let xx = x + 14;
+    partes.forEach(([s, v]) => {
+      if (v == null) { IR.txt(g, s, xx + 3, y + 38, C.t3, '400', t + 1); xx += IR.ancho(g, s, '400', t + 1) + 12; return; }
+      const fin = s === 'Total servicios', peso = fin ? '700' : '600', tam = fin ? t + 1 : t;
+      IR.txt(g, s, xx, y + 38, C.t2, '400', t);
+      xx += IR.ancho(g, s, '400', t) + 5;
+      IR.txt(g, Money.format(v), xx, y + 38, fin ? C.osc : C.t1, peso, tam);
+      xx += IR.ancho(g, Money.format(v), peso, tam) + 6;
+    });
+    return y + h;
+  },
+  /* Por vehículo: la flota del que más costó al que menos; después los de un tercero y al final las placas que no están en Flota, con
+     su aviso. Todos suman. «fh»: el alto de cada renglón (ver hoja). Lo que mide: 45 + fh por renglón, y hasta 4 más en el del total (ver renglones). Los renglones, en
+     orden: cada vehículo ({ f }) y los avisos que separan ({ t }) */
+  orden(d) {
+    const o = (a, b) => b.neto - a.neto, ters = d.filas.filter(f => f.ter).sort(o), fuera = d.filas.filter(f => f.fuera).sort(o), uno = fuera.length === 1;
+    return d.filas.filter(f => !f.fuera && !f.ter).sort(o).map(f => ({ f }))
+      .concat(ters.length ? [{ t: 'DE TERCEROS · salen del saldo de SINUGRAVAS en Gopass y suman en el total' }] : [], ters.map(f => ({ f })))
+      .concat(fuera.length ? [{ t: (uno ? 'NO HACE PARTE' : 'NO HACEN PARTE') + ' DEL SISTEMA DE GESTIÓN DE FLOTA · ' + (uno ? 'viene' : 'vienen') +
+        ' en el Excel de Gopass y ' + (uno ? 'suma' : 'suman') + ' en el total' }] : [], fuera.map(f => ({ f })));
+  },
+  /* Cuántos renglones lleva la tabla, con el del total */
+  renglones(d) { return this.orden(d).length + 1; },
+  /* «tope»: si viene, los renglones que caben; los vehículos que no, se juntan en uno (están todos en el área) */
+  tabla(g, y, d, fh, tope) {
+    const IR = InformeRutas, C = IR.C, M = IR.M, W = IR.W, r = d.r, x = M, w = W - 2 * M, conPq = r.pq > 0 || r.ot > 0;
+    const tam = fh >= 17 ? 10.5 : 9.5, tamP = fh >= 17 ? 11 : 10, bajo = Math.round(fh * 0.38);
+    IR.seccion(g, x, y, w, 'Por vehículo', 'del que más costó al que menos');
+    const cols = [[x, 'Vehículo', 'left'], [x + 262, 'Pasos', 'right'], [x + 356, 'Cobrado', 'right'], [x + 444, 'Devuelto', 'right']]
+      .concat(conPq ? [[x + 530, 'Parq. y otros', 'right']] : [], [[x + 622, 'Neto', 'right'], [W - M, 'Del total', 'right']]);
+    y += 28;
+    cols.forEach(c => IR.txt(g, c[1].toUpperCase(), c[0], y, C.t2, '600', 9, c[2]));
+    y += 7;
+    this.raya(g, x, y, w, C.linea);
+    const max = Math.max(1, ...d.filas.map(f => f.neto)), b0 = x + 634, b1 = W - M - 40;
+    const pinta = f => {
+      y += fh;
+      const pl = this.placaTxt(f);
+      IR.txt(g, pl, x, y, C.t1, '700', tamP);
+      if (f.fuera || f.ter) IR.txt(g, f.fuera ? 'No está en Flota' : 'Tercero', x + IR.ancho(g, pl, '700', tamP) + 8, y, C.t3, '400', 9.5);
+      IR.txt(g, f.pasos.toLocaleString('es-CO'), x + 262, y, C.t2, '400', tam, 'right');
+      IR.txt(g, Money.format(f.cob), x + 356, y, C.t2, '400', tam, 'right');
+      IR.txt(g, f.dev ? Money.format(f.dev) : '—', x + 444, y, C.t2, '400', tam, 'right');
+      if (conPq) IR.txt(g, f.pq + f.ot ? Money.format(f.pq + f.ot) : '—', x + 530, y, C.t2, '400', tam, 'right');
+      IR.txt(g, Money.format(f.neto), x + 622, y, C.t1, '700', tam, 'right');
+      Rutas.caja(g, b0, y - 7, b1 - b0, 6, 3);
+      g.fillStyle = C.claro;
+      g.fill();
+      IR.barra(g, b0, y - 7, (b1 - b0) * Math.max(0, f.neto) / max, 6, C.az);
+      IR.txt(g, (r.neto ? Math.round(f.neto / r.neto * 100) : 0) + ' %', W - M, y, C.t2, '400', 10, 'right');
+      this.raya(g, x, y + bajo, w, C.linea, 0.6);
+    };
+    const separa = t => { y += fh; IR.txt(g, IR.corta(g, t, w, '600', 9), x, y, C.t2, '600', 9); this.raya(g, x, y + bajo, w, C.linea, 0.6); };
+    let xs = this.orden(d), resto = [];
+    if (tope && xs.length + 1 > tope) {
+      resto = xs.slice(tope - 2).filter(z => z.f).map(z => z.f);
+      xs = xs.slice(0, tope - 2);
+      while (xs.length && !xs[xs.length - 1].f) xs.pop();
+    }
+    xs.forEach(z => (z.f ? pinta(z.f) : separa(z.t)));
+    if (resto.length) separa('Y ' + Rutas.pl(resto.length, 'VEHÍCULO MÁS', 'VEHÍCULOS MÁS') + ', QUE SUMAN ' + Money.format(resto.reduce((a, f) => a + f.neto, 0)) +
+      ' · están todos en Flota, en Peajes');
+    /* La raya azul, sobre la última gris; el total, debajo, con su aire aunque los renglones vayan apretados */
+    y += bajo;
+    this.raya(g, x, y, w, C.az, 1);
+    y += Math.max(fh - bajo, 12) + 1;
+    IR.txt(g, 'Total', x, y, C.osc, '700', tamP);
+    IR.txt(g, r.pasos.toLocaleString('es-CO'), x + 262, y, C.t1, '700', tam, 'right');
+    IR.txt(g, Money.format(r.cob), x + 356, y, C.t1, '700', tam, 'right');
+    IR.txt(g, Money.format(r.dev), x + 444, y, C.t1, '700', tam, 'right');
+    if (conPq) IR.txt(g, Money.format(r.pq + r.ot), x + 530, y, C.t1, '700', tam, 'right');
+    IR.txt(g, Money.format(r.neto), x + 622, y, C.osc, '700', tamP, 'right');
+    IR.txt(g, '100 %', W - M, y, C.t2, '600', 10, 'right');
+    return y + 8;
+  },
+  /* Los peajes que más cobraron («k» de ellos): una barra por peaje, con sus pasos y lo que devolvió. Lo que mide: altoPeajes */
+  altoPeajes: k => 11 + 52 * k,
+  peajes(g, x, y, w, d, k) {
+    const IR = InformeRutas, C = IR.C, xs = d.porPeaje.slice(0, k), max = Math.max(1, ...xs.map(p => p.cob));
+    IR.seccion(g, x, y, w, 'Los peajes que más cobraron');
+    let yy = y + 32;
+    if (!xs.length) IR.txt(g, 'Sin pasos en ' + this.mesSolo(d.mes) + '.', x, yy, C.t3, '400', 10.5);
+    xs.forEach(p => {
+      IR.txt(g, IR.corta(g, p.c, w * 0.6, '600', 11), x, yy, C.t1, '600', 11);
+      IR.txt(g, Money.format(p.cob), x + w, yy, C.t1, '600', 11, 'right');
+      Rutas.caja(g, x, yy + 6, w, 6, 3);
+      g.fillStyle = C.claro;
+      g.fill();
+      IR.barra(g, x, yy + 6, w * p.cob / max, 6, C.az);
+      IR.txt(g, Rutas.pl(p.pasos, 'paso', 'pasos') + (p.dev ? ' · devolvió ' + Money.format(p.dev) : ''), x, yy + 27, C.t3, '400', 9.5);
+      yy += 52;
+    });
+  },
+  /* El gasto de los últimos seis meses: el del informe en azul y los otros en azul claro, cada uno con lo que costó */
+  ALTO_MESES: 214,
+  porMes(g, x, y, w, d) {
+    const IR = InformeRutas, C = IR.C, h = this.ALTO_MESES, top = y + 44, base = y + h - 22, max = Math.max(1, ...d.meses.map(m => m.neto)), slot = w / d.meses.length,
+      cw = Math.min(34, slot * 0.5);
+    IR.seccion(g, x, y, w, 'Gasto de los últimos seis meses');
+    this.raya(g, x, base + 0.5, w, C.linea);
+    d.meses.forEach((m, i) => {
+      const cx = x + slot * i + slot / 2, hh = (base - top) * Math.max(0, m.neto) / max, este = m.m === d.mes;
+      IR.columna(g, cx - cw / 2, base, cw, hh, este ? C.az : C.claro2);
+      IR.txt(g, m.neto > 0 ? this.compacto(m.neto) : '—', cx, base - hh - 6, este ? C.osc : C.t2, este ? '700' : '400', 9.5, 'center');
+      IR.txt(g, Fecha.parse(m.m + '-01').toLocaleDateString('es-CO', { month: 'short' }).replace('.', ''), cx, base + 15, este ? C.t1 : C.t3, este ? '600' : '400', 9.5, 'center');
+    });
+  },
+
+  /* ---- La hoja ---- */
+  hoja(d) {
+    const IR = InformeRutas, M = IR.M, W = IR.W, r = d.r, { c, g } = IR.lienzo(), mes = this.mesSolo(d.mes);
+    let y = this.cabeza(g, d) + 18;
+    /* Los números del mes, frente al anterior */
+    const gap = 10, cw = (W - 2 * M - gap * 3) / 4, ch = 104, top = d.filas.slice().sort((a, b) => b.neto - a.neto)[0];
+    [['Gasto del mes', Money.format(r.neto), 'Lo cobrado menos lo devuelto' + (r.pq || r.ot ? ', más ' + (r.pq && r.ot ? 'parqueaderos y otros' : r.pq ? 'los parqueaderos' : 'los otros cobros') : ''),
+        this.cambio(r.neto, d.ra.neto, d.ant)],
+      ['Pasos', r.pasos.toLocaleString('es-CO'), r.pasos ? 'En promedio ' + Money.format(Math.round(r.cob / r.pasos / 100) * 100) + ' por paso' : 'Sin pasos en ' + mes,
+        this.cambio(r.pasos, d.ra.pasos, d.ant, 'n')],
+      ['Devuelto', Money.format(r.dev), Rutas.pl(r.nDev, 'devolución', 'devoluciones') + (r.cob ? ' · el ' + Math.round(r.dev / r.cob * 100) + ' % de lo cobrado' : ''),
+        this.cambio(r.dev, d.ra.dev, d.ant)],
+      ['Por vehículo', r.veh ? Money.format(Math.round(r.neto / r.veh / 100) * 100) : '—', 'En promedio, de ' + Rutas.pl(r.veh, 'vehículo', 'vehículos') + ' con pasos en ' + mes,
+        top ? 'El que más: ' + this.placaTxt(top) : '']]
+      .forEach((x, i) => IR.cuadro(g, M + i * (cw + gap), y, cw, ch, x[0], x[1], '', x[2], x[3]));
+    y += ch + 14;
+    y = this.cuadre(g, y, d) + 30;
+    /* Lo que queda hasta el pie: la tabla y, debajo, los peajes y el gasto por mes. Con muchos vehículos los renglones se aprietan (de 21
+       a 13 puntos) y salen menos peajes (de 5 a 3), para que todo quepa en la hoja; con muchísimos, la tabla se queda con la hoja y, si ni
+       así caben, los últimos se juntan en un renglón */
+    const n = this.renglones(d), abajo = k => Math.max(this.altoPeajes(k), this.ALTO_MESES) + 28, cabe = this.FONDO - y - 49;
+    let fh = 0, k = 0, tope = 0;
+    for (const kk of [5, 4, 3]) {
+      const f = Math.min(21, Math.floor((cabe - abajo(kk)) / n));
+      if (f >= 17 || (kk === 3 && f >= 13)) { fh = f; k = kk; break; }
+    }
+    if (!fh) {
+      fh = Math.max(11, Math.min(21, Math.floor(cabe / n)));
+      if (n * fh > cabe) tope = Math.floor(cabe / fh);
+    }
+    y = this.tabla(g, y, d, fh, tope) + 28;
+    if (k) {
+      const mitad = (W - 2 * M - 34) / 2;
+      this.peajes(g, M, y, mitad, d, k);
+      this.porMes(g, M + mitad + 34, y, mitad, d);
+    }
+    IR.pie(g, 1, 1);
+    return c;
+  },
+  /* El botón «Informe del mes» del área: arma la hoja y la baja en PDF, sin pérdida, como el informe de Rutas. No se guarda */
+  async bajar(mes, el) {
+    if (!/^\d{4}-\d{2}$/.test(mes || '') || this._armando) return;
+    if (!this.filas(mes).length) { Toast.show('En ' + esc(Peajes.mesTxt(mes).toLowerCase()) + ' no hay peajes para el informe.', 'warn'); return; }
+    this._armando = true;
+    const antes = el ? el.innerHTML : '';
+    if (el) { el.disabled = true; el.textContent = 'Armando el informe…'; }
+    const nombre = 'Informe de peajes - ' + this.mesSolo(mes) + ' ' + mes.slice(0, 4) + '.pdf';
+    try {
+      const d = this.datos(mes, await this.pasos(mes));
+      await Rutas.logoListo();
+      const blob = await Rutas.pdfDeLienzos([this.hoja(d)], 'Informe de peajes - ' + Peajes.mesTxt(mes), { sinPerdida: true });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = nombre;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      Toast.show('Informe descargado: <b>' + esc(nombre) + '</b>.');
+    } catch (e) {
+      Toast.show('No se pudo armar el informe: ' + esc(e.message) + '.', 'err');
+    } finally {
+      this._armando = false;
+      if (el && document.body.contains(el)) { el.disabled = false; el.innerHTML = antes; }
+    }
+  }
+};
+
 /* ==========================================================================
    §R  RUTAS — la programación semanal de los viajes (Juan, 04/11/2026), para
        reemplazar el Excel del cronograma: el maestro de rutas (las 16 del
@@ -27919,16 +28231,19 @@ const RutasCel = {
   acostado() { return matchMedia(this.ACOSTADO).matches; },
   /* Los botones − y + (Juan, 26/11/2026: «botoncitos de más y menos para uno hacer zoom… tanto para el PC como para el [celular]… la
      vista actual… para computador se mantenga… cada vez que recargue la página se restablece»). Lo escogido (zoomU) vale para el
-     tablero de la semana, se queda al cambiar de semana y se pierde al recargar o al voltear el celular */
+     tablero de la semana, se queda al cambiar de semana y se pierde al recargar, al voltear el celular o al volver a abrir la semana
+     (ver alPintar) */
   /* Hasta 20 % (Juan, 26/11/2026: «no baja del 40%») */
   PASOS: [0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.25, 1.5],
   zoomU: null,
   /* El celular, de pie (como el CSS de máximo 760 px) o acostado */
   CELULAR: '(max-width: 760px), (orientation: landscape) and (max-height: 520px) and (max-width: 1024px)',
   /* El de entrada: en el celular, de pie o acostado, lo que cabe de lado a lado, como la imagen de «Copiar imagen» en WhatsApp (Juan,
-     27/11/2026); en el computador, 100 % */
+     27/11/2026); en el computador, el tablero de la semana en 70 % (Juan, 07/12/2026: «que por defecto sea 70%… Yo puedo disminuir o
+     aumentar») y los demás en 100 % */
+  PC_SEMANA: 0.7,
   base(t) {
-    if (!matchMedia(this.CELULAR).matches) return 1;
+    if (!matchMedia(this.CELULAR).matches) return t.closest('#rtZona') ? this.PC_SEMANA : 1;
     const z = (t.parentElement.clientWidth - 1) / t.scrollWidth;
     return z < 0.995 ? Math.max(0.2, Math.floor(z * 1000) / 1000) : 1;
   },
@@ -27970,9 +28285,18 @@ const RutasCel = {
     if (w) window.scrollTo({ top: Math.max(0, w.getBoundingClientRect().top + window.scrollY - (tb ? tb.offsetHeight : 0) - 6), behavior: 'smooth' });
   },
   alPintar() {
+    /* Cada vez que se abre la semana, el tamaño de entrada (Juan, 07/12/2026: «cada vez que yo abra siempre por defecto sea 70%»): al
+       recargar, al entrar a Rutas desde otra área o al volver a la pestaña «Semana». Al cambiar de semana o entre «Por camión» y «Por
+       día» se queda lo escogido. La pestaña «Semana» es la única con «Por camión» y «Por día» (rtVista) */
+    const enSemana = Boolean($('#vista [data-act="rtVista"]'));
+    if (enSemana && !this._enSemana) this.zoomU = null;
+    this._enSemana = enSemana;
     this.ajustar();
     if (this._puesto) return;
     this._puesto = true;
+    /* Al salir de Rutas, la próxima vez que se abra la semana es otra vez la de entrada. Este aviso llega después del de Router, que
+       ya pintó la otra área */
+    addEventListener('hashchange', () => { if (Router.actual().vista !== 'rutas') this._enSemana = false; });
     let antes = this.acostado();
     addEventListener('resize', () => {
       clearTimeout(this._t);
