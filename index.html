@@ -1888,10 +1888,15 @@ html[data-theme="dark"] .nov-ab.grave{color:var(--dang-500)}
 .vc-u{display:flex;align-items:center;gap:9px;min-width:170px;cursor:pointer}
 .vc-u b{display:block;font-size:13px}
 .vc-u span{display:block;font-size:11px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
-.vc-c{display:grid;gap:1px;padding:5px 9px;border-radius:8px;border-left:3px solid var(--border);cursor:pointer;min-width:140px;margin:2px 0}
+.vc-cs{display:flex;flex-wrap:wrap;gap:4px;max-width:292px}
+.vc-cs.vc-cm{min-width:158px}
+.vc-c{display:grid;align-content:center;width:128px;min-height:36px;padding:3px 8px 3px 7px;border-radius:7px;border-left:3px solid var(--border);cursor:pointer}
 .vc-c:hover,.vc-c:focus-visible{filter:brightness(.97)}
-.vc-c b{font-size:12.5px}
-.vc-c span{font-size:11px;color:var(--text-3)}
+.vc-c b{font-size:12px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vc-c span{font-size:10.5px;line-height:1.3;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vc-otro{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex:0 0 26px;min-height:36px;border:1.5px dashed var(--border);border-radius:7px;color:var(--text-3);cursor:pointer}
+.vc-otro:hover,.vc-otro:focus-visible{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+.vc-otro-ley{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border:1.2px dashed var(--text-3);border-radius:4px;margin-right:3px;vertical-align:-3px}
 .vc-c.vc-bad{border-left-color:var(--dang-500);background:color-mix(in srgb,var(--dang-500) 9%,transparent)}
 .vc-c.vc-bad b{color:var(--dang-500)}
 .vc-c.vc-warn{border-left-color:var(--warn-500);background:color-mix(in srgb,var(--warn-500) 11%,transparent)}
@@ -2013,6 +2018,28 @@ html[data-theme="dark"] .hor-tipo .zchip.on{background:var(--accent-soft);color:
 .hor-art .hor-c{width:76px}
 .hor-art .hor-w{width:132px}
 .hor-nota{display:flex;gap:7px;align-items:flex-start;margin-top:12px;font-size:12px;color:var(--text-2);line-height:1.45}
+/* «Hacer las órdenes de los dos» (ver OrdenesDos): el botón a lo ancho, debajo de los otros dos, y la ventana con una parte por placa */
+.hor-b .hor-dos{flex-basis:100%;justify-content:center}
+.od-g{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.od-p{border:1px solid var(--border);border-radius:12px;padding:12px 14px 14px;background:var(--surface-2)}
+.od-h{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:14px}
+.od-h svg{color:var(--accent);flex:0 0 auto}
+.od-h .mono{margin-left:auto;font-size:11.5px;color:var(--text-3)}
+.od-ya{display:flex;gap:6px;align-items:flex-start;font-size:12px;color:var(--text-2);margin:-4px 0 10px}
+.od-ya:empty{display:none}
+.od-ya svg{flex:0 0 auto;margin-top:2px}
+.od-tot{margin-top:6px;font-size:12.5px;color:var(--text-2);text-align:right;min-height:18px}
+.od-tot b{color:var(--text)}
+.od-p.od-lista .field{opacity:.55;pointer-events:none}
+.od-suma{margin-top:10px;font-size:12.5px;color:var(--text-2)}
+.od-suma b{color:var(--text)}
+.od-rem{display:flex;gap:6px;align-items:flex-start;margin-top:6px;font-size:12.5px;color:var(--ok-700)}
+.od-rem svg{flex:0 0 auto;margin-top:2px}
+html[data-theme="dark"] .od-rem{color:var(--ok-500)}
+#mpRemF.od-con .hint{display:none}
+/* La casilla de «Abrir caso» va dentro del campo del remolque: sin la letra de los títulos de los campos (.field>label) */
+.field>label.cs-tambien{display:flex;font-size:12.5px;font-weight:400;margin-bottom:0;letter-spacing:0}
+@media (max-width:760px){.od-g{grid-template-columns:1fr}}
 .hor-nota svg{flex:0 0 auto;margin-top:2px}
 .per-nuevo{align-self:center;font-size:12.5px}
 .per-tbl th.per-s{text-align:center;white-space:nowrap}
@@ -4402,7 +4429,7 @@ const Catalogo = {
       : l.tipo ? 'La clase al crear una unidad y en su hoja de vida (' + TIPOS[l.tipo].plural.toLowerCase() + ')'
       : l.ruta === 'tipo' ? 'El tipo de operación de cada ruta, con la imagen y el color de sus fichas en Rutas'
       : l.ruta ? 'El tipo interno de cada ruta, como en el Excel de la programación'
-      : l.venc === 'el' ? 'Lo que vence en cada vehículo y remolque (Vencimientos y la ficha), con cuánto dura, si lo llevan todos y si va en los remolques'
+      : l.venc === 'el' ? 'Lo que vence en cada vehículo y remolque (Vencimientos y la ficha), con cuánto dura, si lo llevan todos, si pueden ser varios y si va en los remolques'
       : l.venc === 'ga' ? 'De qué es cada garantía, en la ficha del vehículo'
       : l.per ? 'Lo que se hace cada semana o cada mes a cada vehículo (Mantenimientos → Periódicos): cada cuánto, a qué vehículos y el componente que lo reconoce'
       : l.gasto ? 'Los gastos que salen en el link de los conductores, en este orden (Rutas → Gastos de viaje)'
@@ -11590,7 +11617,7 @@ const MantRemolque = {
         'programa también el suyo, con el mismo día y el mismo proveedor, sin orden y sin valor.</span>'
         : 'Escójalo solo si también entró: se abre su propio ingreso, con ' +
         (pre === 'mc' ? 'la misma entrada, el taller, «¿Qué pasó?» y las fotos' : 'la misma fecha y el mismo proveedor') + '. Su valor, sus órdenes y sus partes van en él.') +
-      '</div></div>';
+      '</div>' + OrdenesDos.html(pre) + '</div>';
   },
   /* Con el camión escogido, la lista de remolques, con el suyo de primero. De entrada, «Sin remolque»: casi siempre entra solo el
      camión, y escogido de entrada abría el ingreso del remolque sin querer (Juan, 09/11/2026). En una volqueta sin remolque no sale */
@@ -11944,7 +11971,7 @@ const EditarPreventivo = {
     const f = m._archivo;
     return JSON.stringify([$('#mpF', m).value, $('#mpH', m).value, $('#mpL', m).value.trim(), $('#mpT', m).value.trim(), Leer.pesos(m._manualV), Boolean(m._manoV),
       PlanoForm.escogidas(m).map(p => p.k), Compras.leer($('#mpO', m), r).slice().sort(), f ? [f.name, f.size, f.lastModified] : null,
-      (m._fotos || []).map(x => [x.id, x.txt]), MantConductor.leer(m, 'mp'), m._estado || '']);
+      (m._fotos || []).map(x => [x.id, x.txt]), MantConductor.leer(m, 'mp'), m._estado || '', (m._odRems || []).map(x => x.id)]);
   },
   vigilar(m, r) {
     m._editar = r.id;
@@ -11985,6 +12012,8 @@ const EditarPreventivo = {
     /* Solo si se cambió: así un preventivo con un proveedor de antes de Flota no lo pierde */
     if (ProvFact.cambio(m, 'mpP')) ProvFact.poner(r, ProvFact.leer($('#mpP', m).value));
     Compras.ponerOrdenes(r, Compras.leer($('#mpO', m), r));
+    /* La del remolque enlazado, si se hizo con «Hacer las órdenes de los dos» (ver OrdenesDos) */
+    const odx = OrdenesDos.alGuardarEditar(m, r);
     MantConductor.guardar(r, MantConductor.leer(m, 'mp'));
     let dos = false, movio = false;
     if (hecho) {
@@ -12015,7 +12044,7 @@ const EditarPreventivo = {
         : prog ? 'Listo: el preventivo de <b>' + esc(UI.placaTxt(u)) + '</b> quedó programado para el <b>' + esc(Programado.txt(r.programado).replace(/\.$/, '')) + '</b>.' +
           (movio ? ' El del ' + otro + ' también.' : '')
         : 'Listo: el preventivo de <b>' + esc(UI.placaTxt(u)) + '</b> quedó corregido.') + (a ? '<br>' + esc(Archivos.resumen(a)) : '') +
-      (e && e.proximo ? '<br>Próximo cambio de aceite: ' + esc(Aceite.fmt(u, e.proximo)) + '.' : ''));
+      (e && e.proximo ? '<br>Próximo cambio de aceite: ' + esc(Aceite.fmt(u, e.proximo)) + '.' : '') + (odx ? '<br>' + odx : ''));
     Router.pintar(true);
   },
   /* Si es un cambio de aceite, como al registrarlo (ver guardarPreventivo): su fecha y su lectura */
@@ -16408,7 +16437,7 @@ Object.assign(Vistas, {
           : Icon('info', '', 13) + '<span>' + (puede && l.per ? 'Cada periódico se cumple con una entrada al taller relacionada (o hecha sin entrada) en esa semana o ese mes. ' +
             'Las entradas con su componente se sugieren para relacionarlas. «Cada 2 semanas» o «cada 3 meses» cuentan por bloques de ese tamaño.'
             : puede && l.venc === 'el' ? 'Cuánto dura cada elemento pone la fecha hasta al registrarlo o renovarlo. Con «Solo algunos», no todos los vehículos ' +
-            'lo llevan y no sale como faltante. En «Remolques», si también va en ellos.' : puede && conEstilo ? 'La imagen y el color de cada tipo salen en sus fichas de Rutas. Haga clic en el cuadro o arrastre una imagen encima: se recorta y se achica sola. ' +
+            'lo llevan y no sale como faltante. Con «Varios», un vehículo o un remolque puede llevar más de uno, como el extintor. En «Remolques», si también va en ellos.' : puede && conEstilo ? 'La imagen y el color de cada tipo salen en sus fichas de Rutas. Haga clic en el cuadro o arrastre una imagen encima: se recorta y se achica sola. ' +
             'Con «Racimos» marcado, sus viajes llevan el número de racimos junto al peso en báscula.'
             : puede ? 'Lo que agregue aquí sale enseguida en las listas desplegables, en todos los equipos.'
             : 'Solo quien puede configurar cambia el catálogo. Usted puede verlo.') + '</span>' });
@@ -16753,8 +16782,10 @@ Object.assign(Ventanas, {
     valorOrden();
     /* El remolque que entra con el camión: se abre también su preventivo (ver MantRemolque) */
     if (!r0) {
-      const remolque = () => MantRemolque.poner(m, 'mp', Q.unidad($('#mpU', m).value));
+      const remolque = () => { MantRemolque.poner(m, 'mp', Q.unidad($('#mpU', m).value)); OrdenesDos.verPrev(m); };
       $('#mpU', m).addEventListener('change', remolque);
+      /* «Hacer las órdenes de los dos», con el remolque escogido (ver OrdenesDos) */
+      $('#mpRem', m).addEventListener('change', () => OrdenesDos.verPrev(m));
       remolque();
     }
     const conductor = () => MantConductor.poner(m, 'mp', r0 || { unidad: $('#mpU', m).value });
@@ -16782,7 +16813,7 @@ Object.assign(Ventanas, {
       $('#mpH', m).addEventListener('input', () => { m._hTocada = true; });
       ponerEstado(m._estado, false);
     }
-    if (r0) EditarPreventivo.vigilar(m, r0);
+    if (r0) { EditarPreventivo.vigilar(m, r0); OrdenesDos.verPrev(m); }
     /* Desde «Ya se hizo» de su fila: listo para completarlo */
     if (prog0 && o.hecho) ponerEstado('cerrado', true);
     /* Si la orden que se hizo aquí no quedó relacionada al cerrar, se avisa (ver HacerOrden.alCerrarPrev) */
@@ -17084,6 +17115,8 @@ Object.assign(Ventanas, {
       .then(lista => { lista.forEach(a => m._fotos.push({ id: a.id, src: Archivos.vistos.get(a.id).url, txt: '' })); pintar(); }));
     MantConductor.poner(m, 'mc', r0 || { unidad: u0.id });
     if (r0) EditarArreglo.poner(m, r0); else MantRemolque.poner(m, 'mc', u0);
+    /* «Hacer las órdenes de los dos al abrirlo» (ver OrdenesDos) */
+    if (!r0 && !o.cambio) OrdenesDos.montarMc(m);
   },
 
   /* El caso en el taller (Juan, 05/11/2026: «se registra enseguida y listo,
@@ -19131,6 +19164,8 @@ Object.assign(Acciones, {
     const rem = MantRemolque.leer(m, 'mp'), x = rem && Q.unidad(rem) ? MantRemolque.crear(r, rem) : null;
     /* Con las fotos del camión, como en el correctivo (Juan, 07/12/2026: «Sí, también»; ver MantRemolque.fotos) */
     if (x) { MantRemolque.fotos(x, MantRemolque.fotosDe(r)); Datos.mantenimientos.push(x); }
+    /* La orden del remolque, si se hizo con «Hacer las órdenes de los dos» (ver OrdenesDos) */
+    const odx = OrdenesDos.alGuardarPrev(m, x);
     /* Abierto desde Periódicos: queda relacionado (ver Periodicos.alGuardarPrev) */
     Periodicos.alGuardarPrev(r, x, m);
     /* Si fue un cambio de aceite, su kilometraje u horómetro es el nuevo punto
@@ -19149,8 +19184,7 @@ Object.assign(Acciones, {
       (e && e.proximo ? '<br>Próximo cambio de aceite: ' + esc(Aceite.fmt(u, e.proximo)) + '.' : e ? '<br>Falta decir cada cuánto se le cambia el aceite.' : '') +
       /* Sin orden y sin valor, como dice debajo del remolque (Juan, 25/11/2026) */
       (x ? '<br>También ' + (prog ? 'quedó programado' : 'se abrió') + ' el preventivo del remolque <b>' + esc(UI.placaTxt(Q.unidad(x.unidad))) + '</b>' + Numeros.marca(x, 'num-par') +
-        ', sin orden y sin valor: ' +
-        'la OS y el valor quedan en el del camión.' + (x.fotos ? ' Las fotos quedaron en los dos.' : '') : ''));
+        (odx || ', sin orden y sin valor: la OS y el valor quedan en el del camión.') + (x.fotos ? ' Las fotos quedaron en los dos.' : '') : ''));
     Router.pintar(true);
     Numeros.traer([r, x]);
   },
@@ -19292,7 +19326,9 @@ Object.assign(Acciones, {
     /* Y el ingreso del remolque, enlazado (ver MantRemolque) */
     const x = d.remolque && Q.unidad(d.remolque) ? MantRemolque.crear(r, d.remolque) : null;
     if (x) { MantRemolque.fotos(x, MantRemolque.fotosDe(r)); Datos.mantenimientos.push(x); }
+    const conOd = Boolean(x && $('#mcOd', m) && $('#mcOd', m).checked);
     Modal.cerrar(m);
+    if (conOd) setTimeout(() => OrdenesDos.abrir(OrdenesDos.par(r), {}), 250);
     Toast.show('Correctivo <b>' + Numeros.marca(r) + '</b> guardado en <b>' + esc(UI.placaTxt(d.unidad)) + '</b>, con su PDF.' +
       (d.programado ? '<br>Programado para el ' + esc(Programado.txt(d.programado)) + ': cuando llegue, use «Ingresó».'
         : d.taller ? '<br>Caso abierto: con un clic en su fila del Taller SINUGRAVAS se anotan los avances.' : '') +
@@ -28643,15 +28679,17 @@ Vistas.rutas = () => Rutas.vista();
 const Venc = {
   /* Cuánto dura cada elemento si no se ha cambiado en Catálogo, y los que no lleva todo vehículo */
   /* «remolques»: si el elemento también va en los remolques (Juan, 07/12/2026): 'no', 'algunos' (se registra en los que lo lleven y no
-     sale como faltante) o 'todos'. De entrada, solo el extintor, en algunos */
-  INICIAL: { extintor: { meses: 12, remolques: 'algunos' }, botiquin: { meses: 12 }, 'kit de derrames': { meses: 12, opcional: 'si' } },
+     sale como faltante) o 'todos'. De entrada, solo el extintor, en algunos. «varios»: si un vehículo o un remolque puede llevar más de
+     uno, cada uno con su fecha y su foto (Juan, 07/12/2026: «tanto el cabezote como el trailer pueden tener más de un solo extintor»).
+     De entrada, solo el extintor. Aprobado con la maqueta: «Sí, constrúyelo» */
+  INICIAL: { extintor: { meses: 12, remolques: 'algunos', varios: 'si' }, botiquin: { meses: 12 }, 'kit de derrames': { meses: 12, opcional: 'si' } },
   ajustes(t) { const k = Catalogo.clave(t); return Object.assign({}, this.INICIAL[k], (Config.vencEl || {})[k]); },
   /* Con «tipo» 'remolque', solo lo que va en los remolques, y «opcional» según lo de los remolques */
   elementos(tipo) {
     const rem = tipo === 'remolque';
     return Catalogo.lista('venc.elementos').map(t => {
       const c = this.ajustes(t), r = this.enRemolques(c);
-      return { t, meses: +c.meses > 0 ? Math.round(+c.meses) : 12, opcional: rem ? r !== 'todos' : c.opcional === 'si', ic: this.icE(t), rem: r };
+      return { t, meses: +c.meses > 0 ? Math.round(+c.meses) : 12, opcional: rem ? r !== 'todos' : c.opcional === 'si', ic: this.icE(t), rem: r, varios: c.varios === 'si' };
     }).filter(e => !rem || e.rem !== 'no');
   },
   enRemolques: c => (['algunos', 'todos'].includes(c.remolques) ? c.remolques : 'no'),
@@ -28680,6 +28718,8 @@ const Venc = {
   /* Las que pueden tener garantías: todas menos las de terceros */
   conGarantias: u => Boolean(u) && !Q.tercero(u),
   mas(f, meses) { const d = Fecha.parse(f || hoyISO), dia = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + meses); d.setDate(Math.min(dia, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return Fecha.iso(d); },
+  /* La fecha sin los «de» («15 jun 2027»), para las fichas pequeñas de «Por vehículo» */
+  fc: f => (f ? Fecha.corta(f).replace(/ de /g, ' ') : ''),
   faltaTxt(d) { const m = Math.round(d / 30.4); return d < 60 ? 'faltan ' + d + ' días' : m < 24 ? 'faltan ' + m + ' meses' : 'faltan ' + (m / 12).toFixed(m % 12 ? 1 : 0).replace('.', ',') + ' años'; },
   /* El estado: vencido (en las garantías, «venció», en gris: ya no cubre, pero no es una falta), vence pronto o al día */
   est(x, garantia) {
@@ -28734,13 +28774,18 @@ const Venc = {
     /* Lo que un remolque tenga con un nombre que ya no está en Catálogo, también con su columna */
     this.columnas('remolque').forEach(e => { const k = Catalogo.clave(e.t); if (e.fuera === true && !ks.has(k)) { ks.add(k); cols.push(e); } });
     if (!us.length && !rs.length) return '<div class="card">' + UI.empty('truck', 'No hay vehículos de carga ni maquinaria', 'Salen aquí cuando estén registrados en Flota.') + '</div>';
+    /* Cada uno en una ficha pequeña, de a dos por renglón, el que vence antes primero. En los que pueden ser varios (el extintor: Juan,
+       07/12/2026, «tanto el cabezote como el trailer pueden tener más de un solo extintor… imagino que tienes que reducir el tamaño de
+       las fichas»), al final, «+» para agregar otro ahí mismo */
     const celda = (u, el) => {
       const xs = (u.vencen || []).filter(x => Catalogo.clave(x.tipo) === Catalogo.clave(el.t)).sort((a, b) => String(a.hasta).localeCompare(String(b.hasta)));
       if (!xs.length) return '<td><button type="button" class="vc-reg' + (el.opcional ? ' vc-op' : '') + '" data-act="vcElemento" data-u="' + attr(u.id) + '" data-t="' + attr(el.t) + '">' +
         Icon('plus', '', 12) + 'Registrar</button></td>';
-      return '<td>' + xs.map(x => { const e = this.est(x);
+      return '<td><div class="vc-cs' + (el.varios ? ' vc-cm' : '') + '">' + xs.map(x => { const e = this.est(x), sub = [x.detalle, e.k === 'ok' ? '' : this.fc(x.hasta)].filter(Boolean).join(' · ');
         return '<div class="vc-c vc-' + e.k + '" role="button" tabindex="0" data-act="vcVer" data-u="' + attr(u.id) + '" data-x="' + attr(x.id) + '" title="' + attr(e.det + (x.detalle ? ' · ' + x.detalle : '') + ' · Clic para ver la foto y las fechas') + '">' +
-          '<b>' + esc(e.k === 'ok' ? Fecha.corta(x.hasta) : e.txt) + '</b><span>' + esc([x.detalle, e.k === 'ok' ? '' : Fecha.corta(x.hasta)].filter(Boolean).join(' · ') || ' ') + '</span></div>'; }).join('') + '</td>';
+          '<b>' + esc(e.k === 'ok' ? this.fc(x.hasta) : e.txt) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>'; }).join('') +
+        (el.varios ? '<button type="button" class="vc-otro" data-act="vcElemento" data-u="' + attr(u.id) + '" data-t="' + attr(el.t) + '" data-otro="1" title="' +
+          attr('Agregar otro ' + el.t.toLowerCase() + ' a ' + UI.placaTxt(u)) + '" aria-label="' + attr('Agregar otro ' + el.t.toLowerCase()) + '">' + Icon('plus', '', 13) + '</button>' : '') + '</div></td>';
     };
     /* En el remolque: lo que tenga registrado o lo que va en los remolques («Registrar», tenue si no lo llevan todos); lo demás, vacío */
     const celdaR = (r, el) => ((r.vencen || []).some(x => Catalogo.clave(x.tipo) === Catalogo.clave(el.t)) ? celda(r, el)
@@ -28771,11 +28816,14 @@ const Venc = {
           (r ? filaR(r, u) : ''); }).join('') +
       (solos.length ? '<tr class="vc-sep"><td colspan="' + (cols.length + 2) + '">' + Icon('trailer', '', 13) + (solos.some(r => Q.camionDe(r)) ? 'Los demás remolques' : 'Remolques sin camión') +
         '<small>' + solos.length + ' · para ponérselo a un camión, «Remolque» en la fila del camión</small></td></tr>' + solos.map(r => filaR(r, null)).join('') : '');
+    const vs = cols.filter(e => e.varios).map(e => e.t.toLowerCase());
     return '<div class="card"><div class="tbl-wrap"><table class="tbl vc-tbl"><thead><tr><th>Vehículo' + (rs.length ? ' y su remolque' : '') + '</th>' + cols.map(el => '<th>' + Icon(el.ic, '', 12) + esc(el.t) +
-        '<small>' + (el.fuera ? 'ya no está en Catálogo' : 'cada ' + el.meses + (el.meses === 1 ? ' mes' : ' meses') + (el.opcional ? ' · solo algunos' : '')) + '</small></th>').join('') +
+        '<small>' + (el.fuera ? 'ya no está en Catálogo' : 'cada ' + el.meses + (el.meses === 1 ? ' mes' : ' meses') + (el.opcional ? ' · solo algunos' : '') +
+          (el.varios ? ' · uno o varios' : '')) + '</small></th>').join('') +
         '<th>' + Icon('shieldOk', '', 12) + 'Garantías<small>vigentes</small></th></tr></thead><tbody>' + filas + '</tbody></table></div></div>' +
       '<div class="rt-ley mt8"><span><i class="vc-p vc-bad"></i>Vencido</span><span><i class="vc-p vc-warn"></i>Vence en ' + Config.diasAviso + ' días o menos (avisa en el dashboard)</span>' +
       '<span><i class="vc-p vc-ok"></i>Al día, con la fecha hasta</span><span>' + Icon('plus', '', 11) + 'Sin registrar</span>' +
+      (vs.length ? '<span><i class="vc-otro-ley">' + Icon('plus', '', 9) + '</i>Agregar otro ' + esc(vs.length > 1 ? vs.slice(0, -1).join(', ') + ' o ' + vs[vs.length - 1] : vs[0]) + '</span>' : '') +
       (rs.length ? '<span>' + Icon('trailer', '', 11) + 'Debajo de cada camión, su remolque</span>' : '') + '<span class="rt-ley-sep"></span>' +
       '<span>Clic en una fecha o en una garantía para ver su foto y sus fechas, y renovarla ahí mismo · los elementos y cuánto dura cada uno se cambian en <span class="link" data-ir="catalogo">Catálogo</span></span></div>';
   },
@@ -28954,10 +29002,11 @@ const Venc = {
     const vs = this.vehiculos(), rs = this.remolques(), nom = t => String(t || '').toLowerCase();
     const opU = l => l.map(v => '<option value="' + attr(v.id) + '">' + esc(UI.placaTxt(v) + (UI.nombre(v) ? ' · ' + UI.nombre(v) : '')) + '</option>').join('');
     const m = Modal.abrir({
-      titulo: modo === 'renovar' ? 'Renovar: ' + nom(tipo0) : modo === 'corregir' ? 'Corregir: ' + nom(tipo0) : 'Registrar vencimiento', sinFoco: true,
+      titulo: modo === 'renovar' ? 'Renovar: ' + nom(tipo0) : modo === 'corregir' ? 'Corregir: ' + nom(tipo0) : o.otro ? 'Agregar otro ' + nom(tipo0) : 'Registrar vencimiento', sinFoco: true,
       sub: u ? esc(UI.placaTxt(u) + ' · ' + (UI.nombre(u) || TIPOS[u.tipo].nombre)) : 'El extintor, el botiquín o lo que tenga fecha de vencimiento',
       cuerpo: (modo === 'renovar' ? '<div class="alert a-info mb16">' + Icon('refresh') + '<div>El de ahora (hasta el ' + esc(Fecha.corta(x0.hasta)) + ') queda en su historial.</div></div>'
-          : modo === 'corregir' ? '<div class="alert a-info mb16">' + Icon('lapiz') + '<div>Para arreglar un dato mal escrito. Si se recargó o se cambió, use «Renovar»: así queda el historial.</div></div>' : '') +
+          : modo === 'corregir' ? '<div class="alert a-info mb16">' + Icon('lapiz') + '<div>Para arreglar un dato mal escrito. Si se recargó o se cambió, use «Renovar»: así queda el historial.</div></div>'
+          : '<div class="alert a-info mb16 hidden" id="vcYa"></div>') +
         '<div class="grid g2">' +
           (u ? '' : '<div class="field"><label>' + (rs.length ? 'Vehículo o remolque' : 'Vehículo') + '</label><select class="inp" id="vcU"><option value="">' +
             (rs.length ? 'Escoja el vehículo o el remolque' : 'Escoja el vehículo') + '</option>' +
@@ -29003,6 +29052,21 @@ const Venc = {
     });
     this.soporte(m, 'vcF', revisar);
     revisar();
+    /* Si la unidad ya tiene uno de esos (el extintor puede ser varios), cuáles: el nuevo queda aparte, con su fecha y su foto */
+    const ya = () => {
+      const a = $('#vcYa', m);
+      if (!a) return;
+      const v = u || Q.unidad(($('#vcU', m) || {}).value);
+      const l = v ? (v.vencen || []).filter(y => Catalogo.clave(y.tipo) === Catalogo.clave(t.value)).sort((p, r) => String(p.hasta).localeCompare(String(r.hasta))) : [];
+      a.classList.toggle('hidden', !l.length);
+      if (!l.length) return;
+      const li = l.map(y => '<b>' + esc(y.detalle || 'sin detalle') + '</b> <span class="txt-3">(hasta el ' + esc(this.fc(y.hasta) || '—') + ')</span>');
+      a.innerHTML = Icon('info') + '<div>Ya registrado' + (l.length > 1 ? 's' : '') + ' en ' + esc(UI.placaTxt(v)) + ': ' + (li.length > 1 ? li.slice(0, -1).join(', ') + ' y ' + li[li.length - 1] : li[0]) +
+        '. Este se agrega aparte, con su fecha y su foto; en «Detalle», escriba cuál es (dónde va, las libras…). Si es el mismo que se recargó, mejor «Renovar» en su ventanita: así queda el historial.</div>';
+    };
+    ya();
+    t.addEventListener('change', ya);
+    if (vu) vu.addEventListener('change', ya);
   },
   /* La zona del soporte: se arrastra o se escoge; se ve con la lupa tocando su nombre. Uno solo (el nuevo reemplaza, en m._sop) o, con
      «varios» (la garantía: Juan, 18/11/2026, «no permite más de un solo adjunto»), los que se quieran, en m._sops */
@@ -29321,6 +29385,9 @@ const Venc = {
         (puede ? '' : ' disabled') + '>meses</label>' +
       '<label class="cat-rac" title="Marcado: no todos los vehículos lo llevan, así que no sale como faltante"><input type="checkbox" data-el-opc="' + i + '"' + (c.opcional === 'si' ? ' checked' : '') +
         (puede ? '' : ' disabled') + '>Solo algunos</label>' +
+      /* Si un vehículo o un remolque puede llevar más de uno (Juan, 07/12/2026: «pueden tener más de un solo extintor») */
+      '<label class="cat-rac" title="Marcado: un vehículo o un remolque puede llevar más de uno, cada uno con su fecha; en «Por vehículo» sale el «+» para agregar otro">' +
+        '<input type="checkbox" data-el-var="' + i + '"' + (c.varios === 'si' ? ' checked' : '') + (puede ? '' : ' disabled') + '>Varios</label>' +
       /* Si también va en los remolques (Juan, 07/12/2026: «hay trailers que tienen extintores») */
       '<label class="cat-mes" title="Si también va en los remolques: en ninguno, en algunos (no sale como faltante) o en todos">Remolques<select class="inp" data-el-rem="' + i + '"' +
         (puede ? '' : ' disabled') + '>' + [['no', 'No'], ['algunos', 'Solo algunos'], ['todos', 'Todos']].map(o => '<option value="' + o[0] + '"' + (this.enRemolques(c) === o[0] ? ' selected' : '') + '>' +
@@ -29336,6 +29403,11 @@ const Venc = {
     $$('[data-el-opc]').forEach(c => c.addEventListener('change', () => {
       const v = this.ajustar(+c.dataset.elOpc, { opcional: c.checked ? 'si' : 'no' });
       if (v) Toast.show(c.checked ? 'Listo: <b>' + esc(v) + '</b> lo llevan solo algunos vehículos; ya no sale como faltante.' : 'Listo: <b>' + esc(v) + '</b> lo debe llevar todo vehículo de carga y maquinaria.');
+    }));
+    $$('[data-el-var]').forEach(c => c.addEventListener('change', () => {
+      const v = this.ajustar(+c.dataset.elVar, { varios: c.checked ? 'si' : 'no' });
+      if (v) Toast.show(c.checked ? 'Listo: un vehículo o un remolque puede llevar varios: <b>' + esc(v) + '</b>. En «Por vehículo», el «+» agrega otro.'
+        : 'Listo: <b>' + esc(v) + '</b> va uno por vehículo. Los que ya tengan varios los siguen mostrando.');
     }));
     $$('[data-el-rem]').forEach(c => c.addEventListener('change', () => {
       const v = this.ajustar(+c.dataset.elRem, { remolques: c.value });
@@ -29841,7 +29913,8 @@ const HacerOrden = {
     if (!r || r.tipo !== 'correctivo') return '';
     const conOS = Boolean(c && c.esta.some(o => o.tipo === 'SERVICIO'));
     return '<div class="hor-b">' + Object.keys(this.TIPOS).map((t, i) => '<button type="button" class="btn btn-sm' + (!i && !conOS ? ' btn-primary' : '') +
-      '" data-act="hacerOrden" data-m="' + attr(r.id) + '" data-t="' + t + '">' + Icon('plus', '', 13) + 'Hacer la ' + this.TIPOS[t].sigla + '</button>').join('') + '</div>';
+      '" data-act="hacerOrden" data-m="' + attr(r.id) + '" data-t="' + t + '">' + Icon('plus', '', 13) + 'Hacer la ' + this.TIPOS[t].sigla + '</button>').join('') +
+      OrdenesDos.boton(r) + '</div>';
   },
   /* En la ventana del preventivo (Juan, 24/11/2026: «cuando escojo el taller del proveedor, no se me abre para yo poder crear la orden de
      servicio ahí mismo… tal cual como hicimos en mantenimiento correctivo»), debajo de sus órdenes. Como el preventivo todavía no está
@@ -29849,7 +29922,8 @@ const HacerOrden = {
      remolque, el camión («la orden de servicio queda asociada siempre con la placa del vehículo, no con el remolque») */
   botonesPrev() {
     return '<div class="hor-b" id="mpHo">' + Object.keys(this.TIPOS).map((t, i) => '<button type="button" class="btn btn-sm' + (!i ? ' btn-primary' : '') +
-      '" data-act="hacerOrdenPrev" data-t="' + t + '">' + Icon('plus', '', 13) + 'Hacer la ' + this.TIPOS[t].sigla + '</button>').join('') + '</div>';
+      '" data-act="hacerOrdenPrev" data-t="' + t + '">' + Icon('plus', '', 13) + 'Hacer la ' + this.TIPOS[t].sigla + '</button>').join('') + OrdenesDos.botonPrev() + '</div>' +
+      OrdenesDos.notaPrev();
   },
   /* Lo del preventivo que necesita la orden, como si fuera el arreglo: su ventana, el vehículo, la fecha, lo que se hizo y el remolque que
      entró con él (el escogido o, al corregirlo, el enlazado) */
@@ -30085,7 +30159,7 @@ const HacerOrden = {
     /* El 42501 de Facturación viene en español y dice qué permiso falta; el de PostgREST («permission denied…»), en inglés */
     if (e && e.codigo === '42501') return e.message && !/permission denied/i.test(e.message) ? esc(e.message) : 'Sin permiso para crear órdenes en Facturación.';
     if (e && e.codigo === 'P0001' && e.message) return esc(e.message);
-    return 'No se pudo crear: ' + esc((e && e.message) || 'error') + '. Inténtelo otra vez: si alcanzó a crearse, no sale repetida.';
+    return 'No se pudo crear: ' + esc(String((e && e.message) || 'error').replace(/[.\s]+$/, '')) + '. Inténtelo otra vez: si alcanzó a crearse, no sale repetida.';
   },
   /* La lista de Facturación con la orden nueva, para que el caso la muestre con su valor */
   async traerCon(id) {
@@ -30108,6 +30182,330 @@ const HacerOrden = {
     }
   }
 };
+
+/* ---- «Hacer las órdenes de los dos» (Juan, 07/12/2026, en el chat de Facturación: «que haya un botoncito… que yo al hundirlo, se abren dos
+   órdenes… bajo qué placa se abren las órdenes… especificar que el trailer gastó tanto y el cabezote gastó tanto»). Con el camión y su
+   remolque, una orden para cada uno en la misma ventana, cada una con su tipo, su proveedor y su valor. Se crean con la misma función de
+   Facturación que «Hacer la OS», una llamada por orden y cada una con su llave: si se va la señal no sale repetida, y si una falla se
+   intenta otra vez solo esa. Cada una queda con su ingreso apenas se crea. En el correctivo, desde el caso (o al abrirlo, con la casilla);
+   en el preventivo, desde su ventana, nuevo, al corregirlo o con «Ya se hizo». Facturación las muestra juntas, unidas por una línea, con
+   public.flota_parejas_de_ordenes() (SQL 046) ---- */
+const OrdenesDos = {
+  /* El camión (a) y el remolque (b) de un ingreso enlazado; null si no tiene pareja o alguno no se paga desde Flota (ver Cubre) */
+  par(r) {
+    const s = r && MantRemolque.suyo(r), u = r && Q.unidad(r.unidad);
+    if (!s || !u || Cubre.de(r) || Cubre.de(s.o)) return null;
+    const yo = { r, u }, otro = { r: s.o, u: s.u };
+    return s.rem ? { a: yo, b: otro } : { a: otro, b: yo };
+  },
+  boton(r) {
+    const p = this.par(r);
+    return p ? '<button type="button" class="btn btn-sm hor-dos" data-act="hacerOrdenesDos" data-m="' + attr(r.id) + '" title="' +
+      attr('Una orden para el camión ' + UI.placaTxt(p.a.u) + ' y otra para el remolque ' + UI.placaTxt(p.b.u) + ', cada una con su valor') + '">' +
+      Icon('truck', '', 13) + 'Hacer las órdenes de los dos</button>' : '';
+  },
+  botonPrev: () => '<button type="button" class="btn btn-sm hor-dos hidden" id="mpHoDos" data-act="hacerOrdenesDosPrev" ' +
+    'title="Una orden para el camión y otra para el remolque, cada una con su valor">' + Icon('truck', '', 13) + 'Hacer las órdenes de los dos</button>',
+  /* Al corregir un preventivo no está el campo del remolque: la orden suya sale aquí, debajo de los botones */
+  notaPrev: () => '<div class="od-rem hidden" id="mpOdRemE"></div>',
+  /* Debajo del remolque: en el preventivo nuevo, la orden suya hecha aquí; en «Abrir caso», la casilla para hacerlas al abrirlo */
+  html(pre) {
+    return pre === 'mp' ? '<div class="od-rem hidden" id="mpOdRem"></div>'
+      : pre === 'mc' ? '<label class="cs-tambien hidden" id="mcOdL" title="Al pulsar «Abrir caso» se abre la ventana para hacer la orden del camión y la del remolque">' +
+        '<input type="checkbox" id="mcOd"><span>Hacer las órdenes de los dos al abrirlo</span></label>' : '';
+  },
+  montarMc(m) {
+    const ver = () => { const l = $('#mcOdL', m); if (l) l.classList.toggle('hidden', !MantRemolque.leer(m, 'mc')); };
+    m.addEventListener('change', e => { if (e.target.id === 'mcRem' || e.target.id === 'mcU') ver(); });
+    ver();
+  },
+  /* «la OS-642-26 de $ 90.000 y la OC-644-26» */
+  cods(l) {
+    const t = l.map(x => 'la <b>' + esc(x.cod) + '</b>' + (x.valor ? ' de ' + esc(Money.format(x.valor)) : ''));
+    return t.length > 1 ? t.slice(0, -1).join(', ') + ' y ' + t[t.length - 1] : t.join('');
+  },
+  /* Las órdenes del remolque hechas en este preventivo que siguen siendo suyas (si se cambió de remolque, ya no) */
+  delRem: (f, rem) => (f._odRems || []).filter(x => rem && x.unidad === rem),
+  /* El preventivo: el botón, con el remolque escogido (o el enlazado, al corregirlo); y las órdenes del remolque, si ya se hicieron */
+  verPrev(f) {
+    const ra = HacerOrden.dePrev(f), rem = ra ? ra.rem : null, b = $('#mpHoDos', f), conRem = Boolean($('#mpRemF', f)), c = $(conRem ? '#mpOdRem' : '#mpOdRemE', f);
+    const l = this.delRem(f, rem), una = l.length === 1, u = rem && Q.unidad(rem);
+    if (b) b.classList.toggle('hidden', !rem);
+    if (c) {
+      c.classList.toggle('hidden', !l.length);
+      c.innerHTML = l.length ? Icon('check', '', 13) + '<span>' + (conRem ? (una ? 'Lleva su propia orden, ' : 'Lleva sus propias órdenes, ')
+        : 'El preventivo del remolque <b>' + esc(u ? UI.placaTxt(u) : '') + '</b> lleva ' + (una ? 'su propia orden, ' : 'sus propias órdenes, ')) + this.cods(l) +
+        (una ? ': queda relacionada' : ': quedan relacionadas') + (conRem ? ' con su preventivo' : ' con él') + ' al guardar.</span>' : '';
+    }
+    if (conRem) $('#mpRemF', f).classList.toggle('od-con', l.length > 0);
+  },
+  /* El remolque en el preventivo, como HacerOrden.dePrev. Al corregirlo, su preventivo enlazado, con su número y lo que se hizo; en uno
+     nuevo, un remolque no lleva cambio de aceite (ver MantRemolque.crear) */
+  dePrevRem(f, ra) {
+    const u = Q.unidad(ra.rem), r0 = f._editar ? Datos.mantenimientos.find(x => x.id === f._editar) : null, s = r0 && MantRemolque.suyo(r0);
+    const o = s && s.u.id === ra.rem ? s.o : null;
+    return u ? Object.assign({}, ra, { unidad: u.id, rem: null, guardado: o, numero: o ? o.numero : undefined,
+      trabajo: o && o.trabajo ? o.trabajo : /aceite/i.test(ra.trabajo || '') ? 'Mantenimiento del remolque' : ra.trabajo }) : null;
+  },
+  /* Lo que ya tiene cada uno, para no hacerle otra sin querer (solo se avisa) */
+  ya(m, i) {
+    const q = m._od[i], f = m._prev;
+    if (!f) return Compras.deArreglo(q.x.r).esta;
+    if (!i) return ValorOrden.de([$('#mpO', f)]);
+    const g = q.x.r.guardado, ids = (g && g.ordenes) || [];
+    return (g ? Compras.deArreglo(g).esta : []).concat(this.delRem(f, q.x.u.id).filter(x => !ids.includes(x.id)).map(x => ({ codigo: x.cod, valor: x.valor })));
+  },
+  abrir(p, o) {
+    if (!p) return;
+    o = o || {};
+    const t0 = o.tipo || 'SERVICIO', f = p.a.r.form || null;
+    /* El consecutivo: el del caso se llena solo si todavía no ha llegado (ver Numeros.marca); el del preventivo, si ya lo tiene */
+    const numS = x => (x.r.id ? Numeros.marca(x.r, 'num-par') : x.r.numero ? ' (' + esc(x.r.numero) + ')' : '');
+    const numH = x => (x.r.id ? Numeros.marca(x.r, 'mono') : x.r.numero ? '<span class="mono">' + esc(x.r.numero) + '</span>' : '');
+    const parte = (x, i) => '<section class="od-p" data-i="' + i + '"><div class="od-h">' + Icon(i ? 'trailer' : 'truck', '', 15) +
+        '<b>' + (i ? 'Remolque ' : 'Camión ') + esc(UI.placaTxt(x.u)) + '</b>' + numH(x) + '</div>' +
+        '<div class="od-ya"></div>' +
+        '<div class="field"><label>¿Qué orden?</label><div class="hor-tipo">' + Object.keys(HacerOrden.TIPOS).map(k =>
+          '<button type="button" class="zchip" data-v="' + k + '" aria-pressed="false"></button>').join('') + '</div></div>' +
+        '<div class="field"><label>Proveedor</label><select class="inp" id="odP' + i + '"><option value="">Escoja el proveedor</option>' +
+          ProvFact.opciones('') + ProvFact.opcionNuevo() + '</select><div class="hint od-pn"></div></div>' +
+        '<div class="field mb0"><label>Lo que se pide <span class="txt-3">(el valor, si ya lo sabe)</span></label><table class="hor-art"><thead><tr><th>Descripción</th>' +
+          '<th class="hor-c">Cant.</th><th class="hor-w">Valor con IVA</th></tr></thead><tbody class="od-a">' + HacerOrden.fila(HacerOrden.que(x.r), 1) + HacerOrden.fila(null, null) +
+          '</tbody></table><div class="od-tot"></div></div><div class="od-res"></div></section>';
+    const m = Modal.abrir({
+      titulo: 'Hacer las órdenes de los dos', sinFoco: true, ancho: 'xwide m-hoja',
+      sub: (f ? 'Preventivo · ' : '') + 'El camión ' + esc(UI.placaTxt(p.a.u)) + numS(p.a) + ' y el remolque ' + esc(UI.placaTxt(p.b.u)) + numS(p.b),
+      cuerpo: '<div class="od-g">' + [p.a, p.b].map(parte).join('') + '</div>' +
+        '<div class="field mb0 mt12"><label>Nota para Facturación <span class="txt-3">(opcional, va en las dos)</span></label>' +
+          '<input class="inp" id="odN" autocomplete="off" placeholder="Ej.: la cotización está en el caso"></div>' +
+        '<div class="od-suma" id="odSuma"></div><div id="odIgual"></div><div id="odAviso"></div>' +
+        '<div class="hor-nota">' + Icon('info', '', 13) + '<span>Se crean dos órdenes en Facturación, a nombre suyo, en «Esperando cotización» y con el número que siga: ' +
+          'una con la placa del camión y otra con la del remolque. ' + (f ? 'La del camión queda marcada en este preventivo y la del remolque, en el suyo: se relacionan al guardarlo.'
+          : 'Cada una queda relacionada con su ingreso.') + ' En Facturación salen juntas, unidas por una línea. Lo demás lo cambia allá.</span></div>',
+      pie: '<button type="button" class="btn" data-act="cerrarModal">Cancelar</button><button type="button" class="btn btn-primary" data-act="odCrear" disabled>' +
+        Icon('send', '', 14) + '<span id="odBt">Crear las dos órdenes</span></button>'
+    });
+    m._prev = f;
+    m._caso = o.caso || null;
+    m._od = [p.a, p.b].map((x, i) => ({ x, i, tipo: t0, tocado: false, puesto: '', llave: HacerOrden.llave(), res: null, d: null,
+      sec: $('.od-p[data-i="' + i + '"]', m), s: $('#odP' + i, m) }));
+    /* Si se cierra con una sola hecha (la otra falló), se dice cuál quedó y cómo hacer la otra */
+    m._alCerrar = () => this.alCerrar(m);
+    m._od.forEach(q => {
+      const ya = this.ya(m, q.i);
+      $('.od-ya', q.sec).innerHTML = ya.length ? Icon('info', '', 12) + '<span>Ya tiene ' + esc(ya.map(y => y.codigo + (y.valor ? ' de ' + Money.format(y.valor) : '')).join(', ')) +
+        '. Esta sería otra.</span>' : '';
+      $$('.hor-tipo .zchip', q.sec).forEach(b => b.addEventListener('click', () => { if (!m._creando && !q.res) this.tipo(m, q.i, b.dataset.v); }));
+      q.s.addEventListener('change', () => { if (q.s.value !== q.puesto && q.s.value !== 'nuevo:') q.tocado = true; this.seguir(m, q.i); this.revisar(m); });
+      q.s._alCrear = () => { q.tocado = true; this.seguir(m, q.i); this.revisar(m); };
+      /* Los puntos de los miles en el valor y, al escribir en la última fila, otra debajo (como en HacerOrden) */
+      $('.od-a', q.sec).addEventListener('input', e => {
+        if (e.target.classList.contains('hor-v')) Money.escribir(e.target);
+        const filas = $$('.od-a tr', q.sec), ult = filas[filas.length - 1];
+        if (filas.length < 15 && $$('input', ult).some(z => z.value.trim())) $('.od-a', q.sec).insertAdjacentHTML('beforeend', HacerOrden.fila(null, null));
+        this.revisar(m);
+      });
+    });
+    ProvFact.listas(m, ['odP0', 'odP1']);
+    $('#odN', m).addEventListener('input', () => this.revisar(m));
+    this.tipo(m, 0, t0);
+    this.tipo(m, 1, t0);
+    /* Si la lista de Facturación no había llegado, se pone cuando llegue, con los propuestos */
+    ProvFact.traer().then(() => {
+      if (!document.body.contains(m)) return;
+      m._od.forEach(q => {
+        if (ProvFact.estado !== 'listo' || q.s.value.startsWith('f:') || q.tocado || q.res) return;
+        q.s.innerHTML = '<option value="">Escoja el proveedor</option>' + ProvFact.opciones('') + ProvFact.opcionNuevo();
+        this.ponerProv(m, q.i, this.propuesto(m, q.i));
+      });
+      this.revisar(m);
+    });
+    return m;
+  },
+  tipo(m, i, k) {
+    const q = m._od[i];
+    q.tipo = k;
+    $$('.hor-tipo .zchip', q.sec).forEach(b => {
+      const on = b.dataset.v === k;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+      b.innerHTML = (on ? Icon('check', '', 11) : '') + HacerOrden.TIPOS[b.dataset.v].chip;
+    });
+    if (!q.tocado) this.ponerProv(m, i, this.propuesto(m, i));
+    this.seguir(m, i);
+    this.revisar(m);
+  },
+  /* El del caso (o del preventivo), como en HacerOrden; el remolque sin uno propio, el mismo del camión mientras no se escoja otro */
+  propuesto(m, i) {
+    const q = m._od[i], v = HacerOrden.propuesto(q.x.r, q.tipo);
+    if (v || !i) return v;
+    const a = m._od[0].s.value;
+    return a.startsWith('f:') ? a : '';
+  },
+  ponerProv(m, i, v) {
+    const q = m._od[i];
+    if (v && !q.s.querySelector('option[value="' + CSS.escape(v) + '"]')) v = '';
+    q.puesto = v;
+    q.s.value = v;
+    q.s.dataset.antes = q.s.dataset.inicial = v;
+  },
+  seguir(m, i) { const q = m._od[1]; if (!i && q && !q.tocado && !q.res) this.ponerProv(m, 1, this.propuesto(m, 1)); },
+  pista(m, i) {
+    const q = m._od[i], v = q.s.value;
+    if (v.startsWith('v:')) return 'Ese es de la lista vieja de Flota: escoja uno de la lista de Facturación.';
+    if (ProvFact.estado !== 'listo') return ProvFact.estado === 'error' ? 'No se pudo traer la lista de proveedores de Facturación.' : 'Trayendo la lista de proveedores de Facturación…';
+    if (i && v && !q.tocado && !HacerOrden.propuesto(q.x.r, q.tipo)) return 'El mismo del camión. Se puede cambiar.';
+    return HacerOrden.pista(q.x.r, q.tipo, v);
+  },
+  leer(m, i) {
+    const q = m._od[i], x = q.s.value.startsWith('f:') ? ProvFact.leer(q.s.value) : null, px = x && ProvFact.porId(x.id);
+    const items = $$('.od-a tr', q.sec).map(tr => ({ descripcion: $('.hor-d', tr).value.replace(/\s+/g, ' ').trim().slice(0, 300),
+      cantidad: HacerOrden.cantidad($('.hor-n', tr).value) || 1, valor_unitario: Money.leer($('.hor-v', tr).value) || 0 })).filter(z => z.descripcion);
+    return { tipo: q.tipo, x: px && px.activo ? x : null, items, nota: $('#odN', m).value.replace(/\s+/g, ' ').trim().slice(0, 500) };
+  },
+  total: d => d.items.reduce((s, z) => s + (z.cantidad || 1) * (z.valor_unitario || 0), 0),
+  revisar(m) {
+    const ds = m._od.map(q => this.leer(m, q.i)), ts = ds.map(d => this.total(d)), falta = m._od.filter(q => !q.res);
+    m._od.forEach(q => {
+      $('.od-pn', q.sec).textContent = q.res ? '' : this.pista(m, q.i);
+      $('.od-tot', q.sec).innerHTML = ts[q.i] > 0 ? 'Total de la ' + HacerOrden.TIPOS[q.tipo].sigla + ': <b>' + esc(Money.format(ts[q.i])) + '</b>'
+        : ds[q.i].items.length ? (m._prev ? 'Sin valor, el preventivo sale cuando la orden tenga sus valores.' : 'Sin valor, el caso queda «por completar» hasta que la orden tenga sus valores.') : '';
+    });
+    $('#odSuma', m).innerHTML = 'Los valores van con el IVA incluido: Facturación lo saca de ahí.' + (ts[0] > 0 && ts[1] > 0 ? ' Entre las dos: <b>' + esc(Money.format(ts[0] + ts[1])) + '</b>.' : '');
+    /* Los dos valores iguales: puede ser una sola factura del proveedor copiada en las dos (lo sugirió el panel y Juan dijo «Sí, agréguelo»,
+       07/12/2026). Solo avisa: «Crear las dos órdenes» sigue prendido */
+    $('#odIgual', m).innerHTML = ts[0] > 0 && ts[0] === ts[1] ? '<div class="alert a-warn mt8">' + Icon('warn') + '<div>Los dos valores son iguales. ' +
+      'Si es una sola factura para el camión y el remolque, ponga en cada orden solo lo de su placa, para que no se sume dos veces.</div></div>' : '';
+    const bt = $('[data-act="odCrear"]', m);
+    bt.disabled = Boolean(m._creando) || !falta.length || falta.some(q => !ds[q.i].x || !ds[q.i].items.length);
+    if (!m._creando) $('#odBt', m).textContent = falta.length === 2 ? 'Crear las dos órdenes' : falta.length ? 'Crear la ' + (falta[0].i ? 'del remolque' : 'del camión') : 'Listas';
+  },
+  async crear(el) {
+    const m = el.closest('.modal-bd');
+    if (!m || el.disabled || m._creando) return;
+    const ds = m._od.map(q => this.leer(m, q.i));
+    if (m._od.some(q => !q.res && (!ds[q.i].x || !ds[q.i].items.length))) return;
+    m._creando = true;
+    el.disabled = true;
+    $('#odAviso', m).innerHTML = '';
+    for (const q of m._od) {
+      if (q.res) continue;
+      $('#odBt', m).textContent = 'Creando la ' + (q.i ? 'del remolque' : 'del camión') + '…';
+      $('.od-res', q.sec).innerHTML = '';
+      try { q.res = await HacerOrden.crear(q.x.r, q.x.u, ds[q.i], q.llave); } catch (e) {
+        m._creando = false;
+        $('.od-res', q.sec).innerHTML = '<div class="alert a-err mt12">' + Icon('warn') + '<div>' + HacerOrden.error(e) + '</div></div>';
+        this.revisar(m);
+        /* La que alcanzó a crearse ya quedó con su ingreso: se trae para que salga con su valor. Si la ventana ya se cerró, el aviso */
+        if (!document.body.contains(m)) this.alCerrar(m);
+        this.traerHechas(m);
+        return;
+      }
+      q.d = ds[q.i];
+      q.cod = q.res.codigo || 'la orden';
+      q.valor = this.total(q.d);
+      /* Apenas se crea, queda con su ingreso (en el preventivo, marcada): si la otra falla y se cierra la ventana, esta no queda suelta */
+      this.guardarUna(m, q);
+      this.hecha(m, q);
+    }
+    $('#odBt', m).textContent = 'Trayéndolas…';
+    const llego = await this.traerHechas(m);
+    m._creando = false;
+    const f = m._prev, sigue = !f || document.body.contains(f);
+    if (document.body.contains(m)) Modal.cerrar(m);
+    const avisos = (m._od.some(q => q.res.ya_estaba) ? '<br>Se fue la señal, pero no salió ninguna repetida.' : '') +
+      (llego ? '' : '<br>Todavía no llegan en la lista de Facturación: salen con su valor cuando lleguen.') +
+      (m._od.every(q => q.res.iva_incluido) ? '' : '<br>Ojo: Facturación les sumó el IVA encima de lo que escribió, porque todavía no tiene su SQL 217.');
+    const [a, b] = m._od, pl = q => esc(UI.placaTxt(q.x.u));
+    Toast.show('Quedaron la <b>' + esc(a.cod) + '</b> para <b>' + pl(a) + '</b> y la <b>' + esc(b.cod) + '</b> para <b>' + pl(b) + '</b>' +
+      (f ? (sigue ? ', marcadas en los dos preventivos: se relacionan al guardarlo.' : '. No quedaron relacionadas: la ventana del preventivo ya no estaba abierta.')
+        : ', cada una relacionada con su ingreso.') + avisos, avisos || !sigue ? 'warn' : undefined);
+  },
+  /* Una recién creada: en el caso, relacionada con su ingreso como «Hacer la OS» (ver HacerOrden.relacionar); en el preventivo, la del
+     camión marcada en su lista y la del remolque debajo (se relacionan al guardarlo, ver alGuardarPrev y alGuardarEditar) */
+  guardarUna(m, q) {
+    const f = m._prev, id = q.res.orden_id;
+    if (!f) { HacerOrden.relacionar(q.x.r, id, q.d); return; }
+    if (!document.body.contains(f)) return;
+    (f._hechas = f._hechas || []).push({ id, cod: q.cod, placa: UI.placaTxt(q.x.u) });
+    if (q.i) {
+      (f._odRems = f._odRems || []).push({ id, cod: q.cod, unidad: q.x.u.id, valor: q.valor });
+      this.verPrev(f);
+      /* Al corregirlo, Guardar se prende (ver EditarPreventivo.firma) */
+      if (f._alCambiar) f._alCambiar();
+      return;
+    }
+    const caja = $('#mpO', f);
+    caja._marcarHecha = id;
+    if (caja._pintar) caja._pintar(true);
+  },
+  /* Una ya creada: queda quieta, con su número, mientras se crea la otra */
+  hecha(m, q) {
+    q.sec.classList.add('od-lista');
+    $$('input, select, button', q.sec).forEach(z => { z.disabled = true; });
+    $('.od-res', q.sec).innerHTML = '<div class="alert a-ok mt12">' + Icon('check') + '<div>Quedó la <b>' + esc(q.cod) + '</b> en Facturación.</div></div>';
+    this.revisar(m);
+  },
+  /* Las recién creadas, de la lista de Facturación, para que salgan con su número y su valor. false si alguna no llegó */
+  async traerHechas(m) {
+    const hs = m._od.filter(q => q.res);
+    let ok = true;
+    for (const q of hs) if (!Compras.porId(q.res.orden_id)) ok = (await HacerOrden.traerCon(q.res.orden_id).catch(() => false)) && ok;
+    hs.forEach(q => { const o = Compras.porId(q.res.orden_id); if (o) { q.cod = o.codigo || q.cod; q.valor = o.valor; } });
+    this.alTraer(m);
+    return ok;
+  },
+  /* Con lo que llegó: el preventivo, con los números y valores de Facturación; el caso y la lista, pintados otra vez */
+  alTraer(m) {
+    const f = m._prev, hs = m._od.filter(q => q.res);
+    if (!f) {
+      if (m._caso && document.body.contains(m._caso) && m._caso._pintarCaso) m._caso._pintarCaso();
+      Router.pintar(true);
+      return;
+    }
+    hs.forEach(q => (f._hechas || []).concat(f._odRems || []).forEach(h => { if (h.id === q.res.orden_id) { h.cod = q.cod; if ('valor' in h) h.valor = q.valor; } }));
+    if (!document.body.contains(f)) return;
+    const caja = $('#mpO', f);
+    if (caja && caja._pintar) caja._pintar(true);
+    this.verPrev(f);
+  },
+  /* Si se cierra con una sola hecha (la otra falló): cuál quedó y cómo hacer la otra. Mientras se crean, no: al terminar se dice */
+  alCerrar(m) {
+    if (m._creando) return;
+    const h = m._od.filter(q => q.res), fa = m._od.filter(q => !q.res);
+    if (!h.length || !fa.length) return;
+    const del = q => (q.i ? 'del remolque ' : 'del camión ') + '<b>' + esc(UI.placaTxt(q.x.u)) + '</b>';
+    Toast.show('Quedó solo la <b>' + esc(h[0].cod) + '</b>, la ' + del(h[0]) + (m._prev ? ', marcada en el preventivo: se relaciona al guardarlo.' : ', relacionada con su ingreso.') +
+      ' La ' + del(fa[0]) + ' no se hizo: puede hacerla en su ' + (m._prev ? 'preventivo' : 'caso') + ', con «Hacer la ' + HacerOrden.TIPOS[fa[0].tipo].sigla + '».', 'warn');
+  },
+  /* Al guardar el preventivo nuevo: las del remolque, a su preventivo. Lo que se dice en el aviso */
+  alGuardarPrev(f, x) {
+    const l = x ? this.delRem(f, x.unidad) : [];
+    if (!l.length) return '';
+    Compras.ponerOrdenes(x, (x.ordenes || []).concat(l.map(o => o.id)));
+    return (l.length === 1 ? ', con su propia orden, ' : ', con sus propias órdenes, ') + this.cods(l.map(o => ({ cod: o.cod }))) + '.';
+  },
+  /* Al corregirlo (o con «Ya se hizo»): las del remolque, a su preventivo enlazado */
+  alGuardarEditar(f, r) {
+    const s = MantRemolque.suyo(r), l = s && s.rem ? this.delRem(f, s.u.id) : [];
+    if (!l.length) return '';
+    Compras.ponerOrdenes(s.o, (s.o.ordenes || []).filter(id => !l.some(o => o.id === id)).concat(l.map(o => o.id)));
+    return (l.length === 1 ? 'La ' : 'Las ') + this.cods(l.map(o => ({ cod: o.cod }))).replace(/^la /, '') + (l.length === 1 ? ' quedó' : ' quedaron') +
+      ' en el preventivo del remolque <b>' + esc(UI.placaTxt(s.u)) + '</b>' + Numeros.marca(s.o, 'num-par') + '.';
+  }
+};
+
+Object.assign(Acciones, {
+  hacerOrdenesDos(el) {
+    const r = Datos.mantenimientos.find(x => x.id === el.dataset.m);
+    if (r) OrdenesDos.abrir(OrdenesDos.par(r), { caso: el.closest('.modal-bd') });
+  },
+  hacerOrdenesDosPrev(el) {
+    const f = el.closest('.modal-bd'), ra = f && HacerOrden.dePrev(f), rb = ra && ra.rem ? OrdenesDos.dePrevRem(f, ra) : null;
+    if (ra && rb) OrdenesDos.abrir({ a: { r: ra, u: Q.unidad(ra.unidad) }, b: { r: rb, u: Q.unidad(rb.unidad) } });
+  },
+  odCrear(el) { OrdenesDos.crear(el); }
+});
 
 Object.assign(Acciones, {
   hacerOrden(el) {
@@ -30168,7 +30566,7 @@ Vistas.tab_venc = u => Venc.tabFicha(u);
 (() => { const c = Q.conteos; Q.conteos = function () { return Object.assign(c.call(this), { venc: Venc.alertas().length }); }; })();
 Object.assign(Acciones, {
   vcTab(el) { UIState.venc = el.dataset.v; Router.pintar(true); },
-  vcElemento(el) { Venc.ventanaElemento({ u: el.dataset.u ? Q.unidad(el.dataset.u) : null, x: el.dataset.x || '', t: el.dataset.t || '', modo: el.dataset.modo || '' }); },
+  vcElemento(el) { Venc.ventanaElemento({ u: el.dataset.u ? Q.unidad(el.dataset.u) : null, x: el.dataset.x || '', t: el.dataset.t || '', modo: el.dataset.modo || '', otro: el.dataset.otro === '1' }); },
   vcGuardarEl(el) { Venc.guardarElemento(el); },
   vcGarantia(el) { Venc.ventanaGarantia({ u: el.dataset.u ? Q.unidad(el.dataset.u) : null, x: el.dataset.x || '' }); },
   vcGuardarGa(el) { Venc.guardarGarantia(el); },
