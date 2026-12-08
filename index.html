@@ -2668,6 +2668,14 @@ html[data-theme="dark"] .field .prov-nota.aviso{color:var(--warn-500)}
 .av-ent .row .field{margin-bottom:8px}
 .av-ent .row>#mcEHC{flex:1 1 180px}
 .av-ent .hint{margin-top:0}
+/* «Agregar aquí» entre dos bloques del historial de «Editar todo»: un avance, una salida o un regreso (Juan, 07/12/2026; ver AvancesForm.pintar) */
+.av-ins{display:flex;align-items:center;gap:4px;margin:-3px 0 9px;font-size:12px;color:var(--text-3);white-space:nowrap}
+.av-ins::before,.av-ins::after{content:'';flex:1 1 12px;border-top:1px dashed var(--border)}
+.av-ins button{border:0;background:none;padding:2px 5px;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;border-radius:6px}
+.av-ins button:hover{background:var(--surface-2)}
+.av-b.av-mov{border-left:3px solid var(--info-500)}
+.av-b .av-ins-h{margin:-5px 0 11px}
+@media (max-width:640px){.av-ins{white-space:normal;flex-wrap:wrap;justify-content:center}.av-ins::before,.av-ins::after{display:none}}
 html[data-theme="dark"] .pl-taller{color:var(--dang-500)}
 .pl-btn{width:100%;justify-content:center;margin-top:10px}
 /* Las llantas vistas desde arriba */
@@ -7914,8 +7922,9 @@ const Tanqueos = {
   lista() { return Datos.tanqueos || []; },
   /* Si el tanqueo es de un vehículo de Flota: su placa casó con una unidad o Juan se la asignó */
   deFlota: t => Boolean(t.unidad && Q.unidad(t.unidad)),
-  /* Para las cuentas: solo los vehículos de Flota, sin los de un tercero (ver Q.tercero). Lo de las placas que no están en Flota va
-     aparte y no suma (Juan, 09/11/2026: «lo recomendable en Distracom también es dejar aparte esas placas») */
+  /* Solo los vehículos de Flota, sin los de un tercero (ver Q.tercero): para el rendimiento de la flota, el Dashboard y la ficha. En el
+     área Combustible, desde el 07/12/2026, suma todo lo del archivo, como en Peajes (ver Vistas.combustible); antes, lo de las placas que
+     no están en Flota iba aparte y no sumaba (Juan, 09/11/2026) */
   propios() { return this.lista().filter(t => this.deFlota(t) && !Q.tercero(Q.unidad(t.unidad))); },
   norm: p => String(p || '').toUpperCase().replace(/[^A-Z0-9]/g, ''),
   esUrea: t => /UREA/i.test(t.producto),
@@ -8399,6 +8408,147 @@ const Peajes = {
     pasos.forEach(p => porId.set(p.id, p));
     return Nube.pedir('peajes?on_conflict=id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
       body: JSON.stringify(Array.from(porId.values()).map(p => ({ id: p.id, tipo: 'paso', fecha: p.fecha, extra: p.extra }))) });
+  }
+};
+
+/* ==========================================================================
+   Eliminar un mes de lo cargado en Combustible, Peajes o GPS (Juan,
+   07/12/2026: «que tanto en GPS como en peaje y como en combustible, que yo
+   pueda eliminar meses… Por si cometo algún error o algo, poder eliminar, por
+   ejemplo, el mes de septiembre y volverlo a subir»). Por mes y no por
+   archivo: los archivos casi siempre se llaman igual (DetailTank.csv,
+   ListaTransacciones.xlsx) y «Archivos cargados» los junta por nombre, así
+   que quitar «un archivo» se podría llevar más de lo que se cree.
+   - Combustible: se sacan de Datos.tanqueos y Sincro los borra en la nube.
+   - Peajes: todo lo de flota.peajes con fecha en el mes (pasos, devoluciones,
+     recobros, parqueaderos y otros cobros), que es lo que trae el Excel de
+     ese mes.
+   - GPS: los tramos que empiezan en el mes, con la hora de Colombia.
+   Después se vuelve a cargar con su archivo: lo que ya está no se repite. Las
+   tres tablas ya dejan borrar con «editar» en Flota (SQL 023, 028 y 032).
+   ========================================================================== */
+const EliminarMes = {
+  AREA: {
+    comb: { titulo: 'Eliminar un mes de Combustible', fuente: 'Distracom', de: 'de Combustible' },
+    peajes: { titulo: 'Eliminar un mes de Peajes', fuente: 'Gopass', de: 'de Peajes' },
+    gps: { titulo: 'Eliminar un mes del GPS', fuente: 'el GPS', de: 'del GPS' }
+  },
+  boton: area => '<button class="btn btn-sm" data-act="eliminarMes" data-area="' + area + '">' + Icon('trash', '', 14) + 'Eliminar un mes</button>',
+  siguiente(mes) { const p = mes.split('-').map(Number); return new Date(Date.UTC(p[0], p[1], 1)).toISOString().slice(0, 7); },
+  ultimoDia(mes) { const p = mes.split('-').map(Number); return new Date(Date.UTC(p[0], p[1], 0)).getUTCDate(); },
+  mesTxt: m => Fecha.mes(Fecha.parse(m + '-01')),
+  corto: m => Fecha.mes(Fecha.parse(m + '-01')).toLowerCase().replace(/ de \d{4}$/, ''),
+  y: l => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1]),
+  /* Los meses con algo cargado, del más reciente al más viejo */
+  meses(area) {
+    if (area === 'comb') return Tanqueos.meses();
+    if (area === 'peajes') return Array.from(new Set(Peajes.meses.map(m => m.mes)
+      .concat(Peajes.parqueaderos.concat(Peajes.otrosCobros).map(x => x.fecha.slice(0, 7))))).sort().reverse();
+    const s = new Set();
+    GPS.archivos.forEach(a => {
+      for (let m = GPS.dia(a.desde).slice(0, 7), fin = GPS.dia(a.hasta - 1).slice(0, 7), i = 0; m <= fin && i < 60; m = this.siguiente(m), i++) s.add(m);
+    });
+    return Array.from(s).sort().reverse();
+  },
+  /* Por defecto, el mes que se está viendo en el área, si tiene algo */
+  delArea(area, l) {
+    let v = '';
+    if (area === 'comb') v = UIState.combMes;
+    else if (area === 'peajes') v = UIState.peajesMes;
+    else { try { const x = GPS.actual(); v = x && x.desdeIso ? x.desdeIso.slice(0, 7) : ''; } catch (e) { v = ''; } }
+    return l.includes(v) ? v : l[0];
+  },
+  /* Lo que se va del mes: nn (cuántos), n (en palabras), corto (para la lista), valor y de qué archivos viene */
+  resumen(area, mes) {
+    const enMes = (d, h) => d.slice(0, 7) <= mes && h.slice(0, 7) >= mes;
+    if (area === 'comb') {
+      const l = Tanqueos.delMes(Tanqueos.lista(), mes), r = Tanqueos.resumen(l), n = r.n + (r.n === 1 ? ' tanqueo' : ' tanqueos');
+      return { nn: r.n, n, corto: n, valor: r.valor, archivos: Array.from(new Set(l.map(x => x.archivo || '—'))) };
+    }
+    if (area === 'peajes') {
+      const l = Peajes.meses.filter(m => m.mes === mes), pq = Peajes.parqueaderos.filter(x => x.fecha.slice(0, 7) === mes),
+        ot = Peajes.otrosCobros.filter(x => x.fecha.slice(0, 7) === mes), pasos = l.reduce((a, m) => a + m.pasos, 0), partes = [];
+      if (pasos) partes.push(pasos.toLocaleString('es-CO') + (pasos === 1 ? ' paso' : ' pasos'));
+      if (pq.length) partes.push(pq.length + (pq.length === 1 ? ' parqueadero' : ' parqueaderos'));
+      if (ot.length) partes.push(ot.length + (ot.length === 1 ? ' otro cobro' : ' otros cobros'));
+      return { nn: pasos + pq.length + ot.length, n: this.y(partes), corto: partes[0] || '', archivos: Peajes.archivos.filter(a => enMes(a.desde, a.hasta)).map(a => a.archivo || '—'),
+        valor: l.reduce((a, m) => a + m.cobrado - m.devuelto, 0) + pq.reduce((a, x) => a + x.valor, 0) + ot.reduce((a, x) => a + x.valor, 0) };
+    }
+    const archivos = GPS.archivos.filter(a => enMes(GPS.dia(a.desde), GPS.dia(a.hasta - 1))).map(a => a.archivo || '—');
+    return { nn: null, n: '', corto: archivos.length + (archivos.length === 1 ? ' archivo' : ' archivos'), valor: null, archivos };
+  },
+  abrir(area) {
+    const l = this.meses(area);
+    if (!l.length) { Toast.show('No hay nada cargado para eliminar.', 'warn'); return; }
+    const a = this.AREA[area], mes = this.delArea(area, l);
+    const opc = l.map(x => {
+      const r = this.resumen(area, x);
+      return '<option value="' + x + '"' + (x === mes ? ' selected' : '') + '>' + esc(this.mesTxt(x)) + (r.corto ? ' · ' + esc(r.corto) : '') +
+        (r.valor != null ? ' · ' + esc(Money.format(r.valor)) : '') + '</option>';
+    }).join('');
+    const m = Modal.abrir({
+      titulo: a.titulo, sub: 'Para cargarlo otra vez desde ' + a.fuente + ' si algo quedó mal', sinFoco: true,
+      cuerpo: '<div class="field"><label>Mes</label><select class="inp" id="emMes">' + opc + '</select></div><div id="emAviso"></div>',
+      pie: '<button class="btn" data-act="cerrarModal">Cancelar</button><button class="btn btn-danger" data-act="confirmarEliminarMes" data-area="' + area + '"></button>'
+    });
+    const s = $('#emMes', m);
+    s.addEventListener('change', () => this.pintar(m, area, s.value));
+    this.pintar(m, area, mes);
+  },
+  pintar(m, area, mes) {
+    const b = $('[data-act="confirmarEliminarMes"]', m);
+    b.dataset.mes = mes;
+    b.innerHTML = Icon('trash', '', 14) + 'Eliminar ' + esc(this.corto(mes));
+    $('#emAviso', m).innerHTML = this.aviso(area, mes, null);
+    if (area === 'gps') this.contarGps(m, mes);
+  },
+  /* En el GPS, cuántos tramos son: llega después */
+  async contarGps(m, mes) {
+    let n;
+    try {
+      n = (await GPS.leerTodo('gps_tramos?select=id&inicio=gte.' + GPS.iso(GPS.medianoche(mes + '-01')) + '&inicio=lt.' +
+        GPS.iso(GPS.medianoche(this.siguiente(mes) + '-01')) + '&order=id')).length;
+    } catch (e) { return; }
+    const s = $('#emMes', m);
+    if (s && s.value === mes) $('#emAviso', m).innerHTML = this.aviso('gps', mes, n);
+  },
+  aviso(area, mes, nGps) {
+    const r = this.resumen(area, mes), mt = esc(this.mesTxt(mes).toLowerCase()), c = esc(this.corto(mes)), u = this.ultimoDia(mes);
+    const arch = r.archivos.length ? ' ' + (r.archivos.length === 1 ? 'Viene de ' : 'Vienen de ') + this.y(r.archivos.map(x => esc(x))) + '.' : '';
+    const warn = x => '<div class="alert a-warn">' + Icon('warn') + '<div>' + x + '</div></div>';
+    const info = x => '<div class="alert a-info mt12">' + Icon('info') + '<div><b>Para cargarlo otra vez:</b> ' + x + '</div></div>';
+    if (area === 'comb') return warn('<b>' + (r.nn === 1 ? 'Se elimina el tanqueo' : 'Se eliminan los ' + r.nn + ' tanqueos') + ' de ' + mt + ' (' +
+        esc(Money.format(r.valor)) + ')</b>, de todas las placas.' + arch + ' Si había marcado como revisada alguna irregularidad de ese mes, hay que marcarla otra vez.') +
+      info('en Fleet Control, «Detalle Tanqueo A Tanqueo» en CSV, del 1 al 15 y del 16 al ' + u + ' de ' + c + '. Después, «Cargar archivo de Distracom» con los dos archivos.');
+    if (area === 'peajes') return warn('<b>' + (r.nn === 1 ? 'Se elimina ' : 'Se eliminan ') + esc(r.n) + ' de ' + mt + ' (' + esc(Money.format(r.valor)) +
+        ')</b>, de todas las placas, con las devoluciones que llegaron ese mes.' + arch + ' Lo que marcó como «Reclamar» o «Está bien» en ese mes hay que marcarlo otra vez.') +
+      info('en Gopass, en «Transacciones», el Excel del 1 al ' + u + ' de ' + c + ', sin filtros. Después, «Cargar Excel de Gopass».');
+    const h = Fecha.parse(hoyISO);
+    h.setMonth(h.getMonth() - 3);
+    const viejo = mes + '-01' < Fecha.iso(h);
+    return warn('<b>Se eliminan los recorridos y paradas de ' + mt + '</b>' + (nGps == null ? ' (contando…)' : ' (' + nGps.toLocaleString('es-CO') +
+        (nGps === 1 ? ' tramo' : ' tramos') + ')') + ', de todos los vehículos.' + arch) +
+      (viejo ? '<div class="alert a-err mt12">' + Icon('warn') + '<div><b>Ojo: el GPS solo deja bajar los últimos 3 meses</b>, y ' + c +
+        ' ya no se puede bajar completo otra vez. Elimínelo solo si tiene guardado el archivo.</div></div>' : '') +
+      info('en el GPS, en Reportes, «Recorridos y paradas» en JSON, con todos los equipos, del 1 de ' + c + ' a las 00:00 al 1 de ' + esc(this.corto(this.siguiente(mes))) +
+        ' a las 00:00 (o por quincenas). Después, «Cargar recorridos del GPS».');
+  },
+  async eliminar(area, mes) {
+    const sig = this.siguiente(mes);
+    if (area === 'comb') {
+      Datos.tanqueos = Tanqueos.lista().filter(x => x.fecha.slice(0, 7) !== mes);
+      Sincro.tocar();
+      return;
+    }
+    const borrar = ruta => Nube.pedir(ruta, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    if (area === 'peajes') {
+      await borrar('peajes?fecha=gte.' + mes + '-01&fecha=lt.' + sig + '-01');
+      Peajes.olvidar();
+      return;
+    }
+    await borrar('gps_tramos?inicio=gte.' + encodeURIComponent(GPS.iso(GPS.medianoche(mes + '-01'))) + '&inicio=lt.' +
+      encodeURIComponent(GPS.iso(GPS.medianoche(sig + '-01'))));
+    GPS.olvidar();
   }
 };
 
@@ -11377,7 +11527,19 @@ const AvancesForm = {
       m._avCambio();
     });
     cont.addEventListener('click', e => {
-      const q = e.target.closest('[data-av-quitar]'), mas = e.target.closest('[data-av-mas]');
+      const q = e.target.closest('[data-av-quitar]'), mas = e.target.closest('[data-av-mas]'), ins = e.target.closest('[data-av-ins-t]');
+      /* «Agregar aquí» (ver pintar): el nuevo va en ese punto, con el día y la hora del anterior (o de la entrada) */
+      if (ins) {
+        const i = m._av.findIndex(a => String(a.k) === ins.closest('[data-av-ins]').dataset.avIns), p = m._av[i - 1], tipo = ins.dataset.avInsT;
+        const b = Object.assign(this.bloque((p ? p.f : ($('#mcE', m) || {}).value) || hoyISO), { h: (p ? p.h : ($('#mcEH', m) || {}).value) || '', ins: true },
+          tipo ? { [tipo]: true } : {});
+        m._av.splice(Math.max(0, i), 0, b);
+        this.pintar(m);
+        m._avCambio();
+        const f = cont.querySelector('[data-av="' + b.k + '"] input[data-c="f"]');
+        if (f) f.focus();
+        return;
+      }
       if (q) {
         m._av = m._av.filter(a => String(a.k) !== q.dataset.avQuitar);
         if (!m._av.length) m._av.push(this.bloque(hoyISO));
@@ -11398,13 +11560,24 @@ const AvancesForm = {
     /* Si estaba afuera antes de cada bloque (ver Fuera): el de la salida es «terminó la revisión» */
     let af = false;
     const fuera = m._av.map(a => { const x = af; if (a.sale) af = true; if (a.vuelve) af = false; return x; });
-    cont.innerHTML = m._av.map((a, i) => '<div class="av-b" data-av="' + a.k + '">' +
+    /* «Agregar aquí» antes de cada bloque, en «Editar todo» (Juan, 07/12/2026: «entre un registro y otro, yo pueda meter uno ahí en el
+       medio… para poner que ese vehículo salió ya del taller, pero sigue en revisión desde ese día»): un avance y, según cómo estaba en
+       ese punto, «Salió, sigue en revisión» o «Volvió al taller». Solo con el bloque de la entrada (el programado todavía no ha
+       entrado) y nunca después de la salida. Al guardar, el historial se ordena por fecha y hora (ver Avances.de) */
+    const conEnt = Boolean(m._editar && $('.av-ent', m));
+    const ins = (a, i) => !conEnt || (m._av[i - 1] || {}).cierre ? '' : '<div class="av-ins" data-av-ins="' + a.k + '"><span>Agregar aquí:</span>' +
+      '<button type="button" data-av-ins-t="">Un avance</button><span>·</span><button type="button" data-av-ins-t="' + (fuera[i] ? 'vuelve' : 'sale') + '">' +
+      (fuera[i] ? 'Volvió al taller' : 'Salió, sigue en revisión') + '</button></div>';
+    cont.innerHTML = m._av.map((a, i) => ins(a, i) + '<div class="av-b' + (a.sale || a.vuelve ? ' av-mov' : '') + '" data-av="' + a.k + '">' +
         (varios ? '<div class="av-b-h"><b>Avance ' + (i + 1) + (a.cierre ? (fuera[i] ? ' · terminó la revisión' : ' · salió del taller') : a.sale ? ' · salió, sigue en revisión' : a.vuelve ? ' · volvió al taller' : '') + '</b><button type="button" class="btn btn-sm btn-ghost btn-icon" data-av-quitar="' + a.k +
           '" title="Quitar este avance" aria-label="Quitar este avance">' + Icon('x', '', 12) + '</button></div>' : '') +
         '<div class="row"><div class="field"><label>Fecha</label><input class="inp" type="date" data-c="f" value="' + attr(a.f) + '"></div>' +
           '<div class="field"><label>Hora</label><input class="inp" type="time" data-c="h" value="' + attr(a.h) + '"></div></div>' +
         '<div class="av-antes hidden" data-av-antes="' + a.k + '"></div>' +
-        '<div class="field"><label>¿Qué se hizo?</label><textarea class="inp" data-c="t" rows="2" placeholder="Ej.: se desmontó la llanta y el rin estaba partido">' +
+        (a.ins ? '<div class="hint av-ins-h">' + (a.sale ? 'Escriba el día en que salió del taller.' : a.vuelve ? 'Escriba el día en que volvió al taller.' : 'Escriba el día en que pasó.') +
+          ' Al guardar, el historial se ordena por fecha y hora.</div>' : '') +
+        '<div class="field"><label>' + (a.sale || a.vuelve ? 'Nota <span class="txt-3">(opcional)</span>' : '¿Qué se hizo?') + '</label><textarea class="inp" data-c="t" rows="2" placeholder="' +
+          (a.sale ? 'Ej.: sale a operar; queda pendiente revisar el turbo' : a.vuelve ? 'Ej.: volvió botando humo otra vez' : 'Ej.: se desmontó la llanta y el rin estaba partido') + '">' +
           esc(a.t) + '</textarea></div>' +
         /* La llanta del avance y cuánto costó (Juan, 09/11/2026), si el arreglo no es de llantas (o ya se había escrito) */
         ((a.llantas || []).length && this.preguntaValor(m, a) ? '<div class="field av-llv"><label>' + Icon('disc', '', 12) + esc(Llantas.nombres(a.llantas)) +
@@ -11454,10 +11627,10 @@ const AvancesForm = {
   /* Los bloques con algo escrito o con fotos, listos para guardar (ver Avances) */
   leer(m) {
     /* También el que solo tiene documentos (ver Adjuntos.deAvance) y la salida o el regreso sin nada escrito (ver Fuera): solo se quitan con su «x» */
-    return (m._av || []).filter(a => a.t.trim() || a.fotos.length || (a.id && (a.sale || a.vuelve || (m._adj || []).some(x => x.av === a.id))))
+    return (m._av || []).filter(a => a.t.trim() || a.fotos.length || a.sale || a.vuelve || (a.id && (m._adj || []).some(x => x.av === a.id)))
       .map(a => ({ n: a.id ? Object.assign({ id: a.id, f: a.f || hoyISO, h: a.h || '', t: a.t.trim(), ts: a.ts || marca() }, a.cierre ? { cierre: true } : {},
           a.sale ? { sale: true } : {}, a.vuelve ? { vuelve: true } : {}, a.espera ? { espera: true } : {}, (a.llantas || []).length ? { llantas: a.llantas } : {}, (a.llantas || []).length && Money.leer(a.llValor) ? { llValor: Money.leer(a.llValor) } : {})
-        : Avances.nueva(a.f || hoyISO, a.h || '', a.t.trim()),
+        : Object.assign(Avances.nueva(a.f || hoyISO, a.h || '', a.t.trim()), a.sale ? { sale: true } : {}, a.vuelve ? { vuelve: true } : {}),
         fotos: a.fotos.map(f => ({ id: f.id, src: f.src, txt: f.txt, tam: f.tam, antes: f.antes })) }));
   },
   /* Al cambiar el estado del registro, lo escrito pasa al otro lado: «¿Qué se
@@ -15731,21 +15904,23 @@ Object.assign(Vistas, {
   /* ------------------------------------------------------------ Combustible
      Solo con los tanqueos de Distracom (Juan, 31/10/2026, ver Tanqueos) */
   combustible() {
-    const todos = Tanqueos.propios(), meses = Tanqueos.meses(), titulo = 'Combustible', sub = 'Tanqueos de Distracom';
+    /* Suma todas las placas del archivo de Distracom, como Peajes (Juan, 07/12/2026: «que leyera todos los vehículos que salen en los
+       informes y que utilicemos el mismo sistema que se usa en peaje… que se contabilicen… mis números siempre son iguales a los números
+       de los estados»): la flota, los de un tercero y, al final, las placas que no están en Flota, con su aviso. El rendimiento de la flota
+       sigue solo con la flota (Tanqueos.propios); el Dashboard y la ficha no cambian */
+    const todos = Tanqueos.lista(), flota = Tanqueos.propios(), meses = Tanqueos.meses(), titulo = 'Combustible', sub = 'Tanqueos de Distracom';
     const head = UI.head('Combustible', 'Tanqueos de Distracom · el informe «Detalle Tanqueo A Tanqueo» de Fleet Control',
       '<button class="btn btn-primary" data-act="cargarDistracom">' + Icon('upload', '', 14) + 'Cargar archivo de Distracom</button>');
     if (Sincro.sinTanqueos) return { titulo, sub, html: head + '<div class="alert a-warn">' + Icon('warn') +
       '<div><b>Todavía no se puede cargar.</b> Falta correr en Supabase el SQL 023, que crea dónde guardar los tanqueos.</div></div>' };
-    /* Lo de las placas que no están en Flota: aparte, en su recuadro (ver Tanqueos.propios) */
-    const fuera = Tanqueos.lista().filter(t => !Tanqueos.deFlota(t));
-    if (!todos.length && !fuera.length) return { titulo, sub, html: head + '<div class="card">' + UI.empty('fuel', 'Todavía no hay tanqueos',
+    if (!todos.length) return { titulo, sub, html: head + '<div class="card">' + UI.empty('fuel', 'Todavía no hay tanqueos',
       'En Fleet Control, en Informes, descargue «Detalle Tanqueo A Tanqueo» en CSV y cárguelo aquí tal como sale. Se pueden cargar uno o varios archivos a la vez, ' +
       'cada uno de un mes o de una semana: lo que ya estaba cargado no se suma dos veces.') + '</div>' };
     const mes = meses.includes(UIState.combMes) ? UIState.combMes : meses[0];
-    const delMes = Tanqueos.delMes(todos, mes), r = Tanqueos.resumen(delMes);
+    const delMes = Tanqueos.delMes(todos, mes), r = Tanqueos.resumen(delMes), rFl = Tanqueos.resumen(Tanqueos.delMes(flota, mes));
     const n = v => (v ? esc(Math.round(v).toLocaleString('es-CO')) : '—');
-    /* Por vehículo, solo los de Flota. Las flechitas de cada columna la
-       ordenan; por defecto, el que más gastó (Juan, 01/11/2026) */
+    /* Por vehículo: la flota, después los de un tercero y al final las placas que no están en Flota, con su aviso y «Asignar»; todos
+       suman, como en Peajes. Las flechitas ordenan dentro de cada grupo; por defecto, el que más gastó (Juan, 01/11/2026) */
     const grupos = {};
     delMes.forEach(t => { const k = t.unidad || 'p:' + t.placa; (grupos[k] = grupos[k] || []).push(t); });
     const cols = [['n', 'Tanqueos', r => r.n], ['comb', 'Combustible', r => r.galones], ['urea', 'Urea', r => r.urea || null], ['valor', 'Valor', r => r.valor],
@@ -15757,6 +15932,15 @@ Object.assign(Vistas, {
         const x = col[2](a.r), z = col[2](b.r);
         return (x == null) - (z == null) || (x == null ? 0 : ord.asc ? x - z : z - x) || b.r.valor - a.r.valor;
       });
+    const propias = filas.filter(f => f.u && !Q.tercero(f.u)), terceros = filas.filter(f => f.u && Q.tercero(f.u)), fueraF = filas.filter(f => !f.u);
+    const otras = terceros.length + fueraF.length > 0;
+    const filaC = f => '<tr' + (f.u ? ' class="row-click" data-act="irUnidad" data-u="' + f.u.id + '" data-tab="comb"' : '') + '><td>' +
+        (f.u ? UI.unidadCelda(f.u) : '<span class="mono">' + esc(f.placa) + '</span> ' + UI.pill('warn', 'No está en Flota', true) +
+          ' <span class="link fs12" data-act="asignarPlaca" data-p="' + attr(f.placa) + '" title="Si es de un vehículo de Flota, asígnela">Asignar</span>') + '</td>' +
+      '<td class="num">' + f.r.n + '</td><td class="num nowrap">' + esc(Tanqueos.galTxt(f.r.galones)) + '</td>' +
+      '<td class="num nowrap">' + (f.r.urea ? esc(Tanqueos.galTxt(f.r.urea)) : '—') + '</td><td class="num nowrap">' + esc(Money.format(f.r.valor)) + '</td>' +
+      '<td class="num nowrap">' + n(f.r.km) + '</td><td class="num nowrap">' + esc(Tanqueos.rindeTxt(f.r.rinde)) +
+        (f.r.raros ? '<div class="dias d-warn">' + f.r.raros + (f.r.raros === 1 ? ' raro' : ' raros') + '</div>' : '') + '</td></tr>';
     /* Los doce meses del año escogido */
     const y = +mes.slice(0, 4), mm = Array.from({ length: 12 }, (_, i) => y + '-' + String(i + 1).padStart(2, '0'));
     const vals = mm.map(x => Tanqueos.resumen(Tanqueos.delMes(todos, x)).valor), tope = Math.max.apply(null, vals.concat([1]));
@@ -15764,20 +15948,6 @@ Object.assign(Vistas, {
         (vals[i] && x === mes ? '<span>' + esc(Money.compacto(vals[i])) + '</span>' : '') +
         (vals[i] ? '<i style="height:' + Math.max(2, Math.round(vals[i] / tope * 100)) + '%' + (x === mes ? '' : ';opacity:.55') + '"></i>' : '') + '</div>').join('') + '</div>' +
       '<div class="cols-x">' + mm.map(x => '<span>' + esc(Fecha.parse(x + '-01').toLocaleDateString('es-CO', { month: 'short' }).replace('.', '')) + '</span>').join('') + '</div>';
-    /* Las placas de Distracom que no están en Flota en el mes: en su recuadro, con su total y «Asignar», sin sumar en nada */
-    const mesF = Tanqueos.delMes(fuera, mes), porP = {}, rF = Tanqueos.resumen(mesF);
-    mesF.forEach(t => (porP[t.placa] = porP[t.placa] || []).push(t));
-    const filasF = Object.keys(porP).map(p => ({ p, r: Tanqueos.resumen(porP[p]) })).sort((a, b) => b.r.valor - a.r.valor);
-    const cajaFuera = !filasF.length ? '' : UI.card('Placas que no están en Flota · ' + esc(Tanqueos.mesTxt(mes)),
-      '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Placa</th><th class="num">Tanqueos</th><th class="num">Combustible</th><th class="num">Urea</th>' +
-        '<th class="num">Valor</th><th></th></tr></thead><tbody>' +
-        filasF.map(f => '<tr><td class="mono">' + esc(f.p) + '</td><td class="num">' + f.r.n + '</td><td class="num nowrap">' + esc(Tanqueos.galTxt(f.r.galones)) + '</td>' +
-          '<td class="num nowrap">' + (f.r.urea ? esc(Tanqueos.galTxt(f.r.urea)) : '—') + '</td><td class="num nowrap"><b>' + esc(Money.format(f.r.valor)) + '</b></td>' +
-          '<td class="tr"><span class="link fs12" data-act="asignarPlaca" data-p="' + attr(f.p) + '">Asignar</span></td></tr>').join('') + '</tbody>' +
-        (filasF.length > 1 ? '<tfoot><tr><td>Total aparte</td><td class="num">' + rF.n + '</td><td class="num nowrap">' + esc(Tanqueos.galTxt(rF.galones)) + '</td>' +
-          '<td class="num nowrap">' + (rF.urea ? esc(Tanqueos.galTxt(rF.urea)) : '—') + '</td><td class="num nowrap">' + esc(Money.format(rF.valor)) + '</td><td></td></tr></tfoot>' : '') +
-        '</table></div>',
-      { flush: true, cls: 'mb16', sub: 'Van aparte y no suman al gasto de la flota. Si alguna es de un vehículo, asígnela y desde ahí suma' });
     /* Lo que trajo cada archivo, todo: también lo que no suma */
     const archivos = {};
     Tanqueos.lista().forEach(t => {
@@ -15794,12 +15964,12 @@ Object.assign(Vistas, {
         meses.map(x => '<option value="' + x + '"' + (x === mes ? ' selected' : '') + '>' + esc(Tanqueos.mesTxt(x)) + '</option>').join('') + '</select></label></div>' +
       '<div class="grid g4 mb16">' +
         UI.kpi({ label: 'Gasto en combustible', valor: esc(Money.format(r.valor)), icono: 'fuel',
-          meta: r.n + (r.n === 1 ? ' tanqueo' : ' tanqueos') + ' en ' + esc(Tanqueos.mesTxt(mes).toLowerCase()) }) +
+          meta: r.n + (r.n === 1 ? ' tanqueo' : ' tanqueos') + ' en ' + esc(Tanqueos.mesTxt(mes).toLowerCase()) + (otras ? ' · con todas las placas' : '') }) +
         UI.kpi({ label: 'Galones de combustible', valor: esc(Tanqueos.galTxt(r.galones)), icono: 'gota', color: 'var(--info-500)',
           meta: r.urea ? 'Y ' + esc(Tanqueos.galTxt(r.urea)) + ' de urea (' + esc(Money.format(r.valorUrea)) + ')' : 'Sin urea' }) +
-        UI.kpi({ label: 'Rendimiento de la flota', valor: esc(Tanqueos.rindeTxt(r.rinde)), icono: 'medidor', color: 'var(--ok-500)',
-          meta: r.raros ? 'Sin contar ' + r.raros + (r.raros === 1 ? ' tanqueo raro' : ' tanqueos raros') + ' (fuera de ' + esc(Config.rendimiento.min) + ' a ' +
-            esc(Config.rendimiento.max) + ' km/gal)' : 'Km desde el tanqueo anterior ÷ galones' }) +
+        UI.kpi({ label: 'Rendimiento de la flota', valor: esc(Tanqueos.rindeTxt(rFl.rinde)), icono: 'medidor', color: 'var(--ok-500)',
+          meta: (rFl.raros ? 'Sin contar ' + rFl.raros + (rFl.raros === 1 ? ' tanqueo raro' : ' tanqueos raros') + ' (fuera de ' + esc(Config.rendimiento.min) + ' a ' +
+            esc(Config.rendimiento.max) + ' km/gal)' : 'Km desde el tanqueo anterior ÷ galones') + (otras ? ' · solo la flota' : '') }) +
         UI.kpi({ label: 'Posibles irregularidades', icono: 'warn', color: irr.pendientes ? 'var(--warn-500)' : 'var(--ink-400)', act: 'verIrregularidades',
           valor: irr.pendientes + (irr.pendientes ? '<span class="kpi-aviso" title="Hay cosas por revisar">!</span>' : ''),
           meta: !irr.pendientes ? 'Nada pendiente, de todos los meses' : 'De todos los meses' + (dob ? ' · ' + dob + (dob === 1 ? ' posible doble cobro' : ' posibles dobles cobros') +
@@ -15809,20 +15979,21 @@ Object.assign(Vistas, {
           cols.map(c => '<th class="num ord' + (c === col ? ' on' : '') + '" data-act="ordenComb" data-k="' + c[0] + '" aria-sort="' +
             (c === col ? (ord.asc ? 'ascending' : 'descending') : 'none') + '" title="Ordenar por ' + c[1].toLowerCase() + '">' +
             Icon(c === col ? (ord.asc ? 'chevU' : 'chevD') : 'ordenar', 'ord-f', 11) + c[1] + '</th>').join('') + '</tr></thead><tbody>' +
-        filas.map(f => '<tr' + (f.u ? ' class="row-click" data-act="irUnidad" data-u="' + f.u.id + '" data-tab="comb"' : '') + '><td>' +
-            (f.u ? UI.unidadCelda(f.u) : '<span class="mono">' + esc(f.placa) + '</span> <span class="txt-3 fs12">sin vehículo</span>') + '</td>' +
-          '<td class="num">' + f.r.n + '</td><td class="num nowrap">' + esc(Tanqueos.galTxt(f.r.galones)) + '</td>' +
-          '<td class="num nowrap">' + (f.r.urea ? esc(Tanqueos.galTxt(f.r.urea)) : '—') + '</td><td class="num nowrap">' + esc(Money.format(f.r.valor)) + '</td>' +
-          '<td class="num nowrap">' + n(f.r.km) + '</td><td class="num nowrap">' + esc(Tanqueos.rindeTxt(f.r.rinde)) +
-            (f.r.raros ? '<div class="dias d-warn">' + f.r.raros + (f.r.raros === 1 ? ' raro' : ' raros') + '</div>' : '') + '</td></tr>').join('') +
-        '</tbody></table></div>', { flush: true, cls: 'mb16', sub: 'Clic en un vehículo para ver sus tanqueos' }) +
-      cajaFuera +
+        propias.map(filaC).join('') +
+        (terceros.length ? '<tr class="pj-sep"><td colspan="' + (cols.length + 1) + '">De terceros · tanquean con la cuenta de SINUGRAVAS en Distracom y suman en el total</td></tr>' +
+          terceros.map(filaC).join('') : '') +
+        (fueraF.length ? '<tr class="pj-sep pj-fuera"><td colspan="' + (cols.length + 1) + '">' + Icon('warn', '', 12) + (fueraF.length === 1 ? 'No hace parte' : 'No hacen parte') +
+          ' del sistema de gestión de flota · ' + (fueraF.length === 1 ? 'viene en el archivo de Distracom y suma' : 'vienen en el archivo de Distracom y suman') + ' en el total</td></tr>' +
+          fueraF.map(filaC).join('') : '') +
+        '</tbody><tfoot><tr><td>' + (otras ? 'Total, con todas las placas' : 'Total') + '</td><td class="num">' + r.n + '</td><td class="num nowrap">' + esc(Tanqueos.galTxt(r.galones)) + '</td>' +
+          '<td class="num nowrap">' + (r.urea ? esc(Tanqueos.galTxt(r.urea)) : '—') + '</td><td class="num nowrap">' + esc(Money.format(r.valor)) + '</td>' +
+          '<td class="num nowrap">' + n(r.km) + '</td><td></td></tr></tfoot></table></div>', { flush: true, cls: 'mb16', sub: 'Clic en un vehículo para ver sus tanqueos' }) +
       '<div class="grid g2">' +
-        UI.card('Gasto por mes · ' + y, columnas, { sub: 'Combustible y urea de Distracom' }) +
+        UI.card('Gasto por mes · ' + y, columnas, { sub: 'Combustible y urea de Distracom, con todas las placas' }) +
         UI.card('Archivos cargados', '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Archivo</th><th>Fechas</th><th class="num">Tanqueos</th></tr></thead><tbody>' +
           Object.keys(archivos).sort((a, b) => archivos[b].hasta.localeCompare(archivos[a].hasta)).map(a => '<tr><td class="trunc" style="max-width:240px" title="' + attr(a) + '">' +
             esc(a || '—') + '</td><td class="nowrap">' + esc(Fecha.corta(archivos[a].desde) + ' a ' + Fecha.corta(archivos[a].hasta)) + '</td><td class="num">' + archivos[a].n + '</td></tr>').join('') +
-          '</tbody></table></div>', { flush: true }) +
+          '</tbody></table></div>', { flush: true, act: EliminarMes.boton('comb') }) +
       '</div>';
     return { titulo, sub, html, despues: () => {
       const s = $('#combMes');
@@ -16040,7 +16211,7 @@ Object.assign(Vistas, {
         UI.card('Por peaje · ' + esc(mesTxt), tablaP, { flush: true, sub: '«Regreso»: el sentido en que Gopass suele devolver',
           pie: ordenC.length > TOPE ? '<span class="link fs12" data-act="peajesTodos">' + (UIState.peajesTodos ? 'Ver solo los ' + TOPE + ' que más cobraron' : 'Ver los ' + ordenC.length + ' peajes') +
             '</span>' : '' }) +
-        '<div>' + UI.card('Gasto por mes · ' + y, columnas, { cls: 'mb16', sub: 'Lo que costaron los peajes, los parqueaderos y los otros cobros, sin lo devuelto' }) + UI.card('Archivos cargados', archivos, { flush: true }) + '</div>' +
+        '<div>' + UI.card('Gasto por mes · ' + y, columnas, { cls: 'mb16', sub: 'Lo que costaron los peajes, los parqueaderos y los otros cobros, sin lo devuelto' }) + UI.card('Archivos cargados', archivos, { flush: true, act: EliminarMes.boton('peajes') }) + '</div>' +
       '</div>';
     return { titulo, sub, html, despues: () => {
       const sel = $('#pjMes');
@@ -16209,7 +16380,7 @@ Object.assign(Vistas, {
       l.slice(0, 40).map(a => '<tr><td class="trunc" style="max-width:220px" title="' + attr(a.archivo) + '">' + esc(a.archivo || '—') + '</td>' +
         '<td class="nowrap">' + esc(GPS.diaCorto(GPS.dia(a.desde)) + ' a ' + GPS.diaCorto(GPS.dia(a.hasta - 1))) + '</td><td class="num">' + esc(a.tramos.toLocaleString('es-CO')) + '</td>' +
         '<td class="tr"><button class="btn btn-sm btn-ghost btn-icon" data-act="quitarArchivoGps" data-a="' + attr(a.archivo) + '" title="Quitar lo de este archivo" aria-label="Quitar">' +
-          Icon('trash', '', 14) + '</button></td></tr>').join('') + '</tbody></table></div>' : UI.empty('file', 'Ninguno', ''), { flush: true });
+          Icon('trash', '', 14) + '</button></td></tr>').join('') + '</tbody></table></div>' : UI.empty('file', 'Ninguno', ''), { flush: true, act: l.length ? EliminarMes.boton('gps') : '' });
   },
   /* La ficha de un vehículo: sus recorridos de la semana o el mes */
   tab_gps(u) {
@@ -17847,7 +18018,7 @@ Object.assign(Ventanas, {
         (x.r.malas.length === 1 ? ' fila no se entendió' : ' filas no se entendieron') + ' (fila ' + x.r.malas.slice(0, 8).join(', ') + (x.r.malas.length > 8 ? '…' : '') + ')').join(' · ') +
         '. No se cargan.') : '') +
       (sinU.length ? '<div class="oc-sec">Placas que no están en Flota</div>' + sinU.map(p => '<div class="field"><label class="mono">' + esc(p) + '</label>' +
-        '<select class="inp" data-placa="' + attr(p) + '"><option value="">No es de la flota (va aparte, no suma)</option>' + Opc.unidades('') + '</select></div>').join('') +
+        '<select class="inp" data-placa="' + attr(p) + '"><option value="">No es de la flota (suma en Combustible, con su aviso)</option>' + Opc.unidades('') + '</select></div>').join('') +
         '<div class="hint">Lo que asigne aquí queda guardado para las próximas cargas.</div>' : '');
     m._nuevos = nuevos;
     g.disabled = !nuevos.length;
@@ -19679,6 +19850,21 @@ Object.assign(Acciones, {
     }
     Modal.cerrarTodo();
     Toast.show('Listo: se quitó lo de <b>' + esc(el.dataset.a) + '</b>.');
+    Router.pintar(true);
+  },
+  /* Eliminar un mes de Combustible, Peajes o GPS, para cargarlo otra vez (ver EliminarMes) */
+  eliminarMes(el) { EliminarMes.abrir(el.dataset.area); },
+  async confirmarEliminarMes(el) {
+    if (el.disabled || !el.dataset.mes) return;
+    el.disabled = true;
+    const area = el.dataset.area, mes = el.dataset.mes;
+    try { await EliminarMes.eliminar(area, mes); } catch (e) {
+      el.disabled = false;
+      Toast.show('No se pudo eliminar: ' + esc(e.message || 'error') + '.', 'err');
+      return;
+    }
+    Modal.cerrarTodo();
+    Toast.show('Listo: se eliminó <b>' + esc(EliminarMes.mesTxt(mes).toLowerCase()) + '</b> ' + EliminarMes.AREA[area].de + '. Ya lo puede cargar otra vez.');
     Router.pintar(true);
   },
   cargarDistracom() {
