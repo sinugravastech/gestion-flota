@@ -7995,8 +7995,23 @@ const Tanqueos = {
     });
     return { tanqueos: out, total, malas, iguales: Array.from(vistos.values()).reduce((s, n) => s + n - 1, 0) };
   },
-  /* km por galón de un tanqueo de combustible (la urea no cuenta) */
-  rinde(t) { return this.esUrea(t) || t.rec == null || !(t.galones > 0) ? null : t.rec / t.galones; },
+  /* km por galón de un tanqueo de combustible (la urea no cuenta). Las placas que no traen kilometraje (ver sinKm) no tienen
+     rendimiento: salía «0 km/gal · raro» (Juan, 08/12/2026) */
+  rinde(t) { return this.esUrea(t) || t.rec == null || !(t.galones > 0) || this.sinKm(t) ? null : t.rec / t.galones; },
+  /* Una placa que no trae kilometraje en Distracom: más de la mitad de sus tanqueos llegan con el km en 0 o vacío (la KRZ050: 32
+     de 34 en 2026). De ella no se avisa el kilometraje ni el rendimiento, y «Para revisar» lo dice una sola vez (Juan, 08/12/2026:
+     «Sí, hazlo»). Va por placa, porque la unidad cambia al asignarla. Se cuenta una vez por lista: Datos.tanqueos cambia de arreglo
+     al traer de la nube y al eliminar un mes, y de largo al cargar un archivo */
+  sinKm(t) {
+    const l = this.lista();
+    if (this._skL !== l || this._skN !== l.length) {
+      const c = {};
+      l.forEach(x => { const e = c[x.placa] || (c[x.placa] = { n: 0, sin: 0 }); e.n++; if (!(x.km > 0)) e.sin++; });
+      this._skL = l; this._skN = l.length; this._skC = c;
+    }
+    const e = this._skC[t.placa];
+    return Boolean(e && e.sin * 2 > e.n);
+  },
   raro(t) { const r = this.rinde(t); return r != null && (r < Config.rendimiento.min || r > Config.rendimiento.max); },
   /* Un grupo de tanqueos: cuántos, cuánto costaron, galones de combustible y
      de urea, y el rendimiento con los que no son raros */
@@ -8054,9 +8069,11 @@ const Tanqueos = {
        rendimiento.
      - Rendimiento fuera de lo normal una y otra vez en el mismo vehículo, en
        los últimos 90 días de datos.
-     Lo que Juan marca como revisado (t.revisado) deja de salir. */
+     Lo que Juan marca como revisado (t.revisado) deja de salir.
+     Las placas que no traen kilometraje (ver sinKm) no pasan por el kilometraje ni por el rendimiento: van en sinKm, para decirlo
+     una sola vez (Juan, 08/12/2026). Los dobles cobros sí, como todas. */
   irregularidades() {
-    const l = this.lista(), clave = t => t.unidad || 'p:' + t.placa, dobles = [], km = [], rinde = [];
+    const l = this.lista(), clave = t => t.unidad || 'p:' + t.placa, dobles = [], km = [], rinde = [], sinKm = [];
     const grupos = {};
     l.forEach(t => { const k = [clave(t), t.fecha, t.estacion, t.producto].join('|'); (grupos[k] = grupos[k] || []).push(t); });
     Object.keys(grupos).forEach(k => {
@@ -8072,7 +8089,9 @@ const Tanqueos = {
     l.forEach(t => { (porV[clave(t)] = porV[clave(t)] || []).push(t); });
     const ultimo = l.reduce((m, t) => (t.fecha > m ? t.fecha : m), ''), desde = ultimo ? Fecha.iso(new Date(Fecha.parse(ultimo).getTime() - 90 * 864e5)) : '';
     Object.keys(porV).forEach(k => {
-      const v = porV[k].slice().sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.km || 0) - (b.km || 0));
+      const todos = porV[k].slice().sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.km || 0) - (b.km || 0));
+      const sk = todos.filter(t => this.sinKm(t)), v = sk.length ? todos.filter(t => !this.sinKm(t)) : todos;
+      if (sk.length) sinKm.push({ t: sk[0], n: sk.length, sin: sk.filter(t => !(t.km > 0)).length });
       v.filter(t => t.km === 0).forEach(t => km.push({ t, que: 'Quedó en 0' }));
       /* Cada kilometraje tiene que quedar entre el de antes y el de después; si
          esos dos cuadran entre sí y este se sale, el equivocado es este (y no
@@ -8097,8 +8116,9 @@ const Tanqueos = {
     dobles.sort((x, y) => y.b.fecha.localeCompare(x.b.fecha));
     km.sort((x, y) => y.t.fecha.localeCompare(x.t.fecha));
     rinde.sort((x, y) => y.raros - x.raros);
+    sinKm.sort((x, y) => y.n - x.n);
     const pend = dobles.filter(x => !x.revisado);
-    return { dobles, km, rinde, enJuego: pend.reduce((s, x) => s + x.b.valor, 0),
+    return { dobles, km, rinde, sinKm, enJuego: pend.reduce((s, x) => s + x.b.valor, 0),
       pendientes: pend.length + km.filter(x => !x.t.revisado).length + rinde.length };
   }
 };
@@ -18148,6 +18168,10 @@ Object.assign(Ventanas, {
               '<td class="num nowrap">' + (i.antes ? esc(Math.round(i.antes.km).toLocaleString('es-CO')) + ' km<div class="dias">' + dia(i.antes) + '</div>' : '—') + '</td>' +
               '<td>' + esc(i.que) + '</td><td class="tr">' + boton([i.t.id], i.t.revisado) + '</td></tr>').join('') + '</tbody></table></div>'
             : vacio('Nada.')) +
+        /* Las placas que no traen kilometraje (ver Tanqueos.sinKm), una sola vez cada una (Juan, 08/12/2026) */
+        x.sinKm.map(i => '<div class="hor-nota" style="margin-top:8px">' + Icon('info', '', 13) + '<span><b class="mono">' + veh(i.t) + '</b> · ' +
+          'Esta placa no trae kilometraje en Distracom: ' + (i.sin === i.n ? (i.n === 1 ? 'su tanqueo llega' : 'sus ' + i.n + ' tanqueos llegan')
+            : i.sin + ' de sus ' + i.n + ' tanqueos llegan') + ' sin km. No se revisan su kilometraje ni su rendimiento.</span></div>').join('') +
         sec('Rendimiento fuera de lo normal', 'Vehículos con muchos tanqueos que rinden menos de ' + esc(Config.rendimiento.min) + ' o más de ' + esc(Config.rendimiento.max) +
             ' km/gal en los últimos 90 días. Puede que tanqueen en otra parte o que no llenen el tanque.',
           x.rinde.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Vehículo</th><th class="num">Tanqueos raros</th></tr></thead><tbody>' +
