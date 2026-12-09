@@ -9691,7 +9691,7 @@ const EnVivo = {
       const mapa = L.map(el, { zoomControl: true, attributionControl: true, zoomSnap: 0.5 });
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(mapa);
-      m = this._m = { el, mapa, ruta: L.layerGroup().addTo(mapa), colas: L.layerGroup().addTo(mapa), marcas: L.layerGroup().addTo(mapa) };
+      m = this._m = { el, mapa, ruta: L.layerGroup().addTo(mapa), colas: L.layerGroup().addTo(mapa), marcas: L.layerGroup().addTo(mapa), mk: new Map(), cola: new Map() };
       /* La región mientras llegan las posiciones */
       mapa.setView([9.9, -75.1], 7.5);
       mapa.on('zoomend moveend', () => this.despejarLuego());
@@ -9714,40 +9714,71 @@ const EnVivo = {
     return '<div class="en-mk ' + v.k + (v.id === this.sel ? ' sel' : '') + '"><span class="en-pt">' + ic + '</span><span class="en-pl">' + esc(v.pl) +
       (c ? '<small>' + esc(c) + '</small>' : '') + '</span></div>';
   },
+  /* Cada refresco mueve las marcas que ya están y les cambia solo lo que cambió: no se vuelven a crear, y así ninguna parpadea
+     ni se le cambia de lado la placa (la primera prueba de Juan, 09/12/2026). Solo se crean las que faltan y se quitan las que ya
+     no van (por el filtro, o porque quedaron en una tarjeta de los que están juntos) */
   dibujar() {
     const m = this._m;
     if (!m || !m.el.isConnected) return;
-    const vs = this.visibles().filter(v => v.e.la != null), sel = this.sel;
-    m.marcas.clearLayers();
-    m.colas.clearLayers();
+    const vs = this.visibles().filter(v => v.e.la != null), sel = this.sel, van = new Set(), conCola = new Set();
     /* Los quietos a menos de 300 m entre sí (la base, la extractora) van en una sola tarjeta; el escogido, aparte */
     const grupos = [], juntos = new Set();
     vs.filter(v => v.k !== 'ok' && v.id !== sel).forEach(v => {
       const g = grupos.find(x => GPS.dist(x.la, x.lo, v.e.la, v.e.lo) <= 0.3);
       if (g) g.vs.push(v); else grupos.push({ la: v.e.la, lo: v.e.lo, vs: [v] });
     });
-    grupos.filter(g => g.vs.length > 1).forEach(g => { g.vs.forEach(v => juntos.add(v.id)); this.marcaGrupo(g); });
+    grupos.filter(g => g.vs.length > 1).forEach(g => {
+      g.vs.forEach(v => juntos.add(v.id));
+      const clave = 'g:' + g.vs.map(v => v.id).sort().join('|');
+      van.add(clave);
+      this.marca(clave, [g.la, g.lo], this.grupoHtml(g), 0, html => {
+        const mk = L.marker([g.la, g.lo], { icon: L.divIcon({ className: 'en-m', html, iconSize: [12, 12], iconAnchor: [6, 6] }), keyboard: false });
+        mk.on('click', ev => { const f = ev.originalEvent && ev.originalEvent.target.closest && ev.originalEvent.target.closest('[data-id]'); if (f) this.elegir(f.dataset.id); });
+        return mk;
+      });
+    });
     const verde = this.color('--ok-500', '#12915a');
     vs.filter(v => !juntos.has(v.id)).forEach(v => {
-      if (v.k === 'ok' && v.e.cola && v.e.cola.length > 1) L.polyline(v.e.cola, { color: verde, weight: 3.5, opacity: .45, lineCap: 'round', interactive: false }).addTo(m.colas);
-      const mk = L.marker([v.e.la, v.e.lo], { icon: L.divIcon({ className: 'en-m', html: this.marcaHtml(v), iconSize: [22, 22], iconAnchor: [11, 11] }),
-        zIndexOffset: v.id === sel ? 1000 : v.k === 'ok' ? 500 : 0, keyboard: false, title: v.pl });
-      mk.on('click', () => this.elegir(v.id));
-      mk.addTo(m.marcas);
+      if (v.k === 'ok' && v.e.cola && v.e.cola.length > 1) {
+        conCola.add(v.id);
+        const c = m.cola.get(v.id);
+        if (c) c.setLatLngs(v.e.cola).setStyle({ color: verde });
+        else m.cola.set(v.id, L.polyline(v.e.cola, { color: verde, weight: 3.5, opacity: .45, lineCap: 'round', interactive: false }).addTo(m.colas));
+      }
+      const clave = 'v:' + v.id;
+      van.add(clave);
+      this.marca(clave, [v.e.la, v.e.lo], this.marcaHtml(v), v.id === sel ? 1000 : v.k === 'ok' ? 500 : 0, (html, z) => {
+        const mk = L.marker([v.e.la, v.e.lo], { icon: L.divIcon({ className: 'en-m', html, iconSize: [22, 22], iconAnchor: [11, 11] }), zIndexOffset: z, keyboard: false, title: v.pl });
+        mk.on('click', () => this.elegir(v.id));
+        return mk;
+      });
     });
+    m.mk.forEach((x, clave) => { if (!van.has(clave)) { m.marcas.removeLayer(x.mk); m.mk.delete(clave); } });
+    m.cola.forEach((c, id) => { if (!conCola.has(id)) { m.colas.removeLayer(c); m.cola.delete(id); } });
     this.dibujarRuta();
     if (this._ajustar) { this._ajustar = false; this.encuadrar(); }
     else if (this.seguir && sel) { const v = vs.find(x => x.id === sel); if (v) m.mapa.panTo([v.e.la, v.e.lo], { animate: true }); }
-    this.despejarLuego();
+    /* Enseguida, antes de que se vea: si se espera, las placas alcanzan a salir del lado que no es y luego saltan */
+    this.despejar();
   },
-  marcaGrupo(g) {
+  /* Pone una marca o, si ya estaba, la mueve y le cambia el contenido solo si cambió */
+  marca(clave, pos, html, z, crear) {
+    const m = this._m, x = m.mk.get(clave);
+    if (!x) { m.mk.set(clave, { mk: crear(html, z).addTo(m.marcas), html }); return; }
+    const ll = x.mk.getLatLng();
+    if (ll.lat !== pos[0] || ll.lng !== pos[1]) x.mk.setLatLng(pos);
+    if (x.html !== html) {
+      x.html = x.mk.options.icon.options.html = html;
+      const el = x.mk.getElement();
+      if (el) el.innerHTML = html;
+    }
+    if (x.mk.options.zIndexOffset !== z) x.mk.setZIndexOffset(z);
+  },
+  grupoHtml(g) {
     const l = GPS.lugarDe(g.la, g.lo), t = l ? (l.tipo === 'Base' ? 'En la base' : l.n) : 'Juntos aquí';
-    const html = '<div class="en-gp"><div class="en-gc"' + (l ? ' title="' + attr(l.n) + '"' : '') + '><h5>' + esc(t) + ' · ' + g.vs.length + '</h5>' + g.vs.map(v =>
+    return '<div class="en-gp"><div class="en-gc"' + (l ? ' title="' + attr(l.n) + '"' : '') + '><h5>' + esc(t) + ' · ' + g.vs.length + '</h5>' + g.vs.map(v =>
       '<div data-id="' + attr(v.id) + '"><i class="en-d ' + v.k + '"></i>' + esc(v.pl) + '<small>' + esc(v.k === 'warn' ? ('Motor ' + this.corto(v)).trim() : this.ESTADOS[v.k][1]) +
       '</small></div>').join('') + '</div></div>';
-    const mk = L.marker([g.la, g.lo], { icon: L.divIcon({ className: 'en-m', html, iconSize: [12, 12], iconAnchor: [6, 6] }), keyboard: false });
-    mk.on('click', ev => { const f = ev.originalEvent && ev.originalEvent.target.closest && ev.originalEvent.target.closest('[data-id]'); if (f) this.elegir(f.dataset.id); });
-    mk.addTo(this._m.marcas);
   },
   dibujarRuta() {
     const m = this._m;
