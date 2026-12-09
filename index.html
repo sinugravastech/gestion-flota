@@ -2678,6 +2678,10 @@ span.chip-adj{color:var(--text-3)}
 .cs-oc .v{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--text-2)}
 .cs-acc{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap}
 .cs-pt{margin-top:8px;padding:9px 11px;font-size:12px;line-height:1.45}
+/* «El taller también puso los repuestos» en el caso (ver TallerRep.botonCaso) */
+.cs-mismo{margin-top:8px}
+.cs-mismo.on{background:var(--brand-50);border-color:var(--brand-400);color:var(--brand-700);font-weight:600}
+html[data-theme="dark"] .cs-mismo.on{background:var(--accent-soft);color:var(--brand-300)}
 /* El arreglo que no se paga desde Flota (ver Cubre): los dos botones, el recuadro gris y la marca */
 .cs-pago-b{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
 .cs-pago-b .btn{gap:5px}
@@ -9433,6 +9437,8 @@ const MapaGPS = {
      (y cuánto lleva), gris apagado y rojo sin señal. Los que están quietos en el mismo sitio (la base) van en una sola tarjeta.
    · Se le pregunta al GPS cada 30 s mientras la pestaña está abierta y la ventana a la vista. Nada se guarda: las posiciones
      viven solo en la memoria de la página.
+   · Con un carro escogido que va andando, las preguntas van al compás de él, para que se mueva cada 30 s como en el GPS y no se
+     quede quieto 60 s y luego salte dos puntos (ver programar).
    · Si nadie lo toca en 15 minutos se pone en pausa, hasta que lo vuelvan a usar; en pantalla completa sigue, cada 60 s. Las
      consultas del plan gratis son de todo el proyecto, y así el GPS tampoco bloquea la cuenta por preguntarle tanto (el panel,
      09/12/2026).
@@ -9444,6 +9450,10 @@ const EnVivo = {
   CADA: 30,
   /* Minutos sin tocar nada para la pausa (o para ir más despacio, en pantalla completa) */
   QUIETO: 15,
+  /* El compás con el carro escogido (ver programar): cuántos segundos después de que le toca su punto, para que ya haya llegado
+     al GPS, y cuándo volver a preguntar si viene tarde */
+  MARGEN: 10,
+  OTRA_VEZ: 6,
   ORDEN: ['ok', 'warn', 'gris', 'bad'],
   ESTADOS: { ok: ['En ruta', 'En ruta'], warn: ['Detenidos', 'Detenido'], gris: ['Apagados', 'Apagado'], bad: ['Sin señal', 'Sin señal'] },
   TXT: {
@@ -9463,6 +9473,7 @@ const EnVivo = {
   sel: null, filtro: '', busca: '', ruta: true, seguir: false,
   recorridos: {},
   _m: null, _reloj: null, _ajustar: false, _oye: false, _dt: 0, _uso: 0,
+  _fase: 0, _desf: 0, _otra: null, _otraVa: false, _inutil: 0, _ritmo: {},
 
   url() { return NUBE.url + '/functions/v1/flota-gps'; },
   async pedir(cuerpo) {
@@ -9486,17 +9497,67 @@ const EnVivo = {
       if (!this.equipos) this._ajustar = true;
       this.equipos = Array.isArray(j.equipos) ? j.equipos : [];
       this.hora = Date.now();
+      this._desf = (Number(j.hora) || this.hora) - this.hora;
       this.diag = { campos: j.campos || [], sensores: j.sensores || [] };
       this.error = null;
       this.espera = this.CADA;
+      this.medirRitmo();
+      this.programar();
     }, e => {
       this.error = e.codigo || 'red';
       this.errorHora = Date.now();
+      this._fase = 0;
       this.espera = Math.min(300, this.espera * 2);
     }).then(() => { this.pidiendo = null; this.pintar(); });
     return this.pidiendo;
   },
   reintentar() { this.errorHora = 0; this.espera = this.CADA; this.traer(); },
+  /* Cuándo volver a preguntar (Juan, 09/12/2026: «en algunos momentos, en lugar de actualizar en 30 segundos, en el de nosotros
+     actualiza como en 60 segundos»). Antes se preguntaba 30 s después de cada respuesta: con lo que tarda la respuesta, cada vuelta
+     salía de 31 a 34 s, el mapa se iba corriendo frente a los 30 s del GPS y cada tanto preguntaba justo antes de que llegara el
+     punto nuevo del carro: se quedaba quieto 60 s y luego saltaba dos puntos (unas 10 veces por hora).
+     Ahora, con un carro escogido que va andando, se pregunta al compás de él: MARGEN s después de que le toca su punto (el GPS
+     manda la hora de cada punto; _desf es lo que va del reloj del servidor al del computador) y, si el punto viene tarde, una vez
+     más a los OTRA_VEZ s. Sin carro escogido, si está quieto o sin tocar nada, como siempre: CADA s después de la última
+     respuesta. En promedio sigue siendo una pregunta cada 30 s.
+     Si al preguntar otra vez el punto tampoco llegó, no se insiste en 5 minutos: si el reloj del GPS de ese carro anda corrido,
+     se le preguntaría el doble.
+     junto: al escoger o soltar un carro, sin esperar más de lo que ya iba a esperar */
+  programar(junto) {
+    const ahora = Date.now(), cada = this.cada() * 1000, M = this.MARGEN * 1000;
+    const e = this.sel && !this.quieto() && (this.equipos || []).find(x => String(x.id != null ? x.id : x.nombre) === this.sel);
+    if (this._otraVa && !junto) { if (e && e.ts === this._otra) this._inutil = ahora; this._otraVa = false; }
+    let t = 0;
+    if (e && e.ts) {
+      const P = this.periodo(this.sel) * 1000, ts = e.ts * 1000 - this._desf, edad = ahora - ts, tarde = edad > P + 1000;
+      if (edad > -5000 && edad < 2 * P + M) {
+        if (tarde && junto) t = ahora + this.OTRA_VEZ * 1000;
+        else if (tarde && this._otra !== e.ts && ahora - this._inutil > 300000) { this._otra = e.ts; this._otraVa = true; t = ahora + this.OTRA_VEZ * 1000; }
+        else {
+          t = ts + M + cada;
+          while (t < ahora + 5000) t += cada;
+          t = Math.min(t, ahora + cada + M);
+        }
+      }
+    }
+    this._fase = t && junto ? Math.min(t, this.proxima()) : t;
+  },
+  /* La próxima pregunta: al compás del carro escogido o, si no, CADA s después de la última respuesta */
+  proxima() { return this._fase || this.hora + this.cada() * 1000; },
+  /* Cada cuánto manda su punto cada equipo (andando, casi siempre 30 s): la mediana de las últimas veces */
+  medirRitmo() {
+    (this.equipos || []).forEach(e => {
+      if (!e.ts) return;
+      const id = String(e.id != null ? e.id : e.nombre), r = this._ritmo[id] || (this._ritmo[id] = { ts: e.ts, d: [] });
+      if (e.ts <= r.ts) return;
+      if (e.ts - r.ts <= 600) { r.d.push(e.ts - r.ts); if (r.d.length > 6) r.d.shift(); }
+      r.ts = e.ts;
+    });
+  },
+  periodo(id) {
+    const r = this._ritmo[id], d = r ? r.d.slice().sort((a, b) => a - b) : [];
+    return Math.min(120, Math.max(this.CADA, d.length ? d[d.length >> 1] : this.CADA));
+  },
 
   /* ---------------- Lo que se calcula de cada equipo ---------------- */
   vehiculos() {
@@ -9831,6 +9892,7 @@ const EnVivo = {
   elegir(id) {
     this.sel = id ? String(id) : null;
     if (!this.sel) this.seguir = false;
+    this.programar(true);
     this.pintar();
     const v = this.sel && this.vehiculos().find(x => x.id === this.sel);
     if (!v || !this._m) return;
@@ -9899,7 +9961,7 @@ const EnVivo = {
     const r = $('.en-vivo');
     if (r) r.innerHTML = this.relojHtml();
     if (document.hidden || this.pidiendo || this.pausado() || (this.error && this.FIJOS.includes(this.error))) return;
-    if (Date.now() - Math.max(this.hora, this.errorHora) >= (this.error ? this.espera : this.cada()) * 1000) this.traer();
+    if (this.error ? Date.now() - Math.max(this.hora, this.errorHora) >= this.espera * 1000 : Date.now() >= this.proxima()) this.traer();
   },
   pantalla() { return document.documentElement.classList.contains('en-pantalla'); },
   alternarPantalla() {
@@ -11543,6 +11605,15 @@ const TallerRep = {
     const c = { t: 0, r: 0, dudosas: 0 };
     (x.ordenes || []).forEach(id => { const o = Compras.porId(id); if (!o) c.dudosas++; else if (o.tipo === 'SERVICIO') c.t++; else c.r++; });
     return c;
+  },
+  /* En el caso, debajo de «Hacer la OS» y «Hacer la OC» (Juan, 09/12/2026: «que esa opción también esté al momento de yo crear las
+     órdenes… poner ese botón afuera»): el mismo de «Editar todo», y se guarda enseguida (ver Acciones.casoMismo) */
+  botonCaso(r) {
+    if (!r || r.tipo !== 'correctivo') return '';
+    return '<button type="button" class="zchip cs-mismo' + (r.repMismo ? ' on' : '') + '" data-act="casoMismo" data-m="' + attr(r.id) + '" aria-pressed="' +
+      Boolean(r.repMismo) + '" title="' + (r.repMismo ? 'El mismo taller puso los repuestos. Clic para quitarlo' :
+        'Si el mismo taller puso los repuestos: no hace falta otro proveedor de repuestos') + '">' + (r.repMismo ? Icon('check', '', 11) : '') +
+      'El taller también puso los repuestos</button>';
   },
   /* Lo que vale cada lado: con órdenes (las que llegan de Facturación y son de
      su vehículo), su suma; sin ninguna, lo escrito. «espera»: lo que todavía no
@@ -18197,7 +18268,7 @@ Object.assign(Ventanas, {
           '<button type="button" class="btn btn-sm btn-ghost btn-icon" data-act="copiarOrden" data-o="' + attr(o.orden_id) + '" title="Copiar la orden y la placa" ' +
           'aria-label="Copiar la orden y la placa">' + Icon('copiar', '', 14) + '</button></div>').join('') : '<div class="txt-3 fs12">Todavía sin órdenes</div>') +
         '<span class="link fs12" data-act="casoOrdenes" data-m="' + attr(r.id) + '">' + (c.esta.length ? 'Relacionar o quitar órdenes' : '+ Relacionar una orden') +
-          '</span>' + HacerOrden.botones(r, c) + '</div>' + Cubre.pregunta(r, c) +
+          '</span>' + HacerOrden.botones(r, c) + TallerRep.botonCaso(r) + '</div>' + Cubre.pregunta(r, c) +
       dato(fin ? 'Valor' : 'Valor hasta hoy', c.valor ? '<b>' + esc(Money.format(c.valor)) + '</b>' : '')) +
       /* Lo que costó lo de las llantas, escrito en los avances: sale de ese valor (ver Plano.reparto) */
       (!Cubre.de(r) && Llantas.valorEscrito(r) != null && (!(r.partes || []).length || (r.partes || []).some(x => x.k !== 'llantas'))
@@ -19412,6 +19483,31 @@ Object.assign(Acciones, {
     if (m && m._pintarCaso) m._pintarCaso();
     Toast.show('Listo: <b>' + esc(d.x.nombre) + '</b> quedó ' + (d.mismo ? 'solo de taller' : 'de taller') + (r.numero ? ' en ' + esc(r.numero) : '') + '.' +
       (rep ? '<br>En repuestos quedó ' + esc(rep.nombre) + ', de la ' + esc(oc.codigo) + '.' : ''));
+    Router.pintar(true);
+  },
+  /* «El taller también puso los repuestos» desde el caso (ver TallerRep.botonCaso), como en «Editar todo»: al ponerlo, un solo valor (la
+     suma) y sin proveedor de repuestos; al quitarlo, en repuestos queda el de la OC del caso, si tiene una */
+  casoMismo(el) {
+    const r = Datos.mantenimientos.find(x => x.id === el.dataset.m), u = r && Q.unidad(r.unidad);
+    if (!r) return;
+    const cual = '<b>' + esc([r.numero, u ? UI.placaTxt(u) : ''].filter(Boolean).join(' · ')) + '</b>';
+    if (!r.repMismo) {
+      const antes = Q.repDe(r);
+      if (TallerRep.lados(r).partido) {
+        const v = (r.valorTaller || 0) + (r.valorRep || 0);
+        if (v) r.valor = v; else delete r.valor;
+        ['valorTaller', 'valorRep', 'aMano'].forEach(k => { delete r[k]; });
+      }
+      ProvFact.ponerRep(r, null, true);
+      Toast.show('Listo: en ' + cual + ' el taller también puso los repuestos.' + (antes ? '<br>Se quitó ' + esc(antes.nombre) + ' de repuestos.' : ''));
+    } else {
+      const oc = Compras.deArreglo(r).esta.find(o => o.tipo !== 'SERVICIO'), y = oc && ProvFact.deOrden(oc), rep = y && y.activo ? ProvFact.leer('f:' + y.id) : null;
+      ProvFact.ponerRep(r, rep, false);
+      if (rep) r.repDeOrden = oc.orden_id;
+      Toast.show('Listo: en ' + cual + ' los repuestos ya no son del taller.' + (rep ? '<br>En repuestos quedó ' + esc(rep.nombre) + ', de la ' + esc(oc.codigo) + '.' : ''));
+    }
+    const m = el.closest('.modal-bd');
+    if (m && m._pintarCaso && m.dataset.caso === r.id) m._pintarCaso();
     Router.pintar(true);
   },
   /* El arreglo que no se paga desde Flota (ver Cubre), desde el caso: la ventanita para anotar cuánto se pagó (Juan, 22/11/2026). Si
