@@ -1029,6 +1029,102 @@ html[data-theme="dark"] .tbl-busca mark{background:rgba(250,204,21,.32);color:va
 @media (max-width:600px){
   .mp-lf,.mp-lf.chico{height:380px}
 }
+/* El mapa en vivo del GPS (ver EnVivo): la lista a la izquierda y el mapa grande. En pantalla completa ocupa toda la ventana */
+.envivo{position:relative;isolation:isolate;display:grid;grid-template-columns:282px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-areas:"barra barra" "lista mapa" "pie pie";height:calc(100vh - 232px);min-height:520px;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--sh-1);overflow:hidden}
+html.en-pantalla .envivo{position:fixed;inset:0;z-index:100;height:auto;min-height:0;border:0;border-radius:0}
+html.en-pantalla body{overflow:hidden}
+.en-barra{grid-area:barra;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:9px 12px;border-bottom:1px solid var(--border)}
+.en-tit{display:none;font-size:14px;font-weight:700;color:var(--text);margin-right:10px}
+html.en-pantalla .en-tit{display:inline}
+.en-fi{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border:1px solid var(--border);border-radius:999px;background:var(--surface);
+  font:600 12px var(--font);color:var(--text-2);cursor:pointer}
+.en-fi b{font-variant-numeric:tabular-nums;color:var(--text);font-weight:700}
+.en-fi.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.en-d{width:9px;height:9px;border-radius:50%;flex:0 0 9px;background:var(--c)}
+.envivo .ok{--c:var(--ok-500)} .envivo .warn{--c:var(--warn-500)} .envivo .gris{--c:var(--ink-400)} .envivo .bad{--c:var(--dang-500)}
+.en-vivo{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--text-3);margin-right:4px;font-variant-numeric:tabular-nums}
+.en-vivo i{width:8px;height:8px;border-radius:50%;background:var(--ok-500);box-shadow:0 0 0 3px rgba(18,145,90,.18)}
+.en-vivo i.no{background:var(--dang-500);box-shadow:0 0 0 3px rgba(200,55,45,.16)}
+.en-vivo i.espera{background:var(--ink-400);box-shadow:none}
+.en-lista{grid-area:lista;border-right:1px solid var(--border);overflow:auto;min-height:0}
+.en-bus{position:sticky;top:0;z-index:1;background:var(--surface);padding:10px 12px 9px;border-bottom:1px solid var(--border)}
+.en-bus label{display:flex;align-items:center;gap:7px;height:32px;padding:0 10px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);color:var(--text-3)}
+.en-bus input{flex:1;min-width:0;border:0;outline:0;background:none;font:12.5px var(--font);color:var(--text)}
+.en-g{display:flex;align-items:center;gap:7px;padding:11px 12px 4px;font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text-3)}
+.en-f{display:flex;align-items:center;gap:10px;padding:6px 12px 6px 9px;cursor:pointer;border-left:3px solid transparent}
+.en-f:hover{background:var(--surface-2)}
+.en-f.on{background:var(--accent-soft);border-left-color:var(--accent)}
+.en-ft{min-width:0;flex:1;display:grid;gap:1px}
+.en-ft b{font-family:var(--mono);font-size:12.5px;font-weight:650;letter-spacing:.03em;color:var(--text)}
+.en-ft span{font-size:11.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.en-k{font-size:11.5px;color:var(--text-2);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;font-weight:600}
+.en-nada{padding:18px 14px;font-size:12.5px;color:var(--text-3)}
+.en-mapa{grid-area:mapa;position:relative;min-height:0;background:#e8edf1}
+.en-l{position:absolute;inset:0;z-index:0}
+.en-lf{position:absolute;inset:0}
+.en-l .leaflet-container{font:inherit;background:#e8edf1}
+.en-l .leaflet-tile-pane{filter:saturate(.55) brightness(1.03)}
+.en-pie{grid-area:pie;display:flex;align-items:center;gap:7px;padding:7px 12px;border-top:1px solid var(--border);font-size:11.5px;color:var(--text-3)}
+.en-pie svg{color:var(--ok-500);flex:0 0 auto}
+.en-pie span:nth-of-type(2){margin-left:auto}
+.en-m{background:none;border:0}
+.en-mk{position:relative;width:22px;height:22px}
+.en-pt{position:absolute;inset:0;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 1px 3px rgba(13,19,25,.4);display:flex;align-items:center;justify-content:center}
+.en-mk.bad .en-pt{border-style:dashed}
+.en-pl{position:absolute;left:26px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap;background:#fff;
+  border:1px solid rgba(13,19,25,.16);border-radius:6px;padding:2px 6px;box-shadow:0 1px 3px rgba(13,19,25,.2);font:700 11.5px/1.3 var(--mono);color:#161d24;letter-spacing:.02em;cursor:pointer}
+.en-pl small{font:600 10.5px/1 var(--font);color:#6b7c8c;letter-spacing:0}
+.en-mk.warn .en-pl small{color:#8f5f06} .en-mk.bad .en-pl small{color:#93261e}
+.en-mk.izq .en-pl{left:auto;right:26px}
+.en-mk.sel .en-pt{transform:scale(1.2);box-shadow:0 0 0 5px rgba(42,82,173,.28),0 1px 3px rgba(13,19,25,.4)}
+.en-mk.sel .en-pl{border-color:#2a52ad;color:#2a52ad;box-shadow:0 0 0 2px rgba(42,82,173,.18),0 1px 3px rgba(13,19,25,.2)}
+.en-gp{position:relative;width:12px;height:12px;border-radius:3px;background:#3a4753;border:2px solid #fff;box-shadow:0 1px 3px rgba(13,19,25,.4)}
+.en-gc{position:absolute;right:17px;top:50%;transform:translateY(-50%);background:#fff;border:1px solid rgba(13,19,25,.16);border-radius:8px;
+  box-shadow:0 2px 6px rgba(13,19,25,.22);padding:6px 9px 7px;white-space:nowrap;cursor:default}
+.en-gc::before{content:"";position:absolute;right:-5px;top:50%;margin-top:-4px;width:8px;height:8px;background:#fff;border-right:1px solid rgba(13,19,25,.16);
+  border-top:1px solid rgba(13,19,25,.16);transform:rotate(45deg)}
+.en-gp.der .en-gc{right:auto;left:17px}
+.en-gp.der .en-gc::before{right:auto;left:-5px;border:0;border-left:1px solid rgba(13,19,25,.16);border-bottom:1px solid rgba(13,19,25,.16)}
+.en-gc h5{margin:0 0 4px;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#4e5d6b}
+.en-gc div{display:flex;align-items:center;gap:6px;font:700 11.5px/1.55 var(--mono);color:#161d24;cursor:pointer}
+.en-gc div:hover{color:#2a52ad}
+.en-gc div small{font:600 10.5px var(--font);color:#6b7c8c;margin-left:4px}
+.en-gc .en-d{width:8px;height:8px;flex-basis:8px}
+.en-fc{position:absolute;top:12px;right:12px;z-index:2;width:312px;max-height:calc(100% - 24px);overflow:auto;background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;box-shadow:var(--sh-pop)}
+.en-fc-h{display:flex;gap:10px;align-items:center;padding:12px 12px 9px}
+.en-fc-h .thumb{width:52px;height:36px}
+.en-fc-t{min-width:0}
+.en-fc-t b{font-family:var(--mono);font-size:15px;font-weight:700;letter-spacing:.03em}
+.en-fc-t span{display:block;font-size:11.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.en-x{margin-left:auto;align-self:flex-start;color:var(--text-3);cursor:pointer;line-height:0;padding:2px}
+.en-fc-e{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 12px 10px;font-size:12px;color:var(--text-2)}
+.en-dl{display:grid;grid-template-columns:92px 1fr;gap:6px 10px;padding:10px 12px;border-top:1px solid var(--border);font-size:12px;margin:0}
+.en-dl dt{color:var(--text-3)} .en-dl dd{margin:0;color:var(--text)}
+.en-dl dd small{color:var(--text-3);font-size:11.5px}
+.en-fc-b{display:flex;gap:6px;flex-wrap:wrap;padding:9px 12px;border-top:1px solid var(--border);background:var(--surface-2)}
+.en-fc-b .on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.en-aviso{position:absolute;left:56px;right:12px;top:12px;z-index:2;display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:8px;
+  background:linear-gradient(var(--warn-50),var(--warn-50)),var(--surface);border:1px solid var(--warn-500);color:var(--warn-700);font-size:12px;box-shadow:var(--sh-1)}
+.en-aviso svg{flex:0 0 auto}
+.en-vacio{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:2;width:min(420px,calc(100% - 32px));background:var(--surface);
+  border:1px solid var(--border);border-radius:12px;box-shadow:var(--sh-pop);padding:16px 18px;font-size:12.5px;color:var(--text-2);text-align:center}
+.en-vacio b{display:block;color:var(--text);font-size:14px;margin-bottom:4px}
+.en-vacio .btn{margin-top:10px}
+.en-vacio small{display:block;margin-top:8px;color:var(--text-3);font-size:11px;word-break:break-word}
+@media (max-width:760px){
+  .envivo{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 62vh auto auto;grid-template-areas:"barra" "mapa" "lista" "pie";height:auto;min-height:0}
+  html.en-pantalla .envivo{grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"barra" "mapa" "pie"}
+  html.en-pantalla .en-lista{display:none}
+  .en-lista{border-right:0;border-top:1px solid var(--border)}
+  .en-bus{position:static}
+  .en-vivo{margin-left:0;flex-basis:100%;order:9}
+  .en-fc{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:58%}
+  .en-aviso{left:52px;right:8px}
+  .en-pie span:nth-of-type(2){display:none}
+}
 /* La foto del vehículo en chiquito, al lado de la placa (ver Plano.fotito):
    en Mantenimientos y en Llantas, para comparar con el dibujo */
 .pl-foto{position:relative;flex:0 0 auto;display:block;width:84px;height:56px;padding:0;border-radius:var(--radius);overflow:hidden;
@@ -6520,7 +6616,7 @@ const UIState = {
   /* El área GPS y su pestaña en la ficha: semana o mes, y desde cuándo. El
      mapa (ver MapaGPS): la pestaña, los vehículos marcados (abre sin ninguno:
      Juan los va marcando uno por uno, 02/11/2026) y lo que se ve */
-  gps: { modo: 'semana', desde: null, tab: 'resumen', mapa: { ids: [], capas: { viajes: true, paradas: false, excesos: false } } },
+  gps: { modo: 'semana', desde: null, tab: 'vivo', mapa: { ids: [], capas: { viajes: true, paradas: false, excesos: false } } },
   /* El área Llantas: el tipo de vehículo, la llanta escogida y el período */
   llantas: { tipo: 'todos', u: null, pos: null, periodo: '12' },
   /* El área Rutas: la pestaña, la semana que se ve (su lunes; null es la de
@@ -9326,6 +9422,471 @@ const MapaGPS = {
   abrirCorta(m, v, donde) {
     L.popup().setLatLng(donde).setContent('<b>' + esc(v.A.n) + ' → ' + esc(v.B.n) + '</b><br>' + v.n + (v.n === 1 ? ' viaje' : ' viajes') + (v.tipo === 'fruta' ? ' con fruta' : '') +
       ' · ' + Math.round(v.km).toLocaleString('es-CO') + ' km<br><span class="m">' + esc(this.placas(v.us)) + '</span>').openOn(m.mapa);
+  }
+};
+
+/* El mapa en vivo del GPS (Juan, 09/12/2026: «un mapa gigantesco en donde yo pudiera ver punto por punto en dónde está cada
+   camión»; el del GPS es feo y hay que hacerle zoom). Lo trae la función «flota-gps» de Supabase (supabase/functions/flota-gps),
+   que SOLO LEE el GPS con el usuario de Juan: en Flota no hay ningún botón para apagar ni para mandarle órdenes a un vehículo
+   («eso lo tendría yo que decidir»; eso se sigue haciendo en la plataforma del GPS).
+   · Cada vehículo con su placa siempre a la vista: verde en ruta (con flecha y velocidad), ámbar quieto con el motor encendido
+     (y cuánto lleva), gris apagado y rojo sin señal. Los que están quietos en el mismo sitio (la base) van en una sola tarjeta.
+   · Se le pregunta al GPS cada 30 s mientras la pestaña está abierta y la ventana a la vista. Nada se guarda: las posiciones
+     viven solo en la memoria de la página.
+   · Si nadie lo toca en 15 minutos se pone en pausa, hasta que lo vuelvan a usar; en pantalla completa sigue, cada 60 s. Las
+     consultas del plan gratis son de todo el proyecto, y así el GPS tampoco bloquea la cuenta por preguntarle tanto (el panel,
+     09/12/2026).
+   · Los km que cuentan son los del preoperacional (Juan: el GPS se va atrasando y no es exacto); el odómetro del GPS sale
+     solo para comparar.
+   · «Pantalla completa» es de toda la página, con una clase en <html>: así el refresco de la nube, que vuelve a pintar la
+     vista, no la cierra. */
+const EnVivo = {
+  CADA: 30,
+  /* Minutos sin tocar nada para la pausa (o para ir más despacio, en pantalla completa) */
+  QUIETO: 15,
+  ORDEN: ['ok', 'warn', 'gris', 'bad'],
+  ESTADOS: { ok: ['En ruta', 'En ruta'], warn: ['Detenidos', 'Detenido'], gris: ['Apagados', 'Apagado'], bad: ['Sin señal', 'Sin señal'] },
+  TXT: {
+    sin_conexion: 'Falta conectar el GPS: el usuario y la clave van en Supabase, en los secretos de las Edge Functions (FLOTA_GPS_USUARIO y FLOTA_GPS_CLAVE).',
+    sin_funcion: 'Falta publicar en Supabase la función «flota-gps».',
+    clave_gps: 'El GPS no aceptó el usuario y la clave. Si cambió la clave del GPS, cámbiela también en los secretos de Supabase (FLOTA_GPS_CLAVE).',
+    gps_ocupado: 'El GPS pidió esperar un momento. Se intenta otra vez solo.',
+    gps_no_responde: 'El GPS no está respondiendo. Se intenta otra vez solo.',
+    gps_error: 'El GPS respondió con un error. Se intenta otra vez solo.',
+    sin_permiso: 'Esta cuenta no tiene permiso para ver Flota.',
+    no_autorizado: 'La sesión venció: vuelva a entrar a Flota.',
+    red: 'No se pudo hablar con el GPS. Revise el internet, o que la función «flota-gps» esté publicada en Supabase. Se intenta otra vez solo.'
+  },
+  /* Con estos no se vuelve a intentar solo: hay que arreglar algo antes (y con la clave mala, el GPS podría bloquear la cuenta) */
+  FIJOS: ['sin_conexion', 'sin_funcion', 'clave_gps', 'sin_permiso', 'no_autorizado'],
+  equipos: null, hora: 0, error: null, errorHora: 0, espera: 30, pidiendo: null, diag: null,
+  sel: null, filtro: '', busca: '', ruta: true, seguir: false,
+  recorridos: {},
+  _m: null, _reloj: null, _ajustar: false, _oye: false, _dt: 0, _uso: 0,
+
+  url() { return NUBE.url + '/functions/v1/flota-gps'; },
+  async pedir(cuerpo) {
+    const t = await Nube.token();
+    const falla = codigo => Object.assign(new Error(codigo), { codigo });
+    if (!t) throw falla('no_autorizado');
+    let r;
+    try {
+      r = await fetch(this.url(), { method: 'POST', cache: 'no-store', body: JSON.stringify(cuerpo),
+        headers: { 'Content-Type': 'application/json', apikey: NUBE.llave, Authorization: 'Bearer ' + t },
+        signal: AbortSignal.timeout ? AbortSignal.timeout(45000) : undefined });
+    } catch (e) { throw falla('red'); }
+    let j = null;
+    try { j = await r.json(); } catch (e) { /* no vino JSON */ }
+    if (r.ok && j && j.ok === true) return j;
+    throw falla((j && j.error) || (r.status === 404 ? 'sin_funcion' : r.status >= 500 ? 'gps_error' : 'http_' + r.status));
+  },
+  traer() {
+    if (this.pidiendo) return this.pidiendo;
+    this.pidiendo = this.pedir({ accion: 'equipos' }).then(j => {
+      if (!this.equipos) this._ajustar = true;
+      this.equipos = Array.isArray(j.equipos) ? j.equipos : [];
+      this.hora = Date.now();
+      this.diag = { campos: j.campos || [], sensores: j.sensores || [] };
+      this.error = null;
+      this.espera = this.CADA;
+    }, e => {
+      this.error = e.codigo || 'red';
+      this.errorHora = Date.now();
+      this.espera = Math.min(300, this.espera * 2);
+    }).then(() => { this.pidiendo = null; this.pintar(); });
+    return this.pidiendo;
+  },
+  reintentar() { this.errorHora = 0; this.espera = this.CADA; this.traer(); },
+
+  /* ---------------- Lo que se calcula de cada equipo ---------------- */
+  vehiculos() {
+    return (this.equipos || []).map(e => {
+      const u = GPS.unidadDe(e.nombre);
+      return { e, u, k: this.clase(e), id: String(e.id != null ? e.id : e.nombre), pl: u ? UI.placaTxt(u) : this.placaTxt(e.nombre) };
+    }).sort((a, b) => this.ORDEN.indexOf(a.k) - this.ORDEN.indexOf(b.k) || a.pl.localeCompare(b.pl));
+  },
+  placaTxt(n) { const k = GPS.clave(n); return /^[A-Z]{3}\d{3}$/.test(k) ? k.slice(0, 3) + ' ' + k.slice(3) : String(n || ''); },
+  /* El estado que da el GPS (online andando, engine quieto con el motor encendido, ack quieto y offline sin señal), con la
+     velocidad y el motor por si no lo da */
+  clase(e) {
+    if (e.la == null || e.lo == null || e.estado === 'offline') return 'bad';
+    if ((e.vel || 0) >= 3 && e.estado !== 'ack' && e.estado !== 'engine') return 'ok';
+    if (e.estado === 'engine' || e.motor === true) return 'warn';
+    if (!e.estado && e.ts && Date.now() / 1000 - e.ts > 1800) return 'bad';
+    return 'gris';
+  },
+  visibles() { const vs = this.vehiculos(); return this.filtro ? vs.filter(v => v.k === this.filtro) : vs; },
+  norm: t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ''),
+  buscable(v) { const c = this.conductor(v); return this.norm(v.pl + ' ' + v.e.nombre + ' ' + (c ? c.nombre : '') + ' ' + this.dondeTxt(v.e)); },
+  dondeTxt(e) { if (e.la == null) return 'Sin posición'; const l = GPS.lugarDe(e.la, e.lo); return l ? l.n : GPS.pueblo(e.la, e.lo); },
+  /* Cuánto lleva quieto, como lo manda el GPS («1h 10min 5s», «25min 0s» o en segundos), corto: «1 h 10 min», «25 min» */
+  durTxt(t) {
+    const s = String(t == null ? '' : t).toLowerCase().trim();
+    if (/^\d+$/.test(s)) return +s ? this.lapso(+s) : '';
+    const de = re => { const m = re.exec(s); return m ? +m[1] : 0; };
+    const n = de(/(\d+)\s*d/) * 86400 + de(/(\d+)\s*h/) * 3600 + de(/(\d+)\s*min/) * 60 + de(/(\d+)\s*s(?![a-z])/);
+    return n ? this.lapso(n) : '';
+  },
+  seg(ts) { return Math.max(0, Math.round(Date.now() / 1000 - ts)); },
+  lapso(s) {
+    return s < 60 ? s + ' s' : s < 3600 ? Math.round(s / 60) + ' min' : s < 86400 ? Math.floor(s / 3600) + ' h' + (s % 3600 >= 60 ? ' ' + Math.floor(s % 3600 / 60) + ' min' : '')
+      : Math.floor(s / 86400) + (s < 172800 ? ' día' : ' días');
+  },
+  horaTxt: ts => new Date(ts * 1000).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }),
+  cuando(ts) {
+    const hoy = Fecha.iso(new Date()), f = Fecha.iso(new Date(ts * 1000));
+    return (f === hoy ? 'las ' : f === Rutas.mas(hoy, -1) ? 'ayer ' : Rutas.dia(f) + ', ') + this.horaTxt(ts);
+  },
+  /* «2026-12-09 06:15:00» o «09-12-2026 06:15:00» → 6:15 a. m. */
+  horaDe(t) {
+    const m = /(\d{1,2}):(\d{2})/.exec(String(t || '').split(/[ T]/)[1] || '');
+    if (!m) return '';
+    const h = +m[1];
+    return (h % 12 || 12) + ':' + m[2] + (h < 12 ? ' a. m.' : ' p. m.');
+  },
+  /* Lo que va al lado de la placa, en el mapa y en la lista */
+  corto(v) {
+    const e = v.e;
+    if (v.k === 'ok') return Math.round(e.vel) + ' km/h';
+    if (v.k === 'warn') return this.durTxt(e.parado);
+    if (v.k === 'bad') return e.ts ? this.lapso(this.seg(e.ts)) : '';
+    return '';
+  },
+  linea(v) {
+    const e = v.e, d = this.dondeTxt(e), c = this.conductor(v);
+    if (v.k === 'ok') return d + (c ? ' · ' + Rutas.cortoNombre(c.nombre) : '');
+    if (v.k === 'warn') return 'Motor encendido · ' + d;
+    if (v.k === 'gris') return 'Apagado' + (this.durTxt(e.parado) ? ' hace ' + this.durTxt(e.parado) : '') + ' · ' + d;
+    return 'Sin señal' + (e.ts ? ' desde ' + this.cuando(e.ts) : '') + (e.la != null ? ' · ' + d : '');
+  },
+  /* El viaje de hoy en Rutas: el que va en curso, o el último que se hizo, o el programado */
+  viaje(v) {
+    if (!v.u) return null;
+    const hoy = Fecha.iso(new Date()), vs = (Datos.viajes || []).filter(x => x.unidad === v.u.id && x.fecha === hoy && x.estado !== 'no');
+    return vs.find(x => x.estado !== 'prog' && x.estado !== 'hecho') || vs.filter(x => x.estado === 'hecho').pop() || vs[0] || null;
+  },
+  conductor(v) { const x = this.viaje(v); return (x && Rutas.conductor(x)) || (v.u ? Q.conductorDe(v.u) : null) || null; },
+
+  /* ---------------- Lo que se pinta ---------------- */
+  area() {
+    return '<div class="envivo">' + this.barraHtml() +
+      '<div class="en-lista"><div class="en-bus"><label>' + Icon('search', '', 14) + '<input id="enBusca" type="search" placeholder="Buscar placa o conductor" value="' +
+        attr(this.busca) + '" autocomplete="off"></label></div><div class="en-filas">' + this.filasHtml() + '</div></div>' +
+      '<div class="en-mapa"><div class="en-l" data-vivo="1"><div class="mp-aviso">' + Icon('pin', '', 16) + '<span>Cargando el mapa…</span></div></div>' +
+        '<div class="en-ficha">' + this.fichaHtml() + '</div><div class="en-avisos">' + this.avisoHtml() + '</div></div>' +
+      '<div class="en-pie">' + Icon('shieldOk', '', 14) + '<span><b>Solo para ver.</b> Desde Flota no se puede apagar ni mandarle órdenes a ningún vehículo.</span>' +
+        '<span>Toque una placa para ver su recorrido de hoy</span></div></div>';
+  },
+  barraHtml() {
+    const vs = this.vehiculos(), n = k => vs.filter(v => v.k === k).length;
+    return '<div class="en-barra"><span class="en-tit">Flota en vivo</span>' +
+      '<button type="button" class="en-fi' + (!this.filtro ? ' on' : '') + '" data-act="vivoFiltro" data-v="">Todos <b>' + vs.length + '</b></button>' +
+      this.ORDEN.map(k => '<button type="button" class="en-fi' + (this.filtro === k ? ' on' : '') + '" data-act="vivoFiltro" data-v="' + k + '"' +
+        (k === 'warn' ? ' title="Quietos con el motor encendido"' : '') + '><i class="en-d ' + k + '"></i>' + this.ESTADOS[k][0] + ' <b>' + n(k) + '</b></button>').join('') +
+      '<span class="en-vivo">' + this.relojHtml() + '</span>' +
+      '<button type="button" class="btn btn-sm" data-act="vivoTodos" title="Que se vean todos en el mapa">' + Icon('eye', '', 13) + 'Ver todos</button>' +
+      '<button type="button" class="btn btn-sm" data-act="vivoFull">' + (this.pantalla() ? Icon('x', '', 13) + 'Salir de pantalla completa' : Icon('externo', '', 13) + 'Pantalla completa') +
+      '</button></div>';
+  },
+  relojHtml() {
+    if (!this.hora) return this.error ? '<i class="no"></i>Sin conexión con el GPS' : '<i class="espera"></i>Preguntando al GPS…';
+    const hace = 'Actualizado hace ' + this.lapso(Math.round((Date.now() - this.hora) / 1000));
+    if (this.pausado()) return '<i class="espera"></i>' + hace + ' · en pausa hasta que lo vuelva a usar';
+    return '<i' + (this.error ? ' class="no"' : '') + '></i>' + hace + ' · cada ' + this.cada() + ' s';
+  },
+  filasHtml() {
+    if (!this.equipos) return '<div class="en-nada">' + (this.error ? esc(this.errorTxt()) : 'Preguntando al GPS dónde están…') + '</div>';
+    const b = this.norm(this.busca), vs = this.visibles().filter(v => !b || this.buscable(v).includes(b));
+    if (!vs.length) return '<div class="en-nada">' + (b ? 'Nada con «' + esc(this.busca) + '».' : this.equipos.length ? 'Ninguno así ahora.' : 'El GPS no mandó equipos.') + '</div>';
+    return this.ORDEN.map(k => {
+      const xs = vs.filter(v => v.k === k);
+      return xs.length ? '<div class="en-g"><i class="en-d ' + k + '"></i>' + this.ESTADOS[k][0] + ' · ' + xs.length + '</div>' + xs.map(v =>
+        '<div class="en-f' + (v.id === this.sel ? ' on' : '') + '" data-act="vivoSel" data-id="' + attr(v.id) + '"><i class="en-d ' + v.k + '"></i><div class="en-ft"><b>' +
+        esc(v.pl) + '</b><span>' + esc(this.linea(v)) + '</span></div><span class="en-k">' + esc(this.corto(v)) + '</span></div>').join('') : '';
+    }).join('');
+  },
+  fichaHtml() {
+    const v = this.sel && this.vehiculos().find(x => x.id === this.sel);
+    if (!v) return '';
+    const e = v.e, u = v.u, c = this.conductor(v), x = this.viaje(v), rc = this.recorridos[v.id] || {};
+    const pre = u && Aceite.medida(u) === 'km' ? Aceite.actual(u) : null, f = [];
+    const pill = v.k === 'ok' ? UI.pill('ok', 'En ruta · ' + Math.round(e.vel) + ' km/h') : v.k === 'warn' ? UI.pill('warn', 'Detenido · motor encendido')
+      : v.k === 'gris' ? UI.pill('nr', 'Apagado') : UI.pill('bad', 'Sin señal');
+    const rumbo = e.rumbo != null ? 'Va ' + ['al norte', 'al nororiente', 'al oriente', 'al suroriente', 'al sur', 'al suroccidente', 'al occidente', 'al noroccidente'][Math.round(e.rumbo / 45) % 8] : '';
+    const quieto = this.durTxt(e.parado);
+    f.push(['Dónde', esc(this.dondeTxt(e))]);
+    if (c) f.push(['Conductor', esc(Rutas.cortoNombre(c.nombre)) + (x ? ' <small>· el del viaje</small>' : '')]);
+    if (x) f.push(['En Rutas', esc((Rutas.ESTADOS[x.estado] || [x.estado])[0]) + ' <small>· ' + esc(Rutas.nombre(Rutas.ruta(x.ruta))) + '</small>']);
+    if (rc.cargando && rc.km == null) f.push(['Hoy', '<small>Trayendo el recorrido…</small>']);
+    else if (rc.km != null) f.push(['Hoy', (rc.arranque ? 'Arrancó a las ' + esc(this.horaDe(rc.arranque)) + ' <small>· ' : '<small>') + 'lleva ' + esc(Math.round(rc.km).toLocaleString('es-CO')) + ' km</small>']);
+    else if (rc.error) f.push(['Hoy', '<small>' + esc(this.TXT[rc.error] || 'No llegó el recorrido de hoy.') + '</small>']);
+    /* El km que cuenta (el del preoperacional, como en Cambios de aceite), y de dónde salió */
+    if (pre) f.push(['Km', esc(Aceite.fmt(u, pre.valor)) + ' <small>· ' + esc(Fecha.hace(pre.fecha) + ' · ' + ({ preoperacional: 'preoperacional', manual: 'escrita a mano',
+      excel: 'del registro manual', cambio: 'del cambio' }[pre.fuente] || pre.fuente || '')) + '</small>']);
+    if (e.odometro != null && (!u || Aceite.medida(u) === 'km')) f.push(['Odómetro GPS', esc(Math.round(e.odometro).toLocaleString('es-CO')) + ' km <small>· solo para comparar</small>']);
+    f.push(['Última señal', e.ts ? 'Hace ' + esc(this.lapso(this.seg(e.ts))) + ' <small>· ' + esc(this.cuando(e.ts)) + '</small>' : '—']);
+    const uu = u || { placa: e.nombre, tipo: 'carga', clase: '', marca: '', linea: '' };
+    return '<div class="en-fc"><div class="en-fc-h">' + UI.thumb(uu) + '<div class="en-fc-t"><b>' + esc(v.pl) + '</b><span>' +
+        esc(u ? [u.clase, UI.nombre(u)].filter(Boolean).join(' · ') : 'Equipo «' + e.nombre + '» del GPS, sin vehículo en Flota') + '</span></div>' +
+        '<span class="en-x" data-act="vivoSel" data-id="" title="Cerrar">' + Icon('x', '', 16) + '</span></div>' +
+      '<div class="en-fc-e">' + pill + '<span>' + esc(v.k === 'ok' ? rumbo : v.k !== 'bad' && quieto ? 'Hace ' + quieto : '') + '</span></div>' +
+      '<dl class="en-dl">' + f.map(([a, b]) => '<dt>' + a + '</dt><dd>' + b + '</dd>').join('') + '</dl>' +
+      '<div class="en-fc-b"><button type="button" class="btn btn-sm' + (this.ruta ? ' on' : '') + '" data-act="vivoRuta">' + Icon('ruta', '', 13) + 'Recorrido de hoy</button>' +
+        '<button type="button" class="btn btn-sm' + (this.seguir ? ' on' : '') + '" data-act="vivoSeguir" title="Que el mapa lo siga">' + Icon('pin', '', 13) + 'Seguirlo</button>' +
+        (u ? '<button type="button" class="btn btn-sm" data-act="irUnidad" data-u="' + attr(u.id) + '" data-tab="gps">' + Icon('truck', '', 13) + 'Ficha</button>' : '') + '</div></div>';
+  },
+  errorTxt() { return this.TXT[this.error] || 'No se pudo hablar con el GPS (' + this.error + '). Se intenta otra vez solo.'; },
+  avisoHtml() {
+    const boton = '<button type="button" class="btn btn-sm" data-act="vivoReintentar">' + Icon('refresh', '', 13) + 'Intentar otra vez</button>';
+    if (this.error && this.equipos) return '<div class="en-aviso">' + Icon('warn', '', 14) + '<span>' + esc(this.errorTxt()) + ' Lo que se ve es de hace ' +
+      esc(this.lapso(Math.round((Date.now() - this.hora) / 1000))) + '.' + (this.FIJOS.includes(this.error) ? ' <span class="link" data-act="vivoReintentar">Intentar otra vez</span>' : '') +
+      '</span></div>';
+    if (this.error) return '<div class="en-vacio"><b>Sin conexión con el GPS</b>' + esc(this.errorTxt()) + '<div>' + boton + '</div></div>';
+    if (!this.equipos || this.equipos.some(e => e.la != null)) return '';
+    const d = this.diag || {};
+    return '<div class="en-vacio"><b>El GPS no mandó posiciones</b>' + (this.equipos.length ? 'Llegaron ' + this.equipos.length + ' equipos, pero ninguno con su ubicación.'
+      : 'No llegó ningún equipo.') + '<small>Lo que mandó: ' + esc((d.campos || []).join(', ') || 'nada') + '</small><div>' + boton + '</div></div>';
+  },
+  /* Lo que cambia sin volver a pintar toda la vista: la barra, la lista, la tarjeta, el aviso y el mapa */
+  pintar() {
+    const raiz = $('.envivo');
+    if (!raiz) return;
+    const b = $('.en-barra', raiz), fl = $('.en-filas', raiz), fc = $('.en-ficha', raiz), av = $('.en-avisos', raiz);
+    if (b) b.outerHTML = this.barraHtml();
+    if (fl) fl.innerHTML = this.filasHtml();
+    if (fc) fc.innerHTML = this.fichaHtml();
+    if (av) av.innerHTML = this.avisoHtml();
+    this.dibujar();
+  },
+  pintarLista() { const fl = $('.en-filas'); if (fl) fl.innerHTML = this.filasHtml(); },
+
+  /* ---------------- El mapa ---------------- */
+  /* Después de pintar la vista (Router.pintar): el mapa a su hueco, el reloj andando y la búsqueda escuchando */
+  poner() {
+    const h = $('.en-l[data-vivo]');
+    if (!h) { this.parar(); return; }
+    this.andar();
+    if (!this.equipos && !this.pidiendo && !(this.error && this.FIJOS.includes(this.error))) this.traer();
+    const bus = $('#enBusca');
+    if (bus) {
+      bus.addEventListener('input', () => { this.busca = bus.value; this.pintarLista(); });
+      bus.addEventListener('keydown', ev => { if (ev.key === 'Enter') { const f = $('.en-filas .en-f'); if (f) this.elegir(f.dataset.id); } });
+    }
+    if (!MapaGPS._listo) {
+      MapaGPS.cargar().then(() => this.poner(), () => { const x = $('.en-l[data-vivo]'); if (x) x.innerHTML = this.sinMapa(); });
+      return;
+    }
+    try { this.montar(h); } catch (e) { console.error(e); h.innerHTML = this.sinMapa(); }
+  },
+  sinMapa() {
+    return '<div class="mp-aviso">' + Icon('warn', '', 16) + '<span>No se pudo cargar el mapa. Revise el internet. <span class="link" data-act="vivoMapa">Intentar otra vez</span></span></div>';
+  },
+  montar(h) {
+    let m = this._m;
+    if (!m) {
+      const el = document.createElement('div');
+      el.className = 'en-lf';
+      h.textContent = '';
+      h.appendChild(el);
+      const mapa = L.map(el, { zoomControl: true, attributionControl: true, zoomSnap: 0.5 });
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(mapa);
+      m = this._m = { el, mapa, ruta: L.layerGroup().addTo(mapa), colas: L.layerGroup().addTo(mapa), marcas: L.layerGroup().addTo(mapa) };
+      /* La región mientras llegan las posiciones */
+      mapa.setView([9.9, -75.1], 7.5);
+      mapa.on('zoomend moveend', () => this.despejarLuego());
+      mapa.on('dragstart', () => { if (this.seguir) { this.seguir = false; const fc = $('.en-ficha'); if (fc) fc.innerHTML = this.fichaHtml(); } });
+      if (window.ResizeObserver) new ResizeObserver(() => { if (el.isConnected && el.offsetWidth) { mapa.invalidateSize(); this.despejarLuego(); } }).observe(el);
+    } else if (m.el.parentNode !== h) {
+      h.textContent = '';
+      h.appendChild(m.el);
+    }
+    m.mapa.invalidateSize();
+    this.dibujar();
+  },
+  color(v, def) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim() || def; },
+  marcaHtml(v) {
+    const e = v.e, c = this.corto(v);
+    const ic = v.k === 'ok' ? '<svg viewBox="0 0 24 24" width="13" height="13" style="transform:rotate(' + Math.round(e.rumbo || 0) + 'deg)"><path d="M12 2.5l6.5 17-6.5-4.2-6.5 4.2z" fill="#fff"/></svg>'
+      : v.k === 'warn' ? '<svg viewBox="0 0 24 24" width="11" height="11"><path d="M8.5 6v12M15.5 6v12" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></svg>'
+      : v.k === 'bad' ? '<svg viewBox="0 0 24 24" width="12" height="12"><path d="M12 6v7.5M12 17.5v.5" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></svg>'
+      : '<svg viewBox="0 0 24 24" width="8" height="8"><circle cx="12" cy="12" r="7" fill="#fff"/></svg>';
+    return '<div class="en-mk ' + v.k + (v.id === this.sel ? ' sel' : '') + '"><span class="en-pt">' + ic + '</span><span class="en-pl">' + esc(v.pl) +
+      (c ? '<small>' + esc(c) + '</small>' : '') + '</span></div>';
+  },
+  dibujar() {
+    const m = this._m;
+    if (!m || !m.el.isConnected) return;
+    const vs = this.visibles().filter(v => v.e.la != null), sel = this.sel;
+    m.marcas.clearLayers();
+    m.colas.clearLayers();
+    /* Los quietos a menos de 300 m entre sí (la base, la extractora) van en una sola tarjeta; el escogido, aparte */
+    const grupos = [], juntos = new Set();
+    vs.filter(v => v.k !== 'ok' && v.id !== sel).forEach(v => {
+      const g = grupos.find(x => GPS.dist(x.la, x.lo, v.e.la, v.e.lo) <= 0.3);
+      if (g) g.vs.push(v); else grupos.push({ la: v.e.la, lo: v.e.lo, vs: [v] });
+    });
+    grupos.filter(g => g.vs.length > 1).forEach(g => { g.vs.forEach(v => juntos.add(v.id)); this.marcaGrupo(g); });
+    const verde = this.color('--ok-500', '#12915a');
+    vs.filter(v => !juntos.has(v.id)).forEach(v => {
+      if (v.k === 'ok' && v.e.cola && v.e.cola.length > 1) L.polyline(v.e.cola, { color: verde, weight: 3.5, opacity: .45, lineCap: 'round', interactive: false }).addTo(m.colas);
+      const mk = L.marker([v.e.la, v.e.lo], { icon: L.divIcon({ className: 'en-m', html: this.marcaHtml(v), iconSize: [22, 22], iconAnchor: [11, 11] }),
+        zIndexOffset: v.id === sel ? 1000 : v.k === 'ok' ? 500 : 0, keyboard: false, title: v.pl });
+      mk.on('click', () => this.elegir(v.id));
+      mk.addTo(m.marcas);
+    });
+    this.dibujarRuta();
+    if (this._ajustar) { this._ajustar = false; this.encuadrar(); }
+    else if (this.seguir && sel) { const v = vs.find(x => x.id === sel); if (v) m.mapa.panTo([v.e.la, v.e.lo], { animate: true }); }
+    this.despejarLuego();
+  },
+  marcaGrupo(g) {
+    const l = GPS.lugarDe(g.la, g.lo), t = l ? (l.tipo === 'Base' ? 'En la base' : l.n) : 'Juntos aquí';
+    const html = '<div class="en-gp"><div class="en-gc"' + (l ? ' title="' + attr(l.n) + '"' : '') + '><h5>' + esc(t) + ' · ' + g.vs.length + '</h5>' + g.vs.map(v =>
+      '<div data-id="' + attr(v.id) + '"><i class="en-d ' + v.k + '"></i>' + esc(v.pl) + '<small>' + esc(v.k === 'warn' ? ('Motor ' + this.corto(v)).trim() : this.ESTADOS[v.k][1]) +
+      '</small></div>').join('') + '</div></div>';
+    const mk = L.marker([g.la, g.lo], { icon: L.divIcon({ className: 'en-m', html, iconSize: [12, 12], iconAnchor: [6, 6] }), keyboard: false });
+    mk.on('click', ev => { const f = ev.originalEvent && ev.originalEvent.target.closest && ev.originalEvent.target.closest('[data-id]'); if (f) this.elegir(f.dataset.id); });
+    mk.addTo(this._m.marcas);
+  },
+  dibujarRuta() {
+    const m = this._m;
+    m.ruta.clearLayers();
+    const rc = this.sel && this.ruta ? this.recorridos[this.sel] : null;
+    if (!rc || !rc.puntos || rc.puntos.length < 2) return;
+    const azul = this.color('--brand-500', '#2a52ad');
+    L.polyline(rc.puntos, { color: '#fff', weight: 8, opacity: .9, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(m.ruta);
+    L.polyline(rc.puntos, { color: azul, weight: 4.5, opacity: .9, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(m.ruta);
+    L.circleMarker(rc.puntos[0], { radius: 5, color: azul, weight: 2.5, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(m.ruta);
+  },
+  /* Que se vean todos (o el escogido con su recorrido), sin quedar debajo de la tarjeta ni de la tarjeta de la base */
+  margenes() {
+    const m = this._m, w = m.el.offsetWidth, h = m.el.offsetHeight, angosto = w < 700;
+    if (angosto) return { paddingTopLeft: [30, 30], paddingBottomRight: [30, this.sel ? Math.round(h * .5) : 30] };
+    return { paddingTopLeft: [Math.min(190, w * .22), 40], paddingBottomRight: [this.sel ? 350 : 60, 40] };
+  },
+  encuadrar() {
+    const m = this._m;
+    if (!m) return;
+    const ps = this.visibles().filter(v => v.e.la != null).map(v => [v.e.la, v.e.lo]);
+    if (!ps.length) return;
+    if (ps.length === 1) { m.mapa.setView(ps[0], 11); return; }
+    m.mapa.fitBounds(L.latLngBounds(ps), Object.assign({ maxZoom: 12 }, this.margenes()));
+  },
+  encuadrarRuta() {
+    const m = this._m, v = this.vehiculos().find(x => x.id === this.sel), rc = this.recorridos[this.sel];
+    if (!m || !v || !rc || !rc.puntos || rc.puntos.length < 2) return;
+    m.mapa.fitBounds(L.latLngBounds(rc.puntos.concat(v.e.la != null ? [[v.e.la, v.e.lo]] : [])), Object.assign({ maxZoom: 13 }, this.margenes()));
+  },
+  despejarLuego() { clearTimeout(this._dt); this._dt = setTimeout(() => this.despejar(), 60); },
+  /* Que las placas no se monten: si una choca con otra (o con una tarjeta), se pasa al otro lado. La tarjeta de los que están
+     juntos va a la izquierda del punto, o a la derecha si por la izquierda se sale del mapa */
+  despejar() {
+    const raiz = $('.en-mapa');
+    if (!raiz) return;
+    const choca = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, lim = raiz.getBoundingClientRect();
+    $$('.en-gp', raiz).forEach(gp => { gp.classList.remove('der'); if ($('.en-gc', gp).getBoundingClientRect().left < lim.left + 4) gp.classList.add('der'); });
+    const cajas = $$('.en-gc, .en-fc', raiz).map(el => el.getBoundingClientRect());
+    $$('.en-mk', raiz).sort((a, b) => b.classList.contains('sel') - a.classList.contains('sel')).forEach(mk => {
+      mk.classList.remove('izq');
+      const pl = $('.en-pl', mk);
+      let r = pl.getBoundingClientRect();
+      if (r.right > lim.right - 4 || cajas.some(c => choca(r, c))) { mk.classList.add('izq'); r = pl.getBoundingClientRect(); }
+      cajas.push(r, $('.en-pt', mk).getBoundingClientRect());
+    });
+  },
+
+  /* ---------------- Escoger, el recorrido y seguirlo ---------------- */
+  elegir(id) {
+    this.sel = id ? String(id) : null;
+    if (!this.sel) this.seguir = false;
+    this.pintar();
+    const v = this.sel && this.vehiculos().find(x => x.id === this.sel);
+    if (!v || !this._m) return;
+    const rc = this.recorridos[v.id];
+    if (this.ruta && rc && rc.puntos && rc.puntos.length > 1) this.encuadrarRuta();
+    else if (v.e.la != null) this._m.mapa.setView([v.e.la, v.e.lo], Math.max(this._m.mapa.getZoom(), 10), { animate: true });
+    if (this.ruta) this.traerRuta(v.id);
+  },
+  traerRuta(id) {
+    const v = this.vehiculos().find(x => x.id === id), rc = this.recorridos[id];
+    if (!v || v.e.id == null || (rc && (rc.cargando || Date.now() - rc.hora < 120000))) return;
+    this.recorridos[id] = Object.assign({}, rc, { cargando: true });
+    const fc = $('.en-ficha');
+    if (fc) fc.innerHTML = this.fichaHtml();
+    this.pedir({ accion: 'recorrido', equipo: v.e.id }).then(j => {
+      this.recorridos[id] = { puntos: j.puntos || [], km: j.km, arranque: j.arranque, hora: Date.now() };
+    }, e => {
+      this.recorridos[id] = { error: e.codigo || 'red', hora: Date.now() };
+    }).then(() => {
+      if (this.sel !== id) return;
+      const f = $('.en-ficha');
+      if (f) f.innerHTML = this.fichaHtml();
+      if (this._m && this.ruta) { this.dibujarRuta(); if (!this.seguir) this.encuadrarRuta(); }
+    });
+  },
+  alternarRuta() {
+    this.ruta = !this.ruta;
+    this.pintar();
+    if (this.ruta && this.sel) { this.traerRuta(this.sel); this.encuadrarRuta(); }
+  },
+  alternarSeguir() {
+    this.seguir = !this.seguir;
+    this.pintar();
+    const v = this.seguir && this.sel && this.vehiculos().find(x => x.id === this.sel);
+    if (v && v.e.la != null && this._m) this._m.mapa.setView([v.e.la, v.e.lo], Math.max(this._m.mapa.getZoom(), 12), { animate: true });
+  },
+
+  /* ---------------- El reloj y la pantalla completa ---------------- */
+  andar() {
+    if (!this._oye) {
+      this._oye = true;
+      /* Volver a la ventana, mover el mouse, una tecla o tocar la pantalla es usarlo: si estaba en pausa, sigue enseguida */
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) this.uso(); });
+      ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(t => window.addEventListener(t, () => this.uso(), { capture: true, passive: true }));
+      document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && this.pantalla()) this.salirPantalla(); });
+      document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && this.pantalla() && !document.fullscreenElement) this.salirPantalla(); });
+    }
+    if (!this._reloj) { this._uso = Date.now(); this._reloj = setInterval(() => this.tic(), 1000); }
+  },
+  uso() {
+    const estaba = this._reloj && this.pausado();
+    this._uso = Date.now();
+    if (estaba) this.tic();
+  },
+  quieto() { return Date.now() - this._uso > this.QUIETO * 60000; },
+  /* En pausa: nadie lo toca hace rato y no está en pantalla completa */
+  pausado() { return this.quieto() && !this.pantalla(); },
+  cada() { return this.quieto() ? 60 : this.CADA; },
+  parar() {
+    clearInterval(this._reloj);
+    this._reloj = null;
+    if (this.pantalla()) this.salirPantalla();
+  },
+  tic() {
+    if (!$('.en-l[data-vivo]')) { this.parar(); return; }
+    const r = $('.en-vivo');
+    if (r) r.innerHTML = this.relojHtml();
+    if (document.hidden || this.pidiendo || this.pausado() || (this.error && this.FIJOS.includes(this.error))) return;
+    if (Date.now() - Math.max(this.hora, this.errorHora) >= (this.error ? this.espera : this.cada()) * 1000) this.traer();
+  },
+  pantalla() { return document.documentElement.classList.contains('en-pantalla'); },
+  alternarPantalla() {
+    if (this.pantalla()) { this.salirPantalla(); return; }
+    document.documentElement.classList.add('en-pantalla');
+    const d = document.documentElement;
+    if (d.requestFullscreen && !document.fullscreenElement) d.requestFullscreen().catch(() => { /* sin la del navegador: igual ocupa toda la ventana */ });
+    this.trasPantalla();
+  },
+  salirPantalla() {
+    document.documentElement.classList.remove('en-pantalla');
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    this.trasPantalla();
+  },
+  trasPantalla() {
+    const b = $('.en-barra');
+    if (b) b.outerHTML = this.barraHtml();
+    if (this._m) setTimeout(() => { if (this._m.el.isConnected) { this._m.mapa.invalidateSize(); this.encuadrar(); } }, 150);
   }
 };
 
@@ -13003,12 +13564,12 @@ const Vistas = {
       /* En las máquinas el motor encendido quieto es trabajo: no cuentan */
       const top = Object.keys(porU).map(id => ({ u: Q.unidad(id), s: porU[id] })).filter(x => x.u && x.u.tipo !== 'maquinaria' && x.s > 0).sort((a, b) => b.s - a.s);
       if (!top.length) return UI.card('Más tiempo en ralentí', UI.empty('pin', 'Sin recorridos del GPS en ' + per.nombre, 'Se cargan en el área GPS.'),
-        { flush: true, sub: 'Horas encendido y quieto', act: '<span class="link fs12" data-ir="gps">Ver GPS</span>' });
+        { flush: true, sub: 'Horas encendido y quieto', act: '<span class="link fs12" data-ir="gps" data-gps-tab="resumen">Ver GPS</span>' });
       const total = top.reduce((t, x) => t + x.s, 0), gal = total / 3600 * (+Config.gps.ralentiGal || 0), precio = GPS.precio();
       return UI.card('Más tiempo en ralentí', '<div class="rk-lista">' + top.slice(0, 5).map(x => '<div class="rk" data-act="irUnidad" data-u="' + attr(x.u.id) + '" data-tab="gps">' +
           '<span class="rk-l">' + esc(UI.placaTxt(x.u)) + '</span><span class="rk-t"><i class="k-warn" style="width:' + Math.max(3, Math.round(x.s / top[0].s * 100)) + '%"></i></span>' +
           '<span class="rk-v">' + esc(GPS.horas(x.s)) + '</span></div>').join('') + '</div>',
-        { flush: true, sub: 'Horas encendido y quieto · ' + esc(Tablero.PERIODOS[p].toLowerCase()), act: '<span class="link fs12" data-ir="gps">Ver GPS</span>',
+        { flush: true, sub: 'Horas encendido y quieto · ' + esc(Tablero.PERIODOS[p].toLowerCase()), act: '<span class="link fs12" data-ir="gps" data-gps-tab="resumen">Ver GPS</span>',
           pie: gal && precio ? Icon('fuel', '', 13) + '<span>Toda la flota: ' + esc(GPS.horas(total)) + ', ≈ ' + esc(Math.round(gal).toLocaleString('es-CO')) + ' galones (' +
             esc(Money.format(gal * precio)) + ')</span>' : '' });
     })();
@@ -16253,11 +16814,13 @@ Object.assign(Vistas, {
     const head = UI.head('GPS', 'Recorridos, paradas y velocidad · el informe «Recorridos y paradas» del GPS',
       '<button class="btn" data-act="lugaresGps">' + Icon('pin', '', 14) + 'Lugares</button>' +
       '<button class="btn btn-primary" data-act="cargarGps">' + Icon('upload', '', 14) + 'Cargar recorridos del GPS</button>');
-    const caja = (ic, t, p) => head + '<div class="card">' + UI.empty(ic, t, p) + '</div>';
+    const caja = (ic, t, p) => head + this.gpsTabs() + '<div class="card">' + UI.empty(ic, t, p) + '</div>';
+    /* «En vivo» (ver EnVivo): dónde está cada vehículo ahora, con la función «flota-gps» */
+    if (UIState.gps.tab === 'vivo') return { titulo, sub, html: head + this.gpsTabs() + EnVivo.area() };
     if (GPS.estado === 'nada' || GPS.estado === 'trayendo') { GPS.traerArchivos(); return { titulo, sub, html: caja('pin', 'Trayendo los recorridos…', '') }; }
-    if (GPS.estado === 'falta') return { titulo, sub, html: head + '<div class="alert a-warn">' + Icon('warn') +
+    if (GPS.estado === 'falta') return { titulo, sub, html: head + this.gpsTabs() + '<div class="alert a-warn">' + Icon('warn') +
       '<div><b>Todavía no se puede cargar.</b> Falta correr en Supabase el SQL 028, que crea dónde guardar los recorridos.</div></div>' };
-    if (GPS.estado === 'error') return { titulo, sub, html: head + '<div class="alert a-warn">' + Icon('warn') + '<div><b>No llegaron los recorridos.</b> ' +
+    if (GPS.estado === 'error') return { titulo, sub, html: head + this.gpsTabs() + '<div class="alert a-warn">' + Icon('warn') + '<div><b>No llegaron los recorridos.</b> ' +
       esc(GPS.errorTxt || '') + ' <span class="link" data-act="gpsReintentar">Intentar otra vez</span></div></div>' };
     if (!GPS.archivos.length) return { titulo, sub, html: caja('pin', 'Todavía no hay recorridos',
       'En el GPS, en Reportes, baje «Recorridos y paradas» en JSON, con todos los equipos, y cárguelo aquí tal como sale. ' +
@@ -16352,7 +16915,7 @@ Object.assign(Vistas, {
   },
   /* El resumen o el mapa (Juan, 02/11/2026) */
   gpsTabs() {
-    return '<div class="tabs">' + [['resumen', 'Resumen'], ['mapa', 'Mapa']].map(([k, t]) => '<div class="tab' + (UIState.gps.tab === k ? ' active' : '') +
+    return '<div class="tabs">' + [['vivo', 'En vivo'], ['resumen', 'Resumen'], ['mapa', 'Mapa']].map(([k, t]) => '<div class="tab' + (UIState.gps.tab === k ? ' active' : '') +
       '" data-act="gpsTab" data-v="' + k + '">' + t + '</div>').join('') + '</div>';
   },
   /* La semana o el mes, y hasta cuándo hay datos */
@@ -19801,6 +20364,7 @@ Object.assign(Acciones, {
     const ultimo = Math.max.apply(null, filas.map(f => Date.parse(f.fin) / 1000));
     Toast.show('Listo: se guardaron <b>' + filas.length.toLocaleString('es-CO') + (filas.length === 1 ? ' tramo' : ' tramos') + '</b> del GPS.');
     UIState.gps.desde = GPS.periodo(UIState.gps.modo, GPS.dia(ultimo - 1)).desdeIso;
+    if (UIState.gps.tab === 'vivo') UIState.gps.tab = 'resumen';
     if (Router.actual().vista === 'gps') Router.pintar(true); else Router.ir('gps');
   },
   /* Semana o mes: se queda en las mismas fechas */
@@ -19813,6 +20377,15 @@ Object.assign(Acciones, {
   gpsReintentar() { GPS.olvidar(); Router.pintar(true); },
   /* El mapa (ver MapaGPS) */
   gpsTab(el) { UIState.gps.tab = el.dataset.v; Router.pintar(true); },
+  /* El mapa en vivo (ver EnVivo) */
+  vivoFiltro(el) { EnVivo.filtro = el.dataset.v || ''; EnVivo.pintar(); EnVivo.encuadrar(); },
+  vivoSel(el) { EnVivo.elegir(el.dataset.id || null); },
+  vivoRuta() { EnVivo.alternarRuta(); },
+  vivoSeguir() { EnVivo.alternarSeguir(); },
+  vivoTodos() { EnVivo.encuadrar(); },
+  vivoFull() { EnVivo.alternarPantalla(); },
+  vivoReintentar() { EnVivo.reintentar(); },
+  vivoMapa() { EnVivo.poner(); },
   gpsMapaVeh(el) {
     const ids = UIState.gps.mapa.ids.filter(id => id !== el.dataset.u);
     if (el.checked) ids.push(el.dataset.u);
@@ -26097,8 +26670,9 @@ const Router = {
       Shell.titulo(r.titulo, r.sub);
       cont.innerHTML = r.html;
       if (r.despues) r.despues();
-      /* Los mapas del GPS: cada uno a su hueco (ver MapaGPS) */
+      /* Los mapas del GPS: cada uno a su hueco (ver MapaGPS y EnVivo) */
       MapaGPS.poner();
+      EnVivo.poner();
     } catch (e) {
       console.error(e);
       cont.innerHTML = '<div class="alert a-err">' + Icon('warn') + '<div><b>Esta vista falló al dibujarse.</b> ' + esc(e.message) + '</div></div>';
@@ -32155,6 +32729,7 @@ document.addEventListener('click', e => {
       Object.assign(UIState, { mantTab: 'historial', tallerQ: '' });
       TallerFiltro.quitar();
     }
+    if (ir.dataset.gpsTab) UIState.gps.tab = ir.dataset.gpsTab;
     Router.ir(ir.dataset.ir);
     return;
   }
