@@ -2682,6 +2682,23 @@ span.chip-adj{color:var(--text-3)}
 .cs-mismo{margin-top:8px}
 .cs-mismo.on{background:var(--brand-50);border-color:var(--brand-400);color:var(--brand-700);font-weight:600}
 html[data-theme="dark"] .cs-mismo.on{background:var(--accent-soft);color:var(--brand-300)}
+/* Traer del GPS (ver TraerGps) */
+.tg-nota{font-size:12px;color:var(--text-3);line-height:1.45}
+.tg-noche{margin:8px 0 14px}
+.tg-accion{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap}
+.tg-accion .tg-nota{flex:1;min-width:240px}
+.tg-probar{border-top:1px solid var(--border);margin-top:16px}
+.tg-dia{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.tg-dia .inp{width:auto}
+.tg-run{border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;margin-bottom:12px;background:var(--surface-2)}
+.tg-l{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.tg-run .bar{margin:8px 0}
+.tg-res{margin:12px 0 8px;font-size:13px;line-height:1.5}
+.tg-tbl .fl{color:var(--text-3);margin:0 3px}
+.tg-det{margin-top:10px}
+.tg-det summary{cursor:pointer;display:inline-block}
+.tg-det pre{max-height:220px;overflow:auto;font-size:11px;line-height:1.45;background:var(--surface-2);border:1px solid var(--border);
+  border-radius:var(--radius);padding:8px 10px;margin:8px 0;white-space:pre-wrap;word-break:break-all}
 /* El arreglo que no se paga desde Flota (ver Cubre): los dos botones, el recuadro gris y la marca */
 .cs-pago-b{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
 .cs-pago-b .btn{gap:5px}
@@ -8650,7 +8667,7 @@ const EliminarMes = {
         (nGps === 1 ? ' tramo' : ' tramos') + ')') + ', de todos los vehículos.' + arch) +
       (viejo ? '<div class="alert a-err mt12">' + Icon('warn') + '<div><b>Ojo: el GPS solo deja bajar los últimos 3 meses</b>, y ' + c +
         ' ya no se puede bajar completo otra vez. Elimínelo solo si tiene guardado el archivo.</div></div>' : '') +
-      info('en el GPS, en Reportes, «Recorridos y paradas» en JSON, con todos los equipos, del 1 de ' + c + ' a las 00:00 al 1 de ' + esc(this.corto(this.siguiente(mes))) +
+      info((viejo ? '' : '«Traer del GPS» y «Traer lo que falta». O ') + 'en el GPS, en Reportes, «Recorridos y paradas» en JSON, con todos los equipos, del 1 de ' + c + ' a las 00:00 al 1 de ' + esc(this.corto(this.siguiente(mes))) +
         ' a las 00:00 (o por quincenas). Después, «Cargar recorridos del GPS».');
   },
   async eliminar(area, mes) {
@@ -8668,6 +8685,7 @@ const EliminarMes = {
     }
     await borrar('gps_tramos?inicio=gte.' + encodeURIComponent(GPS.iso(GPS.medianoche(mes + '-01'))) + '&inicio=lt.' +
       encodeURIComponent(GPS.iso(GPS.medianoche(sig + '-01'))));
+    await TraerGps.borrarDias(mes);
     GPS.olvidar();
   }
 };
@@ -8863,6 +8881,7 @@ const GPS = {
   async quitarArchivo(archivo) {
     const v = '"' + String(archivo).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
     await Nube.pedir('gps_tramos?archivo=in.(' + encodeURIComponent(v) + ')', { method: 'DELETE' });
+    if (archivo === TraerGps.ARCHIVO) await TraerGps.borrarDias('');
     this.olvidar();
   },
   olvidar() { this._cache.clear(); this._dias.clear(); this.estado = 'nada'; this.archivos = []; },
@@ -9426,6 +9445,387 @@ const MapaGPS = {
   abrirCorta(m, v, donde) {
     L.popup().setLatLng(donde).setContent('<b>' + esc(v.A.n) + ' → ' + esc(v.B.n) + '</b><br>' + v.n + (v.n === 1 ? ' viaje' : ' viajes') + (v.tipo === 'fruta' ? ' con fruta' : '') +
       ' · ' + Math.round(v.km).toLocaleString('es-CO') + ' km<br><span class="m">' + esc(this.placas(v.us)) + '</span>').openOn(m.mapa);
+  }
+};
+
+/* Traer del GPS (Juan, 09/12/2026: «vamos a construirlo… si quieres empezamos de cero con toda la información de hace 3 meses»).
+   La función «flota-gps» le pide al GPS el informe «Recorridos y paradas» de un día (el mismo del correo, en JSON) y lo guarda: cada
+   vehículo queda ese día con lo del GPS, en lugar de lo cargado de los archivos (flota.gps_reemplazar, SQL 047). Un día por vez: el
+   técnico del GPS le recomendó a Juan no pedir más de una semana de una vez, porque el servidor del GPS no aguanta.
+   · «Probar»: trae un día sin guardar nada y lo compara, vehículo por vehículo, con lo que ya hay en Flota. «Detalles para Claude»
+     lleva lo que respondió el GPS (sin la llave ni datos de nadie), por si algo no cuadra.
+   · «Traer lo que falta»: los días de los últimos tres meses que todavía no se han traído, del más nuevo al más viejo, uno cada 15 s
+     (el GPS no aguanta muchos seguidos, y la función no deja más de 5 por minuto). Sigue aunque se cierre la ventana, y se puede
+     detener: lo traído queda.
+   · Nunca con menos (el panel, 09/12/2026): si el GPS trae menos tramos o menos km de lo que ya estaba completo en Flota ese día, la
+     función deja lo de Flota y el día queda «para revisar». Desde la lista de arriba se prueba otra vez, y se escoge «Reemplazar
+     igual» o «Dejar como está».
+   · Cada noche, de 1 a 5 de la mañana, Supabase trae sola el día anterior (SQL 048).
+   · Lo de antes de los tres meses no se toca: el GPS ya no lo tiene, y un día que llega vacío no borra nada. */
+const TraerGps = {
+  DIAS: 92,
+  ARCHIVO: 'Traído del GPS',
+  /* Segundos entre el comienzo de un día y el del siguiente, y antes de intentar otra vez cuando el GPS está ocupado o no contesta */
+  ENTRE: 15,
+  ESPERA: 30,
+  OTRA: ['gps_ocupado', 'gps_no_responde', 'gps_error', 'red', 'base_no_responde', 'muy_seguido'],
+  TXT: {
+    gps_ocupado: 'El GPS pidió esperar.',
+    muy_seguido: 'Se pidieron muchos días seguidos: hay que esperar un momento.',
+    gps_redirige: 'El GPS quiso mandar la pregunta a otra dirección, y Flota no la sigue.',
+    gps_grande: 'El GPS respondió algo demasiado grande.',
+    gps_no_responde: 'El GPS no está respondiendo.',
+    gps_error: 'El GPS respondió con un error.',
+    red: 'No se pudo hablar con la función «flota-gps». Revise el internet.',
+    accion_invalida: 'Falta publicar en Supabase la función «flota-gps» nueva, la que trae los recorridos.',
+    sin_permiso: 'Esta cuenta no puede traer los recorridos: hace falta poder editar Flota.',
+    informe_no_existe: 'El GPS no tiene el informe «Recorridos y paradas».',
+    informe_sin_json: 'El GPS no da el informe «Recorridos y paradas» en JSON.',
+    informe_sin_archivo: 'El GPS no devolvió el archivo del informe.',
+    informe_no_baja: 'No se pudo bajar el archivo del informe.',
+    informe_otro_sitio: 'El GPS dejó el informe en otro sitio, y Flota no lo va a buscar allá.',
+    informe_ruta: 'El GPS dio una dirección que no es de un informe, y Flota no la abre.',
+    informe_grande: 'El informe de ese día es demasiado grande.',
+    sin_equipos: 'El GPS no devolvió ningún equipo.',
+    falta_sql: 'Falta correr en Supabase el SQL 047.',
+    base_no_responde: 'Supabase no respondió.',
+    base_error: 'Supabase respondió con un error.',
+    dato_invalido: 'Ese día no se puede: tiene que ser de ayer hacia atrás, hasta tres meses.',
+    fallo: 'La función falló.'
+  },
+  estado: 'nada', error: '', dias: new Map(), corrida: null, fin: null, prueba: null, diaSel: '', _det: '', _trayendo: null,
+
+  txt(c) { return this.TXT[c] || EnVivo.TXT[c] || 'Error: ' + c + '.'; },
+  hoy() { return GPS.dia(Date.now() / 1000); },
+  mas(d, n) { return new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10); },
+  olvidar() { this.estado = 'nada'; this.dias = new Map(); },
+  /* Los días traídos de los últimos tres meses (flota.gps_traidos) */
+  traer(forzar) {
+    if (this._trayendo) return this._trayendo;
+    if (!forzar && this.estado === 'listo') return Promise.resolve();
+    if (this.estado !== 'listo') this.estado = 'trayendo';
+    this._trayendo = Nube.pedir('gps_traidos?select=*&dia=gte.' + this.mas(this.hoy(), -(this.DIAS + 8)) + '&order=dia.desc&limit=200')
+      .then(l => { this.dias = new Map((l || []).map(x => [String(x.dia).slice(0, 10), x])); this.estado = 'listo'; this.error = ''; })
+      .catch(e => { this.estado = GPS.falta(e) ? 'falta' : 'error'; this.error = e.message || 'error'; })
+      .finally(() => { this._trayendo = null; this.refrescar(); });
+    return this._trayendo;
+  },
+  /* Los días de los últimos tres meses que no se han traído (o que fallaron), del más nuevo al más viejo */
+  faltan() {
+    const hoy = this.hoy(), l = [];
+    for (let n = 1; n <= this.DIAS; n++) {
+      const d = this.mas(hoy, -n), x = this.dias.get(d);
+      if (!x || x.estado === 'error') l.push(d);
+    }
+    return l;
+  },
+  /* El día más nuevo que ya está, y la última vez que la noche trajo algo */
+  ultimoDia() {
+    let u = null;
+    this.dias.forEach(x => { if (x.estado !== 'error' && (!u || x.dia > u.dia)) u = x; });
+    return u;
+  },
+  ultimaNoche() {
+    let u = null;
+    this.dias.forEach(x => { if (x.por === 'noche' && x.estado !== 'error' && (!u || Date.parse(x.traido) > Date.parse(u.traido))) u = x; });
+    return u;
+  },
+  /* Al quitar lo traído (todo, o un mes con «Eliminar un mes»), esos días vuelven a faltar */
+  async borrarDias(mes) {
+    const r = mes ? 'dia=gte.' + mes + '-01&dia=lt.' + EliminarMes.siguiente(mes) + '-01' : 'dia=not.is.null';
+    try { await Nube.pedir('gps_traidos?' + r, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); } catch (e) { if (!GPS.falta(e)) throw e; }
+    this.olvidar();
+    this.fin = null;
+  },
+  /* La función, como EnVivo.pedir, pero esperando más (un día puede tardar) y con lo que dijo, para los detalles */
+  async pedir(cuerpo) {
+    const t = await Nube.token();
+    const falla = (codigo, j) => Object.assign(new Error(codigo), { codigo, datos: j || null });
+    if (!t) throw falla('no_autorizado');
+    let r;
+    try {
+      r = await fetch(EnVivo.url(), { method: 'POST', cache: 'no-store', body: JSON.stringify(cuerpo),
+        headers: { 'Content-Type': 'application/json', apikey: NUBE.llave, Authorization: 'Bearer ' + t },
+        signal: AbortSignal.timeout ? AbortSignal.timeout(160000) : undefined });
+    } catch (e) { throw falla('red'); }
+    let j = null;
+    try { j = await r.json(); } catch (e) { /* no vino JSON */ }
+    if (r.ok && j && j.ok === true) return j;
+    throw falla((j && j.error) || (r.status === 404 ? 'sin_funcion' : r.status >= 500 ? 'gps_error' : 'http_' + r.status), j);
+  },
+  /* Para probar: el último día completo de los archivos cargados (así se compara con algo), o ayer */
+  diaPropuesto() {
+    const hoy = this.hoy(), ayer = this.mas(hoy, -1);
+    const l = GPS.archivos.filter(a => a.archivo !== this.ARCHIVO).map(a => a.hasta);
+    if (!l.length) return ayer;
+    const d = this.mas(GPS.dia(Math.max.apply(null, l)), -1);
+    return d < this.mas(hoy, -this.DIAS) || d > ayer ? ayer : d;
+  },
+  ventana() {
+    const m = Modal.abrir({
+      titulo: 'Traer del GPS', ancho: 'wide m-hoja', sinFoco: true,
+      sub: 'El informe «Recorridos y paradas» de cada día, directo del GPS, sin bajar archivos',
+      cuerpo: '<div id="tgEstado"></div>' +
+        '<div class="tg-probar"><div class="oc-sec">Probar con un día</div>' +
+        '<div class="tg-dia"><input class="inp" type="date" id="tgDia" aria-label="Día">' +
+          '<button type="button" class="btn" data-act="tgProbar">' + Icon('eye', '', 14) + 'Probar</button>' +
+          '<button type="button" class="btn" data-act="tgTraerDia">' + Icon('download', '', 14) + 'Traer este día</button></div>' +
+        '<div class="tg-nota">«Probar» no guarda nada: compara lo del GPS con lo que ya hay en Flota ese día. «Traer este día» lo guarda, aunque ya se hubiera traído.</div>' +
+        '<div id="tgPrueba"></div></div>',
+      pie: '<button class="btn" data-act="cerrarModal">Cerrar</button>'
+    });
+    m.dataset.tg = '1';
+    const inp = $('#tgDia', m), hoy = this.hoy();
+    inp.min = this.mas(hoy, -this.DIAS);
+    inp.max = this.mas(hoy, -1);
+    inp.value = this.diaSel || this.diaPropuesto();
+    inp.addEventListener('change', () => { this.diaSel = inp.value; });
+    /* Abierta desde «En vivo», los archivos cargados todavía no han llegado: el día se propone cuando lleguen */
+    if (!this.diaSel && GPS.estado === 'nada') GPS.traerArchivos().then(() => { if (!this.diaSel && document.body.contains(inp)) inp.value = this.diaPropuesto(); });
+    this.pintar(m);
+    this.pintarPrueba(m);
+    this.traer(true);
+  },
+  refrescar() { const m = $('.modal-bd[data-tg]'); if (m) this.pintar(m); },
+  /* El área GPS con lo nuevo, si está abierta y no se está escribiendo en ella */
+  repintar() {
+    const a = document.activeElement, v = $('#vista');
+    if (Router.actual().vista !== 'gps' || (a && v && v.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
+    Router.pintar(true);
+  },
+  alerta(t, html) { return '<div class="alert a-' + t + ' mb12">' + Icon(t === 'ok' ? 'check' : t === 'info' ? 'info' : 'warn') + '<div>' + html + '</div></div>'; },
+  n: v => Math.round(v || 0).toLocaleString('es-CO'),
+  /* Arriba: hasta dónde va, lo que falta y el botón (o la barra mientras trae) */
+  pintar(m) {
+    const caja = $('#tgEstado', m);
+    this.botones(m);
+    if (!caja) return;
+    if (this.estado === 'falta') {
+      caja.innerHTML = this.alerta('warn', '<b>Todavía no se puede traer.</b> Falta correr en Supabase el SQL 047, que anota los días traídos. «Probar» sí funciona.');
+      return;
+    }
+    if (this.estado === 'error') {
+      caja.innerHTML = this.alerta('warn', '<b>No llegó lo traído.</b> ' + esc(this.error) + ' <span class="link" data-act="tgOtraVez">Intentar otra vez</span>');
+      return;
+    }
+    if (this.estado !== 'listo') { caja.innerHTML = '<div class="txt-3 fs12 mb12">Revisando lo traído…</div>'; return; }
+    const faltan = this.faltan(), ult = this.ultimoDia(), noche = this.ultimaNoche(), c = this.corrida, nf = faltan.length;
+    const dato = (l, v, s2) => '<div class="oc-dato"><div class="l">' + esc(l) + '</div><div class="v">' + v + '</div>' + (s2 ? '<div class="m">' + s2 + '</div>' : '') + '</div>';
+    const seguidos = nf && (Date.parse(faltan[0]) - Date.parse(faltan[nf - 1])) / 864e5 === nf - 1;
+    const rango = nf > 1 ? (seguidos ? 'Del ' : 'Entre el ') + GPS.diaCorto(faltan[nf - 1]) + (seguidos ? ' al ' : ' y el ') + GPS.diaCorto(faltan[0]) : nf ? GPS.diaCorto(faltan[0]) : '';
+    const ocupado = Boolean(this.prueba && this.prueba.cargando);
+    const rev = [...this.dias.values()].filter(x => x.revisar).sort((a, b) => a.dia < b.dia ? 1 : -1);
+    caja.innerHTML = '<div class="oc-datos">' +
+        dato('Hasta', ult ? esc(GPS.diaCorto(ult.dia)) : '—', ult ? (ult.por === 'noche' ? 'Lo trajo la noche' : 'Traído a mano') : 'Todavía nada') +
+        dato('Traídos', (this.DIAS - nf) + ' de ' + this.DIAS + ' días', 'Los últimos 3 meses') +
+        dato('Faltan', nf ? nf + (nf === 1 ? ' día' : ' días') : 'Ninguno', esc(rango)) + '</div>' +
+      '<div class="tg-nota tg-noche">' + (noche ? 'Cada noche trae sola el día anterior. La última vez: ' + esc(GPS.cuando(Date.parse(noche.traido) / 1000)) + '.'
+        : 'De noche todavía no ha traído nada: se activa con el SQL 048.') + '</div>' +
+      (rev.length ? this.alerta('warn', '<b>Para revisar: ' + (rev.length === 1 ? '1 día' : rev.length + ' días') + '.</b> El GPS traía menos de lo que ya había en Flota, ' +
+        'y se dejó lo de Flota: ' + rev.map(x => '<span class="link" data-act="tgRevisar" data-dia="' + attr(x.dia) + '">' + esc(GPS.diaCorto(x.dia)) + '</span>').join(', ') +
+        '. Al abrir uno se prueba otra vez.') : '') +
+      (c ? this.avance(c) : (this.fin && Date.now() - this.fin.hora < 600000 ? this.finTxt(this.fin) : '') +
+        '<div class="tg-accion"><button type="button" class="btn btn-primary" data-act="tgFalta"' + (nf && !ocupado ? '' : ' disabled') + '>' + Icon('download', '', 14) +
+          (nf ? 'Traer lo que falta (' + nf + (nf === 1 ? ' día)' : ' días)') : 'No falta nada') + '</button>' +
+        '<div class="tg-nota">Del día más nuevo al más viejo, uno cada 15 segundos' + (nf > 2 ? ' (unos ' + Math.max(1, Math.round(nf * 20 / 60)) + ' min)' : '') +
+          '. Cada día que se trae reemplaza lo de ese día cargado de los archivos, salvo que el GPS traiga menos. Lo de antes de los 3 meses no se toca.</div></div>');
+  },
+  botones(m) {
+    const ocupado = Boolean(this.corrida) || Boolean(this.prueba && this.prueba.cargando);
+    $$('[data-act="tgProbar"],[data-act="tgTraerDia"],[data-act="tgForzar"],[data-act="tgForzarSi"],[data-act="tgDejar"]', m)
+      .forEach(b => { b.disabled = ocupado || (b.dataset.act !== 'tgProbar' && this.estado === 'falta'); });
+  },
+  avance(c) {
+    const pct = c.total ? Math.round(c.hechos / c.total * 100) : 0;
+    return '<div class="tg-run"><div class="tg-l"><b>' + (c.espera ? esc(this.txt(c.esperaPor)) + ' Otra vez en ' + c.espera + ' s…' : 'Trayendo el ' + esc(GPS.diaCorto(c.dia)) + '…') +
+        '</b><span class="txt-3 fs12">' + c.hechos + ' de ' + c.total + '</span></div>' +
+      '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="tg-l"><span class="txt-3 fs12">' + (c.hechos ? this.n(c.tramos) + ' tramos · ' + this.n(c.km) + ' km' + (c.revisar ? ' · ' + c.revisar + ' para revisar' : '')
+        : 'Puede cerrar esta ventana: sigue trayendo.') + '</span>' +
+        '<button type="button" class="btn btn-sm" data-act="tgDetener"' + (c.parar ? ' disabled' : '') + '>' + (c.parar ? 'Deteniendo…' : 'Detener') + '</button></div></div>';
+  },
+  hecho(f) {
+    const llenos = f.hechos - f.vacios;
+    return (llenos ? 'Se ' + (llenos === 1 ? 'trajo 1 día' : 'trajeron ' + llenos + ' días') + ' (' + this.n(f.tramos) + ' tramos, ' + this.n(f.km) + ' km).' : '') +
+      (f.vacios ? (llenos ? ' ' : '') + (f.vacios === 1 ? 'Un día vino vacío' : f.vacios + ' días vinieron vacíos') + ': el GPS ya no tenía nada y se dejó lo que había.' : '') +
+      (f.revisar ? ' ' + (f.revisar === 1 ? 'Un día quedó' : f.revisar + ' días quedaron') + ' para revisar: el GPS traía menos de lo que ya había, y se dejó lo de Flota.' : '') +
+      (f.hechos ? '' : 'No se trajo ningún día.');
+  },
+  finTxt(f) {
+    if (f.error) return this.alerta('warn', '<b>Se paró en el ' + esc(GPS.diaCorto(f.dia)) + ':</b> ' + esc(this.txt(f.error)) +
+      (f.mensaje ? ' <span class="txt-3">(' + esc(f.mensaje) + ')</span>' : '') + ' ' + this.hecho(f) + ' Lo que falta se puede traer más tarde.');
+    return this.alerta(f.parado ? 'info' : 'ok', '<b>' + (f.parado ? 'Se detuvo.' : 'Listo.') + '</b> ' + this.hecho(f));
+  },
+  dormir(seg, c, cada) {
+    return new Promise(ok => {
+      const t0 = Date.now();
+      const paso = () => {
+        const queda = seg - Math.floor((Date.now() - t0) / 1000);
+        if (c.parar || queda <= 0) { ok(); return; }
+        if (cada) cada(queda);
+        setTimeout(paso, 1000);
+      };
+      paso();
+    });
+  },
+  /* «Traer lo que falta»: uno por uno, con una pausa. Si el GPS está ocupado o no contesta, espera y lo intenta una vez más; si
+     sigue igual, para ahí (lo traído queda) */
+  async correr() {
+    if (this.corrida || (this.prueba && this.prueba.cargando)) return;
+    const lista = this.faltan();
+    if (!lista.length) return;
+    const c = this.corrida = { total: lista.length, hechos: 0, dia: lista[0], parar: false, tramos: 0, km: 0, vacios: 0, revisar: 0, espera: 0, esperaPor: '' };
+    this.fin = null;
+    this.refrescar();
+    let error = '', mensaje = '';
+    for (const dia of lista) {
+      if (c.parar) break;
+      c.dia = dia;
+      this.refrescar();
+      let j = null, t0 = Date.now();
+      for (let intento = 0; intento < 2 && !c.parar; intento++) {
+        t0 = Date.now();
+        try { j = await this.pedir({ accion: 'traer', dia }); break; } catch (e) {
+          if (intento === 0 && this.OTRA.includes(e.codigo)) {
+            c.esperaPor = e.codigo;
+            await this.dormir(this.ESPERA, c, q => { c.espera = q; this.refrescar(); });
+            c.espera = 0;
+            continue;
+          }
+          error = e.codigo || 'red';
+          mensaje = (e.datos && e.datos.mensaje) || '';
+          break;
+        }
+      }
+      if (!j) break;
+      c.hechos++;
+      c.tramos += j.tramos || 0;
+      c.km += j.km || 0;
+      if (j.estado === 'vacio') c.vacios++;
+      if (j.revisar) c.revisar++;
+      this.dias.set(dia, { dia, por: 'a mano', estado: j.estado, tramos: j.tramos, km: j.km, revisar: Boolean(j.revisar), traido: new Date().toISOString() });
+      this.refrescar();
+      if (dia !== lista[lista.length - 1]) await this.dormir(Math.max(0, this.ENTRE - Math.floor((Date.now() - t0) / 1000)), c);
+    }
+    this.fin = { hechos: c.hechos, tramos: c.tramos, km: c.km, vacios: c.vacios, revisar: c.revisar, parado: c.parar && !error, error, mensaje, dia: c.dia, hora: Date.now() };
+    this.corrida = null;
+    GPS.olvidar();
+    this.traer(true);
+    if (!$('.modal-bd[data-tg]')) Toast.show('<b>Traer del GPS:</b> ' + (error ? 'se paró en el ' + esc(GPS.diaCorto(c.dia)) + ' (' + esc(this.txt(error)) + ') ' : '') +
+      this.hecho(this.fin), error ? 'warn' : undefined);
+    this.repintar();
+  },
+  /* «Probar» (sin guardar), «Traer este día» (guardando) o «Reemplazar igual» (guardando aunque el GPS traiga menos) */
+  async probar(m, guardar, forzar) {
+    const inp = $('#tgDia', m), dia = inp && inp.value;
+    if (!dia || this.corrida || (this.prueba && this.prueba.cargando)) return;
+    this.diaSel = dia;
+    forzar = Boolean(guardar && forzar);
+    this.prueba = { dia, guardar, forzar, cargando: true };
+    this.pintarPrueba(m);
+    this.pintar(m);
+    let r = null, falla = null;
+    try { r = await this.pedir(Object.assign({ accion: guardar ? 'traer' : 'probar', dia }, forzar ? { forzar: true } : {})); } catch (e) { falla = e; }
+    this.prueba = { dia, guardar, forzar, r, error: falla ? falla.codigo || 'red' : '', datos: falla ? falla.datos : null };
+    if (guardar && r) {
+      this.dias.set(dia, { dia, por: 'a mano', estado: r.estado, tramos: r.tramos, km: r.km, revisar: Boolean(r.revisar), traido: new Date().toISOString() });
+      GPS.olvidar();
+      this.traer(true);
+      this.repintar();
+    }
+    if (document.body.contains(m)) { this.pintarPrueba(m); this.pintar(m); }
+  },
+  /* «Dejar como está»: Juan revisó el día y se queda lo de Flota */
+  async dejar(m) {
+    const p = this.prueba;
+    if (!p || !p.dia || p.cargando) return;
+    try {
+      await Nube.pedir('gps_traidos?dia=eq.' + p.dia, { method: 'PATCH', body: JSON.stringify({ revisar: false }), headers: { Prefer: 'return=minimal' } });
+    } catch (e) { Toast.show('No se pudo: ' + esc(e.message || 'error') + '.', 'err'); return; }
+    const x = this.dias.get(p.dia);
+    if (x) x.revisar = false;
+    Toast.show('Listo: el ' + esc(GPS.diaCorto(p.dia)) + ' se queda con lo que había en Flota.');
+    this.traer(true);
+    if (document.body.contains(m)) { this.pintarPrueba(m); this.pintar(m); }
+  },
+  /* Lo que se puede hacer con un día que trae menos o que quedó para revisar */
+  revisarHtml(p) {
+    const r = p.r, rev = Boolean((this.dias.get(p.dia) || {}).revisar);
+    const menos = (r.equipos || []).filter(x => x.nota === 'menos').map(x => { const u = Q.unidad(x.unidad); return u ? UI.placaTxt(u) : x.unidad; });
+    if (!menos.length && !rev) return '';
+    const txt = menos.length ? '<b>' + (menos.length === 1 ? 'Un vehículo traía' : menos.length + ' vehículos traían') + ' menos</b> de lo que ya estaba completo en Flota ese día ' +
+        '(menos tramos o menos km): ' + esc(menos.join(', ')) + '. ' + (p.guardar ? 'Se dejó lo de Flota' + (rev ? ' y el día quedó para revisar.' : '.') : 'Al traer el día, se deja lo de Flota.')
+      : '<b>Este día quedó para revisar:</b> el GPS ya no trae nada de algún vehículo que estaba completo en Flota, y se dejó lo de Flota.';
+    const botones = p.confirmar
+      ? '<span class="fs13">¿Cambiar lo de Flota por lo del GPS en <b>' + esc(menos.join(', ')) + '</b>, aunque traiga menos?</span>' +
+        '<button type="button" class="btn btn-sm btn-danger" data-act="tgForzarSi">Sí, reemplazar</button><button type="button" class="btn btn-sm" data-act="tgForzarNo">No</button>'
+      : (menos.length ? '<button type="button" class="btn btn-sm" data-act="tgForzar">Reemplazar igual</button>' : '') +
+        (rev ? '<button type="button" class="btn btn-sm" data-act="tgDejar">Dejar como está</button>' : '');
+    return this.alerta('warn', txt + (botones ? '<div class="tg-accion mt8">' + botones + '</div>' : ''));
+  },
+  pintarPrueba(m) {
+    const caja = $('#tgPrueba', m), p = this.prueba;
+    this.botones(m);
+    if (!caja) return;
+    if (!p) { caja.innerHTML = ''; return; }
+    const cuando = esc(GPS.diaCorto(p.dia));
+    if (p.cargando) { caja.innerHTML = '<div class="mt12">' + this.alerta('info', (p.guardar ? 'Trayendo' : 'Pidiéndole al GPS') + ' el ' + cuando + '… Puede tardar hasta un minuto.') + '</div>'; return; }
+    if (p.error) {
+      caja.innerHTML = '<div class="mt12">' + this.alerta('warn', '<b>' + esc(this.txt(p.error)) + '</b>' + (p.datos && p.datos.mensaje ? ' <span class="txt-3">(' + esc(p.datos.mensaje) + ')</span>' : '')) +
+        '</div>' + this.detalles(p);
+      return;
+    }
+    const r = p.r, km = v => (Math.round((v || 0) * 10) / 10).toLocaleString('es-CO'), fl = '<span class="fl">→</span>';
+    const deja = x => x.nota === 'dejado' || x.nota === 'sin_equipo';
+    const menos = x => x.nota === 'menos';
+    const casa = x => !deja(x) && x.antes && Math.abs(x.ahora.km - x.antes.km) <= Math.max(1, x.antes.km * 0.02);
+    const filas = (r.equipos || []).map(x => ({ x, u: Q.unidad(x.unidad) }))
+      .sort((a, b) => (a.u ? UI.placaTxt(a.u) : a.x.unidad).localeCompare(b.u ? UI.placaTxt(b.u) : b.x.unidad));
+    const comparables = filas.filter(f => f.x.antes && !deja(f.x)), casan = comparables.filter(f => casa(f.x)).length;
+    const conDatos = filas.filter(f => f.x.ahora.km > 0 || f.x.ahora.recorridos || f.x.ahora.paradas).length;
+    const pill = x => deja(x) ? UI.pill('miss', 'Se deja') : menos(x) ? UI.pill('warn', 'Traía menos') : !x.antes ? UI.pill('info', 'Nuevo') : casa(x) ? UI.pill('ok', 'Casa')
+      : UI.pill('warn', 'No casa');
+    const tot = filas.reduce((t, f) => ({ a: t.a + (f.x.antes ? f.x.antes.km : 0), b: t.b + f.x.ahora.km }), { a: 0, b: 0 });
+    const veh = f => (f.u ? UI.placa(f.u) : '<span class="mono">' + esc(f.x.unidad) + '</span>') +
+      (menos(f.x) && f.x.completos ? '<div class="dias">Completo en Flota: ' + f.x.completos.tramos + ' tramos, ' + esc(km(f.x.completos.km)) + ' km</div>' : '') +
+      (f.x.nota === 'sin_equipo' ? '<div class="dias">Ningún equipo del GPS le corresponde</div>'
+        : f.u && f.x.nombres.length && f.x.nombres.some(nm => GPS.clave(nm) !== GPS.clave(f.u.placa)) ? '<div class="dias">En el GPS: ' + esc(f.x.nombres.join(', ')) + '</div>' : '');
+    caja.innerHTML = '<div class="tg-res"><b>El ' + cuando + ':</b> ' + (r.estado === 'vacio' ? 'el GPS no tiene nada ese día.'
+        : conDatos + (conDatos === 1 ? ' vehículo, ' : ' vehículos, ') + esc(km(r.km)) + ' km, ' + this.n(r.tramos) + ' tramos.') +
+        (comparables.length ? ' Casan ' + casan + ' de ' + comparables.length + ' con lo que había (en km).' : '') +
+        ' <b>' + (!p.guardar ? 'No se guardó nada.' : p.forzar ? 'Quedó guardado (reemplazado igual).' : 'Quedó guardado.') + '</b></div>' +
+      this.revisarHtml(p) +
+      (r.sin_vehiculo && r.sin_vehiculo.length ? this.alerta('warn', '<b>Sin vehículo en Flota:</b> ' + esc(r.sin_vehiculo.join(', ')) +
+        '. No se ' + (p.guardar ? 'guardó' : 'guarda') + '. Para asignarlo, «Cargar recorridos del GPS» con un archivo donde salga, y escoger el vehículo.') : '') +
+      (r.malas ? this.alerta('info', r.malas + (r.malas === 1 ? ' fila del GPS no se entendió y no se cuenta.' : ' filas del GPS no se entendieron y no se cuentan.')) : '') +
+      (filas.length ? '<div class="tbl-wrap"><table class="tbl tg-tbl"><thead><tr><th>Vehículo</th><th class="num">Km en Flota</th><th class="num">Km del GPS</th>' +
+        '<th class="num">Recorridos</th><th class="num">Ralentí</th><th></th></tr></thead><tbody>' +
+        filas.map(f => { const x = f.x, a = x.antes;
+          return '<tr><td>' + veh(f) + '</td><td class="num nowrap">' + (a ? esc(km(a.km)) : '<span class="txt-3">—</span>') + '</td>' +
+            '<td class="num nowrap">' + (deja(x) ? '<span class="txt-3">—</span>' : esc(km(x.ahora.km))) + '</td>' +
+            '<td class="num nowrap">' + (a ? a.recorridos : '—') + fl + (deja(x) ? '—' : x.ahora.recorridos) + '</td>' +
+            '<td class="num nowrap">' + (a ? esc(GPS.hm(a.ral)) : '—') + fl + (deja(x) ? '—' : esc(GPS.hm(x.ahora.ral))) + '</td>' +
+            '<td class="nowrap">' + pill(x) + (x.guardado ? ' ' + UI.pill('ok', 'Guardado') : '') + '</td></tr>'; }).join('') +
+        '</tbody><tfoot><tr><td>Total</td><td class="num nowrap">' + esc(km(tot.a)) + '</td><td class="num nowrap">' + esc(km(tot.b)) + '</td><td colspan="3"></td></tr></tfoot></table></div>'
+        : '') +
+      '<div class="tg-nota mt8">«Casa»: los km del GPS y los de Flota difieren en menos de 1 km (o del 2 %). El ralentí y los recorridos pueden cambiar un poco donde un archivo partía distinto la medianoche. ' +
+        '«Se deja»: el GPS no trae nada de ese vehículo ese día, y no se toca lo que había. «Traía menos»: el GPS trae menos tramos o menos km de lo que ya ' +
+        'estaba completo en Flota ese día, y se deja lo de Flota (salvo con «Reemplazar igual»).</div>' +
+      this.detalles(p);
+  },
+  /* Para mandárselo a Claude si algo no cuadra: lo que respondió el GPS, sin la llave ni datos de nadie */
+  detalles(p) {
+    const r = p.r || null, d = p.datos || {};
+    const x = { dia: p.dia, accion: p.guardar ? 'traer' : 'probar', error: p.error || undefined, mensaje: d.mensaje || undefined,
+      estado: r ? r.estado : undefined, tramos: r ? r.tramos : undefined, km: r ? r.km : undefined, malas: r ? r.malas : undefined, segundos: r ? r.segundos : undefined,
+      menos: r ? r.menos : undefined, revisar: r ? r.revisar : undefined, forzar: p.forzar || undefined,
+      sin_vehiculo: r ? r.sin_vehiculo : undefined,
+      equipos: r ? (r.equipos || []).map(e => [e.unidad, e.antes ? e.antes.km : '-', e.ahora.km, e.antes ? e.antes.recorridos : '-', e.ahora.recorridos,
+        e.antes ? e.antes.ral : '-', e.ahora.ral, e.completos ? e.completos.tramos + '/' + e.completos.km : '-', e.nota || ''].join(' ')) : undefined,
+      diag: (r && r.diag) || d.diag || undefined };
+    this._det = JSON.stringify(x, null, 1);
+    return '<details class="tg-det"><summary class="link fs12">Detalles para Claude</summary><pre>' + esc(this._det) + '</pre>' +
+      '<button type="button" class="btn btn-sm" data-act="tgCopiar">' + Icon('copiar', '', 13) + 'Copiar</button></details>';
   }
 };
 
@@ -16915,6 +17315,7 @@ Object.assign(Vistas, {
     const titulo = 'GPS', sub = 'Recorridos, paradas y velocidad';
     const head = UI.head('GPS', 'Recorridos, paradas y velocidad · el informe «Recorridos y paradas» del GPS',
       '<button class="btn" data-act="lugaresGps">' + Icon('pin', '', 14) + 'Lugares</button>' +
+      '<button class="btn" data-act="traerGps">' + Icon('download', '', 14) + 'Traer del GPS</button>' +
       '<button class="btn btn-primary" data-act="cargarGps">' + Icon('upload', '', 14) + 'Cargar recorridos del GPS</button>');
     const caja = (ic, t, p) => head + this.gpsTabs() + '<div class="card">' + UI.empty(ic, t, p) + '</div>';
     /* «En vivo» (ver EnVivo): dónde está cada vehículo ahora, con la función «flota-gps» */
@@ -20458,6 +20859,32 @@ Object.assign(Acciones, {
   },
   /* Los tanqueos de Distracom (ver Tanqueos) */
   /* ---------------------------------------------------------------- El GPS */
+  /* Traer del GPS (ver TraerGps) */
+  traerGps() { TraerGps.ventana(); },
+  tgProbar(el) { const m = el.closest('.modal-bd'); if (m) TraerGps.probar(m, false); },
+  tgTraerDia(el) { const m = el.closest('.modal-bd'); if (m) TraerGps.probar(m, true); },
+  tgFalta() { TraerGps.correr(); },
+  tgRevisar(el) {
+    const m = el.closest('.modal-bd'), i = m && $('#tgDia', m);
+    if (!i || !el.dataset.dia || TraerGps.corrida) return;
+    i.value = el.dataset.dia;
+    TraerGps.probar(m, false);
+  },
+  tgForzar(el) { const m = el.closest('.modal-bd'); if (m && TraerGps.prueba) { TraerGps.prueba.confirmar = true; TraerGps.pintarPrueba(m); } },
+  tgForzarNo(el) { const m = el.closest('.modal-bd'); if (m && TraerGps.prueba) { TraerGps.prueba.confirmar = false; TraerGps.pintarPrueba(m); } },
+  tgForzarSi(el) {
+    const m = el.closest('.modal-bd'), p = TraerGps.prueba, i = m && $('#tgDia', m);
+    if (!i || !p || !p.dia) return;
+    i.value = p.dia;
+    TraerGps.probar(m, true, true);
+  },
+  tgDejar(el) { const m = el.closest('.modal-bd'); if (m) TraerGps.dejar(m); },
+  tgDetener() { if (TraerGps.corrida) { TraerGps.corrida.parar = true; TraerGps.refrescar(); } },
+  tgOtraVez() { TraerGps.traer(true); },
+  async tgCopiar() {
+    if (await HacerOrden.copiar(TraerGps._det || '')) Toast.show('Copiado. Péguelo en el chat de Claude.');
+    else Toast.show('El navegador no dejó copiarlo: selecciónelo en el recuadro y cópielo.', 'warn');
+  },
   cargarGps() {
     if (GPS.estado === 'falta') { Toast.show('Todavía no se puede: falta correr en Supabase el SQL 028.', 'warn'); return; }
     Ventanas.cargaGps();
@@ -20563,7 +20990,8 @@ Object.assign(Acciones, {
     Modal.abrir({
       titulo: 'Quitar lo de este archivo', sub: esc(a.archivo), sinFoco: true,
       cuerpo: '<div class="alert a-warn">' + Icon('warn') + '<div><b>Se quitan ' + a.tramos.toLocaleString('es-CO') + ' tramos</b>, del ' + esc(GPS.diaCorto(GPS.dia(a.desde))) + ' al ' +
-        esc(GPS.diaCorto(GPS.dia(a.hasta - 1))) + '. El archivo se puede volver a cargar.</div></div>',
+        esc(GPS.diaCorto(GPS.dia(a.hasta - 1))) + (a.archivo === TraerGps.ARCHIVO ? '. Son los traídos del GPS: los de los últimos 3 meses se pueden traer otra vez con «Traer del GPS».'
+          : '. El archivo se puede volver a cargar.') + '</div></div>',
       pie: '<button class="btn" data-act="cerrarModal">Cancelar</button><button class="btn btn-danger" data-act="confirmarQuitarArchivoGps" data-a="' + attr(a.archivo) + '">' +
         Icon('trash', '', 14) + 'Quitar</button>'
     });
