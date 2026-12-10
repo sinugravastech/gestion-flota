@@ -1125,6 +1125,30 @@ html.en-pantalla .en-tit{display:inline}
   .en-aviso{left:52px;right:8px}
   .en-pie span:nth-of-type(2){display:none}
 }
+/* Los mapas del GPS con Google Maps (ver Mapas y GMapa): lo que la hoja de Leaflet les daba a las mismas piezas (las marcas, los
+   rótulos fijos y el globo), el botón «Mapa · Satélite» y el aviso cuando Google no carga. Colores fijos, como lo demás encima del
+   mapa */
+.mg-capa{position:absolute;left:0;top:0;font:13.5px/1.5 var(--font)}
+.mg-marca{position:absolute;display:block;pointer-events:none}
+.mg-marca.mg-clic{pointer-events:auto;cursor:pointer}
+.mg-tt{position:absolute;pointer-events:none;user-select:none;white-space:nowrap}
+.mg-tt-top{margin-top:-6px} .mg-tt-bottom{margin-top:6px} .mg-tt-left{margin-left:-6px} .mg-tt-right{margin-left:6px}
+.mg-globo{position:absolute;text-align:left;cursor:auto}
+.mg-globo-c{padding:1px;border-radius:12px;background:#fff;color:#333;box-shadow:0 3px 14px rgba(0,0,0,.4)}
+.mg-globo-t{margin:10px 12px;font-size:12.5px;line-height:1.45;color:var(--ink-800)}
+.mg-globo-t .m{color:var(--ink-500);font-size:11.5px}
+.mg-globo-p{position:absolute;left:50%;width:40px;height:20px;margin:-1px 0 0 -20px;overflow:hidden;pointer-events:none}
+.mg-globo-p div{width:17px;height:17px;padding:1px;margin:-10px auto 0;background:#fff;box-shadow:0 3px 14px rgba(0,0,0,.4);transform:rotate(45deg)}
+.mg-globo-x{position:absolute;top:0;right:0;width:24px;height:24px;font:16px/24px Tahoma,Verdana,sans-serif;color:#757575;text-align:center;text-decoration:none;cursor:pointer}
+.mg-globo-x:hover{color:#585858}
+.mg-tipo{display:flex;margin:10px;background:#fff;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.3);overflow:hidden}
+.mg-tipo button{height:30px;padding:0 12px;border:0;background:none;font:600 12px var(--font);color:#4e5d6b;cursor:pointer}
+.mg-tipo button+button{border-left:1px solid #e3e8ec}
+.mg-tipo button.on{background:#eaf0fb;color:#2a52ad}
+.mg-falla{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:1001;display:flex;align-items:center;gap:7px;width:max-content;
+  max-width:calc(100% - 24px);padding:6px 11px;border-radius:8px;background:#fff8e8;border:1px solid #e0a12e;color:#7a4f00;font-size:12px;line-height:1.35;
+  box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.mg-falla svg{flex:0 0 auto}
 /* La foto del vehículo en chiquito, al lado de la placa (ver Plano.fotito):
    en Mantenimientos y en Llantas, para comparar con el dibujo */
 .pl-foto{position:relative;flex:0 0 auto;display:block;width:84px;height:56px;padding:0;border-radius:var(--radius);overflow:hidden;
@@ -4445,6 +4469,9 @@ const Config = {
   periodicos: {},
   /* Los gastos de viaje (02/12/2026; ver GastosViaje.extras): { vehiculos: { conductor: [vehículos que se le agregan para el link] } } */
   gastosViaje: {},
+  /* Los mapas del GPS (10/12/2026; ver Mapas): { google: la llave de Google Maps, que Juan pega en Configuración }. Sin llave, los
+     mapas son de OpenStreetMap */
+  mapas: {},
   req: { carga: ['soat', 'tecno', 'tarjeta', 'vin', 'poliza'], maquinaria: ['tarjeta'], remolque: ['registro'], canoa: ['patente'] },
   comparendos: ['carga'],
   /* Los planos de mantenimiento: solo lo que se cambió en Configuración (el
@@ -9071,7 +9098,8 @@ document.addEventListener('change', e => {
    Leaflet 1.9.4 se baja de cdnjs con su huella (integrity) la primera vez que
    se abre un mapa; los mosaicos son de OpenStreetMap. El mapa no se vuelve a
    crear cada vez que se pinta la vista: su caja pasa a la nueva y conserva
-   el zoom.
+   el zoom. Con la llave de Google Maps en Configuración, los mismos dibujos
+   van sobre Google (ver Mapas y GMapa).
    ========================================================================== */
 const MapaGPS = {
   JS: ['https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js', 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo='],
@@ -9109,8 +9137,10 @@ const MapaGPS = {
   /* Después de pintar (Router.pintar y las pestañas de la ficha): cada hueco recibe su mapa */
   poner() {
     if (!$('.mp-lf[data-mapa]')) return;
-    if (!this._listo) {
-      this.cargar().then(() => this.poner(), () => $$('.mp-lf[data-mapa]').forEach(h => { h.innerHTML = this.sinMapa(); }));
+    /* Leaflet o Google: lo decide Mapas, igual para todos los mapas de la página */
+    Mapas.revisar();
+    if (!Mapas.listo()) {
+      Mapas.cargar().then(() => this.poner(), () => $$('.mp-lf[data-mapa]').forEach(h => { h.innerHTML = this.sinMapa(); }));
       return;
     }
     $$('.mp-lf[data-mapa]').forEach(h => {
@@ -9130,6 +9160,8 @@ const MapaGPS = {
     if (!this._datos[clave]) return;
     let m = this._m[clave];
     if (!m) {
+      /* Con Leaflet o con Google (GMapa), según Mapas: el mapa guarda en su L con cuál se armó */
+      const L = Mapas.L();
       const el = document.createElement('div');
       el.className = 'mp-l';
       h.textContent = '';
@@ -9138,7 +9170,7 @@ const MapaGPS = {
       const mapa = L.map(el, { zoomControl: true, attributionControl: true, zoomSnap: 0.5 });
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(mapa);
-      m = this._m[clave] = { clave, el, mapa, capas: {} };
+      m = this._m[clave] = { clave, el, mapa, capas: {}, L };
       ['paradas', 'excesos', 'viajes', 'nodos'].forEach(k => { m.capas[k] = L.layerGroup().addTo(mapa); });
       mapa.on('zoomend', () => this.trazar(m));
       if (window.ResizeObserver) new ResizeObserver(() => { if (el.isConnected && el.offsetWidth) mapa.invalidateSize(); }).observe(el);
@@ -9148,6 +9180,7 @@ const MapaGPS = {
     }
     m.mapa.invalidateSize();
     this.dibujar(m);
+    Mapas.aviso(h);
   },
 
   /* ---------------- Lo que se calcula ---------------- */
@@ -9318,7 +9351,7 @@ const MapaGPS = {
 
   /* ---------------- El dibujo (Leaflet) ---------------- */
   dibujar(m, C) {
-    const d = this._datos[m.clave];
+    const L = m.L, d = this._datos[m.clave];
     C = m.C = C || this.calcular(d, m.clave === 'area' ? this.marcados() : new Set([d.u.id]));
     const capas = m.clave === 'area' ? UIState.gps.mapa.capas : { viajes: true };
     m.capas.paradas.clearLayers();
@@ -9341,7 +9374,7 @@ const MapaGPS = {
     this.trazar(m);
   },
   encuadrar(m) {
-    const C = m.C, pts = [];
+    const L = m.L, C = m.C, pts = [];
     if (C.lejos.length) {
       if (C.Z) pts.push(this.pos(C.Z));
       C.lejos.forEach(r => { pts.push(this.pos(r.X)); pts.push(this.pos(r.Y)); });
@@ -9358,7 +9391,7 @@ const MapaGPS = {
      punto; de cerca, sus sitios con sus viajes cortos. Si solo hay viajes
      cortos (una volqueta), se ven sin acercar */
   trazar(m) {
-    const C = m.C, mapa = m.mapa;
+    const L = m.L, C = m.C, mapa = m.mapa;
     m.capas.viajes.clearLayers();
     m.capas.nodos.clearLayers();
     if (!C) return;
@@ -9381,7 +9414,7 @@ const MapaGPS = {
      lado y el regreso al otro), cada uno con su punta, y un solo rótulo en la
      mitad. Se dibuja en píxeles y otra vez con cada zoom */
   ruta(m, r) {
-    const mapa = m.mapa, capa = m.capas.viajes, COLOR = this.COLOR;
+    const L = m.L, mapa = m.mapa, capa = m.capas.viajes, COLOR = this.COLOR;
     const p0 = mapa.latLngToLayerPoint(this.pos(r.X)), p2 = mapa.latLngToLayerPoint(this.pos(r.Y));
     const dx = p2.x - p0.x, dy = p2.y - p0.y, largo = Math.hypot(dx, dy);
     if (largo < 40) return;
@@ -9413,7 +9446,7 @@ const MapaGPS = {
   },
   /* Un viaje corto dentro de Montería – Lorica, al acercar: una flecha fina */
   corta(m, v) {
-    const mapa = m.mapa, capa = m.capas.viajes;
+    const L = m.L, mapa = m.mapa, capa = m.capas.viajes;
     const p0 = mapa.latLngToLayerPoint(this.pos(v.A)), p2 = mapa.latLngToLayerPoint(this.pos(v.B));
     const dx = p2.x - p0.x, dy = p2.y - p0.y, largo = Math.hypot(dx, dy);
     if (largo < 40) return;
@@ -9442,11 +9475,516 @@ const MapaGPS = {
           '<br>' : '')
       : (r.ida.n ? r.ida.n + ' de ' + esc(r.X.n) + ' a ' + esc(r.Y.n) + '<br>' : '') + (r.vuelta.n ? r.vuelta.n + ' de ' + esc(r.Y.n) + ' a ' + esc(r.X.n) + '<br>' : '')) +
       '<span class="m">' + esc(this.placas(us)) + '</span>';
-    L.popup().setLatLng(donde).setContent(html).openOn(m.mapa);
+    m.L.popup().setLatLng(donde).setContent(html).openOn(m.mapa);
   },
   abrirCorta(m, v, donde) {
-    L.popup().setLatLng(donde).setContent('<b>' + esc(v.A.n) + ' → ' + esc(v.B.n) + '</b><br>' + v.n + (v.n === 1 ? ' viaje' : ' viajes') + (v.tipo === 'fruta' ? ' con fruta' : '') +
+    m.L.popup().setLatLng(donde).setContent('<b>' + esc(v.A.n) + ' → ' + esc(v.B.n) + '</b><br>' + v.n + (v.n === 1 ? ' viaje' : ' viajes') + (v.tipo === 'fruta' ? ' con fruta' : '') +
       ' · ' + Math.round(v.km).toLocaleString('es-CO') + ' km<br><span class="m">' + esc(this.placas(v.us)) + '</span>').openOn(m.mapa);
+  }
+};
+
+/* Los mapas del GPS con Google Maps (Juan, 10/12/2026: «Sí, adelante»). Con la llave de Google Maps en Configuración, los mapas del
+   área GPS («En vivo» y «Mapa», y «Sus rutas» en la ficha) se ven con Google; sin la llave, o si Google no carga (la llave mala, sin
+   facturación, el tope del día, sin internet), con OpenStreetMap, como siempre, y un aviso corto en el mapa.
+   · Un solo proveedor para todos los mapas de la página: nunca uno de Google y otro de OpenStreetMap a la vez (las condiciones de
+     Google, 3.2.3 e). Se decide al poner el primer mapa y solo cambia si Google falla (hasta que se vuelva a abrir Flota) o si se
+     pone o se quita la llave: entonces los mapas que había se sueltan y todos se vuelven a armar con el otro.
+   · Cada mapa de Google que se crea cuenta en Google (10.000 al mes gratis): se crea uno por hueco y por página, como el de Leaflet,
+     y los refrescos de 30 s, «Seguirlo», «Recorrido de hoy» y las pestañas mueven lo que ya está. Google se baja solo cuando hay
+     llave y se abre un mapa.
+   · Los dibujos son los mismos de MapaGPS y EnVivo: GMapa hace con Google las piezas de Leaflet que ellos usan. */
+const Mapas = {
+  URL: 'https://maps.googleapis.com/maps/api/js',
+  /* Si Google no contesta en este tiempo, OpenStreetMap */
+  ESPERA: 20000,
+  /* El proveedor de todos los mapas de la página: 'google' u 'osm' (null: todavía ninguno) */
+  vigente: null,
+  /* Por qué Google no cargó en esta página ('' si no ha fallado) y el código que dio Google */
+  _fallo: '', _codigo: '',
+  _cargaG: null, _llaveG: null, _oye: false,
+  llave() { const m = Config.mapas; return m && typeof m.google === 'string' ? m.google.trim() : ''; },
+  pareceLlave: v => /^AIza[0-9A-Za-z_-]{35}$/.test(v),
+  proveedor() { return this.llave() && !this._fallo ? 'google' : 'osm'; },
+  /* Antes de poner un mapa: si cambió el proveedor, se sueltan los mapas que había, para armarlos todos con el nuevo */
+  revisar() {
+    const p = this.proveedor();
+    if (this.vigente === p) return;
+    if (this.vigente) this.soltar();
+    this.vigente = p;
+  },
+  soltar() {
+    MapaGPS._m = {};
+    if (EnVivo._m) { EnVivo._m = null; EnVivo._ajustar = true; }
+    GMapa._vivos = [];
+  },
+  /* Con qué se arman los mapas nuevos */
+  L() { return this.vigente === 'google' ? GMapa : window.L; },
+  listo() { return this.vigente === 'google' ? this.hayGoogle() : MapaGPS._listo; },
+  cargar() {
+    if (this.vigente !== 'google') return MapaGPS.cargar();
+    return this.cargarGoogle().catch(motivo => { this.fallo(motivo); return MapaGPS.cargar(); });
+  },
+  hayGoogle() { const g = window.google && window.google.maps; return Boolean(g && g.Map && g.OverlayView && g.Polyline && g.Polygon); },
+  urlGoogle(llave, cb) { return this.URL + '?key=' + encodeURIComponent(llave) + '&language=es&region=CO&loading=async&callback=' + cb; },
+  /* Google se baja una sola vez por página, con la llave que haya en ese momento */
+  cargarGoogle() {
+    if (this.hayGoogle()) return Promise.resolve();
+    if (this._cargaG) return this._cargaG;
+    this._cargaG = new Promise((ok, mal) => {
+      let hecho = false;
+      const fin = motivo => { if (hecho) return; hecho = true; clearTimeout(t); if (motivo) mal(motivo); else ok(); };
+      const t = setTimeout(() => fin('tiempo'), this.ESPERA);
+      window.sigfGoogleListo = () => fin(this.hayGoogle() ? '' : 'error');
+      /* La llave mala, vencida o sin permiso para esta dirección: Google llama esto, a veces cuando el mapa ya está armado */
+      window.gm_authFailure = () => setTimeout(() => this.fallo('llave'), 0);
+      this.oirConsola();
+      this._llaveG = this.llave();
+      const sc = document.createElement('script');
+      sc.src = this.urlGoogle(this._llaveG, 'sigfGoogleListo');
+      sc.async = true;
+      sc.onerror = () => { sc.remove(); fin('red'); };
+      document.head.appendChild(sc);
+    });
+    return this._cargaG;
+  },
+  /* Sin facturación, sin la API activada, con el tope del día o con la llave mala, Google arma el mapa oscuro «solo para
+     desarrollo» y lo dice en la consola («Google Maps JavaScript API error: …»), sin llamar a gm_authFailure: se oye ahí */
+  oirConsola() {
+    if (this._oye) return;
+    this._oye = true;
+    const antes = console.error;
+    console.error = function () {
+      const t = typeof arguments[0] === 'string' ? arguments[0] : '';
+      if (/^Google Maps JavaScript API error/.test(t)) { const c = (/error:\s*(\w+)/.exec(t) || [])[1] || ''; setTimeout(() => Mapas.fallo('error', c), 0); }
+      return antes.apply(this, arguments);
+    };
+  },
+  /* Google no cargó: OpenStreetMap para todos los mapas de la página, con el aviso. Si ya había mapas de Google, se rearman */
+  fallo(motivo, codigo) {
+    if (!this.llave()) return;
+    if (this._fallo) {
+      /* Google a veces avisa dos veces (gm_authFailure y la consola): el código, si llega después, para el porqué */
+      if (codigo && !this._codigo) { this._codigo = codigo; $$('.mg-falla').forEach(x => { x.title = this.porque(); }); }
+      return;
+    }
+    this._fallo = motivo || 'error';
+    this._codigo = codigo || '';
+    console.warn('Google Maps no cargó (' + (this._codigo || this._fallo) + '): los mapas del GPS siguen con OpenStreetMap.');
+    const habia = this.vigente === 'google' && (Object.keys(MapaGPS._m).length > 0 || Boolean(EnVivo._m));
+    this.revisar();
+    if (habia) this.remontar();
+  },
+  remontar() {
+    MapaGPS.poner();
+    const malo = () => { const x = $('.en-l[data-vivo]'); if (x) x.innerHTML = EnVivo.sinMapa(); };
+    const montar = () => { const x = $('.en-l[data-vivo]'); if (!x) return; try { EnVivo.montar(x); } catch (e) { console.error(e); malo(); } };
+    if (!$('.en-l[data-vivo]')) return;
+    if (this.listo()) montar();
+    else this.cargar().then(montar, malo);
+  },
+  /* El aviso en el mapa, solo si hay llave y Google no cargó */
+  aviso(h) {
+    const x = $(':scope > .mg-falla', h), ver = Boolean(this._fallo && this.llave());
+    if (ver && !x) h.insertAdjacentHTML('beforeend', '<div class="mg-falla" title="' + attr(this.porque()) + '">' + Icon('info', '', 14) +
+      '<span>Google Maps no cargó: se ve el mapa de siempre.</span></div>');
+    else if (!ver && x) x.remove();
+  },
+  /* El porqué, con el código de Google si lo dio (va en el título del aviso y en Configuración) */
+  porque() {
+    const c = this._codigo, f = this._fallo;
+    if (/^Referer/.test(c)) return 'La llave no permite esta dirección: en Google Cloud debe quedar permitida para flota.sinugravas.com.';
+    if (c === 'ApiNotActivatedMapError') return 'Falta activar «Maps JavaScript API» en Google Cloud.';
+    if (c === 'ApiTargetBlockedMapError') return 'La llave no permite «Maps JavaScript API»: revise sus restricciones en Google Cloud.';
+    if (c === 'BillingNotEnabledMapError') return 'Falta la cuenta de facturación en Google Cloud.';
+    if (c === 'OverQuotaMapError') return 'Se llegó al tope de mapas del día.';
+    if (f === 'llave' || /Key|ApiProject/.test(c)) return 'Google no aceptó la llave. Revise en Google Cloud que esté completa y activa.';
+    if (f === 'red') return 'No se pudo bajar Google Maps: revise el internet.';
+    if (f === 'tiempo') return 'Google Maps no respondió a tiempo.';
+    return 'Google Maps respondió con un error' + (c ? ' (' + c + ')' : '') + '.';
+  },
+  /* El bloque «Mapas» de Configuración: Juan pega la llave; «Guardar» se prende solo si escribió otra. La casilla nunca trae la
+     llave guardada (que no quede entera en la pantalla ni en las fotos de la pantalla): solo se dice en qué termina */
+  cfgHtml() {
+    const k = this.llave();
+    return UI.card('Mapas', '<div class="field mb0"><label for="cfgGmaps">Llave de Google Maps</label>' +
+        '<div class="flex aic g8" style="flex-wrap:wrap"><input class="inp mono" id="cfgGmaps" type="text" autocomplete="off" spellcheck="false" ' +
+          'placeholder="' + (k ? 'Pegue aquí otra llave para cambiarla' : 'Pegue aquí la llave') + '" style="flex:1 1 300px;max-width:460px">' +
+          '<button type="button" class="btn btn-primary" id="cfgGmapsGuardar" disabled>Guardar</button>' +
+          (k ? '<button type="button" class="btn" id="cfgGmapsQuitar">Quitar la llave</button>' : '') + '</div>' +
+        (k ? '<div class="hint">Hay una llave guardada, que termina en <b class="mono">' + esc(k.slice(-4)) + '</b>.</div>' : '') +
+        (k && this._fallo ? '<div class="hint tx-warn">En esta página Google Maps no cargó. ' + esc(this.porque()) + '</div>' : '') +
+        '<div class="hint tx-warn" id="cfgGmapsRaro" hidden>No parece una llave de Google Maps: empiezan por «AIza» y tienen 39 caracteres. ' +
+          'Revise que esté completa; igual se puede guardar.</div>' +
+        '<div class="hint">Sin la llave, los mapas del GPS siguen con OpenStreetMap. En Google Cloud, la llave debe quedar restringida a ' +
+          'flota.sinugravas.com.</div></div>',
+      { cls: 'mb16', sub: 'Con qué se ven los mapas del área GPS' });
+  },
+  cfgMontar() {
+    const inp = $('#cfgGmaps'), btn = $('#cfgGmapsGuardar'), raro = $('#cfgGmapsRaro'), quitar = $('#cfgGmapsQuitar');
+    if (!inp) return;
+    const ver = () => { const v = inp.value.trim(); btn.disabled = !v || v === this.llave(); raro.hidden = !v || this.pareceLlave(v); };
+    inp.addEventListener('input', ver);
+    inp.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !btn.disabled) btn.click(); });
+    btn.addEventListener('click', () => this.guardarLlave(inp.value));
+    if (quitar) quitar.addEventListener('click', () => this.guardarLlave(''));
+    ver();
+  },
+  guardarLlave(v) {
+    v = String(v || '').trim();
+    if (v === this.llave()) return;
+    Config.mapas = Object.assign({}, Config.mapas, { google: v });
+    Sincro.tocar();
+    /* Google ya se bajó en esta página con otra llave, o falló: la nueva se usa al volver a abrir Flota */
+    const otra = Boolean(v && (this._fallo || (this._llaveG !== null && this._llaveG !== v)));
+    Router.pintar(true);
+    Toast.show(!v ? 'Listo: los mapas del GPS vuelven a OpenStreetMap.' : otra ? 'Listo. La llave nueva se usa al volver a abrir Flota.'
+      : 'Listo: los mapas del GPS se van a ver con Google Maps.');
+  }
+};
+
+/* Google Maps con las piezas de Leaflet que usan MapaGPS y EnVivo (ver Mapas): el mapa, los grupos, las marcas de HTML, los círculos
+   de radio fijo en píxeles, las líneas, los polígonos, los rótulos fijos y el globo, con los mismos nombres y lo que devuelven. Sin
+   Map ID y sin google.maps.Marker (en desuso): las marcas, los rótulos y el globo son HTML que pone un solo OverlayView por mapa; las
+   líneas, los polígonos y los círculos, Polyline y Polygon (los círculos se vuelven a trazar en cada zoom). Los píxeles, con la
+   misma proyección de Leaflet y de Google (Mercator, mosaicos de 256) en el zoom de ese momento. */
+const GMapa = {
+  /* Cuántos google.maps.Map se han creado en esta página: cada uno cuenta en Google */
+  creados: 0,
+  _vivos: [],
+  _C: null,
+  /* Sin negocios ni sitios de interés, y los colores más apagados, como el mapa de siempre */
+  ESTILO: [
+    { featureType: 'poi', elementType: 'labels', stylers: [{ visibility: 'off' }] },
+    { featureType: 'poi.business', stylers: [{ visibility: 'off' }] },
+    { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+    { elementType: 'geometry', stylers: [{ saturation: -35 }] }
+  ],
+  a(x) {
+    if (Array.isArray(x)) return [+x[0], +x[1]];
+    if (x && typeof x.lat === 'function') return [x.lat(), x.lng()];
+    return x ? [+x.lat, +x.lng] : null;
+  },
+  de: g => (g ? { lat: g.lat(), lng: g.lng() } : null),
+  lit: x => ({ lat: x[0], lng: x[1] }),
+  px(ll, z) {
+    const s = 256 * Math.pow(2, z), la = Math.max(-85.0511287798, Math.min(85.0511287798, ll[0])), sn = Math.sin(la * Math.PI / 180);
+    return { x: (ll[1] + 180) / 360 * s, y: (0.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI)) * s };
+  },
+  ll(p, z) {
+    const s = 256 * Math.pow(2, z), n = Math.PI - 2 * Math.PI * p.y / s;
+    return [180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))), p.x / s * 360 - 180];
+  },
+  trazo(o, relleno) {
+    const x = { strokeColor: o.color || '#3388ff', strokeOpacity: o.opacity != null ? o.opacity : 1, strokeWeight: o.weight != null ? o.weight : 3,
+      clickable: o.interactive !== false };
+    if (relleno) { x.fillColor = o.fillColor || x.strokeColor; x.fillOpacity = o.fillOpacity != null ? o.fillOpacity : 0.2; }
+    return x;
+  },
+  /* Lo de Leaflet que se usa, con su nombre */
+  point: (x, y) => ({ x, y }),
+  latLngBounds: pts => ({ pts: pts.map(x => GMapa.a(x)) }),
+  divIcon: o => ({ options: Object.assign({ iconSize: [12, 12] }, o) }),
+  tileLayer: () => ({ addTo() { return this; } }),
+  map(el, o) { return new (this.clases().Mapa)(el, o); },
+  layerGroup() { return new (this.clases().Grupo)(); },
+  marker(ll, o) { return new (this.clases().Marca)(ll, o); },
+  circleMarker(ll, o) { return new (this.clases().Punto)(ll, o); },
+  polyline(lls, o) { return new (this.clases().Linea)(lls, o, false); },
+  polygon(lls, o) { return new (this.clases().Linea)(lls, o, true); },
+  popup() { return new (this.clases().Globo)(); },
+  /* El botón «Mapa · Satélite» de cada mapa: se recuerda en este navegador y vale para todos */
+  tipo() { return Prefs.get('mapaTipo') === 'satelite' ? 'satelite' : 'mapa'; },
+  ponerTipo(w) {
+    const t = this.tipo(), id = t === 'satelite' ? 'hybrid' : 'roadmap';
+    w._tipo.querySelectorAll('button').forEach(b => { const on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    /* Solo al mapa que está a la vista: si se le cambia a uno guardado (el de otra pestaña), Google no vuelve a bajar el mapa de
+       fondo cuando se ve otra vez. Ese lo recibe al volver a ponerse (invalidateSize, al montar) */
+    if (w._g.getMapTypeId() !== id && w._el.isConnected && w._el.offsetWidth) w._g.setMapTypeId(id);
+  },
+  botonTipo() {
+    const d = document.createElement('div');
+    d.className = 'mg-tipo';
+    d.setAttribute('role', 'group');
+    d.setAttribute('aria-label', 'Tipo de mapa');
+    d.innerHTML = '<button type="button" data-t="mapa">Mapa</button><button type="button" data-t="satelite">Satélite</button>';
+    d.addEventListener('click', ev => {
+      const b = ev.target.closest('button[data-t]');
+      if (!b) return;
+      Prefs.set('mapaTipo', b.dataset.t);
+      this._vivos.forEach(w => this.ponerTipo(w));
+    });
+    return d;
+  },
+  /* Si Google pone su error en el mapa (la caja gris, o «Esta página no puede cargar Google Maps correctamente»): OpenStreetMap */
+  vigilar(el) {
+    if (!window.MutationObserver) return;
+    let t = 0;
+    const ver = () => {
+      t = 0;
+      if (!el.querySelector('.gm-err-container') && !/no puede cargar Google Maps|can.t load Google Maps/i.test(el.textContent)) return;
+      mo.disconnect();
+      Mapas.fallo('error');
+    };
+    const mo = new MutationObserver(() => { if (!t) t = setTimeout(ver, 300); });
+    mo.observe(el, { childList: true, subtree: true });
+    setTimeout(() => mo.disconnect(), 60000);
+  },
+  clases() {
+    if (this._C) return this._C;
+    const g = google.maps, G = this, a = x => G.a(x);
+    /* El único OverlayView de cada mapa: pone las marcas, los rótulos y el globo, y los vuelve a ubicar cuando Google lo pide */
+    class Base extends g.OverlayView {
+      constructor(w) { super(); this.w = w; }
+      onAdd() { this.w._capas(this.getPanes()); }
+      draw() { this.w._ubicarTodo(); }
+      onRemove() {}
+    }
+    class Capa {
+      constructor(o) { this.options = Object.assign({}, o); this._w = null; this._oye = []; }
+      addTo(d) { d.addLayer(this); return this; }
+      on(t, f) { if (/\bclick\b/.test(t)) this._oye.push(f); return this; }
+      _clic(e) { if (this._w) this._w._toco = Date.now(); this._oye.forEach(f => f(e)); }
+    }
+    /* L.polyline y L.polygon */
+    class Linea extends Capa {
+      constructor(lls, o, relleno) {
+        super(o);
+        this._rel = relleno;
+        const op = G.trazo(this.options, relleno), pts = lls.map(x => G.lit(a(x)));
+        this._p = relleno ? new g.Polygon(Object.assign(op, { paths: pts })) : new g.Polyline(Object.assign(op, { path: pts }));
+        this._p.addListener('click', ev => this._clic({ latlng: G.de(ev.latLng), originalEvent: ev.domEvent, target: this }));
+      }
+      setLatLngs(lls) { const pts = lls.map(x => G.lit(a(x))); if (this._rel) this._p.setPaths(pts); else this._p.setPath(pts); return this; }
+      setStyle(o) { Object.assign(this.options, o); this._p.setOptions(G.trazo(this.options, this._rel)); return this; }
+      _poner(w) { this._w = w; this._p.setOptions({ zIndex: ++w._z }); this._p.setMap(w._g); }
+      _quitar() { this._p.setMap(null); this._w = null; }
+    }
+    /* L.circleMarker: un círculo de radio fijo en píxeles, con su globo y su rótulo fijo */
+    class Punto extends Capa {
+      constructor(ll, o) {
+        super(Object.assign({ radius: 10 }, o));
+        this._ll = a(ll);
+        this._tt = null;
+        this._pop = null;
+        this._p = new g.Polygon(G.trazo(this.options, true));
+        this._p.addListener('click', ev => {
+          if (this._w) this._w._toco = Date.now();
+          const e = { latlng: this.options.radius <= 10 ? this.getLatLng() : G.de(ev.latLng), originalEvent: ev.domEvent, target: this };
+          if (this._pop != null && this._w) this._w.abrirGlobo(new Globo().setLatLng(e.latlng).setContent(this._pop));
+          this._clic(e);
+        });
+      }
+      getLatLng() { return { lat: this._ll[0], lng: this._ll[1] }; }
+      bindPopup(html) { this._pop = html; return this; }
+      bindTooltip(html, o) { this._tt = new Etiqueta(this, html, o || {}); return this; }
+      _trazar() {
+        const w = this._w;
+        if (!w) return;
+        const z = w._g.getZoom(), c = G.px(this._ll, z), r = this.options.radius, pts = [];
+        for (let i = 0; i < 40; i++) { const t = i / 40 * 2 * Math.PI; pts.push(G.lit(G.ll({ x: c.x + r * Math.cos(t), y: c.y + r * Math.sin(t) }, z))); }
+        this._p.setPaths(pts);
+      }
+      _poner(w) { this._w = w; w._puntos.add(this); this._trazar(); this._p.setOptions({ zIndex: ++w._z }); this._p.setMap(w._g); if (this._tt) w._ponerHtml(this._tt); }
+      _quitar() { const w = this._w; if (!w) return; w._puntos.delete(this); this._p.setMap(null); if (this._tt) w._quitarHtml(this._tt); this._w = null; }
+    }
+    /* L.marker con L.divIcon: una marca de HTML, con su clic */
+    class Marca extends Capa {
+      constructor(ll, o) {
+        super(Object.assign({ zIndexOffset: 0 }, o));
+        this._ll = a(ll);
+        this.capa = 'marcas';
+        const ic = (this.options.icon && this.options.icon.options) || {}, el = this.el = document.createElement('div');
+        const clic = this.options.interactive !== false, t = typeof ic.iconSize === 'number' ? [ic.iconSize, ic.iconSize] : ic.iconSize;
+        const an = ic.iconAnchor || (t ? [Math.round(t[0] / 2), Math.round(t[1] / 2)] : null);
+        el.className = 'mg-marca' + (ic.className ? ' ' + ic.className : '') + (clic ? ' mg-clic' : '');
+        el.innerHTML = ic.html || '';
+        if (t) { el.style.width = t[0] + 'px'; el.style.height = t[1] + 'px'; }
+        if (an) { el.style.marginLeft = -an[0] + 'px'; el.style.marginTop = -an[1] + 'px'; }
+        if (this.options.title) el.title = this.options.title;
+        if (clic) el.addEventListener('click', ev => this._clic({ originalEvent: ev, latlng: this.getLatLng(), target: this }));
+      }
+      getElement() { return this.el; }
+      getLatLng() { return { lat: this._ll[0], lng: this._ll[1] }; }
+      setLatLng(ll) { this._ll = a(ll); if (this._w) this._w._ubicar(this); return this; }
+      setZIndexOffset(z) { this.options.zIndexOffset = z; if (this._w) this._w._ubicar(this); return this; }
+      ubicar(p) { const st = this.el.style; st.left = p.x + 'px'; st.top = p.y + 'px'; st.zIndex = Math.round(p.y) + (this.options.zIndexOffset || 0); }
+      _poner(w) { this._w = w; w._ponerHtml(this); }
+      _quitar() { if (this._w) this._w._quitarHtml(this); this._w = null; }
+    }
+    /* El rótulo fijo de un círculo (bindTooltip permanente), del lado que pida */
+    class Etiqueta {
+      constructor(padre, html, o) {
+        this.padre = padre;
+        this.o = o;
+        this.capa = 'etiquetas';
+        this.dir = ['top', 'bottom', 'left', 'right', 'center'].includes(o.direction) ? o.direction : 'right';
+        this.el = document.createElement('div');
+        this.el.className = 'mg-tt mg-tt-' + this.dir + (o.className ? ' ' + o.className : '');
+        this.el.innerHTML = html;
+      }
+      getLatLng() { return this.padre.getLatLng(); }
+      ubicar(p) {
+        const el = this.el, w = el.offsetWidth, h = el.offsetHeight, d = this.dir, off = this.o.offset || [0, 0];
+        const sx = d === 'left' ? w : d === 'right' ? 0 : w / 2, sy = d === 'top' ? h : d === 'bottom' ? 0 : h / 2;
+        el.style.left = (p.x - Math.round(sx) + off[0]) + 'px';
+        el.style.top = (p.y - Math.round(sy) + off[1]) + 'px';
+      }
+    }
+    /* L.popup: el globo de Leaflet, con su punta y su x */
+    class Globo {
+      constructor() { this.capa = 'globos'; this._ll = null; this._html = ''; this.el = null; }
+      setLatLng(ll) { this._ll = a(ll); return this; }
+      setContent(h) { this._html = h; return this; }
+      openOn(w) { w.abrirGlobo(this); return this; }
+      getLatLng() { return { lat: this._ll[0], lng: this._ll[1] }; }
+      armar(w) {
+        const el = this.el = document.createElement('div');
+        el.className = 'mg-globo';
+        el.innerHTML = '<div class="mg-globo-c"><div class="mg-globo-t"></div></div><div class="mg-globo-p"><div></div></div>' +
+          '<a class="mg-globo-x" role="button" href="#" aria-label="Cerrar"><span aria-hidden="true">&#215;</span></a>';
+        el.querySelector('.mg-globo-t').innerHTML = this._html;
+        el.querySelector('.mg-globo-x').addEventListener('click', ev => { ev.preventDefault(); w.cerrarGlobo(); });
+        g.OverlayView.preventMapHitsAndGesturesFrom(el);
+      }
+      /* El ancho de Leaflet: lo que pida el texto en una línea, entre 50 y 300 px */
+      ancho() {
+        const t = this.el.querySelector('.mg-globo-t');
+        t.style.width = '';
+        t.style.whiteSpace = 'nowrap';
+        const n = Math.max(50, Math.min(300, t.offsetWidth));
+        t.style.width = (n + 1) + 'px';
+        t.style.whiteSpace = '';
+      }
+      /* Como el de Leaflet: la punta 1 px encima del punto */
+      ubicar(p) {
+        const el = this.el;
+        el.style.left = (Math.round(p.x) - Math.round(el.offsetWidth / 2)) + 'px';
+        el.style.top = (Math.round(p.y) - 13 - el.offsetHeight) + 'px';
+      }
+    }
+    /* L.layerGroup */
+    class Grupo {
+      constructor() { this._l = new Set(); this._w = null; }
+      addTo(d) { d.addLayer(this); return this; }
+      addLayer(l) { this._l.add(l); if (this._w) l._poner(this._w); return this; }
+      removeLayer(l) { if (this._l.delete(l)) l._quitar(); return this; }
+      clearLayers() { this._l.forEach(l => l._quitar()); this._l.clear(); return this; }
+      getLayers() { return Array.from(this._l); }
+      _poner(w) { this._w = w; this._l.forEach(l => l._poner(w)); }
+      _quitar() { this._l.forEach(l => l._quitar()); this._w = null; }
+    }
+    /* L.map: un google.maps.Map (el único que se crea por mapa) */
+    class Mapa {
+      constructor(el, o) {
+        o = o || {};
+        this._el = el;
+        this._z = 0;
+        this._html = new Set();
+        this._puntos = new Set();
+        this._cap = null;
+        this._globo = null;
+        this._toco = 0;
+        const C = g.ControlPosition;
+        this._g = new g.Map(el, { center: { lat: 9.9, lng: -75.1 }, zoom: 7, backgroundColor: '#e8edf1', gestureHandling: 'greedy', clickableIcons: false,
+          disableDefaultUI: true, zoomControl: o.zoomControl !== false, zoomControlOptions: { position: C.LEFT_TOP }, keyboardShortcuts: true,
+          mapTypeId: G.tipo() === 'satelite' ? 'hybrid' : 'roadmap', styles: G.ESTILO });
+        G.creados++;
+        G._vivos.push(this);
+        this._base = new Base(this);
+        this._base.setMap(this._g);
+        /* Debajo del zoom: abajo lo tapaba la tarjeta del carro escogido en el celular */
+        this._tipo = G.botonTipo();
+        this._g.controls[C.LEFT_TOP].push(this._tipo);
+        G.ponerTipo(this);
+        this._g.addListener('zoom_changed', () => this._puntos.forEach(x => x._trazar()));
+        /* Como en Leaflet: un clic en el mapa (no en una marca, una línea o el globo) cierra el globo */
+        this._g.addListener('click', ev => {
+          const t = ev && ev.domEvent && ev.domEvent.target;
+          if (Date.now() - this._toco < 400 || (t && t.closest && t.closest('.mg-capa'))) return;
+          this.cerrarGlobo();
+        });
+        G.vigilar(el);
+      }
+      on(tipos, f) {
+        const N = { zoomend: 'zoom_changed', moveend: 'idle', dragstart: 'dragstart', click: 'click' };
+        String(tipos).split(/\s+/).forEach(t => {
+          if (N[t]) this._g.addListener(N[t], ev => f(t === 'click' && ev ? { latlng: G.de(ev.latLng), originalEvent: ev.domEvent } : {}));
+        });
+        return this;
+      }
+      addLayer(l) { l._poner(this); return this; }
+      removeLayer(l) { l._quitar(); return this; }
+      /* Google se acomoda solo al tamaño; aquí solo se le pone el tipo que se escogió */
+      invalidateSize() { G.ponerTipo(this); return this; }
+      getZoom() { return this._g.getZoom(); }
+      setView(ll, z, o) {
+        const c = G.lit(a(ll));
+        z = Math.floor(z);
+        if (o && o.animate && this._g.getZoom() === z) this._g.panTo(c);
+        else { this._g.setCenter(c); this._g.setZoom(z); }
+        return this;
+      }
+      panTo(ll) { this._g.panTo(G.lit(a(ll))); return this; }
+      /* Como el fitBounds de Leaflet, con el margen de cada lado y el zoom máximo (el de Google no los tiene así) */
+      fitBounds(b, o) {
+        o = o || {};
+        const ps = (b && b.pts) || [];
+        if (!ps.length) return this;
+        const la = ps.map(x => x[0]), lo = ps.map(x => x[1]), ne = [Math.max(...la), Math.max(...lo)], sw = [Math.min(...la), Math.min(...lo)];
+        const pt = v => (Array.isArray(v) ? { x: +v[0] || 0, y: +v[1] || 0 } : { x: 0, y: 0 });
+        const tl = pt(o.paddingTopLeft || o.padding), br = pt(o.paddingBottomRight || o.padding), W = this._el.clientWidth, H = this._el.clientHeight;
+        const n0 = G.px([ne[0], sw[1]], 0), s0 = G.px([sw[0], ne[1]], 0), sx = (W - tl.x - br.x) / (s0.x - n0.x), sy = (H - tl.y - br.y) / (s0.y - n0.y);
+        if (!W || !H || !(sx > 0 && sy > 0)) { this._g.fitBounds({ north: ne[0], east: ne[1], south: sw[0], west: sw[1] }); return this; }
+        let z = Math.floor(Math.round(Math.log2(Math.min(sx, sy)) * 100) / 100);
+        if (!isFinite(z)) z = 20;
+        z = Math.max(0, Math.min(20, z));
+        if (typeof o.maxZoom === 'number') z = Math.min(o.maxZoom, z);
+        const p1 = G.px(sw, z), p2 = G.px(ne, z);
+        this._g.setCenter(G.lit(G.ll({ x: (p1.x + p2.x) / 2 + (br.x - tl.x) / 2, y: (p1.y + p2.y) / 2 + (br.y - tl.y) / 2 }, z)));
+        this._g.setZoom(z);
+        return this;
+      }
+      latLngToLayerPoint(ll) { return G.px(a(ll), this._g.getZoom()); }
+      layerPointToLatLng(p) { const x = G.ll(p, this._g.getZoom()); return { lat: x[0], lng: x[1] }; }
+      /* Las capas de HTML: las marcas y, encima, los rótulos, donde reciben el clic; el globo más arriba */
+      _capas(panes) {
+        if (this._cap) return;
+        const hacer = (padre, z) => { const d = document.createElement('div'); d.className = 'mg-capa'; d.style.zIndex = z; padre.appendChild(d); return d; };
+        this._cap = { marcas: hacer(panes.overlayMouseTarget, 1), etiquetas: hacer(panes.overlayMouseTarget, 2), globos: hacer(panes.floatPane, 3) };
+        this._html.forEach(it => this._cap[it.capa].appendChild(it.el));
+        this._ubicarTodo();
+      }
+      _ubicarTodo() { const pr = this._base.getProjection(); if (pr && this._cap) this._html.forEach(it => this._ubicar(it, pr)); }
+      _ubicar(it, pr) {
+        pr = pr || this._base.getProjection();
+        if (!pr || !this._cap) return;
+        const ll = it.getLatLng(), p = pr.fromLatLngToDivPixel(new g.LatLng(ll.lat, ll.lng));
+        if (p) it.ubicar(p);
+      }
+      _ponerHtml(it) { this._html.add(it); if (this._cap) { this._cap[it.capa].appendChild(it.el); this._ubicar(it); } }
+      _quitarHtml(it) { this._html.delete(it); it.el.remove(); }
+      abrirGlobo(gl) {
+        this.cerrarGlobo();
+        gl.armar(this);
+        this._globo = gl;
+        this._ponerHtml(gl);
+        if (!gl.el.isConnected) return;
+        gl.ancho();
+        this._ubicar(gl);
+        /* Que se vea entero, como en Leaflet: 5 px de margen, y abajo hasta 7 px debajo del punto */
+        const r = gl.el.getBoundingClientRect(), m = this._el.getBoundingClientRect(), d = 5;
+        const x = r.left - m.left, y = r.top - m.top, w = r.width, h = r.height + 20;
+        let dx = 0, dy = 0;
+        if (x + w + d > m.width) dx = x + w - m.width + d;
+        if (x - dx - d < 0) dx = x - d;
+        if (y + h + d > m.height) dy = y + h - m.height + d;
+        if (y - dy - d < 0) dy = y - d;
+        if (dx || dy) this._g.panBy(Math.round(dx), Math.round(dy));
+      }
+      cerrarGlobo() { if (this._globo) { this._quitarHtml(this._globo); this._globo = null; } }
+    }
+    this._C = { Base, Linea, Punto, Marca, Etiqueta, Globo, Grupo, Mapa };
+    return this._C;
   }
 };
 
@@ -10147,8 +10685,10 @@ const EnVivo = {
       bus.addEventListener('input', () => { this.busca = bus.value; this.pintarLista(); });
       bus.addEventListener('keydown', ev => { if (ev.key === 'Enter') { const f = $('.en-filas .en-f'); if (f) this.elegir(f.dataset.id); } });
     }
-    if (!MapaGPS._listo) {
-      MapaGPS.cargar().then(() => this.poner(), () => { const x = $('.en-l[data-vivo]'); if (x) x.innerHTML = this.sinMapa(); });
+    /* Leaflet o Google: lo decide Mapas, igual para todos los mapas de la página */
+    Mapas.revisar();
+    if (!Mapas.listo()) {
+      Mapas.cargar().then(() => this.poner(), () => { const x = $('.en-l[data-vivo]'); if (x) x.innerHTML = this.sinMapa(); });
       return;
     }
     try { this.montar(h); } catch (e) { console.error(e); h.innerHTML = this.sinMapa(); }
@@ -10159,6 +10699,8 @@ const EnVivo = {
   montar(h) {
     let m = this._m;
     if (!m) {
+      /* Con Leaflet o con Google (GMapa), según Mapas: el mapa guarda en su L con cuál se armó */
+      const L = Mapas.L();
       const el = document.createElement('div');
       el.className = 'en-lf';
       h.textContent = '';
@@ -10166,7 +10708,7 @@ const EnVivo = {
       const mapa = L.map(el, { zoomControl: true, attributionControl: true, zoomSnap: 0.5 });
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(mapa);
-      m = this._m = { el, mapa, ruta: L.layerGroup().addTo(mapa), colas: L.layerGroup().addTo(mapa), marcas: L.layerGroup().addTo(mapa), mk: new Map(), cola: new Map() };
+      m = this._m = { el, mapa, L, ruta: L.layerGroup().addTo(mapa), colas: L.layerGroup().addTo(mapa), marcas: L.layerGroup().addTo(mapa), mk: new Map(), cola: new Map() };
       /* La región mientras llegan las posiciones */
       mapa.setView([9.9, -75.1], 7.5);
       mapa.on('zoomend moveend', () => this.despejarLuego());
@@ -10178,6 +10720,7 @@ const EnVivo = {
     }
     m.mapa.invalidateSize();
     this.dibujar();
+    Mapas.aviso(h);
   },
   color(v, def) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim() || def; },
   marcaHtml(v) {
@@ -10195,6 +10738,7 @@ const EnVivo = {
   dibujar() {
     const m = this._m;
     if (!m || !m.el.isConnected) return;
+    const L = m.L;
     const vs = this.visibles().filter(v => v.e.la != null), sel = this.sel, van = new Set(), conCola = new Set();
     /* Los quietos a menos de 300 m entre sí (la base, la extractora) van en una sola tarjeta; el escogido, aparte */
     const grupos = [], juntos = new Set();
@@ -10256,7 +10800,7 @@ const EnVivo = {
       '</small></div>').join('') + '</div></div>';
   },
   dibujarRuta() {
-    const m = this._m;
+    const m = this._m, L = m.L;
     m.ruta.clearLayers();
     const rc = this.sel && this.ruta ? this.recorridos[this.sel] : null;
     if (!rc || !rc.puntos || rc.puntos.length < 2) return;
@@ -10277,12 +10821,12 @@ const EnVivo = {
     const ps = this.visibles().filter(v => v.e.la != null).map(v => [v.e.la, v.e.lo]);
     if (!ps.length) return;
     if (ps.length === 1) { m.mapa.setView(ps[0], 11); return; }
-    m.mapa.fitBounds(L.latLngBounds(ps), Object.assign({ maxZoom: 12 }, this.margenes()));
+    m.mapa.fitBounds(m.L.latLngBounds(ps), Object.assign({ maxZoom: 12 }, this.margenes()));
   },
   encuadrarRuta() {
     const m = this._m, v = this.vehiculos().find(x => x.id === this.sel), rc = this.recorridos[this.sel];
     if (!m || !v || !rc || !rc.puntos || rc.puntos.length < 2) return;
-    m.mapa.fitBounds(L.latLngBounds(rc.puntos.concat(v.e.la != null ? [[v.e.la, v.e.lo]] : [])), Object.assign({ maxZoom: 13 }, this.margenes()));
+    m.mapa.fitBounds(m.L.latLngBounds(rc.puntos.concat(v.e.la != null ? [[v.e.la, v.e.lo]] : [])), Object.assign({ maxZoom: 13 }, this.margenes()));
   },
   despejarLuego() { clearTimeout(this._dt); this._dt = setTimeout(() => this.despejar(), 60); },
   /* Que las placas no se monten: si una choca con otra (o con una tarjeta), se pasa al otro lado. La tarjeta de los que están
@@ -17628,6 +18172,8 @@ Object.assign(Vistas, {
             Config.gps.paradaMin + '" style="width:90px"><span class="txt-2">minutos o más</span></div>' +
             '<div class="hint">Las que cuentan en «Dónde paran». En los lugares con nombre, desde 10 minutos.</div></div>' +
         '</div>', { cls: 'mb16', sub: 'Los recorridos que se cargan en el área GPS' }) +
+      /* Con qué se ven los mapas del GPS: Google Maps con la llave, OpenStreetMap sin ella (ver Mapas) */
+      Mapas.cfgHtml() +
       /* Las partes de cada dibujo del plano de mantenimiento (ver PlanoCfg) */
       UI.card('Planos de mantenimiento', '<div id="cfgPlanos"></div>',
         { cls: 'mb16', sub: 'Las partes de cada dibujo, la parte de cada pregunta del preoperacional y el dibujo de cada clase' }) +
@@ -17669,6 +18215,7 @@ Object.assign(Vistas, {
         PlanoCfg.montar();
         Espacio.montar();
         Firma.montar();
+        Mapas.cfgMontar();
         $('#cfgDias').addEventListener('change', e => {
           const v = Math.max(1, Math.min(120, Math.round(+e.target.value) || 30));
           Config.diasAviso = v;
@@ -26541,6 +27088,7 @@ const Mapa = {
     if (Object.keys(config.vencEl || {}).length) poner('configuracion', { clave: 'venc_elementos', valor: config.vencEl });
     if (Object.keys(config.periodicos || {}).length) poner('configuracion', { clave: 'periodicos', valor: config.periodicos });
     if (Object.keys(config.gastosViaje || {}).length) poner('configuracion', { clave: 'gastos_viaje', valor: config.gastosViaje });
+    if (Object.keys(config.mapas || {}).length) poner('configuracion', { clave: 'mapas', valor: config.mapas });
     poner('configuracion', { clave: 'documentos_obligatorios', valor: config.req });
     poner('configuracion', { clave: 'comparendos', valor: config.comparendos });
     poner('configuracion', { clave: 'planos', valor: config.planos || {} });
@@ -26625,6 +27173,7 @@ const Mapa = {
       vencEl: cfg.venc_elementos && typeof cfg.venc_elementos === 'object' ? cfg.venc_elementos : {},
       periodicos: cfg.periodicos && typeof cfg.periodicos === 'object' ? cfg.periodicos : {},
       gastosViaje: cfg.gastos_viaje && typeof cfg.gastos_viaje === 'object' ? cfg.gastos_viaje : {},
+      mapas: cfg.mapas && typeof cfg.mapas === 'object' ? cfg.mapas : {},
       /* Lo guardado en la nube manda sobre los valores de siempre */
       gps: Object.assign({}, Config.gps, cfg.gps && typeof cfg.gps === 'object' ? cfg.gps : {}),
       req: cfg.documentos_obligatorios || Config.req,
