@@ -13903,7 +13903,7 @@ const AvancesForm = {
     this.pintar(m);
   },
   pintar(m) {
-    const cont = m._avCont, pre = m._avPre, varios = m._av.length > 1;
+    const cont = m._avCont, pre = m._avPre, varios = m._av.length > 1 || m._av.some(a => a.cierre);
     /* Si estaba afuera antes de cada bloque (ver Fuera): el de la salida es «terminó la revisión» */
     let af = false;
     const fuera = m._av.map(a => { const x = af; if (a.sale) af = true; if (a.vuelve) af = false; return x; });
@@ -14425,19 +14425,26 @@ const Prev = {
 const EditarArreglo = {
   poner(m, r) {
     const u = Q.unidad(r.unidad), taller = r.estado === 'taller', prog = r.estado === 'programado', abierto = taller || prog, notas = (r.notas || []).length > 0;
+    /* Terminado sin avances (Juan, 10/12/2026: «al darle clic en el botón editar todo salga lo mismo que sale cuando le den al botón
+       editar todo de un mantenimiento correctivo»): la misma línea de tiempo, con lo que se hizo como el avance de la salida y «Agregar
+       aquí» para meter los avances que falten. Si no se le agrega ninguno, se guarda como estaba (ver sinAvances) */
+    const sinAv = !abierto && !notas;
+    m._sinAv = sinAv;
     m._editar = r.id;
     /* El plano: sus partes, sus llantas y el cambio de llanta, si lo hubo */
     PlanoForm.poner(m, u, { partes: (r.partes || []).map(x => x.k), llantas: r.llantas || [] });
     if (r.llanta) m._ll = { cambio: true, marca: r.llanta.marca || '', medida: r.llanta.medida || '', tipo: r.llanta.tipo || 'nueva', pos: JSON.parse(JSON.stringify(r.llanta.pos || {})) };
     PlanoForm.pintar(m);
     Comp.poner(m, Comp.de(r));
-    $('#mcF', m).value = Prev.que(r);
+    /* Un preventivo de antes (sin «¿Qué se le va a hacer?») terminado sin avances: lo que se hizo es también lo que se le iba a hacer.
+       Así queda como los nuevos y, si es un cambio de aceite, sigue contando aunque lo de la salida pase a un avance (ver EditarPreventivo.cambio) */
+    $('#mcF', m).value = Prev.que(r) || (sinAv && Prev.es(r) ? r.trabajo || '' : '');
     $('#mcE', m).value = r.fecha || hoyISO;
     $('#mcEH', m).value = r.horaEntrada || '';
     if ($('#mcL', m)) $('#mcL', m).value = r.lectura || '';
     /* El estado, como texto: no se cambia aquí */
     m._estado = abierto ? r.estado : 'cerrado';
-    m._conAvances = abierto || notas;
+    m._conAvances = abierto || notas || sinAv;
     Programado.campos(m, prog, r);
     $('#mcEstC', m).innerHTML = '<label>Estado</label><div class="hint mt0">' + esc(prog
       ? 'Programado para el ' + Programado.txt(Programado.de(r)).replace(/\.?$/, '.') + ' El día y la hora se corrigen abajo; cuando llegue, use «Ingresó».'
@@ -14446,12 +14453,13 @@ const EditarArreglo = {
         '. Cuando termine la revisión, use ' + (Prev.es(r) ? '«Terminar preventivo».' : '«Terminar arreglo».')
       : taller ? 'Sigue en el taller desde el ' + Fecha.larga(r.fecha) + '. Cuando salga, use ' + (Prev.es(r) ? '«Terminar preventivo».' : '«Terminar arreglo».')
       : (Fuera.dias(r).salio ? 'Terminado: el caso se cerró el ' : 'Terminado: salió del taller el ') + Fecha.larga(r.salida || r.fecha) + '. La fecha se corrige abajo.') + '</div>';
-    /* «¿Qué se hizo?» si terminó sin avances (o si ya lo tenía escrito); los avances, si los tuvo */
-    $('#mcT', m).value = r.trabajo || '';
-    $('#mcTC', m).classList.toggle('hidden', abierto || (notas && !r.trabajo));
+    /* «¿Qué se hizo?» solo si ya lo tenía escrito junto a sus avances; el que terminó sin avances lo tiene en el de la salida (ver sinAv) */
+    $('#mcT', m).value = sinAv ? '' : r.trabajo || '';
+    $('#mcTC', m).classList.toggle('hidden', abierto || sinAv || (notas && !r.trabajo));
     $('#mcNC', m).classList.toggle('hidden', !m._conAvances);
     $('#mcNC .hint', m).textContent = abierto ? 'Corrija lo que haga falta y escriba lo nuevo en el último avance. Si llegaron varios, «Agregar otro avance».'
-      : 'Los avances que tuvo el arreglo: también se pueden corregir.';
+      : sinAv ? 'Terminó sin avances: lo que se hizo quedó como el de la salida. Con «Agregar aquí» se meten los que falten.'
+      : 'Los avances que tuvo ' + (Prev.es(r) ? 'el preventivo' : 'el arreglo') + ': también se pueden corregir.';
     /* La entrada, de primera en el historial (Juan, 11/11/2026: «no puedo modificar fecha y hora de ese primer como avance que uno
        cuenta cuando abre un mantenimiento correctivo»; estaban abajo, después de todos los avances): la fecha, la hora y el
        kilometraje con que entró, en un bloque como el de los avances. Son los mismos campos: se leen y se guardan igual */
@@ -14490,7 +14498,7 @@ const EditarArreglo = {
     m._fotos = fotos('');
     m._av = Avances.de(r).map(n => Object.assign(AvancesForm.bloque(n.f), { id: n.id, ts: n.ts, h: n.h || '', t: n.t || '', fotos: fotos(n.id) }, n.cierre ? { cierre: true } : {},
       n.sale ? { sale: true } : {}, n.vuelve ? { vuelve: true } : {}, n.espera ? { espera: true } : {}, (n.llantas || []).length ? { llantas: n.llantas.slice() } : {}, +n.llValor > 0 ? { llValor: Money.campo(n.llValor) } : {}))
-      .concat(abierto || !notas ? [AvancesForm.bloque(hoyISO)] : []);
+      .concat(abierto ? [AvancesForm.bloque(hoyISO)] : sinAv ? [this.salidaSin(r)] : []);
     if (!abierto) this.salidaJunta(m);
     AvancesForm.pintar(m);
     m._pintarFotos();
@@ -14513,6 +14521,20 @@ const EditarArreglo = {
       if (nuevo) setTimeout(() => nuevo.focus(), 60);
     }
     this.vigilar(m, r);
+  },
+  /* El avance de la salida del que terminó sin avances (ver poner): lo que se hizo, con el día y la hora en que salió */
+  salidaSin(r) {
+    const n = Avances.nueva(r.salida || r.fecha || hoyISO, Avances.horaSalida(r), r.trabajo || '', true);
+    return Object.assign(AvancesForm.bloque(n.f), { id: n.id, ts: n.ts, h: n.h, t: n.t, cierre: true });
+  },
+  /* Al guardarlo o verlo en PDF: si el historial quedó solo con la salida y sin fotos en ella, vuelve a «¿Qué se hizo?», como estaba.
+     Con avances nuevos (o fotos en la salida) queda como los que se terminaron con avances */
+  sinAvances(d) {
+    const c = d.notas.length === 1 && d.notas[0].cierre ? d.notas[0] : null;
+    if ((d.notas.length && !c) || (c && d.fotos.some(f => f.nota === c.id))) return false;
+    d.trabajo = (c ? c.t : '') || (d.tipo === 'preventivo' ? Prev.nom(d) : '');
+    d.notas = [];
+    return true;
   },
   /* La salida es una sola (Juan, 10/11/2026): «Salió del taller» y el avance de la salida, si lo tiene, dicen lo mismo. Al abrir, el
      avance toma la fecha y la hora de la salida; al cambiar una, cambia la otra (ver AvancesForm.montar) */
@@ -14562,6 +14584,8 @@ const EditarArreglo = {
         d.salida || r.salida, d.horaSalida);
       if (mal) { Toast.show(esc(mal), 'err'); $('#mcSH', m).focus(); return; }
     }
+    /* Terminado sin avances (ver poner): si no se le agregó ninguno, se guarda como estaba */
+    const sinAv = Boolean(m._sinAv) && this.sinAvances(d);
     const antes = new Set((r.notas || []).map(n => n.id)), nuevos = d.notas.filter(n => !antes.has(n.id)).length;
     const poner = (k, v) => { if (v === undefined || v === '' || (Array.isArray(v) && !v.length)) delete r[k]; else r[k] = v; };
     /* El cambio de aceite antes de corregirlo; y uno de antes programado deja lo que se le va a hacer en «¿Qué se le va a hacer?» (ver Prev) */
@@ -14571,7 +14595,10 @@ const EditarArreglo = {
     poner('horaEntrada', d.horaEntrada);
     if (r.estado === 'programado') r.programado = d.programado;
     if (r.estado === 'cerrado') { r.salida = d.salida || r.salida; poner('horaSalida', d.horaSalida); }
-    if (conTrabajo) r.trabajo = d.trabajo || (prev ? Prev.nom(d) : '');
+    if (conTrabajo || sinAv) r.trabajo = d.trabajo || (prev ? Prev.nom(d) : '');
+    /* Con avances nuevos, lo que se hizo queda en el de la salida, como en los que se terminaron con avances; salvo que solo ahí dijera
+       «aceite»: así el cambio sigue contando (ver EditarPreventivo.cambio) */
+    else if (m._sinAv && !(prev && /aceite/i.test(r.trabajo || '') && !/aceite/i.test(d.falla))) delete r.trabajo;
     poner('componente', d.componente);
     poner('componentes', d.componentes);
     poner('falla', d.falla);
@@ -19821,6 +19848,10 @@ Object.assign(Ventanas, {
           (Plano.costo(r) ? 'Sale de ese valor' : 'Cuenta cuando el arreglo tenga su valor') + '</div>') : '') +
       (Adjuntos.de(r).length ? '<div class="cs-d"><span class="l">Adjuntos</span>' + UI.clip(r, 13) + '</div>' : '') +
       '<div class="cs-acc"><button class="btn btn-sm" data-act="casoEditar" data-m="' + attr(r.id) + '">' + Icon('edit', '', 13) + 'Editar todo</button>' +
+        /* «Reabrir» el que ya se cerró (ver Acciones.casoReabrir) */
+        (fin ? '<button class="btn btn-sm" data-act="casoReabrir" data-m="' + attr(r.id) + '" title="' +
+          attr('Vuelve a quedar abierto, como si no se hubiera cerrado: se pueden anotar avances y horas, y se termina otra vez.') + '">' +
+          Icon('tool', '', 13) + 'Reabrir</button>' : '') +
         /* Que salga de primero en Taller SINUGRAVAS (ver Fijados) */
         Fijados.boton(r) +
         /* «Terminar arreglo» va abajo del recuadro de los avances (Juan, 08/11/2026) */
@@ -20926,8 +20957,9 @@ Object.assign(Acciones, {
       }
       Llantas.alArreglo(r, ll);
     } else {
-      /* En el preventivo, sin escribir nada queda lo que se le iba a hacer (ver Prev) */
-      r.trabajo = t || (Prev.es(r) ? Prev.nom(r) : t);
+      /* En el preventivo, sin escribir nada queda lo que se le iba a hacer (ver Prev); el reabierto conserva lo que ya tenía (ver
+         Acciones.casoReabrir) */
+      r.trabajo = t || (Prev.es(r) ? r.trabajo || Prev.nom(r) : t);
       r.fotosData = (r.fotosData || []).concat(m._fotos.map(x => Avances.dato(x)));
       r.fotos = r.fotosData.length;
       Adjuntos.alAvance(r, docs, '');
@@ -20974,6 +21006,48 @@ Object.assign(Acciones, {
     const o = c.o && Datos.mantenimientos.find(y => y.id === c.o.id), af = [r, o].some(x => x && Fuera.de(x));
     Toast.show(c.dos ? (af ? 'Listo: los dos siguen abiertos, como estaban.' : 'Listo: los dos siguen en el taller.')
       : 'Listo: ' + (r && Prev.es(r) ? 'el preventivo' : 'el arreglo') + (r && Fuera.de(r) ? ' sigue en revisión, fuera del taller.' : ' sigue en el taller.'));
+    Router.pintar(true);
+  },
+  /* «Reabrir» uno cerrado (Juan, 10/12/2026: «un nuevo botón que se va a llamar como abrir. Y al darle uno clic ahí, uno puede volver
+     otra vez a hacer avances, registrar horas… Como si no se hubiera cerrado»): vuelve al taller (o a «En revisión», si estaba afuera
+     al cerrarlo) con todo lo que tenía, y se termina otra vez como siempre. El avance de la salida queda como uno más. Lo escrito en
+     «¿Qué se hizo?» pasa a ser un avance, con el día y la hora de la salida; en un preventivo de antes, a «¿Qué se le va a hacer?»; el
+     que se terminó sin escribir nada no deja ninguno; y si solo ahí decía «aceite», se queda, para que el cambio siga contando (ver
+     EditarPreventivo.cambio). «Editar todo» sigue igual. «Deshacer» lo deja cerrado otra vez, como estaba */
+  casoReabrir(el) {
+    const r = Datos.mantenimientos.find(x => x.id === el.dataset.m), u = r && Q.unidad(r.unidad);
+    if (!u || r.estado !== 'cerrado') return;
+    Ventanas.reabierto = JSON.parse(JSON.stringify(r));
+    const ac0 = Prev.antes(r), pv = Prev.es(r), t = String(r.trabajo || '').trim(), h = Avances.horaSalida(r);
+    r.notas = (r.notas || []).map(x => { const y = Object.assign({}, x); delete y.cierre; return y; });
+    if (t && pv && !r.falla) r.falla = t;
+    const queda = Boolean(t) && pv && /aceite/i.test(t) && !/aceite/i.test(r.falla || '');
+    if (t && !queda && !(pv && t === r.falla)) r.notas.push(Avances.nueva(r.salida || r.fecha, h, t));
+    if (!queda) delete r.trabajo;
+    if (!r.notas.length) delete r.notas;
+    r.estado = 'taller';
+    delete r.salida;
+    delete r.horaSalida;
+    const acT = Prev.aceite(r, ac0);
+    Modal.cerrarTodo();
+    Ventanas.caso(r);
+    Toast.show('Listo: ' + (pv ? 'el preventivo' : 'el arreglo') + ' de <b>' + esc(UI.placaTxt(u)) + '</b> ' +
+      (Fuera.de(r) ? 'quedó abierto otra vez, en revisión fuera del taller' : 'volvió a quedar en el taller') + ': puede anotar avances y terminarlo otra vez.' +
+      acT + ' <span class="link" data-act="deshacerReabrir">Deshacer</span>');
+    Router.pintar(true);
+  },
+  /* «Deshacer» de «Reabrir»: queda cerrado otra vez, como estaba */
+  deshacerReabrir() {
+    const a = Ventanas.reabierto, x = a && Datos.mantenimientos.find(y => y.id === a.id);
+    Ventanas.reabierto = null;
+    if (!x) return;
+    const ac0 = Prev.antes(x);
+    Object.keys(x).forEach(k => { delete x[k]; });
+    Object.assign(x, a);
+    Prev.aceite(x, ac0);
+    Modal.cerrarTodo();
+    Ventanas.caso(x);
+    Toast.show('Listo: ' + (Prev.es(x) ? 'el preventivo' : 'el arreglo') + ' quedó cerrado otra vez, como estaba.');
     Router.pintar(true);
   },
   /* Las órdenes, ahí mismo en el caso (Juan, 08/11/2026: «que las órdenes se pueden hacer en esa misma ventana»): la lista de las del
@@ -21703,7 +21777,9 @@ Object.assign(Acciones, {
 
   nuevoCorrectivo(el) { Ventanas.correctivo({ u: el.dataset.u }); },
   vistaCorrectivo(el) {
-    const d = Leer.correctivo(el.closest('.modal-bd'));
+    const m = el.closest('.modal-bd'), d = Leer.correctivo(m);
+    /* El que terminó sin avances, como se guardaría (ver EditarArreglo.sinAvances) */
+    if (m._sinAv) EditarArreglo.sinAvances(d);
     /* Con sus adjuntos al final, como «Ver PDF» (ver AdjImpresos) */
     d.adjuntos = (d.adjuntos || []).map(a => Object.assign({}, a));
     const v = Ventanas.vistaPrevia(d.tipo === 'preventivo' ? 'Historial de mantenimiento preventivo' : 'Historial de mantenimiento correctivo', Formatos.correctivo(d));
