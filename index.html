@@ -2156,6 +2156,8 @@ html[data-theme="dark"] .per-tbl th.hoy{color:var(--brand-300)}
 .per-c.prog{border-style:dashed;border-color:var(--violet-500);color:var(--violet-500);background:var(--violet-50)}
 /* El preventivo programado (ver Ventanas.preventivo): con «Programado» se esconde lo que se pone cuando se haga; con «Ya se hizo», lo de la cita */
 .mp-prog .mp-hecho{display:none!important}
+/* El preventivo programado: el taller, los repuestos y sus órdenes sí; los valores, cuando se haga (ver Ventanas.preventivo) */
+.mp-prog .tr-vf,.mp-prog .tr-vr,.mp-prog #mpTot,.mp-prog #mpTh{display:none!important}
 .modal-bd:not(.mp-prog) .mp-solo-prog{display:none!important}
 html[data-theme="dark"] .per-c.ok,html[data-theme="dark"] .per-c.sug{color:var(--ok-500)}
 html[data-theme="dark"] .per-c.falta{color:var(--warn-500);background:transparent}
@@ -11863,31 +11865,34 @@ const ProvOrden = {
    Los arreglos de antes (sin esos dos) y los del mismo taller van con un solo
    valor */
 const TallerRep = {
-  html(pre, r) {
+  /* o (opcional, ver Ventanas.preventivo): prop, el taller que se propone en uno nuevo; os y oc, lo que va debajo de cada lista de órdenes */
+  html(pre, r, o) {
+    o = o || {};
     const sel = (id, vacio, v) => '<select class="inp" id="' + pre + id + '"><option value="">' + vacio + '</option>' + ProvFact.opciones(v) + ProvFact.opcionNuevo() + '</select>';
     return '<div class="tr-bloque" id="' + pre + 'TB"><h5 id="' + pre + 'TBt">Taller · el mecánico</h5>' +
-        '<div class="field"><label>Taller</label>' + sel('P', 'Sin taller registrado', r ? ProvFact.valor(r) : '') +
+        '<div class="field"><label>Taller</label>' + sel('P', 'Sin taller registrado', r ? ProvFact.valor(r) : o.prop ? o.prop() : '') +
           '<div class="hint prov-nota" id="' + pre + 'Pn"></div>' +
           '<button type="button" class="zchip mt8" id="' + pre + 'Mismo" aria-pressed="false"></button></div>' +
         '<div class="field tr-vf"><label id="' + pre + 'VTl"></label><input class="inp tr-valor" id="' + pre + 'VT" inputmode="numeric" placeholder="Ej.: 380.000">' +
           '<div class="hint" id="' + pre + 'VTn"></div></div>' +
-        '<div class="field tr-of"><label>Orden de servicio <span class="txt-3">(OS)</span></label><div class="oc-lista" id="' + pre + 'OT"></div></div>' +
+        '<div class="field tr-of"><label>Orden de servicio <span class="txt-3">(OS)</span></label><div class="oc-lista" id="' + pre + 'OT"></div>' + (o.os || '') + '</div>' +
       '</div>' +
       '<div class="tr-bloque" id="' + pre + 'RC"><h5>Repuestos · el proveedor</h5>' +
         '<div class="field"><label>Proveedor de repuestos</label>' + sel('R', 'Sin proveedor de repuestos', r ? ProvFact.valor(r, true) : '') +
           '<div class="hint prov-nota" id="' + pre + 'Rn"></div></div>' +
-        '<div class="field"><label>Valor de los repuestos</label><input class="inp tr-valor" id="' + pre + 'VR" inputmode="numeric" placeholder="Ej.: 1.250.000">' +
+        '<div class="field tr-vr"><label>Valor de los repuestos</label><input class="inp tr-valor" id="' + pre + 'VR" inputmode="numeric" placeholder="Ej.: 1.250.000">' +
           '<div class="hint" id="' + pre + 'VRn"></div></div>' +
-        '<div class="field" id="' + pre + 'ORC"><label></label><div class="oc-lista" id="' + pre + 'OR"></div></div>' +
+        '<div class="field" id="' + pre + 'ORC"><label></label><div class="oc-lista" id="' + pre + 'OR"></div>' + (o.oc || '') + '</div>' +
       '</div>' +
       '<div class="tr-tot" id="' + pre + 'Tot"></div>' +
       '<div class="hint mb12" id="' + pre + 'Th">Al marcar una orden, el valor se pone solo con el de la orden (lo trae de Facturación) y se puede cambiar; sin orden, se escribe. ' +
         'Cuenta en el gasto hasta que la orden pase a contabilidad; desde ahí cuenta la orden.</div>';
   },
-  montar(m, pre, r) {
+  /* prop: el taller que se propone en uno nuevo, también cuando llegue la lista (ver ProvFact.alAbrir) */
+  montar(m, pre, r, prop) {
     m._manual = { VT: '', VR: '' };
     m._mano = { VT: false, VR: false };
-    ProvFact.alAbrir(m, pre + 'P', r ? () => ProvFact.valor(r) : undefined);
+    ProvFact.alAbrir(m, pre + 'P', r ? () => ProvFact.valor(r) : prop);
     ProvFact.alAbrir(m, pre + 'R', r ? () => ProvFact.valor(r, true) : undefined);
     ProvFact.listas(m, [pre + 'P', pre + 'R']);
     const poner = ProvFact.mismo(m, pre + 'Mismo', pre + 'RC', Boolean(r && r.repMismo));
@@ -11970,11 +11975,12 @@ const TallerRep = {
     this.provOrden(m, pre);
     this.total(m, pre);
   },
-  /* El valor del arreglo: la suma de lo que se ve; con uno solo, no hace falta */
+  /* El valor del arreglo (o del preventivo): la suma de lo que se ve; con uno solo, no hace falta */
   total(m, pre) {
     const t = $('#' + pre + 'Tot', m), v = Leer.pesos($('#' + pre + 'VT', m).value) + (m._mismo ? 0 : Leer.pesos($('#' + pre + 'VR', m).value));
     t.classList.toggle('hidden', Boolean(m._mismo));
-    t.innerHTML = '<span class="txt-2">Valor del arreglo <span class="txt-3">(taller + repuestos)</span></span><b>' + (v ? esc(Money.format(v)) : '—') + '</b>';
+    t.innerHTML = '<span class="txt-2">' + (pre === 'mp' ? 'Valor del preventivo' : 'Valor del arreglo') + ' <span class="txt-3">(taller + repuestos)</span></span><b>' +
+      (v ? esc(Money.format(v)) : '—') + '</b>';
   },
   /* Lo que se guarda: lo escrito, no el de las órdenes (ese se trae de
      Facturación cada vez), y de qué lado se escribió otro valor teniendo
@@ -12037,14 +12043,14 @@ const TallerRep = {
     return l.length ? l.join(', ') : this.ordenesDe(x).dudosas ? 'Enlazada en Facturación' : '';
   },
   /* En el PDF: cada uno con su valor y su orden, y el total; si es el mismo, un valor y sus órdenes */
-  campos(d) {
+  campos(d, total) {
     const cb = Cubre.campos(d);
     if (cb) return cb;
     const l = this.lados(d), v = this.valores(d), plata = n => (n > 0 ? Money.format(n) : 'Por completar');
     if (!l.partido) return [['Valor', plata(v.total)], ['Órdenes', this.codigos(d) || '—']];
     return [['Valor del taller', plata(v.t.valor)], ['Orden de servicio', this.codigos(d, ['SERVICIO']) || '—']]
       .concat(l.conR ? [['Valor de repuestos', plata(v.r.valor)], ['Orden de compra', this.codigos(d, ['COMPRA', 'PEDIDO']) || '—']] : [])
-      .concat([['Valor del arreglo', plata(v.total)]]);
+      .concat([[total || 'Valor del arreglo', plata(v.total)]]);
   }
 };
 
@@ -13234,12 +13240,14 @@ const EditarArreglo = {
    corregido llega a su lectura y al último cambio de la unidad, de donde se
    cuenta el próximo. Guardar se prende solo si algo cambió */
 const EditarPreventivo = {
-  /* Lo que se guardaría, para compararlo con lo de al abrir. El proveedor va
-     aparte: su lista puede llegar después (ver ProvFact.alAbrir) */
+  /* Lo que se guardaría, para compararlo con lo de al abrir. El taller y el
+     proveedor de repuestos van aparte: su lista puede llegar después (ver ProvFact.alAbrir) */
   firma(m, r) {
     const f = m._archivo;
-    return JSON.stringify([$('#mpF', m).value, $('#mpH', m).value, $('#mpL', m).value.trim(), $('#mpT', m).value.trim(), Leer.pesos(m._manualV), Boolean(m._manoV),
-      PlanoForm.escogidas(m).map(p => p.k), Compras.leer($('#mpO', m), r).slice().sort(), f ? [f.name, f.size, f.lastModified] : null,
+    return JSON.stringify([$('#mpF', m).value, $('#mpH', m).value, $('#mpL', m).value.trim(), $('#mpT', m).value.trim(),
+      /* El taller y los repuestos (ver TallerRep): lo escrito en cada uno, si se escribió otro teniendo órdenes y si es el mismo */
+      Leer.pesos(m._manual.VT), Leer.pesos(m._manual.VR), Boolean(m._mano.VT), Boolean(m._mano.VR), Boolean(m._mismo),
+      PlanoForm.escogidas(m).map(p => p.k), Compras.leerVarias([$('#mpOT', m), $('#mpOR', m)], r).slice().sort(), f ? [f.name, f.size, f.lastModified] : null,
       (m._fotos || []).map(x => [x.id, x.txt]), MantConductor.leer(m, 'mp'), m._estado || '', (m._odRems || []).map(x => x.id)]);
   },
   vigilar(m, r) {
@@ -13247,7 +13255,7 @@ const EditarPreventivo = {
     const g = $('[data-act="guardarPreventivo"]', m), antes = this.firma(m, r);
     const revisar = () => {
       if (!document.body.contains(m)) return;
-      const prov = ProvFact.cambio(m, 'mpP') && $('#mpP', m).value !== ProvFact.valor(r);
+      const prov = (ProvFact.cambio(m, 'mpP') && $('#mpP', m).value !== ProvFact.valor(r)) || (ProvFact.cambio(m, 'mpR') && $('#mpR', m).value !== ProvFact.valor(r, true));
       g.disabled = !prov && this.firma(m, r) === antes;
     };
     m._alCambiar = revisar;
@@ -13264,23 +13272,25 @@ const EditarPreventivo = {
     const s = eraProg ? MantRemolque.suyo(r) : null, o = s && s.o.tipo === 'preventivo' && s.o.estado === 'programado' ? s.o : null;
     /* El PDF nuevo, si lo cambió: se comprime poco, según la política */
     const a = !prog && m._archivo ? await Archivos.conBoton(el, () => Archivos.preparar(m._archivo)) : null;
-    const antes = this.cambio(u, r), partes = PlanoForm.escogidas(m), valor = Leer.pesos(m._manualV);
+    const antes = this.cambio(u, r), partes = PlanoForm.escogidas(m), tr = TallerRep.leer(m, 'mp', r);
     r.fecha = $('#mpF', m).value || r.fecha;
     if (prog) { r.programado = { f: r.fecha, h: $('#mpH', m).value || '' }; delete r.horaEntrada; }
     else if ($('#mpH', m).value) r.horaEntrada = $('#mpH', m).value; else delete r.horaEntrada;
     r.trabajo = $('#mpT', m).value.trim() || 'Cambio de aceite';
     r.lectura = prog ? '' : $('#mpL', m).value.trim();
-    if (valor) r.valor = valor; else delete r.valor;
-    if (m._manoV && ValorOrden.de([$('#mpO', m)]).length) r.aMano = { v: true }; else delete r.aMano;
+    /* Cada valor aparte o, si es el mismo, uno solo (ver TallerRep) */
+    TallerRep.poner(r, tr);
     if (!prog) {
       if (partes.length) r.partes = partes; else delete r.partes;
       if (a) { r.adjunto = a.nombre; r.adjuntoId = a.id; }
       r.fotosData = m._fotos.map(f => Avances.dato(f));
       if (r.fotosData.length) r.fotos = r.fotosData.length; else { delete r.fotosData; delete r.fotos; }
     }
-    /* Solo si se cambió: así un preventivo con un proveedor de antes de Flota no lo pierde */
-    if (ProvFact.cambio(m, 'mpP')) ProvFact.poner(r, ProvFact.leer($('#mpP', m).value));
-    Compras.ponerOrdenes(r, Compras.leer($('#mpO', m), r));
+    /* Solo si se cambió: así un preventivo con un proveedor de antes de Flota no lo pierde. Quien puso los repuestos, si se cambió o si se
+       oprimió o se quitó «El taller también puso los repuestos»: uno de antes, que se abrió con él oprimido, sigue igual */
+    if (ProvFact.cambio(m, 'mpP')) ProvFact.poner(r, tr.prov);
+    if (ProvFact.cambio(m, 'mpR') || tr.repMismo !== m._mismo0) ProvFact.ponerRep(r, tr.rep, tr.repMismo);
+    Compras.ponerOrdenes(r, tr.ordenes);
     /* La del remolque enlazado, si se hizo con «Hacer las órdenes de los dos» (ver OrdenesDos) */
     const odx = OrdenesDos.alGuardarEditar(m, r);
     MantConductor.guardar(r, MantConductor.leer(m, 'mp'));
@@ -15800,15 +15810,20 @@ const Formatos = {
     const k = Plano.clave(u), partes = d.partes || [], zonas = partes.map(x => (Plano.parte(k, x.k) || {}).zona).filter(Boolean);
     /* Programado (ver Ventanas.preventivo): para cuándo, y todavía sin hacer; ya hecho, también para cuándo estaba */
     const prog = d.estado === 'programado', cita = d.programado || { f: d.fecha, h: '' };
+    /* Con el taller y los repuestos aparte (Juan, 09/12/2026), como en el correctivo: el taller y quien puso los repuestos; con un solo
+       valor, el proveedor, como antes */
+    const lt = TallerRep.lados(d), nit = p && p.nit ? p.nit : 'Por completar';
+    const prov = !lt.partido ? [['Proveedor', p ? p.nombre : '—'], ['NIT', nit]]
+      : [['Taller', p ? p.nombre : '—'], ['NIT', nit]].concat(lt.conR ? [['Repuestos', d.rep ? d.rep.nombre + (d.rep.nit ? ' · NIT ' + d.rep.nit : '') : '—']] : []);
     return this.cabecera('Mantenimiento preventivo', 'Servicio programado de la unidad', d.numero || Fecha.corta(d.fecha), d.numero ? null : 'Preventivo del',
         [[UI.placaTxt(u), u.clase, MantRemolque.pdf(d), prog ? 'programado para el ' + Programado.txt(cita)
           : d.fecha ? 'el ' + Fecha.larga(d.fecha) + (d.horaEntrada ? ' a las ' + Programado.hora(d.horaEntrada) : '') : ''].filter(Boolean).join(' · '), d.lectura ? (horas ? 'Horómetro ' : 'Kilometraje ') + d.lectura : '']) +
       this.sec('Unidad', this.campos([[conPlaca ? 'Placa' : 'Código', UI.placaTxt(u)], ['Tipo', TIPOS[u.tipo].nombre + ' · ' + u.clase],
         ['Marca y línea', UI.nombre(u) || '—'], ['Conductor', c ? c.nombre : 'Sin asignar']])) +
-      this.sec('Servicio', this.campos([['Proveedor', p ? p.nombre : '—'], ['NIT', p && p.nit ? p.nit : 'Por completar']].concat(prog
+      this.sec('Servicio', this.campos(prov.concat(prog
         ? [['Programado para', Programado.txt(cita)], ['Estado', 'Todavía no se hace']]
         : [['Fecha', Fecha.larga(d.fecha) + (d.horaEntrada ? ' · ' + Programado.hora(d.horaEntrada) : '')], [horas ? 'Horómetro' : 'Kilometraje', d.lectura || '—']]
-          .concat(d.programado ? [['Estaba programado', Programado.txt(d.programado)]] : []), TallerRep.campos(d))) + AdjImpresos.fila(d)) +
+          .concat(d.programado ? [['Estaba programado', Programado.txt(d.programado)]] : []), TallerRep.campos(d, 'Valor del preventivo'))) + AdjImpresos.fila(d)) +
       (partes.length ? this.sec('Partes que tocó', '<div class="dp-arreglo"><div class="dp-plano">' + Plano.svg(k, { mini: true, sel: zonas }) + '</div>' +
         '<div class="dp-fields"><div class="dp-f"><label>Partes</label><span>' + esc(partes.map(x => Plano.nombre(u, x)).join(', ')) + '</span></div></div></div>') : '') +
       /* Lo que se hizo y, si tiene, sus fotos de dos en dos, como en el correctivo */
@@ -17980,20 +17995,16 @@ Object.assign(Ventanas, {
         (r0 ? '' : MantRemolque.html('mp')) +
         /* El conductor de este mantenimiento (ver MantConductor) */
         MantConductor.html('mp') +
-        '<div class="row"><div class="field"><label>Proveedor</label><select class="inp" id="mpP"><option value="">Sin proveedor</option>' +
-          ProvFact.opciones(provIni()) + ProvFact.opcionNuevo() + '</select>' +
-          '<div class="hint prov-nota" id="mpPn"></div></div>' +
-        '<div class="field mp-hecho"><label>Kilometraje u horómetro</label><input class="inp" id="mpL" placeholder="Ej.: 183.500 km"' + (r0 ? ' value="' + attr(r0.lectura || '') + '"' : '') + '>' +
+        /* El taller y los repuestos van después de lo que se hizo (ver TallerRep) */
+        '<div class="row mp-hecho"><div class="field"><label>Kilometraje u horómetro</label><input class="inp" id="mpL" placeholder="Ej.: 183.500 km"' + (r0 ? ' value="' + attr(r0.lectura || '') + '"' : '') + '>' +
           '<div class="hint">En un cambio de aceite, desde aquí se cuenta el próximo.</div></div></div>' +
         /* Con espacio para describirlo (Juan, 03/11/2026: «una que otra vez el mantenimiento preventivo se puede alargar») */
         '<div class="field"><label id="mpTL">¿Qué se hizo?</label><textarea class="inp" id="mpT" rows="3" placeholder="Ej.: cambio de aceite y filtros, engrase general">' +
           esc(r0 ? r0.trabajo || '' : nov ? '' : per ? per.p : 'Cambio de aceite y filtros') + '</textarea></div>' +
-        '<div class="field mp-hecho" style="max-width:300px"><label>Valor</label><input class="inp" id="mpV" inputmode="numeric" placeholder="Ej.: 850.000"' +
-          (r0 && r0.valor ? ' value="' + attr(r0.valor.toLocaleString('es-CO')) + '"' : '') + '><div class="hint" id="mpVn"></div></div>' +
-        '<div class="field"><label>Órdenes de Facturación <span class="txt-3">(si tiene)</span></label><div class="oc-lista" id="mpO"></div>' +
-          /* Hacer la OS o la OC aquí mismo, como en el caso (Juan, 24/11/2026; ver HacerOrden.botonesPrev) */
-          HacerOrden.botonesPrev() +
-          '<div class="hint">Márquela si el preventivo tiene orden. El valor de arriba cuenta hasta que la orden pase a contabilidad; desde ahí cuenta la orden.</div></div>' +
+        /* El taller y los repuestos aparte, cada uno con su valor y su orden, como en el correctivo (Juan, 09/12/2026: «ambos con su propio
+           valor y orden sería lo ideal»), y «El taller también puso los repuestos» para uno solo. «Hacer la OS» con el taller y «Hacer la OC»
+           con los repuestos, aquí mismo (Juan, 24/11/2026; ver HacerOrden.botonesPrev) */
+        TallerRep.html('mp', r0, { prop: provIni, os: HacerOrden.botonesPrev('SERVICIO'), oc: HacerOrden.botonesPrev('COMPRA') }) +
         '<div class="field mp-hecho"><label>¿Qué partes tocó? <span class="txt-3">(opcional)</span></label><div class="reg-sel" id="mcSel"></div>' +
           '<div class="hint">Si las marca, este preventivo también sale en el plano de la unidad.</div></div>' +
         /* El PDF de Navitrans, pequeño, y al lado las fotos, cada una con lo que muestra (Juan, 03/11/2026) */
@@ -18033,8 +18044,11 @@ Object.assign(Ventanas, {
     /* El PDF que ya tiene: si se sube otro, lo reemplaza */
     if (r0 && r0.adjuntoId) $('#mpDzF', m).innerHTML = '<div class="dz-file">' + UI.file(r0.adjunto, r0.adjuntoId) +
       '<span class="txt-3 fs11">El que tiene ahora. Para cambiarlo, suba el nuevo arriba.</span></div>';
-    ProvFact.alAbrir(m, 'mpP', provIni);
-    ProvFact.listas(m, ['mpP']);
+    /* El taller y los repuestos (ver TallerRep). Uno ya guardado con un solo valor (todos los de antes del 09/12/2026) se abre con «El taller
+       también puso los repuestos» oprimido, para que siga igual */
+    TallerRep.montar(m, 'mp', r0, provIni);
+    m._mismo0 = Boolean(r0 && (r0.repMismo || !TallerRep.lados(r0).partido));
+    if (r0) { m._ponerMismo(m._mismo0); TallerRep.cargar(m, 'mp', r0); }
     /* Se propone la última lectura de la unidad, mientras no se escriba otra */
     let propuesta = '';
     const proponer = () => {
@@ -18052,26 +18066,17 @@ Object.assign(Ventanas, {
       PlanoForm.pintar(m); };
     $('#mpU', m).addEventListener('change', partes);
     partes();
-    /* Las órdenes de Facturación de la unidad escogida (ver Compras); al corregirlo, marcadas las suyas */
-    const ordenes = () => Compras.escoger($('#mpO', m), Q.unidad($('#mpU', m).value), $('#mpF', m).value || hoyISO, r0);
+    /* Las órdenes de Facturación de la unidad escogida: las de servicio con el taller y las de compra o pedido con los repuestos; al
+       corregirlo, marcadas las suyas. El valor y el proveedor de cada lado salen de sus órdenes y se pueden cambiar (ver TallerRep, ValorOrden
+       y ProvOrden). La orden que se acaba de hacer aquí queda marcada en la lista de su lado (ver HacerOrden.hechaPrev) */
+    ['OT', 'OR'].forEach(k => {
+      const c = $('#mp' + k, m), pintar = c._alPintar;
+      c.addEventListener('change', () => HacerOrden.botonPrev(m));
+      c._alPintar = () => { HacerOrden.alPintarPrev(m, c); pintar(); };
+    });
+    const ordenes = () => TallerRep.ordenes(m, 'mp', Q.unidad($('#mpU', m).value), $('#mpF', m).value || hoyISO, r0);
     $('#mpU', m).addEventListener('change', ordenes);
     ordenes();
-    /* El valor: al marcar una orden, se pone el de la orden (de Facturación, en
-       vivo) y se puede cambiar a mano; sin ninguna, se escribe (ver ValorOrden) */
-    m._manualV = $('#mpV', m).value;
-    m._manoV = Boolean(r0 && r0.aMano && r0.aMano.v);
-    const valorOrden = () => ValorOrden.poner($('#mpV', m), $('#mpVn', m), ValorOrden.de([$('#mpO', m)]), m._manualV, m._manoV, () => { m._manoV = false; valorOrden(); });
-    $('#mpV', m).addEventListener('input', e => { m._manualV = e.target.value; if (ValorOrden.de([$('#mpO', m)]).length) m._manoV = true; valorOrden(); });
-    $('#mpO', m).addEventListener('change', () => { m._manoV = false; valorOrden(); });
-    /* El proveedor, desde la orden que se marque (ver ProvOrden) */
-    const provOrden = poner => ProvOrden.aplicar($('#mpP', m), $('#mpPn', m), ValorOrden.de([$('#mpO', m)]), poner);
-    $('#mpO', m).addEventListener('change', () => provOrden(true));
-    $('#mpO', m).addEventListener('change', () => HacerOrden.botonPrev(m));
-    $('#mpP', m).addEventListener('change', () => provOrden(false));
-    $('#mpP', m)._alCrear = () => provOrden(false);
-    $('#mpO', m)._alPintar = () => { HacerOrden.alPintarPrev(m); valorOrden(); provOrden(false); };
-    ProvFact.traer().then(() => { if (document.body.contains(m)) provOrden(false); });
-    valorOrden();
     /* El remolque que entra con el camión: se abre también su preventivo (ver MantRemolque) */
     if (!r0) {
       const remolque = () => { MantRemolque.poner(m, 'mp', Q.unidad($('#mpU', m).value)); OrdenesDos.verPrev(m); };
@@ -20465,10 +20470,11 @@ Object.assign(Acciones, {
     const a = !prog && m._archivo ? await Archivos.conBoton(el, () => Archivos.preparar(m._archivo)) : null;
     const fecha = $('#mpF', m).value || hoyISO, hora = $('#mpH', m).value, trabajo = $('#mpT', m).value.trim() || (m._casoNovs.length ? m._casoNovs[0].texto : 'Cambio de aceite');
     const lectura = prog ? '' : $('#mpL', m).value.trim(), partes = prog ? [] : PlanoForm.escogidas(m), fotos = prog ? [] : m._fotos;
+    /* El taller y los repuestos: cada uno con su valor y sus órdenes, o uno solo si es el mismo (ver TallerRep) */
+    const tr = TallerRep.leer(m, 'mp', null);
     const r = {
       id: 'mt' + Date.now(), unidad: u.id, tipo: 'preventivo', fecha, horaEntrada: prog ? undefined : hora || undefined, programado: prog ? { f: fecha, h: hora || '' } : undefined,
-      trabajo, lectura, valor: Leer.pesos(m._manualV) || undefined,
-      aMano: m._manoV && ValorOrden.de([$('#mpO', m)]).length ? { v: true } : undefined,
+      trabajo, lectura,
       adjunto: prog ? undefined : a ? a.nombre : 'Inspección rápida ' + u.placa + '.pdf', adjuntoId: a ? a.id : undefined, estado: prog ? 'programado' : 'cerrado', hora: ahora(), ts: marca(),
       partes: partes.length ? partes : undefined,
       /* Sus fotos, con lo que muestran y su peso (ver Avances.dato) */
@@ -20476,8 +20482,10 @@ Object.assign(Acciones, {
       /* La novedad que atiende, si se abrió como caso (ver Acciones.casoTipo) */
       novedades: m._casoNovs.length ? m._casoNovs.map(n => ({ i: n.i, f: n.fecha, p: n.preop, t: n.texto })) : undefined
     };
-    ProvFact.poner(r, ProvFact.leer($('#mpP', m).value));
-    Compras.ponerOrdenes(r, Compras.leer($('#mpO', m)));
+    TallerRep.poner(r, tr);
+    ProvFact.poner(r, tr.prov);
+    ProvFact.ponerRep(r, tr.rep, tr.repMismo);
+    Compras.ponerOrdenes(r, tr.ordenes);
     MantConductor.guardar(r, MantConductor.leer(m, 'mp'));
     if (!prog) MantConductor.fijar(r);
     Datos.mantenimientos.push(r);
@@ -20669,6 +20677,8 @@ Object.assign(Acciones, {
     const d = { numero: r.numero || '', estado: r.estado, programado: r.programado, unidad: Q.unidad(r.unidad), prov: Q.provDe(r), fecha: r.fecha, horaEntrada: r.horaEntrada,
       lectura: r.lectura, trabajo: r.trabajo, partes: r.partes || [],
       adjunto: r.adjuntoId ? r.adjunto : '', valor: r.valor, aMano: r.aMano, ordenes: r.ordenes || [], fotos: fotos(), enlace: r.enlace, cond: r.cond, condTxt: r.condTxt,
+      /* El taller y los repuestos aparte, si van así (ver TallerRep.campos) */
+      rep: Q.repDe(r), repMismo: r.repMismo, valorTaller: r.valorTaller, valorRep: r.valorRep,
       /* Su PDF de Navitrans, seguido al final (ver AdjImpresos) */
       adjuntos: Adjuntos.de(r).map(a => Object.assign({}, a)) };
     const v = Ventanas.vistaPrevia('Mantenimiento preventivo', Formatos.preventivo(d));
@@ -31560,11 +31570,13 @@ const HacerOrden = {
   /* En la ventana del preventivo (Juan, 24/11/2026: «cuando escojo el taller del proveedor, no se me abre para yo poder crear la orden de
      servicio ahí mismo… tal cual como hicimos en mantenimiento correctivo»), debajo de sus órdenes. Como el preventivo todavía no está
      guardado, la orden se hace y queda marcada en su lista: se relaciona al guardarlo. Va a nombre del vehículo del preventivo; con el
-     remolque, el camión («la orden de servicio queda asociada siempre con la placa del vehículo, no con el remolque») */
-  botonesPrev() {
-    return '<div class="hor-b" id="mpHo">' + Object.keys(this.TIPOS).map((t, i) => '<button type="button" class="btn btn-sm' + (!i ? ' btn-primary' : '') +
-      '" data-act="hacerOrdenPrev" data-t="' + t + '">' + Icon('plus', '', 13) + 'Hacer la ' + this.TIPOS[t].sigla + '</button>').join('') + OrdenesDos.botonPrev() + '</div>' +
-      OrdenesDos.notaPrev();
+     remolque, el camión («la orden de servicio queda asociada siempre con la placa del vehículo, no con el remolque»). Desde el 09/12/2026
+     cada una en su bloque (ver TallerRep.html): t, SERVICIO para la del taller, con «Hacer las órdenes de los dos» debajo, o COMPRA para la
+     de los repuestos */
+  botonesPrev(t) {
+    const os = t === 'SERVICIO';
+    return '<div class="hor-b mp-ho"><button type="button" class="btn btn-sm' + (os ? ' btn-primary' : '') + '" data-act="hacerOrdenPrev" data-t="' + t + '">' +
+      Icon('plus', '', 13) + 'Hacer la ' + this.TIPOS[t].sigla + '</button>' + (os ? OrdenesDos.botonPrev() : '') + '</div>' + (os ? OrdenesDos.notaPrev() : '');
   },
   /* Lo del preventivo que necesita la orden, como si fuera el arreglo: su ventana, el vehículo, la fecha, lo que se hizo y el remolque que
      entró con él (el escogido o, al corregirlo, el enlazado) */
@@ -31582,12 +31594,13 @@ const HacerOrden = {
   },
   /* «Hacer la OS» resaltado mientras el preventivo no tenga una marcada, como en el caso */
   botonPrev(f) {
-    const os = ValorOrden.de([$('#mpO', f)]).some(o => o.tipo === 'SERVICIO');
-    $$('#mpHo .btn', f).forEach(b => b.classList.toggle('btn-primary', b.dataset.t === 'SERVICIO' && !os));
+    const os = ValorOrden.de([$('#mpOT', f)]).length > 0;
+    $$('.mp-ho .btn[data-t]', f).forEach(b => b.classList.toggle('btn-primary', b.dataset.t === 'SERVICIO' && !os));
   },
-  /* Cada vez que se pinta su lista: la que se acaba de hacer, marcada (si todavía no llegaba, cuando llegue) */
-  alPintarPrev(f) {
-    const caja = $('#mpO', f), id = caja && caja._marcarHecha, inp = id ? $$('input', caja).find(i => i.value === id) : null;
+  /* Cada vez que se pinta una de sus listas (la del taller o la de los repuestos): la que se acaba de hacer, marcada (si todavía no llegaba,
+     cuando llegue) */
+  alPintarPrev(f, caja) {
+    const id = caja && caja._marcarHecha, inp = id ? $$('input', caja).find(i => i.value === id) : null;
     if (inp) {
       caja._marcarHecha = null;
       if (!inp.checked) { inp.checked = true; inp.dispatchEvent(new Event('change', { bubbles: true })); }
@@ -31603,7 +31616,8 @@ const HacerOrden = {
     const o = Compras.porId(res.orden_id), cod = (o && o.codigo) || res.codigo || 'la orden';
     if (sigue) {
       (f._hechas = f._hechas || []).push({ id: res.orden_id, cod, placa: UI.placaTxt(u) });
-      const caja = $('#mpO', f);
+      /* En la lista de su lado: la OS con el taller y la OC con los repuestos (ver TallerRep) */
+      const caja = $(m._tipo === 'SERVICIO' ? '#mpOT' : '#mpOR', f);
       caja._marcarHecha = res.orden_id;
       if (caja._pintar) caja._pintar(true);
     }
@@ -31644,13 +31658,14 @@ const HacerOrden = {
   /* El proveedor que se propone, de la lista de Facturación: el taller del caso para la OS; para la OC, quien puso los repuestos (el
      taller, si fue el mismo) */
   propuesto(r, t) {
-    /* En el preventivo, el proveedor que tenga escogido, para la OS y para la OC */
-    const v = r.form ? $('#mpP', r.form).value : t === 'SERVICIO' || r.repMismo ? ProvFact.valor(r) : ProvFact.valor(r, true);
+    /* En el preventivo, lo que tenga escogido: el taller para la OS y, para la OC, quien puso los repuestos (el taller, si fue el mismo) */
+    const f = r.form, v = f ? $(t === 'SERVICIO' || f._mismo ? '#mpP' : '#mpR', f).value : t === 'SERVICIO' || r.repMismo ? ProvFact.valor(r) : ProvFact.valor(r, true);
     const x = v.startsWith('f:') ? ProvFact.porId(v.slice(2)) : null;
     return x && x.activo ? 'f:' + x.id : '';
   },
   pista(r, t, v) {
-    if (r.form && v && v === this.propuesto(r, t)) return 'El proveedor del preventivo. Se puede cambiar.';
+    if (r.form && v && v === this.propuesto(r, t)) return t === 'SERVICIO' ? 'El taller del preventivo. Se puede cambiar.'
+      : r.form._mismo ? 'El taller del preventivo, que también puso los repuestos. Se puede cambiar.' : 'Quien puso los repuestos en el preventivo. Se puede cambiar.';
     if (v && v === this.propuesto(r, t)) return t === 'SERVICIO' ? 'El taller del caso. Se puede cambiar.'
       : r.repMismo ? 'El taller del caso, que también puso los repuestos. Se puede cambiar.' : 'Quien puso los repuestos en el caso. Se puede cambiar.';
     return v ? '' : (t === 'SERVICIO' ? 'Escoja el taller.' : 'Escoja quién vende los repuestos.') + ' Si no está, «+ Agregar uno nuevo…».';
@@ -31892,7 +31907,7 @@ const OrdenesDos = {
   ya(m, i) {
     const q = m._od[i], f = m._prev;
     if (!f) return Compras.deArreglo(q.x.r).esta;
-    if (!i) return ValorOrden.de([$('#mpO', f)]);
+    if (!i) return ValorOrden.de([$('#mpOT', f), $('#mpOR', f)]);
     const g = q.x.r.guardado, ids = (g && g.ordenes) || [];
     return (g ? Compras.deArreglo(g).esta : []).concat(this.delRem(f, q.x.u.id).filter(x => !ids.includes(x.id)).map(x => ({ codigo: x.cod, valor: x.valor })));
   },
@@ -32076,7 +32091,8 @@ const OrdenesDos = {
       if (f._alCambiar) f._alCambiar();
       return;
     }
-    const caja = $('#mpO', f);
+    /* En la lista de su lado (ver HacerOrden.hechaPrev) */
+    const caja = $(q.d.tipo === 'SERVICIO' ? '#mpOT' : '#mpOR', f);
     caja._marcarHecha = id;
     if (caja._pintar) caja._pintar(true);
   },
@@ -32106,8 +32122,7 @@ const OrdenesDos = {
     }
     hs.forEach(q => (f._hechas || []).concat(f._odRems || []).forEach(h => { if (h.id === q.res.orden_id) { h.cod = q.cod; if ('valor' in h) h.valor = q.valor; } }));
     if (!document.body.contains(f)) return;
-    const caja = $('#mpO', f);
-    if (caja && caja._pintar) caja._pintar(true);
+    ['#mpOT', '#mpOR'].forEach(k => { const caja = $(k, f); if (caja && caja._pintar) caja._pintar(true); });
     this.verPrev(f);
   },
   /* Si se cierra con una sola hecha (la otra falló): cuál quedó y cómo hacer la otra. Mientras se crean, no: al terminar se dice */
