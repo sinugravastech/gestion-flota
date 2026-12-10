@@ -9532,6 +9532,17 @@ const TraerGps = {
     this.dias.forEach(x => { if (x.por === 'noche' && x.estado !== 'error' && (!u || Date.parse(x.traido) > Date.parse(u.traido))) u = x; });
     return u;
   },
+  /* Los días que la noche intentó traer y no pudo, del más nuevo al más viejo: la función los deja en «error», con su código en la nota,
+     y los vuelve a intentar en la vuelta siguiente. Siguen faltando, hasta que se traen (de noche o a mano) */
+  fallosNoche(faltan) {
+    return faltan.filter(d => { const x = this.dias.get(d); return Boolean(x && x.por === 'noche' && x.estado === 'error'); });
+  },
+  alertaNoche(fn) {
+    const x = this.dias.get(fn[0]) || {}, uno = fn.length === 1, dia = esc(GPS.diaCorto(fn[0]));
+    return this.alerta('warn', '<b>La noche no pudo traer ' + (uno ? 'el ' + dia : fn.length + ' días; el más nuevo, el ' + dia) + '.</b> ' +
+      (x.nota ? esc(this.txt(x.nota)) + ' ' : '') + (uno ? 'Lo vuelve a intentar sola, o se puede traer ya' : 'Los vuelve a intentar sola, o se pueden traer ya') +
+      ' con «Traer lo que falta».');
+  },
   /* Al quitar lo traído (todo, o un mes con «Eliminar un mes»), esos días vuelven a faltar */
   async borrarDias(mes) {
     const r = mes ? 'dia=gte.' + mes + '-01&dia=lt.' + EliminarMes.siguiente(mes) + '-01' : 'dia=not.is.null';
@@ -9611,7 +9622,7 @@ const TraerGps = {
       return;
     }
     if (this.estado !== 'listo') { caja.innerHTML = '<div class="txt-3 fs12 mb12">Revisando lo traído…</div>'; return; }
-    const faltan = this.faltan(), ult = this.ultimoDia(), noche = this.ultimaNoche(), c = this.corrida, nf = faltan.length;
+    const faltan = this.faltan(), ult = this.ultimoDia(), noche = this.ultimaNoche(), fn = this.fallosNoche(faltan), c = this.corrida, nf = faltan.length;
     const dato = (l, v, s2) => '<div class="oc-dato"><div class="l">' + esc(l) + '</div><div class="v">' + v + '</div>' + (s2 ? '<div class="m">' + s2 + '</div>' : '') + '</div>';
     const seguidos = nf && (Date.parse(faltan[0]) - Date.parse(faltan[nf - 1])) / 864e5 === nf - 1;
     const rango = nf > 1 ? (seguidos ? 'Del ' : 'Entre el ') + GPS.diaCorto(faltan[nf - 1]) + (seguidos ? ' al ' : ' y el ') + GPS.diaCorto(faltan[0]) : nf ? GPS.diaCorto(faltan[0]) : '';
@@ -9622,7 +9633,8 @@ const TraerGps = {
         dato('Traídos', (this.DIAS - nf) + ' de ' + this.DIAS + ' días', 'Los últimos 3 meses') +
         dato('Faltan', nf ? nf + (nf === 1 ? ' día' : ' días') : 'Ninguno', esc(rango)) + '</div>' +
       '<div class="tg-nota tg-noche">' + (noche ? 'Cada noche trae sola el día anterior. La última vez: ' + esc(GPS.cuando(Date.parse(noche.traido) / 1000)) + '.'
-        : 'De noche todavía no ha traído nada: se activa con el SQL 048.') + '</div>' +
+        : 'La noche todavía no ha traído ningún día. Pasa cada madrugada, de 1:00 a 5:30 a. m., y trae el día anterior.') + '</div>' +
+      (fn.length && !c ? this.alertaNoche(fn) : '') +
       (rev.length ? this.alerta('warn', '<b>Para revisar: ' + (rev.length === 1 ? '1 día' : rev.length + ' días') + '.</b> El GPS traía menos de lo que ya había en Flota, ' +
         'y se dejó lo de Flota: ' + rev.map(x => '<span class="link" data-act="tgRevisar" data-dia="' + attr(x.dia) + '">' + esc(GPS.diaCorto(x.dia)) + '</span>').join(', ') +
         '. Al abrir uno se prueba otra vez.') : '') +
