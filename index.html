@@ -1073,25 +1073,64 @@ html.en-pantalla .en-tit{display:inline}
 .en-mk{position:relative;width:22px;height:22px}
 .en-pt{position:absolute;inset:0;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 1px 3px rgba(13,19,25,.4);display:flex;align-items:center;justify-content:center}
 .en-mk.bad .en-pt{border-style:dashed}
-.en-pl{position:absolute;left:26px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap;background:#fff;
-  border:1px solid rgba(13,19,25,.16);border-radius:6px;padding:2px 6px;box-shadow:0 1px 3px rgba(13,19,25,.2);font:700 11.5px/1.3 var(--mono);color:#161d24;letter-spacing:.02em;cursor:pointer}
-.en-pl small{font:600 10.5px/1 var(--font);color:#6b7c8c;letter-spacing:0}
+/* Las placas, pequeñas (Juan, 10/12/2026: «hacer un poco más pequeño las tarjetitas de los nombres… a veces tapa mucho») */
+.en-pl{position:absolute;left:24px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap;background:#fff;
+  border:1px solid rgba(13,19,25,.16);border-radius:4px;padding:1px 4px;box-shadow:0 1px 2px rgba(13,19,25,.18);font:700 10px/1.25 var(--mono);color:#161d24;letter-spacing:.01em;cursor:pointer}
+.en-pl small{font:600 9.5px/1 var(--font);color:#6b7c8c;letter-spacing:0}
 .en-mk.warn .en-pl small{color:#8f5f06} .en-mk.bad .en-pl small{color:#93261e}
-.en-mk.izq .en-pl{left:auto;right:26px}
+.en-mk.izq .en-pl{left:auto;right:24px}
 .en-mk.sel .en-pt{transform:scale(1.2);box-shadow:0 0 0 5px rgba(42,82,173,.28),0 1px 3px rgba(13,19,25,.4)}
 .en-mk.sel .en-pl{border-color:#2a52ad;color:#2a52ad;box-shadow:0 0 0 2px rgba(42,82,173,.18),0 1px 3px rgba(13,19,25,.2)}
-.en-gp{position:relative;width:12px;height:12px;border-radius:3px;background:#3a4753;border:2px solid #fff;box-shadow:0 1px 3px rgba(13,19,25,.4)}
+.en-gp{position:relative;width:12px;height:12px;border-radius:3px;background:#3a4753;border:2px solid #fff;box-shadow:0 1px 3px rgba(13,19,25,.4);cursor:pointer}
+/* Los que están juntos van plegados: una línea con cuántos son y dónde. Con un clic se abre la lista, encima de todo (Juan,
+   10/12/2026: «esas tarjetas grandes… siento que están muy grandes… literalmente tapa todo el mapa») */
 .en-gc{position:absolute;right:17px;top:50%;transform:translateY(-50%);background:#fff;border:1px solid rgba(13,19,25,.16);border-radius:8px;
   box-shadow:0 2px 6px rgba(13,19,25,.22);padding:6px 9px 7px;white-space:nowrap;cursor:default}
 .en-gc::before{content:"";position:absolute;right:-5px;top:50%;margin-top:-4px;width:8px;height:8px;background:#fff;border-right:1px solid rgba(13,19,25,.16);
   border-top:1px solid rgba(13,19,25,.16);transform:rotate(45deg)}
 .en-gp.der .en-gc{right:auto;left:17px}
 .en-gp.der .en-gc::before{right:auto;left:-5px;border:0;border-left:1px solid rgba(13,19,25,.16);border-bottom:1px solid rgba(13,19,25,.16)}
-.en-gc h5{margin:0 0 4px;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#4e5d6b}
-.en-gc div{display:flex;align-items:center;gap:6px;font:700 11.5px/1.55 var(--mono);color:#161d24;cursor:pointer}
+.en-gc h5{display:flex;align-items:center;gap:8px;margin:0 0 3px;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#4e5d6b;cursor:pointer}
+.en-gc h5 svg{margin-left:auto;color:#93a3b1}
+.en-gc div{display:flex;align-items:center;gap:6px;font:700 10.5px/1.6 var(--mono);color:#161d24;cursor:pointer}
 .en-gc div:hover{color:#2a52ad}
-.en-gc div small{font:600 10.5px var(--font);color:#6b7c8c;margin-left:4px}
-.en-gc .en-d{width:8px;height:8px;flex-basis:8px}
+.en-gc div small{font:600 9.5px var(--font);color:#6b7c8c;margin-left:4px}
+.en-gc .en-d{width:7px;height:7px;flex-basis:7px}
+.en-gc.chip{right:16px;display:flex;align-items:center;gap:4px;padding:2px 6px 2px 2px;border-radius:999px;box-shadow:0 1px 2px rgba(13,19,25,.2);
+  font:700 10px/1.3 var(--font);color:#28323c;cursor:pointer}
+.en-gc.chip::before{display:none}
+.en-gp.der .en-gc.chip{left:16px}
+.en-gc.chip b{min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:#3a4753;color:#fff;font:700 10px/16px var(--font);text-align:center}
+.en-gc.chip span{max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.en-gc.chip svg{color:#93a3b1}
+.en-gc.chip:hover{border-color:#2a52ad;color:#2a52ad}
+/* Las geocercas (ver EnVivo.dibujarCercas): el nombre arriba del círculo, del color de su tipo; el botón del mapa; y el panel, donde
+   va la tarjeta del carro escogido */
+.en-czm{background:none;border:0}
+.en-czm.oculta{display:none}
+.en-czn{position:absolute;left:0;bottom:2px;transform:translateX(-50%);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 5px;
+  border-radius:4px;background:rgba(255,255,255,.9);border:1px solid var(--cz);color:color-mix(in srgb,var(--cz) 72%,#000);font:700 9.5px/15px var(--font);letter-spacing:.02em;cursor:pointer}
+.en-czn.bor{border-style:dashed}
+.en-czc button{display:inline-flex;align-items:center;gap:5px;padding:0 10px}
+.en-cruz.leaflet-container,.en-cruz .leaflet-interactive{cursor:crosshair}
+.en-cz-h{display:flex;gap:10px;align-items:center;padding:12px 12px 10px}
+.en-cz-ic{flex:0 0 32px;height:32px;border-radius:50%;border:2px solid var(--cz);background:color-mix(in srgb,var(--cz) 13%,transparent);display:grid;place-items:center;color:var(--cz)}
+.en-cz-t{min-width:0}
+.en-cz-t b{display:block;font-size:14px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.en-cz-t span{display:block;font-size:11.5px;color:var(--text-3)}
+.en-cz-f{padding:10px 12px 2px;border-top:1px solid var(--border)}
+.en-cz-f .field{margin-bottom:10px}
+.en-cz-f input[type=range]{display:block;width:100%;margin:6px 0 2px;accent-color:var(--accent)}
+.en-cz-rv{color:var(--text);font-weight:700}
+.en-cz-a{padding:0 12px 10px;font-size:11.5px;color:var(--text-2)}
+.en-cz-a:empty{display:none}
+.en-cz-l{padding:9px 12px 10px;border-top:1px solid var(--border)}
+.en-cz-l h6{margin:0 0 4px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
+.en-cz-l .en-f{padding:5px 6px;margin:0 -6px;border-left:0;border-radius:6px}
+.en-cz-n{font-size:12px;color:var(--text-3)}
+@media (max-width:760px){
+  .en-cz.ed.sin-centro .en-cz-f,.en-cz.ed.sin-centro .en-cz-a,.en-cz.ed.sin-centro .en-fc-b{display:none}
+}
 .en-fc{position:absolute;top:12px;right:12px;z-index:2;width:312px;max-height:calc(100% - 24px);overflow:auto;background:var(--surface);border:1px solid var(--border);
   border-radius:12px;box-shadow:var(--sh-pop)}
 .en-fc-h{display:flex;gap:10px;align-items:center;padding:12px 12px 9px}
@@ -4146,6 +4185,8 @@ const Icon = (() => {
     checkSquare: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
     send: '<path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>',
     pin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+    /* Una geocerca: el círculo punteado con su centro */
+    cerca: '<circle cx="12" cy="12" r="9" stroke-dasharray="3 2.6"/><circle cx="12" cy="12" r="2.6"/>',
     /* La chincheta de «Fijar arriba» en Taller SINUGRAVAS (ver Fijados) */
     fijar: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
     lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
@@ -9643,7 +9684,8 @@ const Mapas = {
 };
 
 /* Google Maps con las piezas de Leaflet que usan MapaGPS y EnVivo (ver Mapas): el mapa, los grupos, las marcas de HTML, los círculos
-   de radio fijo en píxeles, las líneas, los polígonos, los rótulos fijos y el globo, con los mismos nombres y lo que devuelven. Sin
+   de radio fijo en píxeles, los de radio en metros (las geocercas), las líneas, los polígonos, los rótulos fijos y el globo, con los
+   mismos nombres y lo que devuelven. Sin
    Map ID y sin google.maps.Marker (en desuso): las marcas, los rótulos y el globo son HTML que pone un solo OverlayView por mapa; las
    líneas, los polígonos y los círculos, Polyline y Polygon (los círculos se vuelven a trazar en cada zoom). Los píxeles, con la
    misma proyección de Leaflet y de Google (Mercator, mosaicos de 256) en el zoom de ese momento. */
@@ -9689,6 +9731,7 @@ const GMapa = {
   layerGroup() { return new (this.clases().Grupo)(); },
   marker(ll, o) { return new (this.clases().Marca)(ll, o); },
   circleMarker(ll, o) { return new (this.clases().Punto)(ll, o); },
+  circle(ll, o) { return new (this.clases().Circulo)(ll, o); },
   polyline(lls, o) { return new (this.clases().Linea)(lls, o, false); },
   polygon(lls, o) { return new (this.clases().Linea)(lls, o, true); },
   popup() { return new (this.clases().Globo)(); },
@@ -9786,6 +9829,42 @@ const GMapa = {
       }
       _poner(w) { this._w = w; w._puntos.add(this); this._trazar(); this._p.setOptions({ zIndex: ++w._z }); this._p.setMap(w._g); if (this._tt) w._ponerHtml(this._tt); }
       _quitar() { const w = this._w; if (!w) return; w._puntos.delete(this); this._p.setMap(null); if (this._tt) w._quitarHtml(this._tt); this._w = null; }
+    }
+    /* L.circle: un círculo de radio fijo en metros (las geocercas), con su clic. El que se está haciendo también se arrastra y se
+       estira (editable): cada cambio llega a f, pero no los que se le ponen desde aquí */
+    class Circulo extends Capa {
+      constructor(ll, o) {
+        super(Object.assign({ radius: 100 }, o));
+        this._ll = a(ll);
+        this._ed = null;
+        this._p = new g.Circle(Object.assign(G.trazo(this.options, true), { center: G.lit(this._ll), radius: +this.options.radius || 100 }));
+        this._p.addListener('click', ev => this._clic({ latlng: G.de(ev.latLng), originalEvent: ev.domEvent, target: this }));
+      }
+      getLatLng() { return { lat: this._ll[0], lng: this._ll[1] }; }
+      setLatLng(ll) { this._ll = a(ll); this._p.setCenter(G.lit(this._ll)); return this; }
+      getRadius() { return this.options.radius; }
+      setRadius(r) { this.options.radius = r; this._p.setRadius(r); return this; }
+      setStyle(o) { Object.assign(this.options, o); this._p.setOptions(G.trazo(this.options, true)); return this; }
+      bringToBack() { return this; }
+      editable(on, f) {
+        if (this._ed) { this._ed.forEach(x => x.remove()); this._ed = null; }
+        this._p.setOptions({ editable: Boolean(on), draggable: Boolean(on) });
+        if (on && f) {
+          const av = () => {
+            const c = this._p.getCenter(), r = this._p.getRadius();
+            if (!c) return;
+            const ll = [c.lat(), c.lng()];
+            if (ll[0] === this._ll[0] && ll[1] === this._ll[1] && r === this.options.radius) return;
+            this._ll = ll;
+            this.options.radius = r;
+            f({ lat: ll[0], lng: ll[1], radius: r });
+          };
+          this._ed = [this._p.addListener('radius_changed', av), this._p.addListener('center_changed', av)];
+        }
+        return this;
+      }
+      _poner(w) { this._w = w; this._p.setOptions({ zIndex: this.options.zIndex != null ? this.options.zIndex : ++w._z }); this._p.setMap(w._g); }
+      _quitar() { this._p.setMap(null); this._w = null; }
     }
     /* L.marker con L.divIcon: una marca de HTML, con su clic */
     class Marca extends Capa {
@@ -9983,7 +10062,7 @@ const GMapa = {
       }
       cerrarGlobo() { if (this._globo) { this._quitarHtml(this._globo); this._globo = null; } }
     }
-    this._C = { Base, Linea, Punto, Marca, Etiqueta, Globo, Grupo, Mapa };
+    this._C = { Base, Linea, Punto, Circulo, Marca, Etiqueta, Globo, Grupo, Mapa };
     return this._C;
   }
 };
@@ -10423,6 +10502,8 @@ const EnVivo = {
   FIJOS: ['sin_conexion', 'sin_funcion', 'clave_gps', 'sin_permiso', 'no_autorizado'],
   equipos: null, hora: 0, error: null, errorHora: 0, espera: 30, pidiendo: null, diag: null,
   sel: null, filtro: '', busca: '', ruta: true, seguir: false,
+  /* grupo: la lista de los que están juntos que está abierta; cz: el panel de la geocerca (ver Las geocercas) */
+  grupo: null, cz: null,
   recorridos: {},
   _m: null, _reloj: null, _ajustar: false, _oye: false, _dt: 0, _uso: 0,
   _fase: 0, _desf: 0, _otra: null, _otraVa: false, _inutil: 0, _ritmo: {},
@@ -10619,6 +10700,10 @@ const EnVivo = {
     }).join('');
   },
   fichaHtml() {
+    const cz = this.cz, lz = cz && !cz.edita && GPS.lugares().find(l => l.id === cz.id);
+    if (cz && cz.edita) return this.czEditaHtml(cz);
+    if (lz) return this.czVerHtml(lz);
+    if (cz) this.cz = null;
     const v = this.sel && this.vehiculos().find(x => x.id === this.sel);
     if (!v) return '';
     const e = v.e, u = v.u, c = this.conductor(v), x = this.viaje(v), rc = this.recorridos[v.id] || {};
@@ -10648,6 +10733,8 @@ const EnVivo = {
         '<button type="button" class="btn btn-sm' + (this.seguir ? ' on' : '') + '" data-act="vivoSeguir" title="Que el mapa lo siga">' + Icon('pin', '', 13) + 'Seguirlo</button>' +
         (u ? '<button type="button" class="btn btn-sm" data-act="irUnidad" data-u="' + attr(u.id) + '" data-tab="gps">' + Icon('truck', '', 13) + 'Ficha</button>' : '') + '</div></div>';
   },
+  /* La tarjeta (o el panel de la geocerca), salvo el de la que se está haciendo: se perdería lo que se está escribiendo */
+  pintarFicha() { const fc = $('.en-ficha'); if (fc && !(this.cz && this.cz.edita && $('.en-cz.ed', fc))) fc.innerHTML = this.fichaHtml(); },
   errorTxt() { return this.TXT[this.error] || 'No se pudo hablar con el GPS (' + this.error + '). Se intenta otra vez solo.'; },
   avisoHtml() {
     const boton = '<button type="button" class="btn btn-sm" data-act="vivoReintentar">' + Icon('refresh', '', 13) + 'Intentar otra vez</button>';
@@ -10660,16 +10747,19 @@ const EnVivo = {
     return '<div class="en-vacio"><b>El GPS no mandó posiciones</b>' + (this.equipos.length ? 'Llegaron ' + this.equipos.length + ' equipos, pero ninguno con su ubicación.'
       : 'No llegó ningún equipo.') + '<small>Lo que mandó: ' + esc((d.campos || []).join(', ') || 'nada') + '</small><div>' + boton + '</div></div>';
   },
-  /* Lo que cambia sin volver a pintar toda la vista: la barra, la lista, la tarjeta, el aviso y el mapa */
-  pintar() {
+  /* Lo que cambia sin volver a pintar toda la vista: la barra, la lista, la tarjeta, el aviso y el mapa.
+     forzar: también el panel de la geocerca que se está haciendo. Si no, se deja quieto (se perdería lo que se está escribiendo) y
+     solo se le cambia lo que cambia solo (ver pintarCerca) */
+  pintar(forzar) {
     const raiz = $('.envivo');
     if (!raiz) return;
     const b = $('.en-barra', raiz), fl = $('.en-filas', raiz), fc = $('.en-ficha', raiz), av = $('.en-avisos', raiz);
     if (b) b.outerHTML = this.barraHtml();
     if (fl) fl.innerHTML = this.filasHtml();
-    if (fc) fc.innerHTML = this.fichaHtml();
+    if (fc && (forzar === true || !(this.cz && this.cz.edita && $('.en-cz.ed', fc)))) fc.innerHTML = this.fichaHtml();
     if (av) av.innerHTML = this.avisoHtml();
     this.dibujar();
+    this.pintarCerca();
   },
   pintarLista() { const fl = $('.en-filas'); if (fl) fl.innerHTML = this.filasHtml(); },
 
@@ -10708,11 +10798,14 @@ const EnVivo = {
       const mapa = L.map(el, { zoomControl: true, attributionControl: true, zoomSnap: 0.5 });
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(mapa);
-      m = this._m = { el, mapa, L, ruta: L.layerGroup().addTo(mapa), colas: L.layerGroup().addTo(mapa), marcas: L.layerGroup().addTo(mapa), mk: new Map(), cola: new Map() };
+      m = this._m = { el, mapa, L, cercas: L.layerGroup().addTo(mapa), ruta: L.layerGroup().addTo(mapa), colas: L.layerGroup().addTo(mapa),
+        marcas: L.layerGroup().addTo(mapa), mk: new Map(), cola: new Map(), cz: new Map() };
+      m.czc = this.controlCercas(m);
       /* La región mientras llegan las posiciones */
       mapa.setView([9.9, -75.1], 7.5);
       mapa.on('zoomend moveend', () => this.despejarLuego());
-      mapa.on('dragstart', () => { if (this.seguir) { this.seguir = false; const fc = $('.en-ficha'); if (fc) fc.innerHTML = this.fichaHtml(); } });
+      mapa.on('dragstart', () => { if (this.seguir) { this.seguir = false; this.pintarFicha(); } });
+      mapa.on('click', ev => this.clicMapa(ev));
       if (window.ResizeObserver) new ResizeObserver(() => { if (el.isConnected && el.offsetWidth) { mapa.invalidateSize(); this.despejarLuego(); } }).observe(el);
     } else if (m.el.parentNode !== h) {
       h.textContent = '';
@@ -10748,14 +10841,19 @@ const EnVivo = {
     });
     grupos.filter(g => g.vs.length > 1).forEach(g => {
       g.vs.forEach(v => juntos.add(v.id));
-      const clave = 'g:' + g.vs.map(v => v.id).sort().join('|');
+      const clave = 'g:' + g.vs.map(v => v.id).sort().join('|'), abierto = this.grupo === clave;
       van.add(clave);
-      this.marca(clave, [g.la, g.lo], this.grupoHtml(g), 0, html => {
-        const mk = L.marker([g.la, g.lo], { icon: L.divIcon({ className: 'en-m', html, iconSize: [12, 12], iconAnchor: [6, 6] }), keyboard: false });
-        mk.on('click', ev => { const f = ev.originalEvent && ev.originalEvent.target.closest && ev.originalEvent.target.closest('[data-id]'); if (f) this.elegir(f.dataset.id); });
+      /* Abierta, la lista va encima de todo */
+      this.marca(clave, [g.la, g.lo], this.grupoHtml(g, abierto), abierto ? 3000 : 0, (html, z) => {
+        const mk = L.marker([g.la, g.lo], { icon: L.divIcon({ className: 'en-m', html, iconSize: [12, 12], iconAnchor: [6, 6] }), zIndexOffset: z, keyboard: false });
+        mk.on('click', ev => {
+          const t = ev.originalEvent && ev.originalEvent.target, f = t && t.closest && t.closest('[data-id]');
+          if (this.cz && this.cz.edita) { const p = mk.getLatLng(); this.moverCerca(p.lat, p.lng); } else if (f) this.elegir(f.dataset.id); else this.abrirGrupo(clave);
+        });
         return mk;
       });
     });
+    if (this.grupo && !van.has(this.grupo)) this.grupo = null;
     const verde = this.color('--ok-500', '#12915a');
     vs.filter(v => !juntos.has(v.id)).forEach(v => {
       if (v.k === 'ok' && v.e.cola && v.e.cola.length > 1) {
@@ -10768,12 +10866,13 @@ const EnVivo = {
       van.add(clave);
       this.marca(clave, [v.e.la, v.e.lo], this.marcaHtml(v), v.id === sel ? 1000 : v.k === 'ok' ? 500 : 0, (html, z) => {
         const mk = L.marker([v.e.la, v.e.lo], { icon: L.divIcon({ className: 'en-m', html, iconSize: [22, 22], iconAnchor: [11, 11] }), zIndexOffset: z, keyboard: false, title: v.pl });
-        mk.on('click', () => this.elegir(v.id));
+        mk.on('click', () => { if (this.cz && this.cz.edita) { const p = mk.getLatLng(); this.moverCerca(p.lat, p.lng); } else this.elegir(v.id); });
         return mk;
       });
     });
     m.mk.forEach((x, clave) => { if (!van.has(clave)) { m.marcas.removeLayer(x.mk); m.mk.delete(clave); } });
     m.cola.forEach((c, id) => { if (!conCola.has(id)) { m.colas.removeLayer(c); m.cola.delete(id); } });
+    this.dibujarCercas();
     this.dibujarRuta();
     if (this._ajustar) { this._ajustar = false; this.encuadrar(); }
     else if (this.seguir && sel) { const v = vs.find(x => x.id === sel); if (v) m.mapa.panTo([v.e.la, v.e.lo], { animate: true }); }
@@ -10793,9 +10892,18 @@ const EnVivo = {
     }
     if (x.mk.options.zIndexOffset !== z) x.mk.setZIndexOffset(z);
   },
-  grupoHtml(g) {
-    const l = GPS.lugarDe(g.la, g.lo), t = l ? (l.tipo === 'Base' ? 'En la base' : l.n) : 'Juntos aquí';
-    return '<div class="en-gp"><div class="en-gc"' + (l ? ' title="' + attr(l.n) + '"' : '') + '><h5>' + esc(t) + ' · ' + g.vs.length + '</h5>' + g.vs.map(v =>
+  /* Los que están juntos: plegados, una línea con cuántos son, dónde y, si alguno tiene el motor encendido o está sin señal, su
+     punto. Abierta (con un clic), la lista de siempre; otro clic, o un clic en el mapa, la cierra */
+  grupoHtml(g, abierto) {
+    const l = GPS.lugarDe(g.la, g.lo), t = l ? (l.tipo === 'Base' ? 'En la base' : l.n) : 'Juntos aquí', n = g.vs.length;
+    const cuantos = k => g.vs.filter(v => v.k === k).length;
+    if (!abierto) {
+      const tt = n + ' juntos' + (l ? ' en ' + l.n : '') + ': ' + this.ORDEN.filter(cuantos).map(k => cuantos(k) + ' ' + this.ESTADOS[k][cuantos(k) === 1 ? 1 : 0].toLowerCase())
+        .join(', ') + '. Toque para ver cuáles.';
+      return '<div class="en-gp"><div class="en-gc chip" title="' + attr(tt) + '"><b>' + n + '</b><span>' + esc(t) + '</span>' +
+        ['warn', 'bad'].filter(cuantos).map(k => '<i class="en-d ' + k + '"></i>').join('') + Icon('abajo', '', 11) + '</div></div>';
+    }
+    return '<div class="en-gp"><div class="en-gc"' + (l ? ' title="' + attr(l.n) + '"' : '') + '><h5>' + esc(t) + ' · ' + n + Icon('arriba', '', 12) + '</h5>' + g.vs.map(v =>
       '<div data-id="' + attr(v.id) + '"><i class="en-d ' + v.k + '"></i>' + esc(v.pl) + '<small>' + esc(v.k === 'warn' ? ('Motor ' + this.corto(v)).trim() : this.ESTADOS[v.k][1]) +
       '</small></div>').join('') + '</div></div>';
   },
@@ -10834,20 +10942,315 @@ const EnVivo = {
   despejar() {
     const raiz = $('.en-mapa');
     if (!raiz) return;
+    this.nombresCercas();
     const choca = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, lim = raiz.getBoundingClientRect();
+    /* Cuánto tapa una placa: lo que se monta sobre las tarjetas y las otras placas, y lo que se sale del mapa */
+    const tapa = (r, cajas) => cajas.reduce((s, c) => s + (choca(r, c) ? (Math.min(r.right, c.right) - Math.max(r.left, c.left)) * (Math.min(r.bottom, c.bottom) - Math.max(r.top, c.top)) : 0),
+      0) + Math.max(0, r.right - lim.right + 4) * r.height + Math.max(0, lim.left + 4 - r.left) * r.height;
     $$('.en-gp', raiz).forEach(gp => { gp.classList.remove('der'); if ($('.en-gc', gp).getBoundingClientRect().left < lim.left + 4) gp.classList.add('der'); });
     const cajas = $$('.en-gc, .en-fc', raiz).map(el => el.getBoundingClientRect());
     $$('.en-mk', raiz).sort((a, b) => b.classList.contains('sel') - a.classList.contains('sel')).forEach(mk => {
       mk.classList.remove('izq');
       const pl = $('.en-pl', mk);
       let r = pl.getBoundingClientRect();
-      if (r.right > lim.right - 4 || cajas.some(c => choca(r, c))) { mk.classList.add('izq'); r = pl.getBoundingClientRect(); }
+      const t1 = tapa(r, cajas);
+      if (t1 > 0) {
+        mk.classList.add('izq');
+        const r2 = pl.getBoundingClientRect();
+        /* Si del otro lado tapa más, se queda donde estaba */
+        if (tapa(r2, cajas) < t1) r = r2; else mk.classList.remove('izq');
+      }
       cajas.push(r, $('.en-pt', mk).getBoundingClientRect());
+    });
+  },
+
+  /* ---------------- Las geocercas (Juan, 10/12/2026: «podemos agregar las características de… agregar geocercas en el mapa») ----------------
+     Son los mismos lugares del GPS (Config.gps.lugares, ver GPS.lugarDe y Ventanas.lugaresGps): un círculo con nombre, tipo, lo que se
+     lleva y radio, que ya les pone el nombre a las paradas y cuenta los viajes de entrega. Aquí se ven en el mapa, del color de su
+     tipo, y se hacen, se mueven, se agrandan y se quitan ahí mismo. Se guardan como los lugares, con la configuración: sin SQL.
+     · El botón «Geocercas» del mapa las muestra o las esconde; «Nueva» abre el panel y el clic en el mapa pone el centro (otro clic
+       la mueve; en Google también se arrastra el centro o el borde).
+     · Un clic en una geocerca muestra cuáles vehículos están adentro ahora, con «Editar» y «Quitar».
+     · El nombre sale arriba del círculo solo si se ve de buen tamaño: de lejos, los nombres taparían el mapa. */
+  COLCZ: { info: '#2563c9', violet: '#6d4aca', ok: '#12915a', warn: '#c8860d', bad: '#c8372d' },
+  PASOS: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50],
+  verCercas() { return Prefs.get('vivoCercas') !== false; },
+  colorCerca(tipo) { return this.COLCZ[GPS.COLOR[tipo]] || '#4e5d6b'; },
+  radioTxt(r) { return r < 1 ? Math.round(r * 1000) + ' m' : (Math.round(r * 10) / 10).toLocaleString('es-CO') + ' km'; },
+  paso(r) { let i = 0; this.PASOS.forEach((p, j) => { if (Math.abs(p - r) < Math.abs(this.PASOS[i] - r)) i = j; }); return i; },
+  /* Los vehículos que están adentro ahora */
+  adentro(x) { const r = +x.r || 1; return this.vehiculos().filter(v => v.e.la != null && GPS.dist(v.e.la, v.e.lo, x.la, x.lo) <= r); },
+  adentroTxt(v) {
+    const e = v.e, q = this.durTxt(e.parado);
+    if (v.k === 'ok') return 'Pasando, a ' + Math.round(e.vel) + ' km/h';
+    if (v.k === 'warn') return 'Motor encendido' + (q ? ' · quieto hace ' + q : '');
+    if (v.k === 'gris') return 'Apagado' + (q ? ' hace ' + q : '');
+    return 'Sin señal' + (e.ts ? ' desde ' + this.cuando(e.ts) : '');
+  },
+  abrirGrupo(clave) { this.grupo = this.grupo === clave ? null : clave; this.dibujar(); },
+  /* Un clic en el mapa (no en una marca): pone o mueve la geocerca que se está haciendo; si no, cierra la lista de los que están juntos */
+  clicMapa(ev) {
+    const m = this._m, t = ev && ev.originalEvent && ev.originalEvent.target;
+    if (!m || (m.mapa._toco && Date.now() - m.mapa._toco < 400) || (t && t.closest && t.closest('.mg-capa, .en-m, .en-czm'))) return;
+    if (this.cz && this.cz.edita && ev.latlng) { this.moverCerca(ev.latlng.lat, ev.latlng.lng); return; }
+    if (this.grupo) { this.grupo = null; this.dibujar(); }
+  },
+  clicCerca(id, ev) {
+    if (this.cz && this.cz.edita) { if (ev && ev.latlng) this.moverCerca(ev.latlng.lat, ev.latlng.lng); return; }
+    if (id) this.verCerca(id);
+  },
+  alternarCercas() {
+    Prefs.set('vivoCercas', !this.verCercas());
+    if (this.cz && !this.cz.edita) this.cz = null;
+    this.pintarControl();
+    this.pintar();
+  },
+  nuevaCerca() {
+    this.grupo = null;
+    this.cz = { modo: 'nueva', edita: true, id: null, n: '', tipo: 'Otro', carga: '', la: null, lo: null, r: 0.3, antes: null };
+    if (!this.verCercas()) { Prefs.set('vivoCercas', true); this.pintarControl(); }
+    this.cursor(true);
+    this.pintar(true);
+  },
+  verCerca(id) { this.cz = { modo: 'ver', id }; this.grupo = null; this.pintar(true); },
+  editarCerca() {
+    const x = this.cz && GPS.lugares().find(l => l.id === this.cz.id);
+    if (!x) return;
+    this.cz = { modo: 'editar', edita: true, id: x.id, n: x.n || '', tipo: x.tipo || 'Otro', carga: x.carga || '', la: x.la, lo: x.lo, r: +x.r || 1, antes: x };
+    this.cursor(true);
+    this.pintar(true);
+  },
+  cerrarCerca() {
+    const c = this.cz;
+    this.cz = c && c.modo === 'editar' ? { modo: 'ver', id: c.id } : null;
+    this.cursor(false);
+    this.pintar(true);
+  },
+  moverCerca(la, lo) {
+    const c = this.cz;
+    if (!c || !c.edita) return;
+    const primera = c.la == null;
+    c.la = Math.round(la * 1e5) / 1e5;
+    c.lo = Math.round(lo * 1e5) / 1e5;
+    this.dibujarCercas();
+    this.pintarCerca();
+    if (primera) this.subirCerca();
+  },
+  /* En el celular, el panel tapa la parte de abajo del mapa: la geocerca recién puesta se sube a la parte que se ve */
+  subirCerca() {
+    const m = this._m, c = this.cz;
+    if (!m || !c || c.la == null || m.el.offsetWidth >= 700) return;
+    const z = m.mapa.getZoom(), k = m.mapa._g ? m.mapa._g.getCenter() : m.mapa.getCenter();
+    const p = GMapa.px([c.la, c.lo], z), ce = GMapa.px(m.mapa._g ? [k.lat(), k.lng()] : [k.lat, k.lng], z);
+    const dy = Math.round(m.el.offsetHeight / 2 + (p.y - ce.y) - m.el.offsetHeight * 0.22);
+    if (Math.abs(dy) < 20) return;
+    if (m.mapa._g) m.mapa._g.panBy(0, dy); else m.mapa.panBy([0, dy]);
+  },
+  /* En Google: arrastró el centro o el borde de la que se está haciendo */
+  estirarCerca(p) {
+    const c = this.cz, m = this._m;
+    if (!c || !c.edita) return;
+    c.la = Math.round(p.lat * 1e5) / 1e5;
+    c.lo = Math.round(p.lng * 1e5) / 1e5;
+    c.r = Math.max(0.1, Math.min(50, Math.round(p.radius / 100) / 10));
+    const y = m && m.cz.get('_borrador'), s = $('.en-cz.ed [data-cz="r"]');
+    if (y) { y.n.setLatLng([p.lat + p.radius / 111320, p.lng]); y.r = p.radius; }
+    if (s) s.value = this.paso(c.r);
+    this.pintarCerca();
+  },
+  leerCerca(t) {
+    const c = this.cz, k = t.dataset.cz;
+    if (!c || !c.edita || !k) return;
+    if (k === 'r') c.r = this.PASOS[+t.value] || c.r;
+    else c[k] = t.value;
+    if (k === 'tipo') { const ic = $('.en-cz.ed .en-cz-ic'); if (ic) ic.style.setProperty('--cz', this.colorCerca(c.tipo)); }
+    this.dibujarCercas();
+    this.pintarCerca();
+  },
+  /* «Guardar» se prende con el nombre y el centro, y si se está editando, con algún cambio */
+  czListo(c) {
+    if (!c.n.trim() || c.la == null) return false;
+    const a = c.antes;
+    return !a || a.n !== c.n.trim() || a.tipo !== c.tipo || (a.carga || '') !== c.carga.trim() || a.la !== c.la || a.lo !== c.lo || (+a.r || 1) !== c.r;
+  },
+  czSub(c) {
+    return c.la == null ? 'Toque el mapa donde queda el centro' : 'Toque otro punto para moverla' + (this._m && this._m.mapa._g ? ', o arrastre el borde' : '');
+  },
+  czAdentroTxt(c) {
+    if (c.la == null) return '';
+    const vs = this.adentro(c);
+    return esc(GPS.pueblo(c.la, c.lo)) + ' · ' + (vs.length ? 'adentro ahora: <b>' + vs.length + '</b> (' + esc(vs.slice(0, 3).map(v => v.pl).join(', ') + (vs.length > 3 ? '…' : '')) + ')'
+      : 'ningún vehículo adentro ahora');
+  },
+  /* Lo que cambia solo en el panel mientras se hace la geocerca, sin tocar lo que se está escribiendo */
+  pintarCerca() {
+    const c = this.cz, p = $('.en-cz.ed');
+    if (!c || !c.edita || !p) return;
+    const s = $('.en-cz-s', p), r = $('.en-cz-rv', p), a = $('.en-cz-a', p), g = $('[data-act="vivoCercaGuardar"]', p);
+    p.classList.toggle('sin-centro', c.la == null);
+    if (s) s.textContent = this.czSub(c);
+    if (r) r.textContent = this.radioTxt(c.r);
+    if (a) a.innerHTML = this.czAdentroTxt(c);
+    if (g) g.disabled = !this.czListo(c);
+  },
+  /* El botón del mapa, debajo de «Mapa · Satélite» (o del zoom, con OpenStreetMap) */
+  controlCercas(m) {
+    const d = document.createElement('div');
+    d.className = 'mg-tipo en-czc';
+    d.innerHTML = '<button type="button" data-c="ver" title="Mostrar u ocultar las geocercas">' + Icon('cerca', '', 14) + 'Geocercas</button>' +
+      '<button type="button" data-c="nueva" title="Hacer una geocerca nueva en el mapa">' + Icon('plus', '', 13) + 'Nueva</button>';
+    d.addEventListener('click', ev => {
+      const b = ev.target.closest('button[data-c]');
+      if (!b) return;
+      ev.stopPropagation();
+      if (b.dataset.c === 'ver') this.alternarCercas(); else this.nuevaCerca();
+    });
+    if (m.mapa._g) m.mapa._g.controls[google.maps.ControlPosition.LEFT_TOP].push(d);
+    else {
+      const C = m.L.Control.extend({ onAdd: () => d });
+      new C({ position: 'topleft' }).addTo(m.mapa);
+      m.L.DomEvent.disableClickPropagation(d);
+    }
+    m.czc = d;
+    this.pintarControl();
+    return d;
+  },
+  pintarControl() {
+    const m = this._m, b = m && m.czc && m.czc.querySelector('[data-c="ver"]');
+    if (!b) return;
+    const on = this.verCercas();
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+  },
+  /* La cruz mientras se hace una geocerca */
+  cursor(on) {
+    const m = this._m;
+    if (!m) return;
+    if (m.mapa._g) m.mapa._g.setOptions({ draggableCursor: on ? 'crosshair' : null });
+    else m.el.classList.toggle('en-cruz', Boolean(on));
+  },
+  czVerHtml(x) {
+    const col = this.colorCerca(x.tipo), vs = this.adentro(x);
+    return '<div class="en-fc en-cz"><div class="en-cz-h"><span class="en-cz-ic" style="--cz:' + col + '">' + Icon('cerca', '', 16) + '</span><div class="en-cz-t"><b>' +
+        esc(x.n) + '</b><span>' + esc([x.tipo, this.radioTxt(+x.r || 1) + ' de radio', GPS.pueblo(x.la, x.lo)].join(' · ')) + '</span></div>' +
+        '<span class="en-x" data-act="vivoCercaCerrar" title="Cerrar">' + Icon('x', '', 16) + '</span></div>' +
+      (x.carga ? '<div class="en-cz-a">Lleva: <b>' + esc(x.carga) + '</b></div>' : '') +
+      '<div class="en-cz-l"><h6>Adentro ahora · ' + vs.length + '</h6>' + (vs.length ? vs.map(v => '<div class="en-f" data-act="vivoSel" data-id="' + attr(v.id) +
+        '"><i class="en-d ' + v.k + '"></i><div class="en-ft"><b>' + esc(v.pl) + '</b><span>' + esc(this.adentroTxt(v)) + '</span></div></div>').join('')
+        : '<div class="en-cz-n">Ningún vehículo adentro ahora.</div>') + '</div>' +
+      '<div class="en-fc-b"><button type="button" class="btn btn-sm" data-act="vivoCercaEditar">' + Icon('lapiz', '', 13) + 'Editar</button>' +
+        '<button type="button" class="btn btn-sm" data-act="vivoCercaQuitar">' + Icon('trash', '', 13) + 'Quitar</button></div></div>';
+  },
+  czEditaHtml(c) {
+    return '<div class="en-fc en-cz ed' + (c.la == null ? ' sin-centro' : '') + '"><div class="en-cz-h"><span class="en-cz-ic" style="--cz:' + this.colorCerca(c.tipo) + '">' + Icon('cerca', '', 16) + '</span>' +
+        '<div class="en-cz-t"><b>' + (c.modo === 'nueva' ? 'Nueva geocerca' : 'Editar geocerca') + '</b><span class="en-cz-s">' + esc(this.czSub(c)) + '</span></div>' +
+        '<span class="en-x" data-act="vivoCercaCerrar" title="Cancelar">' + Icon('x', '', 16) + '</span></div>' +
+      '<div class="en-cz-f">' +
+        '<div class="field"><label>Nombre</label><input class="inp" data-cz="n" value="' + attr(c.n) + '" placeholder="Ej.: Finca La Esperanza" autocomplete="off"></div>' +
+        '<div class="field"><label>Tipo</label><select class="inp" data-cz="tipo">' + GPS.TIPOS.map(t => '<option' + (t === c.tipo ? ' selected' : '') + '>' + t + '</option>').join('') +
+          '</select></div>' +
+        '<div class="field"><label>Lo que se lleva <span class="txt-3">(solo en las entregas)</span></label><input class="inp" data-cz="carga" value="' + attr(c.carga) +
+          '" placeholder="Ej.: Aceite" autocomplete="off"></div>' +
+        '<div class="field"><label>Tamaño: <span class="en-cz-rv">' + esc(this.radioTxt(c.r)) + '</span> de radio</label><input type="range" data-cz="r" min="0" max="' +
+          (this.PASOS.length - 1) + '" step="1" value="' + this.paso(c.r) + '" aria-label="Tamaño de la geocerca"></div>' +
+      '</div><div class="en-cz-a">' + this.czAdentroTxt(c) + '</div>' +
+      '<div class="en-fc-b"><button type="button" class="btn btn-sm" data-act="vivoCercaCerrar">Cancelar</button>' +
+        '<button type="button" class="btn btn-sm btn-primary" data-act="vivoCercaGuardar"' + (this.czListo(c) ? '' : ' disabled') + '>' + Icon('save', '', 13) + 'Guardar</button></div></div>';
+  },
+  guardarCerca() {
+    const c = this.cz;
+    if (!c || !c.edita || !this.czListo(c)) return;
+    const x = { id: c.id || 'l' + marca().toString(36), n: c.n.trim(), tipo: c.tipo, carga: c.carga.trim(), la: c.la, lo: c.lo, r: Math.round(c.r * 10) / 10 };
+    const ls = GPS.lugares(), ya = ls.some(l => l.id === x.id);
+    Config.gps = Object.assign({}, Config.gps, { lugares: ya ? ls.map(l => (l.id === x.id ? Object.assign({}, l, x) : l)) : ls.concat([x]) });
+    this.cz = { modo: 'ver', id: x.id };
+    this.cursor(false);
+    Toast.show('Listo: se guardó la geocerca <b>' + esc(x.n) + '</b>. Las paradas ahí salen con ese nombre.');
+    Router.pintar(true);
+  },
+  quitarCerca() {
+    const x = this.cz && GPS.lugares().find(l => l.id === this.cz.id);
+    if (!x) return;
+    Modal.abrir({
+      titulo: 'Quitar la geocerca', sub: esc(x.n), sinFoco: true,
+      cuerpo: '<div class="alert a-warn">' + Icon('warn') + '<div>Las paradas que caen ahí dejan de salir como <b>' + esc(x.n) + '</b>: salen con el nombre del pueblo' +
+        (x.tipo === 'Entrega' ? ', y los viajes a esta entrega dejan de contarse en «Viajes de entrega»' : '') + '. Se puede volver a hacer cuando quiera.</div></div>',
+      pie: '<button class="btn" data-act="cerrarModal">Cancelar</button><button class="btn btn-danger" data-act="vivoCercaQuitarYa" data-id="' + attr(x.id) + '">' +
+        Icon('trash', '', 14) + 'Quitar</button>'
+    });
+  },
+  quitarCercaYa(id) {
+    const x = GPS.lugares().find(l => l.id === id);
+    if (!x) return;
+    Config.gps = Object.assign({}, Config.gps, { lugares: GPS.lugares().filter(l => l.id !== id) });
+    this.cz = null;
+    Modal.cerrarTodo();
+    Toast.show('Listo: se quitó la geocerca <b>' + esc(x.n) + '</b>.');
+    Router.pintar(true);
+  },
+  /* Las geocercas en el mapa, debajo de todo: las grandes más abajo, para que una pequeña dentro de una grande se pueda tocar. La que
+     se está haciendo, aparte (punteada) */
+  dibujarCercas() {
+    const m = this._m;
+    if (!m || !m.el.isConnected) return;
+    const c = this.cz, ed = c && c.edita ? c : null, van = new Set();
+    const ls = this.verCercas() ? GPS.lugares().filter(x => x.la != null && x.lo != null && (!ed || x.id !== ed.id)) : [];
+    ls.forEach(x => this.cerca(x, false, van));
+    if (ed && ed.la != null) this.cerca(Object.assign({}, ed, { id: '_borrador' }), true, van);
+    m.cz.forEach((y, id) => { if (!van.has(id)) { m.cercas.removeLayer(y.c); m.cercas.removeLayer(y.n); m.cz.delete(id); } });
+    if (!m.mapa._g) Array.from(m.cz.values()).sort((a, b) => a.r - b.r).forEach(y => y.c.bringToBack());
+    this.nombresCercas();
+  },
+  /* Una geocerca: la pone o, si ya estaba, le cambia solo lo que cambió */
+  cerca(x, borrador, van) {
+    const m = this._m, L = m.L, id = x.id, r = (+x.r || 1) * 1000, col = this.colorCerca(x.tipo), vista = !borrador && this.cz && this.cz.id === id;
+    /* Suaves, para no tapar el mapa (las de descanso miden hasta 15 km); la abierta y la que se está haciendo, marcadas */
+    const est = { color: col, weight: borrador || vista ? 2.5 : 1.5, opacity: borrador || vista ? 1 : 0.6, fillColor: col, fillOpacity: borrador ? 0.16 : vista ? 0.14 : 0.05,
+      dashArray: borrador ? '7 6' : null };
+    const norte = [x.la + r / 111320, x.lo];
+    const html = '<span class="en-czn' + (borrador ? ' bor' : '') + '" style="--cz:' + col + '">' + esc(x.n || 'Nueva geocerca') + '</span>';
+    let y = m.cz.get(id);
+    van.add(id);
+    if (!y) {
+      const cc = L.circle([x.la, x.lo], Object.assign({ radius: r, bubblingMouseEvents: false, zIndex: borrador ? 0 : -Math.round(r) }, est));
+      const n = L.marker(norte, { icon: L.divIcon({ className: 'en-czm', html, iconSize: [0, 0], iconAnchor: [0, 0] }), zIndexOffset: -100000, keyboard: false });
+      cc.on('click', ev => this.clicCerca(borrador ? null : id, ev));
+      n.on('click', ev => this.clicCerca(borrador ? null : id, ev));
+      cc.addTo(m.cercas);
+      n.addTo(m.cercas);
+      if (borrador && cc.editable) cc.editable(true, p => this.estirarCerca(p));
+      y = { c: cc, n, html };
+      m.cz.set(id, y);
+    } else {
+      const ll = y.c.getLatLng();
+      if (ll.lat !== x.la || ll.lng !== x.lo) y.c.setLatLng([x.la, x.lo]);
+      if (y.c.getRadius() !== r) y.c.setRadius(r);
+      y.c.setStyle(est);
+      y.n.setLatLng(norte);
+      if (y.html !== html) {
+        y.html = y.n.options.icon.options.html = html;
+        const el = y.n.getElement();
+        if (el) el.innerHTML = html;
+      }
+    }
+    y.r = r;
+    y.la = x.la;
+  },
+  /* El nombre de cada geocerca, solo si el círculo se ve de buen tamaño (y siempre el de la que está abierta o se está haciendo) */
+  nombresCercas() {
+    const m = this._m;
+    if (!m || !m.cz) return;
+    const z = m.mapa.getZoom(), c = this.cz;
+    m.cz.forEach((y, id) => {
+      const px = y.r / (156543.03392 * Math.cos(y.la * Math.PI / 180) / Math.pow(2, z)), el = y.n.getElement && y.n.getElement();
+      if (el) el.classList.toggle('oculta', px < 28 && id !== '_borrador' && !(c && c.id === id));
     });
   },
 
   /* ---------------- Escoger, el recorrido y seguirlo ---------------- */
   elegir(id) {
+    if (this.cz && !this.cz.edita) this.cz = null;
+    this.grupo = null;
     this.sel = id ? String(id) : null;
     if (!this.sel) this.seguir = false;
     this.programar(true);
@@ -10863,16 +11266,14 @@ const EnVivo = {
     const v = this.vehiculos().find(x => x.id === id), rc = this.recorridos[id];
     if (!v || v.e.id == null || (rc && (rc.cargando || Date.now() - rc.hora < 120000))) return;
     this.recorridos[id] = Object.assign({}, rc, { cargando: true });
-    const fc = $('.en-ficha');
-    if (fc) fc.innerHTML = this.fichaHtml();
+    this.pintarFicha();
     this.pedir({ accion: 'recorrido', equipo: v.e.id }).then(j => {
       this.recorridos[id] = { puntos: j.puntos || [], km: j.km, arranque: j.arranque, hora: Date.now() };
     }, e => {
       this.recorridos[id] = { error: e.codigo || 'red', hora: Date.now() };
     }).then(() => {
       if (this.sel !== id) return;
-      const f = $('.en-ficha');
-      if (f) f.innerHTML = this.fichaHtml();
+      this.pintarFicha();
       if (this._m && this.ruta) { this.dibujarRuta(); if (!this.seguir) this.encuadrarRuta(); }
     });
   },
@@ -10897,6 +11298,11 @@ const EnVivo = {
       ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(t => window.addEventListener(t, () => this.uso(), { capture: true, passive: true }));
       document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && this.pantalla()) this.salirPantalla(); });
       document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && this.pantalla() && !document.fullscreenElement) this.salirPantalla(); });
+      /* Lo que se escribe en el panel de la geocerca que se está haciendo; Enter guarda */
+      document.addEventListener('input', ev => { if (ev.target.closest && ev.target.closest('.en-cz.ed')) this.leerCerca(ev.target); });
+      document.addEventListener('keydown', ev => {
+        if (ev.key === 'Enter' && ev.target.tagName === 'INPUT' && ev.target.closest && ev.target.closest('.en-cz.ed')) { ev.preventDefault(); this.guardarCerca(); }
+      });
     }
     if (!this._reloj) { this._uso = Date.now(); this._reloj = setInterval(() => this.tic(), 1000); }
   },
@@ -19567,7 +19973,7 @@ Object.assign(Ventanas, {
       '<td class="tr"><button class="btn btn-sm btn-ghost btn-icon" data-act="quitarLugarFila" title="Quitar este lugar" aria-label="Quitar este lugar">' + Icon('trash', '', 14) + '</button></td></tr>';
     const m = Modal.abrir({
       titulo: 'Lugares del GPS', ancho: 'wide', sinFoco: true,
-      sub: 'Cada parada sale con el nombre del lugar donde cae. Los nuevos se agregan con «Nombrar», en «Dónde paran».',
+      sub: 'Cada parada sale con el nombre del lugar donde cae. Los nuevos se agregan con «Nombrar», en «Dónde paran», o en el mapa de «En vivo», con «Geocercas · Nueva».',
       cuerpo: (l.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nombre</th><th>Tipo</th><th>Lleva</th><th>Radio (km)</th><th>Cerca de</th><th></th></tr></thead>' +
           '<tbody id="lgFilas">' + l.map(fila).join('') + '</tbody></table></div>' : UI.empty('pin', 'Sin lugares', 'Se agregan con «Nombrar», en «Dónde paran».')) +
         '<div class="hint mt8">El tipo dice qué se hace ahí: en la base duermen, en la planta cargan y en las entregas descargan lo que llevan (aceite, almendra…). ' +
@@ -21509,6 +21915,11 @@ Object.assign(Acciones, {
   vivoFull() { EnVivo.alternarPantalla(); },
   vivoReintentar() { EnVivo.reintentar(); },
   vivoMapa() { EnVivo.poner(); },
+  vivoCercaCerrar() { EnVivo.cerrarCerca(); },
+  vivoCercaGuardar(el) { if (!el.disabled) EnVivo.guardarCerca(); },
+  vivoCercaEditar() { EnVivo.editarCerca(); },
+  vivoCercaQuitar() { EnVivo.quitarCerca(); },
+  vivoCercaQuitarYa(el) { EnVivo.quitarCercaYa(el.dataset.id); },
   gpsMapaVeh(el) {
     const ids = UIState.gps.mapa.ids.filter(id => id !== el.dataset.u);
     if (el.checked) ids.push(el.dataset.u);
