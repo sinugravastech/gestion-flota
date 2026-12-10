@@ -1074,9 +1074,11 @@ html.en-pantalla .en-tit{display:inline}
 .en-pt{position:absolute;inset:0;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 1px 3px rgba(13,19,25,.4);display:flex;align-items:center;justify-content:center}
 .en-mk.bad .en-pt{border-style:dashed}
 /* Las placas, pequeñas (Juan, 10/12/2026: «hacer un poco más pequeño las tarjetitas de los nombres… a veces tapa mucho») */
-.en-pl{position:absolute;left:24px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap;background:#fff;
-  border:1px solid rgba(13,19,25,.16);border-radius:4px;padding:1px 4px;box-shadow:0 1px 2px rgba(13,19,25,.18);font:700 10px/1.25 var(--mono);color:#161d24;letter-spacing:.01em;cursor:pointer}
-.en-pl small{font:600 9.5px/1 var(--font);color:#6b7c8c;letter-spacing:0}
+/* Con el tamaño que se escoja en «Ajustes» del mapa (--en-pl; ver EnVivo.TAMS) */
+.en-pl{position:absolute;left:24px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:baseline;gap:calc(4px * var(--en-pl, 1));white-space:nowrap;background:#fff;
+  border:1px solid rgba(13,19,25,.16);border-radius:4px;padding:calc(1px * var(--en-pl, 1)) calc(4px * var(--en-pl, 1));box-shadow:0 1px 2px rgba(13,19,25,.18);
+  font:700 calc(10px * var(--en-pl, 1))/1.25 var(--mono);color:#161d24;letter-spacing:.01em;cursor:pointer}
+.en-pl small{font:600 calc(9.5px * var(--en-pl, 1))/1 var(--font);color:#6b7c8c;letter-spacing:0}
 .en-mk.warn .en-pl small{color:#8f5f06} .en-mk.bad .en-pl small{color:#93261e}
 .en-mk.izq .en-pl{left:auto;right:24px}
 .en-mk.sel .en-pt{transform:scale(1.2);box-shadow:0 0 0 5px rgba(42,82,173,.28),0 1px 3px rgba(13,19,25,.4)}
@@ -1084,34 +1086,68 @@ html.en-pantalla .en-tit{display:inline}
 .en-gp{position:relative;width:12px;height:12px;border-radius:3px;background:#3a4753;border:2px solid #fff;box-shadow:0 1px 3px rgba(13,19,25,.4);cursor:pointer}
 /* Los que están juntos van plegados: una línea con cuántos son y dónde. Con un clic se abre la lista, encima de todo (Juan,
    10/12/2026: «esas tarjetas grandes… siento que están muy grandes… literalmente tapa todo el mapa») */
+/* Con el tamaño que se escoja en «Ajustes» del mapa (--en-gc) */
 .en-gc{position:absolute;right:17px;top:50%;transform:translateY(-50%);background:#fff;border:1px solid rgba(13,19,25,.16);border-radius:8px;
-  box-shadow:0 2px 6px rgba(13,19,25,.22);padding:6px 9px 7px;white-space:nowrap;cursor:default}
+  box-shadow:0 2px 6px rgba(13,19,25,.22);padding:calc(6px * var(--en-gc, 1)) calc(9px * var(--en-gc, 1)) calc(7px * var(--en-gc, 1));white-space:nowrap;cursor:default}
 .en-gc::before{content:"";position:absolute;right:-5px;top:50%;margin-top:-4px;width:8px;height:8px;background:#fff;border-right:1px solid rgba(13,19,25,.16);
   border-top:1px solid rgba(13,19,25,.16);transform:rotate(45deg)}
 .en-gp.der .en-gc{right:auto;left:17px}
 .en-gp.der .en-gc::before{right:auto;left:-5px;border:0;border-left:1px solid rgba(13,19,25,.16);border-bottom:1px solid rgba(13,19,25,.16)}
-.en-gc h5{display:flex;align-items:center;gap:8px;margin:0 0 3px;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#4e5d6b;cursor:pointer}
-.en-gc h5 svg{margin-left:auto;color:#93a3b1}
-.en-gc div{display:flex;align-items:center;gap:6px;font:700 10.5px/1.6 var(--mono);color:#161d24;cursor:pointer}
+.en-gc h5{display:flex;align-items:center;gap:8px;margin:0 0 3px;font-size:calc(10px * var(--en-gc, 1));font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#4e5d6b;cursor:pointer}
+.en-gc h5 svg{margin-left:auto;color:#93a3b1;width:calc(12px * var(--en-gc, 1));height:calc(12px * var(--en-gc, 1))}
+.en-gc div{display:flex;align-items:center;gap:6px;font:700 calc(10.5px * var(--en-gc, 1))/1.6 var(--mono);color:#161d24;cursor:pointer}
 .en-gc div:hover{color:#2a52ad}
-.en-gc div small{font:600 9.5px var(--font);color:#6b7c8c;margin-left:4px}
-.en-gc .en-d{width:7px;height:7px;flex-basis:7px}
-.en-gc.chip{right:16px;display:flex;align-items:center;gap:4px;padding:2px 6px 2px 2px;border-radius:999px;box-shadow:0 1px 2px rgba(13,19,25,.2);
-  font:700 10px/1.3 var(--font);color:#28323c;cursor:pointer}
+.en-gc div small{font:600 calc(9.5px * var(--en-gc, 1)) var(--font);color:#6b7c8c;margin-left:4px}
+.en-gc .en-d{width:calc(7px * var(--en-gc, 1));height:calc(7px * var(--en-gc, 1));flex-basis:calc(7px * var(--en-gc, 1))}
+.en-gc.chip{right:16px;display:flex;align-items:center;gap:4px;padding:calc(2px * var(--en-gc, 1)) calc(6px * var(--en-gc, 1)) calc(2px * var(--en-gc, 1)) calc(2px * var(--en-gc, 1));
+  border-radius:999px;box-shadow:0 1px 2px rgba(13,19,25,.2);font:700 calc(10px * var(--en-gc, 1))/1.3 var(--font);color:#28323c;cursor:pointer}
 .en-gc.chip::before{display:none}
 .en-gp.der .en-gc.chip{left:16px}
-.en-gc.chip b{min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:#3a4753;color:#fff;font:700 10px/16px var(--font);text-align:center}
-.en-gc.chip span{max-width:150px;overflow:hidden;text-overflow:ellipsis}
-.en-gc.chip svg{color:#93a3b1}
+.en-gc.chip b{min-width:calc(16px * var(--en-gc, 1));height:calc(16px * var(--en-gc, 1));padding:0 calc(4px * var(--en-gc, 1));border-radius:999px;background:#3a4753;color:#fff;
+  font:700 calc(10px * var(--en-gc, 1))/calc(16px * var(--en-gc, 1)) var(--font);text-align:center}
+.en-gc.chip span{max-width:calc(150px * var(--en-gc, 1));overflow:hidden;text-overflow:ellipsis}
+.en-gc.chip svg{color:#93a3b1;width:calc(11px * var(--en-gc, 1));height:calc(11px * var(--en-gc, 1))}
 .en-gc.chip:hover{border-color:#2a52ad;color:#2a52ad}
 /* Las geocercas (ver EnVivo.dibujarCercas): el nombre arriba del círculo, del color de su tipo; el botón del mapa; y el panel, donde
    va la tarjeta del carro escogido */
 .en-czm{background:none;border:0}
 .en-czm.oculta{display:none}
-.en-czn{position:absolute;left:0;bottom:2px;transform:translateX(-50%);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 5px;
-  border-radius:4px;background:rgba(255,255,255,.9);border:1px solid var(--cz);color:color-mix(in srgb,var(--cz) 72%,#000);font:700 9.5px/15px var(--font);letter-spacing:.02em;cursor:pointer}
+.en-czn{position:absolute;left:0;bottom:2px;transform:translateX(-50%);max-width:calc(220px * var(--en-cz, 1));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  padding:0 calc(5px * var(--en-cz, 1));border-radius:4px;background:rgba(255,255,255,.9);border:1px solid var(--cz);color:color-mix(in srgb,var(--cz) 72%,#000);
+  font:700 calc(9.5px * var(--en-cz, 1))/calc(15px * var(--en-cz, 1)) var(--font);letter-spacing:.02em;cursor:pointer}
 .en-czn.bor{border-style:dashed}
 .en-czc button{display:inline-flex;align-items:center;gap:5px;padding:0 10px}
+/* «Ajustes» del mapa, y el color y la transparencia en el panel de la geocerca (Juan, 10/12/2026: «que sea un poquito más
+   personalizada… la transparencia… el color… el tamaño de las tarjetas») */
+.en-aj-ic{flex:0 0 32px;height:32px;border-radius:50%;border:1px solid var(--border);background:var(--surface-2);display:grid;place-items:center;color:var(--text-2)}
+.en-aj-ok{margin-left:auto}
+.en-sws{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:2px}
+.en-sw{position:relative;flex:0 0 auto;width:22px;height:22px;padding:0;border-radius:50%;border:2px solid var(--surface);background:var(--sw);
+  box-shadow:0 0 0 1px var(--border-strong);cursor:pointer}
+.en-sw.on{box-shadow:0 0 0 2px var(--sw)}
+.en-sw.tipo{width:auto;height:24px;padding:0 9px 0 5px;border-radius:999px;border:1px solid var(--border-strong);background:var(--surface);box-shadow:none;
+  display:inline-flex;align-items:center;gap:6px;font:600 11.5px var(--font);color:var(--text-2)}
+.en-sw.tipo i{width:14px;height:14px;border-radius:50%;background:var(--sw)}
+.en-sw.tipo.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);box-shadow:none}
+.en-sw.otro{background:conic-gradient(#c8372d,#c8860d,#12915a,#0f8b8d,#2563c9,#6d4aca,#c0397b,#c8372d)}
+.en-sw.otro.on{background:radial-gradient(circle,var(--sw) 0 45%,transparent 47%),conic-gradient(#c8372d,#c8860d,#12915a,#0f8b8d,#2563c9,#6d4aca,#c0397b,#c8372d)}
+.en-sw.otro input{position:absolute;inset:-2px;width:calc(100% + 4px);height:calc(100% + 4px);margin:0;padding:0;border:0;opacity:0;cursor:pointer}
+.en-cz-q{margin-right:auto}
+.en-cz-q:hover{color:var(--dang-700)}
+/* Con el color y la transparencia el panel crece: los botones quedan siempre a la vista, abajo, y lo de arriba se corre */
+.en-cz.ed .en-fc-b,.en-aj .en-fc-b{position:sticky;bottom:0;z-index:1}
+@media (max-width:760px){.en-czc [data-c="ajustes"] span{display:none}}
+/* Cuántos mapas de Google van hoy, a la derecha de las pestañas del GPS (ver Mapas.cupoHtml) */
+.gm-cupo{flex:0 0 auto;align-self:center;margin:0 0 3px auto;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px 0 8px;border:1px solid var(--border);
+  border-radius:999px;background:var(--surface);font:600 11.5px var(--font);color:var(--text-3);cursor:pointer;white-space:nowrap}
+.gm-cupo svg{flex:0 0 auto}
+.gm-cupo b{color:var(--text);font-weight:700;font-variant-numeric:tabular-nums}
+.gm-cupo .gm-bar{display:inline-block;width:48px;height:5px;margin-left:2px;border-radius:3px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border);overflow:hidden}
+.gm-cupo .gm-bar i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+.gm-cupo:hover{border-color:var(--accent);color:var(--text-2)}
+.gm-cupo.warn{border-color:var(--warn-500);color:var(--warn-700)} .gm-cupo.warn .gm-bar i{background:var(--warn-500)}
+.gm-cupo.bad{border-color:var(--dang-500);color:var(--dang-700)} .gm-cupo.bad .gm-bar i{background:var(--dang-500)}
+@media (max-width:760px){.gm-cupo .gm-l{display:none}}
 .en-cruz.leaflet-container,.en-cruz .leaflet-interactive{cursor:crosshair}
 .en-cz-h{display:flex;gap:10px;align-items:center;padding:12px 12px 10px}
 .en-cz-ic{flex:0 0 32px;height:32px;border-radius:50%;border:2px solid var(--cz);background:color-mix(in srgb,var(--cz) 13%,transparent);display:grid;place-items:center;color:var(--cz)}
@@ -9549,6 +9585,78 @@ const Mapas = {
   _cargaG: null, _llaveG: null, _oye: false,
   llave() { const m = Config.mapas; return m && typeof m.google === 'string' ? m.google.trim() : ''; },
   pareceLlave: v => /^AIza[0-9A-Za-z_-]{35}$/.test(v),
+  /* Cuántos mapas de Google van hoy (Juan, 10/12/2026: «un contador pequeñito… de la cuota que me queda del límite de 300 que
+     pusimos de Google Maps… para llevar mucho más el control»). Google no se lo dice a la página: Flota cuenta los suyos, uno por
+     cada google.maps.Map que arma (ver GMapa), desde cualquier equipo, en flota.mapas_contar (SQL 050). El día es el de Google: va
+     de una medianoche de California a la otra (las 3 a. m. de Colombia en invierno, las 2 a. m. en verano). Sin el 050, no sale */
+  cupo: null, _sumar: 0, _cuentaT: 0, _preguntando: false, _otraVez: false, _sinCuenta: false,
+  /* El tope del día, el mismo que quedó en Google Cloud («Map loads per day»): se cambia en Configuración → Mapas */
+  tope() { const t = Math.round(+(Config.mapas && Config.mapas.tope)); return t >= 1 && t <= 100000 ? t : 300; },
+  num: n => Number(n).toLocaleString('es-CO'),
+  contar() { this._sumar++; clearTimeout(this._cuentaT); this._cuentaT = setTimeout(() => this.preguntar(), 300); },
+  async preguntar() {
+    if (this._sinCuenta) return;
+    if (this._preguntando) { this._otraVez = true; return; }
+    const n = Math.min(this._sumar, 20);
+    this._sumar -= n;
+    this._preguntando = true;
+    try {
+      const j = await Nube.pedir('rpc/mapas_contar', { method: 'POST', body: JSON.stringify({ p_n: n }) });
+      if (j && typeof j.hoy === 'number') this.cupo = { dia: j.dia, hoy: j.hoy, mes: +j.mes || 0, renueva: j.renueva || null, hora: Date.now() };
+    } catch (e) {
+      /* Sin el 050 (o sin permiso), el contador no sale; si fue la red, lo que faltaba se suma la próxima vez */
+      if (e && e.status >= 400 && e.status < 500) this._sinCuenta = true;
+      else this._sumar += n;
+    }
+    this._preguntando = false;
+    this.pintarCupo();
+    if (this._otraVez) { this._otraVez = false; this.preguntar(); }
+  },
+  /* Después de pintar, y con cada refresco de «En vivo»: si el contador está a la vista y lo que se sabe tiene más de un minuto (o ya
+     empezó otro día de Google), se vuelve a preguntar */
+  ponerCupo() {
+    if (!$('.gm-cupo') || this._sinCuenta || this._preguntando) return;
+    const c = this.cupo;
+    if (c && Date.now() - c.hora < 60000 && !(c.renueva && Date.now() >= Date.parse(c.renueva))) return;
+    this.preguntar();
+  },
+  /* Al lado de las pestañas del GPS, solo con la llave de Google */
+  cupoHtml() {
+    if (!this.llave() || this._sinCuenta) return '';
+    const t = this.tope(), c = this.cupo, n = c ? c.hoy : null, p = n == null ? 0 : Math.min(100, Math.round(n / t * 100));
+    const k = n == null ? '' : n >= t ? ' bad' : n >= t * 0.8 ? ' warn' : '';
+    return '<button type="button" class="gm-cupo' + k + '" data-act="gpsCupo" title="' + attr(this.cupoTxt()) + '">' + Icon('medidor', '', 13) +
+      '<span class="gm-l">Google Maps hoy:</span> <b>' + (n == null ? '…' : this.num(n)) + '</b> <span>de ' + this.num(t) + '</span> ' +
+      '<i class="gm-bar"><i style="width:' + p + '%"></i></i></button>';
+  },
+  /* Lo que dice al pasar el mouse; al tocarlo, lo corto en un aviso */
+  cupoTxt(corto) {
+    const c = this.cupo, t = this.tope();
+    if (!c) return 'Cuántos mapas de Google van hoy, de los ' + this.num(t) + ' del tope del día.';
+    const q = t - c.hoy, h = c.renueva ? new Date(c.renueva) : null, hora = h && !isNaN(h) ? h.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }) : '';
+    return (q > 0 ? 'Quedan ' + this.num(q) + ' de ' + this.num(t) + ' mapas de Google por hoy.'
+      : 'Ya van los ' + this.num(t) + ' mapas de Google de hoy: hasta que vuelva el cupo, los mapas se ven con OpenStreetMap.') +
+      (hora ? ' El cupo vuelve a las ' + hora + (/\.$/.test(hora) ? '' : '.') : '') + ' En lo que va del mes: ' + this.num(c.mes) + '.' + (corto ? '' :
+      ' Flota cuenta uno cada vez que abre un mapa de Google (en «En vivo», en «Mapa» o en «Sus rutas» de la ficha), en cualquier equipo. ' +
+      'La cifra exacta está en Google Cloud.');
+  },
+  pintarCupo() {
+    $$('.gm-cupo').forEach(b => { b.outerHTML = this.cupoHtml(); });
+    const h = $('#cfgGmHoy');
+    if (h) h.textContent = this._sinCuenta ? '—' : this.cupo ? this.num(this.cupo.hoy) : '…';
+  },
+  async verCupo() {
+    if (!this._preguntando) await this.preguntar();
+    if (this.cupo) Toast.show(esc(this.cupoTxt(true)));
+  },
+  /* En Configuración, con la llave: el tope del día, para el contador del área GPS */
+  topeHtml(k) {
+    if (!k) return '';
+    return '<div class="field mb0 mt12"><label for="cfgGmTope">Tope de mapas de Google por día</label><div class="flex aic g8" style="flex-wrap:wrap">' +
+        '<input class="inp" type="number" min="1" max="100000" step="1" id="cfgGmTope" value="' + this.tope() + '" style="width:110px">' +
+        '<span class="txt-2">Hoy van <b id="cfgGmHoy">' + (this._sinCuenta ? '—' : this.cupo ? this.num(this.cupo.hoy) : '…') + '</b></span></div>' +
+      '<div class="hint">El mismo número que quedó en Google Cloud («Map loads per day»). En el área GPS se ve cuántos van y cuántos quedan.</div></div>';
+  },
   proveedor() { return this.llave() && !this._fallo ? 'google' : 'osm'; },
   /* Antes de poner un mapa: si cambió el proveedor, se sueltan los mapas que había, para armarlos todos con el nuevo */
   revisar() {
@@ -9661,7 +9769,7 @@ const Mapas = {
         '<div class="hint tx-warn" id="cfgGmapsRaro" hidden>No parece una llave de Google Maps: empiezan por «AIza» y tienen 39 caracteres. ' +
           'Revise que esté completa; igual se puede guardar.</div>' +
         '<div class="hint">Sin la llave, los mapas del GPS siguen con OpenStreetMap. En Google Cloud, la llave debe quedar restringida a ' +
-          'flota.sinugravas.com.</div></div>',
+          'flota.sinugravas.com.</div></div>' + this.topeHtml(k),
       { cls: 'mb16', sub: 'Con qué se ven los mapas del área GPS' });
   },
   cfgMontar() {
@@ -9673,6 +9781,19 @@ const Mapas = {
     btn.addEventListener('click', () => this.guardarLlave(inp.value));
     if (quitar) quitar.addEventListener('click', () => this.guardarLlave(''));
     ver();
+    /* El tope del día: se guarda al cambiarlo, como lo demás de Configuración */
+    const tp = $('#cfgGmTope');
+    if (tp) {
+      tp.addEventListener('change', () => {
+        const v = Math.max(1, Math.min(100000, Math.round(+tp.value) || 300));
+        tp.value = v;
+        if (v === this.tope()) return;
+        Config.mapas = Object.assign({}, Config.mapas, { tope: v });
+        Sincro.tocar();
+        Toast.show('Listo: el contador del área GPS cuenta sobre <b>' + this.num(v) + '</b> mapas por día.');
+      });
+      if (!this._sinCuenta && !(this.cupo && Date.now() - this.cupo.hora < 60000)) this.preguntar();
+    }
   },
   guardarLlave(v) {
     v = String(v || '').trim();
@@ -9972,6 +10093,8 @@ const GMapa = {
           disableDefaultUI: true, zoomControl: o.zoomControl !== false, zoomControlOptions: { position: C.LEFT_TOP }, keyboardShortcuts: true,
           mapTypeId: G.tipo() === 'satelite' ? 'hybrid' : 'roadmap', styles: G.ESTILO });
         G.creados++;
+        /* Y en la cuenta del día (ver Mapas.cupo) */
+        Mapas.contar();
         G._vivos.push(this);
         this._base = new Base(this);
         this._base.setMap(this._g);
@@ -10506,8 +10629,9 @@ const EnVivo = {
   FIJOS: ['sin_conexion', 'sin_funcion', 'clave_gps', 'sin_permiso', 'no_autorizado'],
   equipos: null, hora: 0, error: null, errorHora: 0, espera: 30, pidiendo: null, diag: null,
   sel: null, filtro: '', busca: '', ruta: true, seguir: false,
-  /* grupo: la lista de los que están juntos que está abierta; cz: el panel de la geocerca (ver Las geocercas) */
-  grupo: null, cz: null,
+  /* grupo: la lista de los que están juntos que está abierta; cz: el panel de la geocerca (ver Las geocercas); ajustes: el panel
+     «Ajustes» del mapa; _irA: la geocerca que se abre con el lápiz de «Lugares» (ver irACerca) */
+  grupo: null, cz: null, ajustes: false, _irA: null,
   recorridos: {},
   _m: null, _reloj: null, _ajustar: false, _oye: false, _dt: 0, _uso: 0,
   _fase: 0, _desf: 0, _otra: null, _otraVa: false, _inutil: 0, _ritmo: {},
@@ -10534,6 +10658,7 @@ const EnVivo = {
       if (!this.equipos) this._ajustar = true;
       this.equipos = Array.isArray(j.equipos) ? j.equipos : [];
       this.hora = Date.now();
+      Mapas.ponerCupo();
       this._desf = (Number(j.hora) || this.hora) - this.hora;
       this.diag = { campos: j.campos || [], sensores: j.sensores || [] };
       this.error = null;
@@ -10704,6 +10829,7 @@ const EnVivo = {
     }).join('');
   },
   fichaHtml() {
+    if (this.ajustes) return this.ajustesHtml();
     const cz = this.cz, lz = cz && !cz.edita && GPS.lugares().find(l => l.id === cz.id);
     if (cz && cz.edita) return this.czEditaHtml(cz);
     if (lz) return this.czVerHtml(lz);
@@ -10738,7 +10864,10 @@ const EnVivo = {
         (u ? '<button type="button" class="btn btn-sm" data-act="irUnidad" data-u="' + attr(u.id) + '" data-tab="gps">' + Icon('truck', '', 13) + 'Ficha</button>' : '') + '</div></div>';
   },
   /* La tarjeta (o el panel de la geocerca), salvo el de la que se está haciendo: se perdería lo que se está escribiendo */
-  pintarFicha() { const fc = $('.en-ficha'); if (fc && !(this.cz && this.cz.edita && $('.en-cz.ed', fc))) fc.innerHTML = this.fichaHtml(); },
+  pintarFicha() { const fc = $('.en-ficha'); if (fc && !this.quieta(fc)) fc.innerHTML = this.fichaHtml(); },
+  /* El panel que no se vuelve a pintar solo: el de la geocerca que se está haciendo y el de «Ajustes» (se perdería lo que se está
+     escribiendo o moviendo) */
+  quieta(fc) { return Boolean((this.cz && this.cz.edita && $('.en-cz.ed', fc)) || (this.ajustes && $('.en-aj', fc))); },
   errorTxt() { return this.TXT[this.error] || 'No se pudo hablar con el GPS (' + this.error + '). Se intenta otra vez solo.'; },
   avisoHtml() {
     const boton = '<button type="button" class="btn btn-sm" data-act="vivoReintentar">' + Icon('refresh', '', 13) + 'Intentar otra vez</button>';
@@ -10760,7 +10889,7 @@ const EnVivo = {
     const b = $('.en-barra', raiz), fl = $('.en-filas', raiz), fc = $('.en-ficha', raiz), av = $('.en-avisos', raiz);
     if (b) b.outerHTML = this.barraHtml();
     if (fl) fl.innerHTML = this.filasHtml();
-    if (fc && (forzar === true || !(this.cz && this.cz.edita && $('.en-cz.ed', fc)))) fc.innerHTML = this.fichaHtml();
+    if (fc && (forzar === true || !this.quieta(fc))) fc.innerHTML = this.fichaHtml();
     if (av) av.innerHTML = this.avisoHtml();
     this.dibujar();
     this.pintarCerca();
@@ -10815,6 +10944,7 @@ const EnVivo = {
       h.textContent = '';
       h.appendChild(m.el);
     }
+    this.ponerTam();
     m.mapa.invalidateSize();
     this.dibujar();
     Mapas.aviso(h);
@@ -10878,7 +11008,9 @@ const EnVivo = {
     m.cola.forEach((c, id) => { if (!conCola.has(id)) { m.colas.removeLayer(c); m.cola.delete(id); } });
     this.dibujarCercas();
     this.dibujarRuta();
-    if (this._ajustar) { this._ajustar = false; this.encuadrar(); }
+    /* Con el lápiz de «Lugares», la geocerca en el centro. Mientras se edita una geocerca, el mapa no salta a ver a todos */
+    if (this._irA) { const id = this._irA; this._irA = null; this._ajustar = false; this.enfocarCerca(id); }
+    else if (this._ajustar) { this._ajustar = false; if (!(this.cz && this.cz.edita)) this.encuadrar(); }
     else if (this.seguir && sel) { const v = vs.find(x => x.id === sel); if (v) m.mapa.panTo([v.e.la, v.e.lo], { animate: true }); }
     /* Enseguida, antes de que se vea: si se espera, las placas alcanzan a salir del lado que no es y luego saltan */
     this.despejar();
@@ -10980,6 +11112,21 @@ const EnVivo = {
   PASOS: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50],
   verCercas() { return Prefs.get('vivoCercas') !== false; },
   colorCerca(tipo) { return this.COLCZ[GPS.COLOR[tipo]] || '#4e5d6b'; },
+  /* El color y la transparencia de cada una, si se escogieron en su panel (Juan, 10/12/2026: «la transparencia, que yo la pueda
+     modificar… que yo pueda modificar el color»). Van con el lugar (color, transp), solo si no son los de siempre: el color de su
+     tipo y 95 % de transparencia */
+  COLORES: [['#2563c9', 'Azul'], ['#0f8b8d', 'Turquesa'], ['#12915a', 'Verde'], ['#c8860d', 'Ámbar'], ['#c8372d', 'Rojo'], ['#c0397b', 'Rosado'],
+    ['#6d4aca', 'Violeta'], ['#8a5a2b', 'Café'], ['#4e5d6b', 'Gris'], ['#1f2933', 'Negro']],
+  TMIN: 20, TDEF: 95,
+  hex: v => (/^#[0-9a-f]{6}$/i.test(v || '') ? v.toLowerCase() : ''),
+  colorDe(x) { return this.hex(x && x.color) || this.colorCerca(x && x.tipo); },
+  transpDe(x) { const t = x && x.transp; return typeof t === 'number' && isFinite(t) ? Math.max(this.TMIN, Math.min(100, Math.round(t))) : this.TDEF; },
+  transpTxt(t) { return t + ' %' + (t >= 100 ? ' · solo el borde' : ''); },
+  /* El tamaño de las placas, de los grupos y de los nombres de las geocercas (Juan, 10/12/2026: «que pueda modificar también el
+     tamaño de las tarjetas»), en «Ajustes» del mapa: de 80 % a 160 %, en este equipo (cada pantalla con el suyo) */
+  TAMS: [['pl', 'Placas de los vehículos'], ['gc', 'Grupos («Juntos aquí», «En la base»…)'], ['cz', 'Nombres de las geocercas']],
+  tam(k) { const t = Prefs.get('vivoTam'), v = t && +t[k]; return v >= 0.8 && v <= 1.6 ? v : 1; },
+  ponerTam() { const m = this._m; if (m) this.TAMS.forEach(([k]) => m.el.style.setProperty('--en-' + k, String(this.tam(k)))); },
   radioTxt(r) { return r < 1 ? Math.round(r * 1000) + ' m' : (Math.round(r * 10) / 10).toLocaleString('es-CO') + ' km'; },
   paso(r) { let i = 0; this.PASOS.forEach((p, j) => { if (Math.abs(p - r) < Math.abs(this.PASOS[i] - r)) i = j; }); return i; },
   /* Los vehículos que están adentro ahora */
@@ -11011,16 +11158,24 @@ const EnVivo = {
   },
   nuevaCerca() {
     this.grupo = null;
-    this.cz = { modo: 'nueva', edita: true, id: null, n: '', tipo: 'Otro', carga: '', la: null, lo: null, r: 0.3, antes: null };
-    if (!this.verCercas()) { Prefs.set('vivoCercas', true); this.pintarControl(); }
+    this.ajustes = false;
+    this.cz = { modo: 'nueva', edita: true, id: null, n: '', tipo: 'Otro', carga: '', la: null, lo: null, r: 0.3, color: '', transp: this.TDEF, antes: null };
+    if (!this.verCercas()) Prefs.set('vivoCercas', true);
+    this.pintarControl();
     this.cursor(true);
     this.pintar(true);
   },
-  verCerca(id) { this.cz = { modo: 'ver', id }; this.grupo = null; this.pintar(true); },
+  verCerca(id) {
+    this.cz = { modo: 'ver', id };
+    this.grupo = null;
+    if (this.ajustes) { this.ajustes = false; this.pintarControl(); }
+    this.pintar(true);
+  },
   editarCerca() {
     const x = this.cz && GPS.lugares().find(l => l.id === this.cz.id);
     if (!x) return;
-    this.cz = { modo: 'editar', edita: true, id: x.id, n: x.n || '', tipo: x.tipo || 'Otro', carga: x.carga || '', la: x.la, lo: x.lo, r: +x.r || 1, antes: x };
+    this.cz = { modo: 'editar', edita: true, id: x.id, n: x.n || '', tipo: x.tipo || 'Otro', carga: x.carga || '', la: x.la, lo: x.lo, r: +x.r || 1,
+      color: this.hex(x.color), transp: this.transpDe(x), antes: x };
     this.cursor(true);
     this.pintar(true);
   },
@@ -11066,16 +11221,38 @@ const EnVivo = {
     const c = this.cz, k = t.dataset.cz;
     if (!c || !c.edita || !k) return;
     if (k === 'r') c.r = this.PASOS[+t.value] || c.r;
+    else if (k === 'transp') c.transp = Math.max(this.TMIN, Math.min(100, Math.round(+t.value) || this.TDEF));
+    else if (k === 'color') c.color = this.hex(t.value);
     else c[k] = t.value;
-    if (k === 'tipo') { const ic = $('.en-cz.ed .en-cz-ic'); if (ic) ic.style.setProperty('--cz', this.colorCerca(c.tipo)); }
+    if (k === 'tipo' || k === 'color') this.pintarColor();
     this.dibujarCercas();
     this.pintarCerca();
+  },
+  /* Un color de la lista, o el de su tipo ('') */
+  ponerColor(v) {
+    const c = this.cz;
+    if (!c || !c.edita) return;
+    c.color = this.hex(v);
+    this.pintarColor();
+    this.dibujarCercas();
+    this.pintarCerca();
+  },
+  pintarColor() {
+    const c = this.cz, p = $('.en-cz.ed');
+    if (!c || !c.edita || !p) return;
+    const cc = this.hex(c.color), t = this.colorCerca(c.tipo), lista = this.COLORES.some(([v]) => v === cc);
+    $$('.en-sw[data-c]', p).forEach(b => b.classList.toggle('on', (b.dataset.c || '') === cc));
+    const o = $('.en-sw.otro', p), tp = $('.en-sw.tipo', p), ic = $('.en-cz-ic', p);
+    if (o) { o.classList.toggle('on', Boolean(cc && !lista)); o.style.setProperty('--sw', cc || t); }
+    if (tp) { tp.style.setProperty('--sw', t); tp.title = 'El color de su tipo (' + c.tipo + ')'; }
+    if (ic) ic.style.setProperty('--cz', this.colorDe(c));
   },
   /* «Guardar» se prende con el nombre y el centro, y si se está editando, con algún cambio */
   czListo(c) {
     if (!c.n.trim() || c.la == null) return false;
     const a = c.antes;
-    return !a || a.n !== c.n.trim() || a.tipo !== c.tipo || (a.carga || '') !== c.carga.trim() || a.la !== c.la || a.lo !== c.lo || (+a.r || 1) !== c.r;
+    return !a || a.n !== c.n.trim() || a.tipo !== c.tipo || (a.carga || '') !== c.carga.trim() || a.la !== c.la || a.lo !== c.lo || (+a.r || 1) !== c.r ||
+      this.hex(a.color) !== this.hex(c.color) || this.transpDe(a) !== c.transp;
   },
   czSub(c) {
     return c.la == null ? 'Toque el mapa donde queda el centro' : 'Toque otro punto para moverla' + (this._m && this._m.mapa._g ? ', o arrastre el borde' : '');
@@ -11090,10 +11267,11 @@ const EnVivo = {
   pintarCerca() {
     const c = this.cz, p = $('.en-cz.ed');
     if (!c || !c.edita || !p) return;
-    const s = $('.en-cz-s', p), r = $('.en-cz-rv', p), a = $('.en-cz-a', p), g = $('[data-act="vivoCercaGuardar"]', p);
+    const s = $('.en-cz-s', p), r = $('.en-cz-rv', p), tv = $('.en-cz-tv', p), a = $('.en-cz-a', p), g = $('[data-act="vivoCercaGuardar"]', p);
     p.classList.toggle('sin-centro', c.la == null);
     if (s) s.textContent = this.czSub(c);
     if (r) r.textContent = this.radioTxt(c.r);
+    if (tv) tv.textContent = this.transpTxt(c.transp);
     if (a) a.innerHTML = this.czAdentroTxt(c);
     if (g) g.disabled = !this.czListo(c);
   },
@@ -11102,12 +11280,14 @@ const EnVivo = {
     const d = document.createElement('div');
     d.className = 'mg-tipo en-czc';
     d.innerHTML = '<button type="button" data-c="ver" title="Mostrar u ocultar las geocercas">' + Icon('cerca', '', 14) + 'Geocercas</button>' +
-      '<button type="button" data-c="nueva" title="Hacer una geocerca nueva en el mapa">' + Icon('plus', '', 13) + 'Nueva</button>';
+      '<button type="button" data-c="nueva" title="Hacer una geocerca nueva en el mapa">' + Icon('plus', '', 13) + 'Nueva</button>' +
+      '<button type="button" data-c="ajustes" title="El tamaño de las placas, de los grupos y de los nombres de las geocercas">' + Icon('cog', '', 13) +
+        '<span>Ajustes</span></button>';
     d.addEventListener('click', ev => {
       const b = ev.target.closest('button[data-c]');
       if (!b) return;
       ev.stopPropagation();
-      if (b.dataset.c === 'ver') this.alternarCercas(); else this.nuevaCerca();
+      if (b.dataset.c === 'ver') this.alternarCercas(); else if (b.dataset.c === 'ajustes') this.alternarAjustes(); else this.nuevaCerca();
     });
     if (m.mapa._g) m.mapa._g.controls[google.maps.ControlPosition.LEFT_TOP].push(d);
     else {
@@ -11120,11 +11300,72 @@ const EnVivo = {
     return d;
   },
   pintarControl() {
-    const m = this._m, b = m && m.czc && m.czc.querySelector('[data-c="ver"]');
+    const m = this._m, b = m && m.czc && m.czc.querySelector('[data-c="ver"]'), aj = m && m.czc && m.czc.querySelector('[data-c="ajustes"]');
+    if (aj) { aj.classList.toggle('on', Boolean(this.ajustes)); aj.setAttribute('aria-pressed', String(Boolean(this.ajustes))); }
     if (!b) return;
     const on = this.verCercas();
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', String(on));
+  },
+  /* «Ajustes» del mapa: el tamaño de las placas, de los grupos y de los nombres. Lo que se mueve se ve enseguida en el mapa y queda en
+     este equipo. Mientras se hace o se edita una geocerca, primero se guarda o se cancela */
+  alternarAjustes() {
+    if (!this.ajustes && this.cz && this.cz.edita) { Toast.show('Primero guarde o cancele la geocerca que está editando.', 'warn'); return; }
+    this.ajustes = !this.ajustes;
+    if (this.ajustes) { this.grupo = null; this.cz = null; }
+    this.pintarControl();
+    this.pintar(true);
+  },
+  ajustesHtml() {
+    const normal = this.TAMS.every(([k]) => this.tam(k) === 1);
+    return '<div class="en-fc en-aj"><div class="en-cz-h"><span class="en-aj-ic">' + Icon('cog', '', 16) + '</span><div class="en-cz-t"><b>Ajustes del mapa</b>' +
+        '<span>Se ven enseguida y quedan en este equipo</span></div><span class="en-x" data-act="vivoAjustes" title="Cerrar">' + Icon('x', '', 16) + '</span></div>' +
+      '<div class="en-cz-f">' + this.TAMS.map(([k, t]) => '<div class="field"><label>' + esc(t) + ': <span class="en-cz-rv" data-tamv="' + k + '">' +
+        Math.round(this.tam(k) * 100) + ' %</span></label><input type="range" data-tam="' + k + '" min="80" max="160" step="10" value="' + Math.round(this.tam(k) * 100) +
+        '" aria-label="' + attr(t) + '"></div>').join('') + '</div>' +
+      '<div class="en-cz-a">El color y la transparencia de cada geocerca se cambian en su panel: un clic en la geocerca y «Editar».</div>' +
+      '<div class="en-fc-b"><button type="button" class="btn btn-sm" data-act="vivoTamNormal"' + (normal ? ' disabled' : '') + '>Como venían</button>' +
+        '<button type="button" class="btn btn-sm btn-primary en-aj-ok" data-act="vivoAjustes">Listo</button></div></div>';
+  },
+  leerTam(t) {
+    const k = t.dataset.tam;
+    if (!k || !this.TAMS.some(([x]) => x === k)) return;
+    const v = Math.max(80, Math.min(160, Math.round(+t.value / 10) * 10)) / 100, o = Object.assign({}, Prefs.get('vivoTam'));
+    o[k] = v;
+    Prefs.set('vivoTam', o);
+    this.ponerTam();
+    const s = $('.en-aj [data-tamv="' + k + '"]'), b = $('.en-aj [data-act="vivoTamNormal"]');
+    if (s) s.textContent = Math.round(v * 100) + ' %';
+    if (b) b.disabled = this.TAMS.every(([x]) => this.tam(x) === 1);
+    this.despejarLuego();
+  },
+  tamNormal() { Prefs.set('vivoTam', null); this.ponerTam(); this.pintar(true); this.despejarLuego(); },
+  /* El lápiz de «Lugares» (Juan, 10/12/2026: «que haya un lapicito que cuando uno le clic, el ya lo lleve a esa cerca y uno la pueda
+     modificar, eliminar, corregir»): abre «En vivo» con la geocerca en el centro y su panel listo para editarla */
+  irACerca(id) {
+    const x = GPS.lugares().find(l => l.id === id);
+    if (!x || x.la == null || x.lo == null) return;
+    if (!this.verCercas()) Prefs.set('vivoCercas', true);
+    this.ajustes = false;
+    this.grupo = null;
+    this.sel = null;
+    this.seguir = false;
+    this.cz = { modo: 'ver', id: x.id };
+    this.editarCerca();
+    this._irA = x.id;
+    this.pintarControl();
+    UIState.gps.tab = 'vivo';
+    Router.ir('gps');
+  },
+  /* La geocerca entera a la vista, al lado del panel (en el celular, arriba del panel) */
+  enfocarCerca(id) {
+    const m = this._m, c = this.cz, x = c && c.edita && c.id === id ? c : GPS.lugares().find(l => l.id === id);
+    if (!m || !x || x.la == null || x.lo == null) return;
+    const r = +x.r || 1, dla = r / 111.32, dlo = r / (111.32 * Math.cos(x.la * Math.PI / 180)), w = m.el.offsetWidth, h = m.el.offsetHeight;
+    const o = w < 700 ? { paddingTopLeft: [30, 30], paddingBottomRight: [30, Math.round(h * 0.5)] }
+      : { paddingTopLeft: [Math.min(190, Math.round(w * 0.22)), 40], paddingBottomRight: [350, 40] };
+    m.mapa.fitBounds(m.L.latLngBounds([[x.la - dla, x.lo - dlo], [x.la + dla, x.lo + dlo]]), Object.assign({ maxZoom: 16 }, o));
+    if (c && c.edita) this.cursor(true);
   },
   /* La cruz mientras se hace una geocerca */
   cursor(on) {
@@ -11134,7 +11375,7 @@ const EnVivo = {
     else m.el.classList.toggle('en-cruz', Boolean(on));
   },
   czVerHtml(x) {
-    const col = this.colorCerca(x.tipo), vs = this.adentro(x);
+    const col = this.colorDe(x), vs = this.adentro(x);
     return '<div class="en-fc en-cz"><div class="en-cz-h"><span class="en-cz-ic" style="--cz:' + col + '">' + Icon('cerca', '', 16) + '</span><div class="en-cz-t"><b>' +
         esc(x.n) + '</b><span>' + esc([x.tipo, this.radioTxt(+x.r || 1) + ' de radio', GPS.pueblo(x.la, x.lo)].join(' · ')) + '</span></div>' +
         '<span class="en-x" data-act="vivoCercaCerrar" title="Cerrar">' + Icon('x', '', 16) + '</span></div>' +
@@ -11146,7 +11387,8 @@ const EnVivo = {
         '<button type="button" class="btn btn-sm" data-act="vivoCercaQuitar">' + Icon('trash', '', 13) + 'Quitar</button></div></div>';
   },
   czEditaHtml(c) {
-    return '<div class="en-fc en-cz ed' + (c.la == null ? ' sin-centro' : '') + '"><div class="en-cz-h"><span class="en-cz-ic" style="--cz:' + this.colorCerca(c.tipo) + '">' + Icon('cerca', '', 16) + '</span>' +
+    return '<div class="en-fc en-cz ed' + (c.la == null ? ' sin-centro' : '') + '"><div class="en-cz-h"><span class="en-cz-ic" style="--cz:' + this.colorDe(c) + '">' +
+        Icon('cerca', '', 16) + '</span>' +
         '<div class="en-cz-t"><b>' + (c.modo === 'nueva' ? 'Nueva geocerca' : 'Editar geocerca') + '</b><span class="en-cz-s">' + esc(this.czSub(c)) + '</span></div>' +
         '<span class="en-x" data-act="vivoCercaCerrar" title="Cancelar">' + Icon('x', '', 16) + '</span></div>' +
       '<div class="en-cz-f">' +
@@ -11157,16 +11399,35 @@ const EnVivo = {
           '" placeholder="Ej.: Aceite" autocomplete="off"></div>' +
         '<div class="field"><label>Tamaño: <span class="en-cz-rv">' + esc(this.radioTxt(c.r)) + '</span> de radio</label><input type="range" data-cz="r" min="0" max="' +
           (this.PASOS.length - 1) + '" step="1" value="' + this.paso(c.r) + '" aria-label="Tamaño de la geocerca"></div>' +
+        this.colorHtml(c) +
+        '<div class="field"><label>Transparencia: <span class="en-cz-tv">' + esc(this.transpTxt(c.transp)) + '</span></label><input type="range" data-cz="transp" min="' +
+          this.TMIN + '" max="100" step="5" value="' + c.transp + '" aria-label="Transparencia de la geocerca"></div>' +
       '</div><div class="en-cz-a">' + this.czAdentroTxt(c) + '</div>' +
-      '<div class="en-fc-b"><button type="button" class="btn btn-sm" data-act="vivoCercaCerrar">Cancelar</button>' +
+      '<div class="en-fc-b">' + (c.modo === 'editar' ? '<button type="button" class="btn btn-sm btn-ghost en-cz-q" data-act="vivoCercaQuitar" title="Quitar esta geocerca">' +
+          Icon('trash', '', 13) + 'Quitar</button>' : '') +
+        '<button type="button" class="btn btn-sm" data-act="vivoCercaCerrar">Cancelar</button>' +
         '<button type="button" class="btn btn-sm btn-primary" data-act="vivoCercaGuardar"' + (this.czListo(c) ? '' : ' disabled') + '>' + Icon('save', '', 13) + 'Guardar</button></div></div>';
+  },
+  /* El color: el de su tipo, uno de la lista u otro cualquiera (el círculo de colores abre el selector del equipo) */
+  colorHtml(c) {
+    const cc = this.hex(c.color), t = this.colorCerca(c.tipo), lista = this.COLORES.some(([v]) => v === cc);
+    return '<div class="field"><label>Color</label><div class="en-sws">' +
+      '<button type="button" class="en-sw tipo' + (cc ? '' : ' on') + '" data-act="vivoCercaColor" data-c="" style="--sw:' + t + '" title="' +
+        attr('El color de su tipo (' + c.tipo + ')') + '"><i></i>Como su tipo</button>' +
+      this.COLORES.map(([v, n]) => '<button type="button" class="en-sw' + (v === cc ? ' on' : '') + '" data-act="vivoCercaColor" data-c="' + v + '" style="--sw:' + v +
+        '" title="' + n + '" aria-label="' + n + '"></button>').join('') +
+      '<span class="en-sw otro' + (cc && !lista ? ' on' : '') + '" style="--sw:' + (cc || t) + '" title="Otro color"><input type="color" data-cz="color" value="' + (cc || t) +
+        '" aria-label="Otro color"></span></div></div>';
   },
   guardarCerca() {
     const c = this.cz;
     if (!c || !c.edita || !this.czListo(c)) return;
-    const x = { id: c.id || 'l' + marca().toString(36), n: c.n.trim(), tipo: c.tipo, carga: c.carga.trim(), la: c.la, lo: c.lo, r: Math.round(c.r * 10) / 10 };
+    const x = { id: c.id || 'l' + marca().toString(36), n: c.n.trim(), tipo: c.tipo, carga: c.carga.trim(), la: c.la, lo: c.lo, r: Math.round(c.r * 10) / 10,
+      color: this.hex(c.color), transp: c.transp };
+    /* El color de su tipo y la transparencia de siempre no se guardan: así las que no se tocan quedan como estaban */
+    const limpio = o => { const y = Object.assign({}, o); if (!y.color) delete y.color; if (y.transp === this.TDEF || typeof y.transp !== 'number') delete y.transp; return y; };
     const ls = GPS.lugares(), ya = ls.some(l => l.id === x.id);
-    Config.gps = Object.assign({}, Config.gps, { lugares: ya ? ls.map(l => (l.id === x.id ? Object.assign({}, l, x) : l)) : ls.concat([x]) });
+    Config.gps = Object.assign({}, Config.gps, { lugares: ya ? ls.map(l => (l.id === x.id ? limpio(Object.assign({}, l, x)) : l)) : ls.concat([limpio(x)]) });
     this.cz = { modo: 'ver', id: x.id };
     this.cursor(false);
     Toast.show('Listo: se guardó la geocerca <b>' + esc(x.n) + '</b>. Las paradas ahí salen con ese nombre.');
@@ -11188,6 +11449,7 @@ const EnVivo = {
     if (!x) return;
     Config.gps = Object.assign({}, Config.gps, { lugares: GPS.lugares().filter(l => l.id !== id) });
     this.cz = null;
+    this.cursor(false);
     Modal.cerrarTodo();
     Toast.show('Listo: se quitó la geocerca <b>' + esc(x.n) + '</b>.');
     Router.pintar(true);
@@ -11207,10 +11469,12 @@ const EnVivo = {
   },
   /* Una geocerca: la pone o, si ya estaba, le cambia solo lo que cambió */
   cerca(x, borrador, van) {
-    const m = this._m, L = m.L, id = x.id, r = (+x.r || 1) * 1000, col = this.colorCerca(x.tipo), vista = !borrador && this.cz && this.cz.id === id;
-    /* Suaves, para no tapar el mapa (las de descanso miden hasta 15 km); la abierta y la que se está haciendo, marcadas */
-    const est = { color: col, weight: borrador || vista ? 2.5 : 1.5, opacity: borrador || vista ? 1 : 0.6, fillColor: col, fillOpacity: borrador ? 0.16 : vista ? 0.14 : 0.05,
-      dashArray: borrador ? '7 6' : null };
+    const m = this._m, L = m.L, id = x.id, r = (+x.r || 1) * 1000, col = this.colorDe(x), vista = !borrador && this.cz && this.cz.id === id;
+    /* Suaves, para no tapar el mapa (las de descanso miden hasta 15 km), o con la transparencia que se le escogió; la abierta, marcada,
+       y la que se está haciendo, punteada y con el relleno tal como va a quedar */
+    const f = (100 - this.transpDe(x)) / 100;
+    const est = { color: col, weight: borrador || vista ? 2.5 : 1.5, opacity: borrador || vista ? 1 : 0.6, fillColor: col,
+      fillOpacity: borrador ? f : vista ? Math.min(0.85, f + 0.09) : f, dashArray: borrador ? '7 6' : null };
     const norte = [x.la + r / 111320, x.lo];
     const html = '<span class="en-czn' + (borrador ? ' bor' : '') + '" style="--cz:' + col + '">' + esc(x.n || 'Nueva geocerca') + '</span>';
     let y = m.cz.get(id);
@@ -11255,6 +11519,7 @@ const EnVivo = {
   elegir(id) {
     if (this.cz && !this.cz.edita) this.cz = null;
     this.grupo = null;
+    if (this.ajustes) { this.ajustes = false; this.pintarControl(); }
     this.sel = id ? String(id) : null;
     if (!this.sel) this.seguir = false;
     this.programar(true);
@@ -11302,8 +11567,13 @@ const EnVivo = {
       ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(t => window.addEventListener(t, () => this.uso(), { capture: true, passive: true }));
       document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && this.pantalla()) this.salirPantalla(); });
       document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && this.pantalla() && !document.fullscreenElement) this.salirPantalla(); });
-      /* Lo que se escribe en el panel de la geocerca que se está haciendo; Enter guarda */
-      document.addEventListener('input', ev => { if (ev.target.closest && ev.target.closest('.en-cz.ed')) this.leerCerca(ev.target); });
+      /* Lo que se escribe en el panel de la geocerca que se está haciendo (Enter guarda), y los tamaños de «Ajustes» */
+      document.addEventListener('input', ev => {
+        const t = ev.target;
+        if (!t || !t.closest) return;
+        if (t.closest('.en-cz.ed')) this.leerCerca(t);
+        else if (t.closest('.en-aj')) this.leerTam(t);
+      });
       document.addEventListener('keydown', ev => {
         if (ev.key === 'Enter' && ev.target.tagName === 'INPUT' && ev.target.closest && ev.target.closest('.en-cz.ed')) { ev.preventDefault(); this.guardarCerca(); }
       });
@@ -18400,7 +18670,7 @@ Object.assign(Vistas, {
   /* El resumen o el mapa (Juan, 02/11/2026) */
   gpsTabs() {
     return '<div class="tabs">' + [['vivo', 'En vivo'], ['resumen', 'Resumen'], ['mapa', 'Mapa']].map(([k, t]) => '<div class="tab' + (UIState.gps.tab === k ? ' active' : '') +
-      '" data-act="gpsTab" data-v="' + k + '">' + t + '</div>').join('') + '</div>';
+      '" data-act="gpsTab" data-v="' + k + '">' + t + '</div>').join('') + Mapas.cupoHtml() + '</div>';
   },
   /* La semana o el mes, y hasta cuándo hay datos */
   gpsBarra(per) {
@@ -19974,14 +20244,17 @@ Object.assign(Ventanas, {
       '<td><input class="inp" data-k="carga" value="' + attr(x.carga || '') + '" placeholder="En las entregas" style="width:140px"></td>' +
       '<td><input class="inp" data-k="r" type="number" min="0.1" max="50" step="0.1" value="' + (+x.r || 1) + '" style="width:80px"></td>' +
       '<td class="nowrap txt-3 fs12">' + esc(GPS.pueblo(x.la, x.lo)) + '</td>' +
-      '<td class="tr"><button class="btn btn-sm btn-ghost btn-icon" data-act="quitarLugarFila" title="Quitar este lugar" aria-label="Quitar este lugar">' + Icon('trash', '', 14) + '</button></td></tr>';
+      '<td class="tr nowrap">' + (x.la != null && x.lo != null ? '<button class="btn btn-sm btn-ghost btn-icon" data-act="lugarEnMapa" data-id="' + attr(x.id) +
+        '" title="Abrirla en el mapa de «En vivo», para moverla, cambiarle el color o quitarla" aria-label="Editar en el mapa">' + Icon('lapiz', '', 14) + '</button>' : '') +
+      '<button class="btn btn-sm btn-ghost btn-icon" data-act="quitarLugarFila" title="Quitar este lugar" aria-label="Quitar este lugar">' + Icon('trash', '', 14) + '</button></td></tr>';
     const m = Modal.abrir({
       titulo: 'Lugares del GPS', ancho: 'wide', sinFoco: true,
       sub: 'Cada parada sale con el nombre del lugar donde cae. Los nuevos se agregan con «Nombrar», en «Dónde paran», o en el mapa de «En vivo», con «Geocercas · Nueva».',
       cuerpo: (l.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nombre</th><th>Tipo</th><th>Lleva</th><th>Radio (km)</th><th>Cerca de</th><th></th></tr></thead>' +
           '<tbody id="lgFilas">' + l.map(fila).join('') + '</tbody></table></div>' : UI.empty('pin', 'Sin lugares', 'Se agregan con «Nombrar», en «Dónde paran».')) +
         '<div class="hint mt8">El tipo dice qué se hace ahí: en la base duermen, en la planta cargan y en las entregas descargan lo que llevan (aceite, almendra…). ' +
-          'El radio dice qué tan grande es el sitio.</div>',
+          'El radio dice qué tan grande es el sitio. Con el lápiz, la geocerca se abre en el mapa de «En vivo» para moverla, cambiarle el tamaño, el color ' +
+          'o la transparencia, o quitarla.</div>',
       pie: '<button class="btn" data-act="cerrarModal">Cancelar</button><button class="btn btn-primary" data-act="guardarLugares" disabled>' + Icon('save', '', 14) + 'Guardar</button>'
     });
     m._lugares = l.map(x => Object.assign({}, x));
@@ -21924,6 +22197,11 @@ Object.assign(Acciones, {
   vivoCercaEditar() { EnVivo.editarCerca(); },
   vivoCercaQuitar() { EnVivo.quitarCerca(); },
   vivoCercaQuitarYa(el) { EnVivo.quitarCercaYa(el.dataset.id); },
+  vivoCercaColor(el) { EnVivo.ponerColor(el.dataset.c || ''); },
+  vivoAjustes() { EnVivo.alternarAjustes(); },
+  vivoTamNormal(el) { if (!el.disabled) EnVivo.tamNormal(); },
+  /* El contador de los mapas de Google: al tocarlo, pregunta de nuevo y lo dice en un aviso */
+  gpsCupo() { Mapas.verCupo(); },
   gpsMapaVeh(el) {
     const ids = UIState.gps.mapa.ids.filter(id => id !== el.dataset.u);
     if (el.checked) ids.push(el.dataset.u);
@@ -21941,6 +22219,14 @@ Object.assign(Acciones, {
   },
   gpsMapaReintentar() { Router.pintar(true); },
   lugaresGps() { Ventanas.lugaresGps(); },
+  /* El lápiz de cada lugar: la geocerca en el mapa de «En vivo», lista para editarla (ver EnVivo.irACerca). Si la lista tiene cambios
+     sin guardar, primero se guardan o se cancelan */
+  lugarEnMapa(el) {
+    const m = el.closest('.modal-bd'), g = m && $('[data-act="guardarLugares"]', m);
+    if (g && !g.disabled) { Toast.show('Hay cambios sin guardar en la lista: guárdelos o cancélelos, y luego use el lápiz.', 'warn'); return; }
+    if (m) Modal.cerrar(m);
+    EnVivo.irACerca(el.dataset.id);
+  },
   quitarLugarFila(el) {
     const tr = el.closest('tr'), m = el.closest('.modal-bd');
     tr.classList.toggle('quitado');
@@ -28214,6 +28500,7 @@ const Router = {
       /* Los mapas del GPS: cada uno a su hueco (ver MapaGPS y EnVivo) */
       MapaGPS.poner();
       EnVivo.poner();
+      Mapas.ponerCupo();
     } catch (e) {
       console.error(e);
       cont.innerHTML = '<div class="alert a-err">' + Icon('warn') + '<div><b>Esta vista falló al dibujarse.</b> ' + esc(e.message) + '</div></div>';
