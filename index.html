@@ -102,7 +102,21 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb{background:#37454f}
 .sb-toggle .sb-toggle-ic{transform:rotate(180deg)}
 .sb-nav{flex:1;overflow-y:auto;padding:6px 8px 16px}
 .sb-nav::-webkit-scrollbar-thumb{background:#233039;border-color:var(--sidebar-bg)}
-.sb-sec{color:#5c6d79;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:14px 10px 6px}
+/* Cada capítulo del menú se recoge y se abre con su flecha, y queda así en ese equipo (Juan, 10/12/2026: «que tuvieran una
+   flechita acá, darle clic, enseguida recogieran lo que tienen ellos en su capítulo»). Recogido, deja a la vista el área abierta
+   y cuántos avisos hay adentro */
+.sb-sec{display:flex;align-items:center;gap:6px;width:100%;border:0;background:none;font-family:inherit;text-align:left;
+  color:#5c6d79;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:14px 10px 6px;border-radius:6px}
+button.sb-sec{cursor:pointer}
+button.sb-sec:hover{color:#9aabb7}
+button.sb-sec:focus-visible{outline:2px solid var(--brand-600);outline-offset:-2px}
+.sb-sec-ic{margin-left:auto;width:13px;height:13px;flex:0 0 13px;color:#7b8b97;transition:transform var(--t-fast)}
+button.sb-sec:hover .sb-sec-ic{color:#c6d3dc}
+.sb-sec.cerrado .sb-sec-ic{transform:rotate(-90deg)}
+.sb-sec-n{background:rgba(224,166,58,.18);color:#f0c76e;font-size:10px;letter-spacing:0;padding:1px 6px;border-radius:20px;
+  font-variant-numeric:tabular-nums}
+.sb-item.sb-oculto{display:none}
+.sb-item.soon.active{opacity:1}
 .sb-item{display:flex;align-items:center;gap:10px;padding:7.5px 10px;border-radius:var(--radius-sm);
   color:var(--sidebar-text);cursor:pointer;font-size:13px;font-weight:500;user-select:none;position:relative;
   transition:background var(--t-fast),color var(--t-fast)}
@@ -140,7 +154,10 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb{background:#37454f}
   html.sb-mini .sb-panel > span,
   html.sb-mini .sb-user-tx,
   html.sb-mini .sb-ver{display:none}
-  html.sb-mini .sb-sec{font-size:0;height:1px;padding:0;margin:9px 8px;background:rgba(255,255,255,.08)}
+  html.sb-mini .sb-sec{font-size:0;height:1px;padding:0;margin:9px 8px;background:rgba(255,255,255,.08);width:auto;pointer-events:none}
+  html.sb-mini .sb-sec-ic,
+  html.sb-mini .sb-sec-n{display:none}
+  html.sb-mini .sb-item.sb-oculto{display:flex}
   html.sb-mini .sb-item,
   html.sb-mini .sb-panel{justify-content:center;padding:9px 0}
   html.sb-mini .sb-toggle{width:20px;margin-left:0}
@@ -6690,6 +6707,10 @@ const NAV = [
   { id: 'inspecciones', icono: 'clipboard', txt: 'Inspecciones', badge: 'insp', alerta: true },
   { id: 'comparendos', icono: 'ticket', txt: 'Comparendos', badge: 'comp', alerta: true },
   { id: 'compras', icono: 'cart', txt: 'Órdenes de compra' },
+  /* Las remesas, los manifiestos y los cumplidos, hechos desde Flota con el web service del RNDC (Juan, 10/12/2026) */
+  { sec: 'RNDC' },
+  { id: 'pronto/remesas', icono: 'file', txt: 'Remesas y manifiestos', soon: true },
+  { id: 'pronto/cumplidos', icono: 'shieldOk', txt: 'Cumplidos', soon: true },
   { sec: 'Registros' },
   { id: 'conductores', icono: 'personas', txt: 'Conductores', badge: 'conductores' },
   { id: 'proveedores', icono: 'briefcase', txt: 'Proveedores' },
@@ -6733,12 +6754,25 @@ const Shell = {
       $('#sbnav').innerHTML = '<div class="sb-sec">Operación</div><a class="sb-item active" data-ir="gastos" title="Gastos de viaje">' + Icon('pesos', 'sb-ico', 17) + '<span>Gastos de viaje</span></a>';
       return;
     }
-    const n = Q.conteos();
+    const n = Q.conteos(), cerr = Prefs.get('caps') || {}, avisos = {};
+    this._activa = activa;
+    /* Los avisos de cada capítulo (lo que sale en amarillo), para decirlos cuando está recogido */
+    let cap = '';
+    NAV.forEach(i => { if (i.sec) cap = i.sec; else if (i.alerta && i.badge) avisos[cap] = (avisos[cap] || 0) + (n[i.badge] || 0); });
     $('#sbnav').innerHTML = NAV.map(i => {
-      if (i.sec) return '<div class="sb-sec">' + esc(i.sec) + '</div>';
+      if (i.sec) {
+        cap = i.sec;
+        const r = Boolean(cerr[cap]), a = r ? avisos[cap] || 0 : 0;
+        return '<button type="button" class="sb-sec' + (r ? ' cerrado' : '') + '" data-act="capitulo" data-cap="' + attr(cap) + '" aria-expanded="' + !r +
+          '" title="' + attr((r ? 'Mostrar lo de ' : 'Recoger lo de ') + cap) + '"><span>' + esc(cap) + '</span>' +
+          (a ? '<span class="sb-sec-n" title="' + attr(a + (a === 1 ? ' aviso adentro' : ' avisos adentro')) + '">' + a + '</span>' : '') +
+          Icon('chevD', 'sb-sec-ic', 13) + '</button>';
+      }
       const c = i.badge ? n[i.badge] : 0;
       const b = c ? '<span class="sb-badge' + (i.alerta ? ' alerta' : '') + '">' + c + '</span>' : '';
-      return '<a class="sb-item' + (activa === i.id ? ' active' : '') + (i.soon ? ' soon' : '') + '" data-ir="' + attr(i.id) + '" title="' + attr(i.txt) + '">' +
+      const oculto = cerr[cap] && activa !== i.id;
+      return '<a class="sb-item' + (activa === i.id ? ' active' : '') + (i.soon ? ' soon' : '') + (oculto ? ' sb-oculto' : '') + '" data-ir="' + attr(i.id) +
+        '" title="' + attr(i.txt) + '">' +
         Icon(i.icono, 'sb-ico', 17) + '<span>' + esc(i.txt) + '</span>' + b + '</a>';
     }).join('');
   },
@@ -16069,7 +16103,15 @@ const Vistas = {
         lista: ['Consumo de combustible por unidad', 'Tiempo en ralentí', 'Lo que defina el ingeniero'] },
       llantas: { icono: 'disc', t: 'Llantas',
         p: 'Llega más adelante, cuando se conozca ese proceso.',
-        lista: ['Gastos de llantas por unidad', 'La vida de cada llanta'] }
+        lista: ['Gastos de llantas por unidad', 'La vida de cada llanta'] },
+      remesas: { icono: 'file', t: 'Remesas y manifiestos',
+        p: 'Se hacen desde aquí con lo que ya tiene cada viaje de Rutas, y se mandan al RNDC por su web service. Llega después de probarlo en el ambiente de pruebas del RNDC.',
+        lista: ['La remesa y el manifiesto de cada viaje, con el camión, el remolque, el conductor y la ruta que ya están en Rutas',
+          'El radicado del RNDC guardado en el viaje', 'Si el RNDC se cae, lo hecho queda guardado en Flota y se manda otra vez'] },
+      cumplidos: { icono: 'shieldOk', t: 'Cumplidos',
+        p: 'Las horas de llegada, entrada y salida del cargue y del descargue salen de los estados que marca el conductor en su app. Llega con las remesas y los manifiestos.',
+        lista: ['El cumplido de la remesa y el del manifiesto, juntos', 'Las horas tomadas de los estados del viaje',
+          'Los viajes que faltan por cumplir, a la vista'] }
     };
     const x = P[id] || P.combustible;
     return {
@@ -16553,6 +16595,13 @@ const Acciones = {
     const m = !document.documentElement.classList.contains('sb-mini');
     document.documentElement.classList.toggle('sb-mini', m);
     Prefs.set('mini', m);
+  },
+  /* Recoger o abrir un capítulo del menú (ver Shell.nav). Queda así en este equipo */
+  capitulo(el) {
+    const c = Prefs.get('caps') || {}, k = el.dataset.cap;
+    if (c[k]) delete c[k]; else c[k] = true;
+    Prefs.set('caps', c);
+    Shell.nav(Shell._activa);
   },
   menu() { $('#sidebar').classList.toggle('open'); $('#scrim').classList.toggle('on'); },
   cerrarModal(el) { Modal.cerrar(el); },
