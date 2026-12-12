@@ -2618,6 +2618,12 @@ table.tbl tbody tr.rn-dia:hover{background:none}
 .rn-app input{margin:2px 0 0;flex:0 0 auto;width:15px;height:15px;accent-color:var(--accent);cursor:pointer}
 .rn-app input:disabled{cursor:not-allowed}
 .rn-app.rn-app-no{color:var(--text-3);cursor:not-allowed}
+.rn-cfg-rem{margin-top:22px;padding-top:16px;border-top:1px solid var(--border)}
+.rn-rems{display:flex;flex-wrap:wrap;gap:8px}
+.rn-app.rn-rem{align-items:center;border:1px solid var(--border);border-radius:var(--radius);padding:7px 11px}
+.rn-app.rn-rem input{margin:0}
+.rn-app.rn-rem small{margin-left:6px;color:var(--text-3);font-size:11.5px}
+.rn-app.rn-rem:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
 .rn-con{border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;background:var(--surface-2)}
 .rn-con-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .rn-con-h > svg{color:var(--accent)}
@@ -33693,7 +33699,7 @@ const Rndc = {
   /* Lo de la empresa (Config.rndc, en la configuración de Flota) */
   cfg() {
     return Object.assign({ nombre: 'SINUGRAVAS S.A.S.', nit: '9006464143', rete: 1, ica: 0.7, fopat: 0.1, pagoMun: '', pagoCod: '', diasPago: 3,
-      cargue: 'Destinatario', descargue: 'Destinatario', siguiente: null, conexion: null, app: false, mandar: false }, Config.rndc || {});
+      cargue: 'Destinatario', descargue: 'Destinatario', siguiente: null, conexion: null, app: false, mandar: false, sinRem: [] }, Config.rndc || {});
   },
   /* El peso de báscula de Rutas para la remesa y el cumplido: el que puso el conductor en su app (v.pc), solo si está prendido */
   peso(v) { return v.pesoReal != null && (!v.pc || this.cfg().app) ? v.pesoReal : null; },
@@ -33921,7 +33927,8 @@ const Rndc = {
     ['anticipo', 'Anticipo', 'manifiesto', 'cada'], ['pagoMun', 'Lugar de pago del saldo', 'manifiesto', 'datos'],
     ['pagoF', 'Fecha de pago del saldo', 'manifiesto', 'datos'], ['cargue', 'Cargue pagado por', 'manifiesto', 'datos'],
     ['descargue', 'Descargue pagado por', 'manifiesto', 'datos']],
-  DONDE: { kg: 'Flota pone la de la báscula; si todavía no está, la programada en Rutas', ruta: 'En los datos del RNDC de la ruta',
+  DONDE: { kg: 'Se escribe en cada viaje. Flota propone la de la báscula o, si todavía no está, la programada en Rutas, que es solo un estimado',
+    sinRem: 'Se escribe en cada viaje: este camión a veces sale sin su remolque (así está marcado en «Datos del RNDC»)', ruta: 'En los datos del RNDC de la ruta',
     cita: 'Se escribe en cada viaje. Flota propone una con la hora prevista en Rutas y los tiempos de la ruta', rutas: 'En el viaje, en Rutas',
     camion: 'En el camión, en Flota', cada: 'Se escribe en cada viaje', datos: 'En «Datos del RNDC»' },
   /* Para comparar, lo de Flota y lo del RNDC van en la misma forma: la placa sin guion, la cédula solo con números, la persona como
@@ -34007,10 +34014,11 @@ const Rndc = {
     return o;
   },
   /* Lo de Flota contra lo que quedó en el RNDC: igual · dif (distinto o Flota no lo tiene) · info (lo que se escribe en cada viaje: las
-     citas, que la hora de Rutas es solo la prevista (Juan, 12/12/2026), y en un camión de un tercero, el flete y el anticipo si aquí no se
-     escribieron). Lo de una parte que no está en el RNDC no se compara */
+     citas y la cantidad, que en Rutas son solo lo previsto y un estimado (Juan, 12/12/2026); el remolque de un camión que a veces sale
+     sin él, si en el RNDC quedó sin remolque; y en un camión de un tercero, el flete y el anticipo si aquí no se escribieron). Lo de una
+     parte que no está en el RNDC no se compara */
   cotejar(v, g) {
-    const f = this.suyo(v), r = g.datos || {}, ter = Q.tercero(Q.unidad(v.unidad)), d = this.doc(v), out = [];
+    const f = this.suyo(v), r = g.datos || {}, ter = Q.tercero(Q.unidad(v.unidad)), d = this.doc(v), out = [], sinRem = (this.cfg().sinRem || []).includes(v.unidad);
     const escrito = k => Boolean(d && !d.anulada && d.datos) && d.datos[k] != null && d.datos[k] !== '';
     /* Con el flete que quedó en el RNDC, Flota saca la retención: así se ve si el porcentaje cuadra */
     if (ter && f.rete == null && +r.flete) f.rete = String(this.cuenta({ flete: +r.flete, anticipo: 0 }).rt);
@@ -34019,10 +34027,20 @@ const Rndc = {
       if (parte === 'remesa' ? !g.rem : !g.man) return;
       const a = f[k] == null ? null : String(f[k]), b = r[k] == null || r[k] === '' ? null : String(r[k]);
       if (a == null && b == null) return;
-      const est = a === b ? 'igual' : donde === 'cita' || (donde === 'cada' && ter && !escrito(k)) ? 'info' : 'dif';
-      out.push({ k, t, parte, donde: k === 'conductor' && ter ? 'camion' : donde, a: est === 'info' && donde !== 'cita' ? null : a, b, est });
+      const solo = k === 'remolque' && sinRem && b === 'no';
+      const est = a === b ? 'igual' : donde === 'cita' || donde === 'kg' || solo || (donde === 'cada' && ter && !escrito(k)) ? 'info' : 'dif';
+      out.push({ k, t, parte, donde: solo && est === 'info' ? 'sinRem' : k === 'conductor' && ter ? 'camion' : donde, a: est === 'info' && donde === 'cada' ? null : a, b, est });
     });
     return out;
+  },
+  /* Lo comparado, otra vez contra lo de Flota de ahora, sin preguntarle de nuevo al RNDC: al guardar los datos de una ruta o lo de la empresa */
+  recotejar() {
+    Object.values(this.comp).forEach(k => Object.entries(k.porViaje || {}).forEach(([vid, e]) => {
+      const v = e.esta && e.reg ? Rutas.viaje(vid) : null;
+      if (!v) return;
+      e.campos = this.cotejar(v, e.reg);
+      e.difs = e.campos.filter(c => c.est === 'dif').length;
+    }));
   },
   /* Quién es una cédula: en Conductores o en los camiones de terceros */
   quienEs(ced) {
@@ -34921,7 +34939,7 @@ const Rndc = {
             this.campo('Días para pagarlo', num('rcDias', c.diasPago, 'después del viaje', ' min="0" max="60" step="1"')) + '</div>' +
           '<div class="row mb0">' + this.campo('Cargue pagado por', '<select class="inp" id="rcCp"' + ro + '>' + opc('cargue') + '</select>', '', 'mb0') +
             this.campo('Descargue pagado por', '<select class="inp" id="rcDp"' + ro + '>' + opc('descargue') + '</select>', '', 'mb0') + '</div></div>' +
-      '</div>' + this.munsDl('rcMuns') + '</div>' +
+      '</div>' + this.remolquesHtml(c, ro) + this.munsDl('rcMuns') + '</div>' +
       '<div class="card-f"><div class="rn-pie"><span class="txt-3 fs12" id="rcCambios" hidden>Hay cambios sin guardar</span>' +
         '<button type="button" class="btn btn-primary" data-act="rcGuardar" disabled>' + Icon('save', '', 14) + 'Guardar</button></div></div></div>';
     const segR = '<div class="seg">' + [['todas', 'Todas', rutas.length], ['faltan', 'Les falta algo', n('sin') + n('parcial')], ['listas', 'Listas', n('ok')], ['no', 'No llevan', n('no')]].map(x =>
@@ -34952,10 +34970,23 @@ const Rndc = {
       '<td>' + est + '</td>' +
       '<td class="tr"><button type="button" class="btn btn-sm ' + b[1] + '" data-act="rnRuta" data-v="' + attr(r.id) + '">' + Icon(b[2], '', 12) + b[0] + '</button></td></tr>';
   },
+  /* Los camiones que a veces salen sin su remolque (Juan, 12/12/2026: el SNW 936 lleva el suyo solo cuando hay bastante fruta). Los demás
+     van siempre con el remolque que tienen en Flota, y si en el RNDC quedó sin él, cuenta como diferencia */
+  remolquesHtml(c, ro) {
+    const us = Datos.unidades.filter(u => u.tipo === 'carga' && Q.unidad(u.remolque)).sort((a, b) => UI.placaTxt(a).localeCompare(UI.placaTxt(b)));
+    const ya = new Set(c.sinRem || []);
+    return '<div class="rn-cfg-rem"><div class="rn-cfg-t">' + Icon('trailer', '', 15) + '<b>Camiones que a veces salen sin su remolque</b></div>' +
+      '<div class="rn-hint rn-hint0">En la remesa y el manifiesto, cada camión va con el remolque que tiene en Flota. Marque los que a veces salen sin él: ' +
+      'si en el RNDC un viaje suyo quedó sin remolque, al comparar sale aparte y no cuenta como diferencia.</div>' +
+      (us.length ? '<div class="rn-rems">' + us.map(u => '<label class="rn-app rn-rem"><input type="checkbox" data-sinrem="' + attr(u.id) + '"' +
+        (ya.has(u.id) ? ' checked' : '') + ro + '><span><b>' + esc(UI.placaTxt(u)) + '</b><small>con ' + esc(UI.placaTxt(Q.unidad(u.remolque))) + '</small></span></label>').join('') + '</div>'
+        : '<div class="txt-3 fs12">Ningún camión tiene remolque en Flota.</div>') + '</div>';
+  },
   leerCfg() {
     const v = s => { const el = $(s); return el ? el.value.trim() : ''; }, n = s => (v(s) === '' ? null : +v(s).replace(',', '.'));
     return { nombre: v('#rcNom'), nit: v('#rcNit').replace(/\D/g, ''), siguiente: n('#rcSig'), rete: n('#rcRete'), ica: n('#rcIca'), fopat: n('#rcFopat'),
-      pagoMun: v('#rcPago'), diasPago: n('#rcDias'), cargue: v('#rcCp'), descargue: v('#rcDp'), app: Boolean(($('#rcApp') || {}).checked) };
+      pagoMun: v('#rcPago'), diasPago: n('#rcDias'), cargue: v('#rcCp'), descargue: v('#rcDp'), app: Boolean(($('#rcApp') || {}).checked),
+      sinRem: $$('#rcCard [data-sinrem]').filter(x => x.checked).map(x => x.dataset.sinrem) };
   },
   datosDespues() {
     const card = $('#rcCard');
@@ -34989,6 +35020,7 @@ const Rndc = {
     if (dn) x.pagoMun = this.munTxt(dn);
     Config.rndc = Object.assign({}, Config.rndc, x, { pagoCod: dn });
     Sincro.tocar();
+    this.recotejar();
     Router.pintar(true);
     Toast.show('Datos de la empresa guardados.');
   },
@@ -35237,6 +35269,7 @@ const Rndc = {
     /* Queda con la ruta (en su «extra», con lo demás de la ruta) */
     r.rndc = x;
     Sincro.tocar();
+    this.recotejar();
     Modal.cerrar(m);
     /* Si debajo está la ventana de un viaje de esta ruta, se abre otra vez con los datos nuevos y con lo que ya se había escrito */
     const vm = $$('#modals .modal-bd').reverse().find(b => b._rn === 'viaje'), vv = vm && Rutas.viaje(vm._id);
