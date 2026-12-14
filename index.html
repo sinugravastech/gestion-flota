@@ -2937,6 +2937,14 @@ span.chip-adj{color:var(--text-3)}
 .mc-rapido #mcVerLista{display:inline-block;margin-top:6px}
 /* «Ya quedó listo» en el registro corto (Juan, 10/11/2026): no hay después, así que las llantas salen aquí */
 .mc-rapido.mc-listo #mcLlantas,.mc-rapido.mc-listo #mcLlNueva{display:block}
+/* «Recurrente» en el preventivo (Juan, 14/12/2026): la calibración de llantas, la rotación o el engrase se escriben y quedan listos, como
+   en el preventivo de antes: sin las partes, sin «¿Qué se hizo?» y sin la hora de salida (ver Ventanas.correctivo). Con sus cuatro
+   botones, «¿Dónde está?» va en dos filas */
+#mcEst.seg4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+#mcEst.seg4 button{justify-content:center;border-bottom:1px solid var(--border)}
+#mcEst.seg4 button:nth-child(2n){border-right:none}
+#mcEst.seg4 button:nth-child(n+3){border-bottom:none}
+.mc-rec #mcPlC,.mc-rec #mcCC,.mc-rec #mcFSug{display:none}
 /* El caso en el taller (ver Ventanas.caso): a la izquierda, anotar y los
    avances; a la derecha, el resumen. En el celular, uno debajo del otro */
 .cs{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px;align-items:start}
@@ -19587,7 +19595,10 @@ Object.assign(Ventanas, {
        llantas van en el caso (Ventanas.caso) o al terminar. El cambio de llanta
        y «Editar todo» siguen con la ventana completa */
     const rapido = !r0 && !o.cambio;
+    /* «Recurrente» (Juan, 14/12/2026), solo al abrir un preventivo: «simplemente escriba lo que se le va a hacer y no tenga que andar
+       escogiendo parte del vehículo… ni hora de salida». Se guarda como «Ya quedó listo» (ver m._rec) */
     const estados = rapido ? [['taller', 'tool', 'En el taller'], ['programado', 'calendar', 'Programado'], ['cerrado', 'check', 'Ya quedó listo']]
+        .concat(prev ? [['recurrente', 'refresh', 'Recurrente', 'Calibración de llantas, rotación, engrase: se escribe qué se le hace y queda listo, sin las partes ni la hora de salida']] : [])
       : [['cerrado', 'check', 'Terminado'], ['taller', 'tool', 'Sigue en el taller'], ['programado', 'calendar', 'Programado']];
     const m = Modal.abrir({
       titulo: r0 ? (r0.estado === 'cerrado' ? (prev ? 'Editar preventivo · ' : 'Editar arreglo · ') : 'Editar el caso · ') + UI.placaTxt(u0)
@@ -19600,7 +19611,7 @@ Object.assign(Ventanas, {
           (r0 || o.cambio ? '' : MantRemolque.html('mc', prev)) +
           /* El conductor de este mantenimiento (ver MantConductor) */
           MantConductor.html('mc') +
-          '<div class="field"><label>' + (prev ? '¿Qué partes toca? <span class="txt-3">(opcional' + (rapido ? ' · toque en el plano' : '') + ')</span>'
+          '<div class="field" id="mcPlC"><label>' + (prev ? '¿Qué partes toca? <span class="txt-3">(opcional' + (rapido ? ' · toque en el plano' : '') + ')</span>'
             : rapido ? '¿Qué parte? <span class="txt-3">(toque en el plano)</span>' : 'Parte del vehículo') + '</label>' +
             '<div class="plano-caja claro pl-marcar" id="mcPlano"></div>' +
             (prev ? '<div class="hint">Si las marca, este preventivo también sale en el plano de la unidad.</div>'
@@ -19618,8 +19629,9 @@ Object.assign(Ventanas, {
           '<div class="row hidden" id="mcCita"><div class="field"><label>Entra al taller</label><input class="inp" type="date" id="mcEP" value="' + Fecha.rel(1) + '"></div>' +
             '<div class="field"><label>Hora</label><input class="inp" type="time" id="mcH" value="07:00"></div></div>' +
           /* El estado decide lo que sigue (Juan, 03/11/2026): terminado, qué se hizo; si sigue en el taller, el historial */
-          '<div class="field" id="mcEstC"><label>' + (rapido ? '¿Dónde está?' : 'Estado') + '</label><div class="seg" id="mcEst">' +
-            estados.map((x, i) => '<button type="button"' + (i ? '' : ' class="on"') + ' data-v="' + x[0] + '">' + Icon(x[1], '', 13) + x[2] + '</button>').join('') + '</div></div>' +
+          '<div class="field" id="mcEstC"><label>' + (rapido ? '¿Dónde está?' : 'Estado') + '</label><div class="seg' + (estados.length > 3 ? ' seg4' : '') + '" id="mcEst">' +
+            estados.map((x, i) => '<button type="button"' + (i ? '' : ' class="on"') + ' data-v="' + x[0] + '"' + (x[3] ? ' title="' + attr(x[3]) + '"' : '') + '>' +
+              Icon(x[1], '', 13) + x[2] + '</button>').join('') + '</div></div>' +
           '<div class="field" id="mcTC"><label>¿Qué se hizo?</label><textarea class="inp" id="mcT" rows="2" placeholder="' +
             (prev ? 'Si lo deja vacío, queda lo que se le iba a hacer' : 'El arreglo: qué se cambió o se reparó') + '"></textarea></div>' +
           '<div class="field hidden" id="mcNC"><label>' + (prev ? 'Historial del mantenimiento' : 'Historial de la reparación') + '</label>' +
@@ -19697,7 +19709,8 @@ Object.assign(Ventanas, {
     /* El preventivo nuevo (ver Prev): de entrada, el cambio de aceite, como antes, y el taller del último preventivo. Desde Periódicos
        viene con lo suyo (ver Periodicos.alAbrirForm) */
     if (prev && !r0 && !o.periodico) {
-      if (!nov) $('#mcF', m).value = 'Cambio de aceite y filtros';
+      /* m._fDef: con «Recurrente» se borra, si no se cambió (ver el clic en #mcEst) */
+      if (!nov) m._fDef = $('#mcF', m).value = 'Cambio de aceite y filtros';
       const v = ProvFact.ultimoPreventivo(), sP = $('#mcP', m);
       if (v && sP) {
         ProvFact.alAbrir(m, 'mcP', () => v);
@@ -19752,16 +19765,19 @@ Object.assign(Ventanas, {
     /* Programado y «Sigue en el taller» quedan abiertos: con avances, sin salida
        ni «¿Qué se hizo?». Programado pide además la hora de la cita */
     $$('#mcEst button', m).forEach(b => b.addEventListener('click', () => {
-      const v = b.dataset.v, abierto = v !== 'cerrado', antes = m._estado !== 'cerrado';
-      if (m._estado === v) return;
+      /* «Recurrente» es «Ya quedó listo» sin las partes, sin «¿Qué se hizo?» y sin la salida: sale el mismo día (ver Leer.correctivo) */
+      const rec = b.dataset.v === 'recurrente', v = rec ? 'cerrado' : b.dataset.v, abierto = v !== 'cerrado', antes = m._estado !== 'cerrado';
+      if (m._estado === v && Boolean(m._rec) === rec) return;
       m._estado = v;
+      m._rec = rec;
+      m.classList.toggle('mc-rec', rec);
       /* Ya quedó listo: las llantas se escogen aquí, porque no hay caso ni «Terminar» después (ver .mc-listo) */
-      m.classList.toggle('mc-listo', v === 'cerrado');
+      m.classList.toggle('mc-listo', v === 'cerrado' && !rec);
       if ($('#mcPieT', m)) $('#mcPieT', m).textContent = v === 'cerrado' ? 'Las órdenes y los valores van después, con «Editar todo».'
         : 'Las órdenes, los valores y las llantas van después.';
       $$('#mcEst button', m).forEach(x => x.classList.toggle('on', x === b));
-      $('#mcSal', m).classList.toggle('hidden', abierto);
-      $('#mcTC', m).classList.toggle('hidden', abierto);
+      $('#mcSal', m).classList.toggle('hidden', abierto || rec);
+      $('#mcTC', m).classList.toggle('hidden', abierto || rec);
       $('#mcNC', m).classList.toggle('hidden', !abierto);
       $('#mcFotosL', m).innerHTML = v === 'programado' ? 'Fotos de cómo está <span class="txt-3">(opcional)</span>'
         : abierto ? 'Fotos de cómo llegó <span class="txt-3">(opcional)</span>' : prev ? 'Fotos del mantenimiento' : 'Fotos del arreglo';
@@ -19771,6 +19787,12 @@ Object.assign(Ventanas, {
         : prev ? 'Abrir preventivo' : 'Abrir caso');
       /* Lo que ya se escribió pasa al otro lado (ver AvancesForm.pasar) */
       if (abierto !== antes) AvancesForm.pasar(m, $('#mcT', m), abierto);
+      /* Con «Recurrente», lo que se le hace se escribe de una vez: sin el cambio de aceite que trae de entrada, si no se cambió */
+      const f = $('#mcF', m);
+      if (!m._fPh) m._fPh = f.placeholder;
+      f.placeholder = rec ? 'Ej.: calibración de llantas, rotación, engrase general' : m._fPh;
+      if (rec && m._fDef && f.value === m._fDef) { f.value = ''; m._pintarFSug(); }
+      if (rec && !f.value.trim()) f.focus();
     }));
     /* En el preventivo nuevo, la salida va con la entrada mientras no se cambie: casi siempre sale el mismo día */
     if (prev && !r0) {
@@ -20847,7 +20869,9 @@ const Leer = {
     const r0 = m._editar ? Datos.mantenimientos.find(x => x.id === m._editar) : null, tr = Cubre.leer(m, TallerRep.leer(m, 'mc', r0));
     return Object.assign({
       numero: (r0 && r0.numero) || '', tipo: m._prev ? 'preventivo' : 'correctivo', unidad: u, prov: tr.prov, rep: tr.rep, repMismo: tr.repMismo, taller, notas,
-      entrada, horaEntrada: m._estado === 'programado' ? '' : ($('#mcEH', m) || {}).value || '', salida: taller ? '' : $('#mcS', m).value || entrada, horaSalida: taller ? '' : ($('#mcSH', m) || {}).value || '',
+      entrada, horaEntrada: m._estado === 'programado' ? '' : ($('#mcEH', m) || {}).value || '',
+      /* «Recurrente»: sale el mismo día, sin hora (ver Ventanas.correctivo) */
+      salida: taller ? '' : m._rec ? entrada : $('#mcS', m).value || entrada, horaSalida: taller || m._rec ? '' : ($('#mcSH', m) || {}).value || '',
       programado: m._estado === 'programado' ? { f: entrada, h: $('#mcH', m).value } : null,
       trabajo: taller ? '' : $('#mcT', m).value.trim(),
       fotos: m._fotos.concat(...av.map(a => a.fotos.map(f => Object.assign({}, f, { nota: a.n.id })))),
