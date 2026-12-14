@@ -2650,6 +2650,20 @@ table.tbl tbody tr.rn-dia:hover{background:none}
 .rn-idf{display:flex;gap:6px}
 .rn-idf select{flex:0 0 78px}
 .rn-idf input{flex:1 1 auto;min-width:0}
+/* Los destinos de la ruta, arriba del destinatario (Juan, 14/12/2026) */
+.rn-flujo.rn-flujo-ed.rn-varios{align-items:start}
+.rn-flujo.rn-flujo-ed.rn-varios > .rn-flecha{align-self:center}
+.rn-ped-tb{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rn-ped-tb .btn{margin:-7px -6px -7px 0;text-transform:none;letter-spacing:0;font-weight:600}
+.rn-dests-b{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 8px}
+.rn-dest{display:inline-flex;align-items:center;gap:5px;max-width:100%;min-width:0;padding:5px 11px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text-2);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.rn-dest span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
+.rn-dest:hover{border-color:var(--border-strong);color:var(--text)}
+.rn-dest.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.rn-dest.rn-dest-mas{border-style:dashed;color:var(--text-3)}
+.rn-dests-n{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 10px;font-size:11.5px;line-height:1.4;color:var(--text-3)}
+.rn-dests-n .btn{margin:-5px -6px -5px auto}
+.rn-sub-dest{display:flex;align-items:center;gap:4px}
 /* El nombre y las sedes de la lista de terceros del RNDC: «Buscar en el RNDC», lo que contestó y sus sedes */
 .rn-ter-w{margin-bottom:13px}
 .rn-ter-w:last-child{margin-bottom:0}
@@ -33827,20 +33841,62 @@ const Rndc = {
   nombreRuta: r => [r.tipo, Rutas.nombre(r), r.cliente].filter(x => String(x || '').trim()).join(' · '),
   /* El generador (el dueño de la carga): el remitente, el destinatario u otro */
   gen(dr) { return !dr ? null : dr.genEs === 'destinatario' ? dr.destinatario : dr.genEs === 'otro' ? dr.generador : dr.remitente; },
-  /* Lo que le falta a los datos del RNDC de una ruta para que sus remesas se puedan mandar */
+  /* ---- Los destinos de una ruta (Juan, 14/12/2026) ----
+     Juan: «esa ruta… es de la extractora… a Santa Marta en la sede Terlica. Pero también hay otra… que también es en Santa Marta, pero
+     es en una sede llamada Bios… cuando asigno estas rutas en la programación… yo no sé a dónde va el vehículo». Por eso no son dos
+     rutas: es una ruta con varios destinos, cada uno con su destinatario y su generador; lo demás (el remitente, la carga, los tiempos)
+     es de la ruta. El primero es el de siempre (destinatario, genEs, generador); los demás van en «otros». Al comparar, cada viaje va
+     con el destino de su remesa en el RNDC */
+  destinos(d) {
+    return !d ? [] : [{ destinatario: d.destinatario, genEs: d.genEs, generador: d.generador }].concat(Array.isArray(d.otros) ? d.otros : []);
+  },
+  /* Los datos de la ruta con el destino i en vez del primero */
+  conDestino(d, i) {
+    const o = i ? this.destinos(d)[i] : null;
+    return !o ? d : Object.assign({}, d, { destinatario: o.destinatario, genEs: o.genEs, generador: o.generador });
+  },
+  /* Cómo se llama un destino: su lugar o su nombre */
+  destNom(o, i) { const p = (o && o.destinatario) || {}; return String(p.sede || p.nombre || '').trim() || 'Destino ' + (i + 1); },
+  /* El destino que tiene el destinatario de una remesa del RNDC: el de la misma sede (tal cual y, si no, sin mirar los ceros de adelante)
+     y, si no hay, el del mismo NIT (soloSede: ese no). Si dos lo tienen, el del mismo generador. -1 si ninguno */
+  casaDestino(dr, g, soloSede) {
+    const b = g && g.datos ? g.datos.destinatario : null;
+    if (!b) return -1;
+    const ds = this.destinos(dr), per = p => (p && p.id ? this.per(p.tipo || 'NIT', p.id, p.cod) || '' : '');
+    const sede = s => { const [a, c] = String(s || '').split('|'); return a + '|' + (this.cod(c) || ''); }, nit = s => String(s || '').split('|')[0];
+    const pd = ds.map(o => per(o.destinatario)), gb = g.datos.generador;
+    const pruebas = [s => s === b, s => sede(s) === sede(b)].concat(soloSede ? [] : [s => nit(s) === nit(b)]);
+    let xs = [];
+    pruebas.some(f => (xs = pd.map((s, i) => (s && f(s) ? i : -1)).filter(i => i >= 0)).length);
+    if (!xs.length) return -1;
+    const i = xs.find(z => { const s = per(this.gen(this.conDestino(dr, z))); return s && gb && sede(s) === sede(gb); });
+    return i == null ? xs[0] : i;
+  },
+  /* El destino de un viaje: el de su remesa en el RNDC; sin remesa, o si ninguno la tiene, el primero */
+  destinoDe(dr, g) { return this.destinos(dr).length < 2 ? 0 : Math.max(0, this.casaDestino(dr, g)); },
+  /* Lo que encontró «comparar» de un viaje en el RNDC (mientras Flota esté abierta) */
+  regDe(v) { const k = this.comp[Rutas.lunes(v.fecha)], e = k && k.porViaje[v.id]; return e && e.esta && e.reg ? e.reg : null; },
+  /* Los datos de la ruta de un viaje, con su destino; null si a la ruta le falta algo. g: su registro del RNDC (si no se da, el que
+     encontró «comparar») */
+  drViaje(v, g) { const dr = this.deRuta(this.ruta(v)); return dr ? this.conDestino(dr, this.destinoDe(dr, g === undefined ? this.regDe(v) : g)) : null; },
+  /* Lo que le falta a los datos del RNDC de una ruta para que sus remesas se puedan mandar. La sede del generador no: en el RNDC el
+     dueño de la carga puede ir sin sede (Juan, 14/12/2026) */
   faltanDe(d) {
     const f = [];
     if (!d || d.lleva === false) return f;
-    const parte = (x, t, conMun) => {
+    const parte = (x, t, conMun, conSede) => {
       if (!x || (!x.nombre && !x.id)) { f.push('el ' + t); return; }
       if (!x.nombre) f.push('el nombre del ' + t);
       if (!x.id) f.push('el NIT o la cédula del ' + t);
-      if (!x.cod) f.push('el código de la sede del ' + t);
+      if (conSede && !x.cod) f.push('el código de la sede del ' + t);
       if (conMun && !x.dane) f.push('el municipio del ' + t);
     };
-    parte(d.remitente, 'remitente', true);
-    parte(d.destinatario, 'destinatario', true);
-    if (d.genEs === 'otro') parte(d.generador, 'generador', false);
+    parte(d.remitente, 'remitente', true, true);
+    const ds = this.destinos(d), de = (o, i) => (ds.length > 1 ? ' de «' + this.destNom(o, i) + '»' : '');
+    ds.forEach((o, i) => {
+      parte(o.destinatario, 'destinatario' + de(o, i), true, true);
+      if (o.genEs === 'otro') parte(o.generador, 'generador' + de(o, i), false, false);
+    });
     const p = d.producto || {};
     if (!p.cod) f.push('el código del producto');
     if (!p.nombre) f.push('la descripción del producto');
@@ -34011,9 +34067,9 @@ const Rndc = {
     return h > 23 || +m[2] > 59 ? '' : String(h).padStart(2, '0') + ':' + m[2];
   },
   fh(f, h) { const a = this.fecha(f), b = this.hora(h); return a && b ? a + 'T' + b : null; },
-  /* Lo que Flota habría mandado, dato por dato, en la forma en que se compara */
-  suyo(v) {
-    const r = this.ruta(v), dr = this.deRuta(r), x = this.valores(v), u = Q.unidad(v.unidad), rem = u && u.remolque ? Q.unidad(u.remolque) : null;
+  /* Lo que Flota habría mandado, dato por dato, en la forma en que se compara (con el destino de la remesa g, si la ruta tiene varios) */
+  suyo(v, g) {
+    const dr = this.drViaje(v, g), x = this.valores(v), u = Q.unidad(v.unidad), rem = u && u.remolque ? Q.unidad(u.remolque) : null;
     const ter = Q.tercero(u), c = Rutas.conductor(v), cfg = this.cfg(), o = {}, txt = n => (n == null || n === '' ? null : String(n));
     const per = p => (p ? this.per(p.tipo || 'NIT', p.id, p.cod) : null);
     o.cantidad = x.kg != null ? String(Math.round(x.kg)) : null;
@@ -34064,7 +34120,7 @@ const Rndc = {
      sin él, si en el RNDC quedó sin remolque; y en un camión de un tercero, el flete y el anticipo si aquí no se escribieron). Lo de una
      parte que no está en el RNDC no se compara */
   cotejar(v, g) {
-    const f = this.suyo(v), r = g.datos || {}, ter = Q.tercero(Q.unidad(v.unidad)), d = this.doc(v), out = [], sinRem = (this.cfg().sinRem || []).includes(v.unidad);
+    const f = this.suyo(v, g), r = g.datos || {}, ter = Q.tercero(Q.unidad(v.unidad)), d = this.doc(v), out = [], sinRem = (this.cfg().sinRem || []).includes(v.unidad);
     const escrito = k => Boolean(d && !d.anulada && d.datos) && d.datos[k] != null && d.datos[k] !== '';
     /* Con el flete que quedó en el RNDC, Flota saca la retención: así se ve si el porcentaje cuadra */
     if (ter && f.rete == null && +r.flete) f.rete = String(this.cuenta({ flete: +r.flete, anticipo: 0 }).rt);
@@ -34156,9 +34212,10 @@ const Rndc = {
     const min = t => { const [a, b] = String(t || '0:0').split(':').map(Number); return a * 60 + (b || 0); };
     const libre = v => Boolean(v) && !usados.has(v.id), placa = v => this.pl(Rutas.placa(v.unidad));
     const cerca = (xs, h) => xs.sort((a, b) => Math.abs(min(a.hora) - min(h)) - Math.abs(min(b.hora) - min(h)))[0] || null;
+    /* La ruta de un viaje como «remitente>destinatario»: una por cada destino */
     const deRuta = v => {
-      const dr = this.deRuta(this.ruta(v));
-      return dr ? this.per(dr.remitente.tipo || 'NIT', dr.remitente.id, dr.remitente.cod) + '>' + this.per(dr.destinatario.tipo || 'NIT', dr.destinatario.id, dr.destinatario.cod) : '';
+      const dr = this.deRuta(this.ruta(v)), per = p => (p ? this.per(p.tipo || 'NIT', p.id, p.cod) : '');
+      return dr ? this.destinos(dr).map(o => per(dr.remitente) + '>' + per(o.destinatario)) : [];
     };
     regs.slice().sort((a, b) => b.nuevo - a.nuevo).forEach(g => {
       const [f, h] = String(g.citaC || '').split('T'), d = this.vigente(g.numero), ya = d && d.viaje ? ids.get(d.viaje) : null;
@@ -34167,7 +34224,7 @@ const Rndc = {
       if (!vv && libre(ya) && ya.fecha === f) vv = ya;
       if (!vv && !g.placa && g.rem && f) {
         const k = g.datos.remitente + '>' + g.datos.destinatario;
-        vv = cerca(vs.filter(v => libre(v) && v.fecha === f && deRuta(v) === k), h);
+        vv = cerca(vs.filter(v => libre(v) && v.fecha === f && deRuta(v).includes(k)), h);
       }
       if (vv) { usados.add(vv.id); par[vv.id] = g; } else sueltos.push(g);
     });
@@ -34328,10 +34385,13 @@ const Rndc = {
     const ir = c => c.donde === 'ruta' && r ? '<button type="button" class="btn btn-ghost btn-sm" data-act="rnRuta" data-v="' + attr(r.id) + '">' + Icon('lapiz', '', 12) + 'Datos de la ruta</button>'
       : c.donde === 'rutas' ? '<button type="button" class="btn btn-ghost btn-sm" data-act="rnEnRutas" data-v="' + attr(v.id) + '">' + Icon('ruta', '', 12) + 'Abrir en Rutas</button>' : '';
     const nom = c => esc(c.t) + '<small>' + (c.parte === 'remesa' ? 'Remesa' : 'Manifiesto') + '</small>';
+    /* Una remesa a otro destinatario (otro NIT) puede ser otro destino de la ruta */
+    const donde = c => this.DONDE[c.donde] + (c.k === 'destinatario' && c.a && c.b && c.a.split('|')[0] !== c.b.split('|')[0]
+      ? '. Si la ruta a veces descarga allá, agréguelo como otro destino' : '');
     const tDif = difs.length ? '<div class="tbl-wrap"><table class="tbl rn-ctbl"><thead><tr><th>Dato</th><th>Flota habría mandado</th><th>En el RNDC</th><th class="rn-hc">Dónde se corrige</th></tr></thead><tbody>' +
       difs.map(c => '<tr class="rn-c-' + c.est + '"><td>' + nom(c) + '</td><td>' + (c.est === 'info' && c.a == null ? '<span class="txt-3">No se escribió aquí</span>' : this.txtCmp(c.k, c.a)) + '</td>' +
-        '<td class="rn-c-rndc">' + this.txtCmp(c.k, c.b) + '</td><td class="rn-hc rn-c-donde">' + esc(this.DONDE[c.donde]) + ir(c) + '</td></tr>' +
-        '<tr class="rn-c-sub"><td colspan="3"><b>Dónde se corrige:</b> ' + esc(this.DONDE[c.donde]) + ir(c) + '</td></tr>').join('') + '</tbody></table></div>' : '';
+        '<td class="rn-c-rndc">' + this.txtCmp(c.k, c.b) + '</td><td class="rn-hc rn-c-donde">' + esc(donde(c)) + ir(c) + '</td></tr>' +
+        '<tr class="rn-c-sub"><td colspan="3"><b>Dónde se corrige:</b> ' + esc(donde(c)) + ir(c) + '</td></tr>').join('') + '</tbody></table></div>' : '';
     const nd = difs.filter(c => c.est === 'dif').length;
     const cabeza = nd ? this.alerta('a-warn', 'warn', '<b>Flota habría mandado ' + (nd === 1 ? 'un dato distinto' : nd + ' datos distintos') + '.</b> Si lo correcto es lo del RNDC, corríjalo en Flota donde dice; ' +
         'si lo correcto es lo de Flota, corríjalo en la página del RNDC.', 'mb12')
@@ -34579,7 +34639,7 @@ const Rndc = {
   abrir(id, pre) {
     const v = Rutas.viaje(id);
     if (!v) { Toast.show('Ese viaje ya no está en Rutas.', 'warn'); Router.pintar(true); return; }
-    const r = this.ruta(v), dr = this.deRuta(r), d = this.doc(v), e = this.estado(v), x = this.valores(v), cfg = this.cfg();
+    const r = this.ruta(v), dr = this.drViaje(v), d = this.doc(v), e = this.estado(v), x = this.valores(v), cfg = this.cfg();
     const u = Q.unidad(v.unidad), rem = u && u.remolque ? Q.unidad(u.remolque) : null, ter = Q.tercero(u), c = Rutas.conductor(v);
     /* Lo que está en el RNDC solo se mira; lo anulado se vuelve a hacer, con un número nuevo */
     const quieto = e === 'ok', dis = quieto ? ' disabled' : '', dv = d && !d.anulada ? d : null, cmp = this.compara();
@@ -34606,12 +34666,18 @@ const Rndc = {
         this.dato('En Rutas', esc((Rutas.ESTADOS[v.estado] || ['—'])[0]), '') + '</div></div>';
 
     const parcial = r && this.estadoRuta(r) === 'parcial';
-    const secRemesa = '<div class="rn-sec">' + this.secH('file', 'Remesa', 'La carga: de quién es, de dónde sale, adónde va y cuánta', nro + '<span id="rnPillR">' + this.pill('remesa', dv) + '</span>') +
+    /* Si la ruta tiene varios destinos: cuál es el de este viaje */
+    const ds = dr ? this.destinos(r.rndc) : [], reg = ds.length > 1 ? this.regDe(v) : null, casa = reg ? this.casaDestino(r.rndc, reg) : -1;
+    const destLinea = ds.length < 2 ? '' : '<div class="rn-ruta-n">' + Icon('pin', '', 12) + '<span>' + esc('Esta ruta tiene ' + ds.length + ' destinos. ' + (casa >= 0
+        ? 'Este viaje va a «' + this.destNom(ds[casa], casa) + '», el de su remesa en el RNDC.'
+        : reg ? 'Su remesa en el RNDC va a un destinatario que la ruta no tiene: aquí sale el primero, «' + this.destNom(ds[0], 0) + '». Si es otro destino, agréguelo en los datos de la ruta.'
+          : 'Aquí sale el primero, «' + this.destNom(ds[0], 0) + '». Al comparar, cada viaje va con el destino de su remesa.')) + '</span></div>';
+    const secRemesa ='<div class="rn-sec">' + this.secH('file', 'Remesa', 'La carga: de quién es, de dónde sale, adónde va y cuánta', nro + '<span id="rnPillR">' + this.pill('remesa', dv) + '</span>') +
       (!dr ? '<div class="alert a-warn mb12">' + Icon('warn') + '<div class="f1"><b>' + (parcial ? 'A los datos del RNDC de esta ruta ' + esc(this.falta(this.faltanRuta(r)).replace(/^falta/, 'les falta')) + '.'
             : 'Esta ruta todavía no tiene los datos del RNDC.') + '</b> El generador, el remitente, el destinatario y el producto se ponen una vez en la ruta y sirven para todos sus viajes.</div>' +
           (r ? '<button type="button" class="btn btn-sm" data-act="rnRuta" data-v="' + attr(r.id) + '">' + Icon('lapiz', '', 13) + (parcial ? 'Completarlos' : 'Ponerlos') + '</button>' : '') + '</div>'
         : '<div class="rn-flujo">' + persona('Remitente · cargue', dr.remitente) + '<div class="rn-flecha">' + Icon('chevR', '', 18) + '</div>' +
-            persona('Destinatario · descargue', dr.destinatario) + '</div>' +
+            persona('Destinatario · descargue', dr.destinatario) + '</div>' + destLinea +
           '<div class="rn-datos">' + this.dato('Generador (dueño de la carga)', esc(gen.nombre), esc((gen.tipo || 'NIT') + ' ' + this.idTxt(gen.id))) +
             this.dato('Producto', esc(pr.nombre), esc(pr.cod + ' · ' + this.empTxt(pr.empaque))) +
             this.dato('Naturaleza', esc(this.natTxt(pr.naturaleza)), dr.poliza ? esc('Póliza ' + dr.poliza.num + ' · ' + dr.poliza.aseg) : 'Sin póliza') + '</div>' +
@@ -35002,6 +35068,9 @@ const Rndc = {
   filaRuta(r, sem) {
     const e = this.estadoRuta(r), d = r.rndc || {}, g = this.gen(d) || {}, rem = d.remitente || {}, des = d.destinatario || {}, p = d.producto || {}, nada = '<span class="txt-3">—</span>';
     const b = e === 'sin' ? ['Ponerlos', 'btn-primary', 'plus'] : e === 'parcial' ? ['Completar', 'btn-primary', 'lapiz'] : ['Editar', '', 'edit'];
+    /* Los otros destinos de la ruta, si tiene */
+    const otros = this.destinos(d).slice(1).map((o, i) => String((o.destinatario || {}).nombre || '').trim() || this.destNom(o, i + 1));
+    const mas = otros.length ? '<div class="rn-sub rn-sub-dest">' + Icon('pin', '', 11) + esc((otros.length === 1 ? 'Otro destino: ' : 'Otros destinos: ') + this.lista(otros)) + '</div>' : '';
     const est = e === 'ok' ? UI.pill('ok', 'Lista') : e === 'no' ? UI.pill('nr', 'No llevan')
       : '<span title="' + attr(this.falta(this.faltanRuta(r)).replace(/^./, z => z.toUpperCase())) + '">' + UI.pill('warn', e === 'sin' ? 'Sin datos' : 'Le falta algo') + '</span>';
     return '<tr class="row-click" data-act="rnRuta" data-v="' + attr(r.id) + '">' +
@@ -35010,7 +35079,7 @@ const Rndc = {
       (e === 'no' ? '<td colspan="4" class="txt-3">Sus viajes no llevan remesa ni manifiesto</td>'
         : '<td class="rn-hc">' + (g.nombre ? esc(g.nombre) : nada) + '</td>' +
           '<td>' + (rem.nombre || des.nombre ? '<div class="rn-rd"><span>' + esc(rem.nombre || '—') + '</span>' + Icon('chevR', '', 12) + '<span>' + esc(des.nombre || '—') + '</span></div>' +
-            '<div class="rn-sub">' + esc((rem.mun || '—') + ' → ' + (des.mun || '—')) + '</div>' : nada) + '</td>' +
+            '<div class="rn-sub">' + esc((rem.mun || '—') + ' → ' + (des.mun || '—')) + '</div>' + mas : nada) + '</td>' +
           '<td>' + (p.nombre ? esc(p.nombre) + '<div class="rn-sub">' + esc([p.cod, this.empTxt(p.empaque)].filter(Boolean).join(' · ')) + '</div>' : nada) + '</td>' +
           '<td class="rn-hc nowrap">' + (d.pactoC != null && d.pactoD != null ? esc(String(d.pactoC).replace('.', ',') + ' h y ' + String(d.pactoD).replace('.', ',') + ' h') + '<div class="rn-sub">Cargue y descargue</div>' : nada) + '</td>') +
       '<td>' + est + '</td>' +
@@ -35095,7 +35164,7 @@ const Rndc = {
     const mp = new Map();
     Datos.rutas.forEach(r => {
       const d = r.rndc;
-      if (d) [d.remitente, d.destinatario, d.genEs === 'otro' ? d.generador : null].forEach(p => { if (p && p.nombre && p.id) mp.set(p.nombre + (p.sede ? ' — ' + p.sede : ''), p); });
+      if (d) [d.remitente].concat(...this.destinos(d).map(o => [o.destinatario, o.genEs === 'otro' ? o.generador : null])).forEach(p => { if (p && p.nombre && p.id) mp.set(p.nombre + (p.sede ? ' — ' + p.sede : ''), p); });
     });
     return mp;
   },
@@ -35104,15 +35173,17 @@ const Rndc = {
     Datos.rutas.forEach(r => { const p = r.rndc && r.rndc.producto; if (p && p.cod && p.nombre) mp.set(p.cod + ' — ' + p.nombre, p); });
     return mp;
   },
-  parteEd(k, t, p, conMun) {
+  /* cabeza: lo de arriba del recuadro, si no es solo su título (en el destinatario, los destinos de la ruta) */
+  parteEd(k, t, p, conMun, cabeza) {
     p = p || {};
     const id = s => 'rr' + k + s;
-    return '<div class="rn-ped"><div class="rn-ped-t">' + t + '</div>' +
+    return '<div class="rn-ped">' + (cabeza || '<div class="rn-ped-t">' + t + '</div>') +
       this.campo('Nombre', '<input class="inp" id="' + id('Nom') + '" list="rrPartes" autocomplete="off" value="' + attr(p.nombre || '') + '" placeholder="Escriba para buscar">') +
       '<div class="row">' + this.campo('Identificación', '<div class="rn-idf"><select class="inp" id="' + id('Tipo') + '" aria-label="Tipo de identificación">' +
           ['NIT', 'CC'].map(x => '<option' + ((p.tipo || 'NIT') === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select>' +
           '<input class="inp" id="' + id('Id') + '" inputmode="numeric" autocomplete="off" value="' + attr(p.id || '') + '" aria-label="Número"></div>') +
-        this.campo('Código de la sede', '<input class="inp rn-cod" id="' + id('Cod') + '" autocomplete="off" value="' + attr(p.cod || '') + '">', 'El que tiene en el RNDC', 'rn-fcod') + '</div>' +
+        this.campo('Código de la sede', '<input class="inp rn-cod" id="' + id('Cod') + '" autocomplete="off" value="' + attr(p.cod || '') + '">',
+          k === 'G' ? 'El que tiene en el RNDC. Si en sus remesas va sin sede, déjelo vacío' : 'El que tiene en el RNDC', 'rn-fcod') + '</div>' +
       '<div class="rn-ter-w"><button type="button" class="btn btn-sm" data-act="rnBuscarTer" data-v="' + k + '"' + (this.puedeComparar()
         ? ' title="El nombre y las sedes que tiene en la lista de terceros del RNDC"' : ' disabled title="Preguntarle al RNDC necesita el permiso de configurar"') + '>' +
         Icon('search', '', 13) + 'Buscar en el RNDC</button><div class="rn-ter" id="' + id('Ter') + '" hidden></div></div>' +
@@ -35126,14 +35197,82 @@ const Rndc = {
     if (conMun) { p.sede = v('Sede'); p.mun = v('Mun'); p.dane = this.dane(p.mun); }
     return p;
   },
+  /* El destino que se ve en la ventana: el destinatario y el generador */
+  leerDestino(m) {
+    const genEs = this.segOn(m, 'rrGen') || 'remitente';
+    return { destinatario: this.leerParte(m, 'D', true), genEs, generador: genEs === 'otro' ? this.leerParte(m, 'G', false) : null };
+  },
+  /* Los destinos de la ventana, con el que se ve como está escrito */
+  destsDe(m) { return (m._dest || [null]).map((o, i) => (i === (m._di || 0) ? this.leerDestino(m) : o)); },
+  /* Un destino guardado, en la misma forma en que se lee de la ventana (así, verlo no cuenta como un cambio) */
+  normDest(o) {
+    o = o || {};
+    const p = o.destinatario || {}, g = o.generador || {}, genEs = o.genEs || 'remitente', t = x => String(x == null ? '' : x).trim();
+    const d = { nombre: t(p.nombre), tipo: p.tipo || 'NIT', id: t(p.id).replace(/\D/g, ''), cod: t(p.cod), sede: t(p.sede), mun: t(p.mun) };
+    d.dane = this.dane(d.mun);
+    return { destinatario: d, genEs, generador: genEs === 'otro' ? { nombre: t(g.nombre), tipo: g.tipo || 'NIT', id: t(g.id).replace(/\D/g, ''), cod: t(g.cod) } : null };
+  },
+  /* Pone un destino en la ventana */
+  ponerDestino(m, o) {
+    const val = (id, x) => { const z = $('#' + id, m); if (z) z.value = x == null ? '' : x; }, p = o.destinatario || {}, g = o.generador || {};
+    [['Nom', p.nombre], ['Tipo', p.tipo || 'NIT'], ['Id', p.id], ['Cod', p.cod], ['Sede', p.sede], ['Mun', p.mun]].forEach(([s, x]) => val('rrD' + s, x));
+    [['Nom', g.nombre], ['Tipo', g.tipo || 'NIT'], ['Id', g.id], ['Cod', g.cod]].forEach(([s, x]) => val('rrG' + s, x));
+    $$('#rrGen button', m).forEach(z => z.classList.toggle('on', z.dataset.v === (o.genEs || 'remitente')));
+    ['D', 'G'].forEach(k => this.terLimpiar(m, k));
+  },
+  /* Arriba del destinatario: los destinos de la ruta, para pasar de uno a otro, agregar otro o quitar el que se ve */
+  destsHtml(m) {
+    const ds = this.destsDe(m), cur = m._di || 0, edita = this.puedeEditar(), t = '<span>Destinatario · donde se descarga</span>';
+    const mas = (cls, txt) => (!edita ? '' : '<button type="button" class="' + cls + '" data-act="rnDestMas" title="Si esta ruta a veces descarga en otro sitio, con otro destinatario">' +
+      Icon('plus', '', 12) + txt + '</button>');
+    if (ds.length < 2) return '<div class="rn-ped-t rn-ped-tb">' + t + mas('btn btn-ghost btn-sm', 'Otro destino') + '</div>';
+    return '<div class="rn-ped-t">' + t + '</div><div class="rn-dests-b">' + ds.map((o, i) => {
+        const nom = this.destNom(o, i);
+        return '<button type="button" class="rn-dest' + (i === cur ? ' on' : '') + '" aria-pressed="' + (i === cur) + '" data-act="rnDest" data-i="' + i + '" title="' + attr(nom) + '">' +
+          '<span>' + esc(nom) + '</span></button>';
+      }).join('') + mas('rn-dest rn-dest-mas', 'Otro') + '</div>' +
+      '<div class="rn-dests-n"><span>Cada viaje se compara con el destino de su remesa en el RNDC.</span>' +
+      (edita ? '<button type="button" class="btn btn-ghost btn-sm" data-act="rnDestQuitar">' + Icon('x', '', 12) + 'Quitar este destino</button>' : '') + '</div>';
+  },
+  /* Pasar a otro destino: lo escrito en el que se ve queda en memoria hasta «Guardar» */
+  irDestino(m, i) {
+    if (!m._dest || i === m._di || !m._dest[i]) return;
+    m._dest[m._di] = this.leerDestino(m);
+    m._di = i;
+    this.ponerDestino(m, m._dest[i]);
+    m._revisar();
+    m._pintarLlenar();
+  },
+  /* Otro destino, vacío, con el generador como el del que se ve (vacío, si es otro) */
+  masDestino(m, enfocar) {
+    if (!m._dest) return;
+    const cur = m._dest[m._di] = this.leerDestino(m);
+    m._dest.push(this.normDest({ genEs: cur.genEs }));
+    m._di = m._dest.length - 1;
+    this.ponerDestino(m, m._dest[m._di]);
+    m._revisar();
+    m._pintarLlenar();
+    if (enfocar !== false) { const z = $('#rrDNom', m); if (z) z.focus(); }
+  },
+  quitarDestino(m) {
+    if (!m._dest || m._dest.length < 2) return;
+    m._dest.splice(m._di, 1);
+    m._di = Math.max(0, m._di - 1);
+    this.ponerDestino(m, m._dest[m._di]);
+    m._revisar();
+    m._pintarLlenar();
+  },
   leerRndc(m) {
     const v = s => $(s, m).value.trim(), n = s => (v(s) === '' ? null : +v(s).replace(',', '.'));
-    const genEs = this.segOn(m, 'rrGen') || 'remitente', pol = this.segOn(m, 'rrPol') === 'con';
-    return { lleva: this.segOn(m, 'rrLleva') !== 'no', genEs, remitente: this.leerParte(m, 'R', true), destinatario: this.leerParte(m, 'D', true),
-      generador: genEs === 'otro' ? this.leerParte(m, 'G', false) : null,
+    const pol = this.segOn(m, 'rrPol') === 'con', ds = this.destsDe(m), d0 = ds[0];
+    const x = { lleva: this.segOn(m, 'rrLleva') !== 'no', genEs: d0.genEs, remitente: this.leerParte(m, 'R', true), destinatario: d0.destinatario,
+      generador: d0.genEs === 'otro' ? d0.generador : null,
       producto: { cod: v('#rrPCod'), nombre: v('#rrPNom'), empaque: v('#rrPEmp'), naturaleza: v('#rrPNat') },
       poliza: pol ? { aseg: v('#rrPolA'), num: v('#rrPolN'), vence: v('#rrPolV') } : null,
       pactoC: n('#rrPc'), pactoD: n('#rrPd'), horasViaje: n('#rrHv') };
+    /* Los otros destinos, si los hay */
+    if (ds.length > 1) x.otros = ds.slice(1).map(o => ({ destinatario: o.destinatario, genEs: o.genEs, generador: o.genEs === 'otro' ? o.generador : null }));
+    return x;
   },
   abrirRuta(id) {
     const r = Rutas.ruta(id);
@@ -35147,15 +35286,15 @@ const Rndc = {
       (hint[2] ? ' placeholder="' + hint[2] + '"' : '') + '><span class="txt-2">horas</span></div>', hint[1], 'mb0');
     const m = Modal.abrir({
       titulo: 'Datos del RNDC · ' + Rutas.nombre(r), sub: esc([r.tipo, r.cliente].filter(Boolean).join(' · ')), ancho: 'wide m-hoja', sinFoco: true,
-      cuerpo: '<div id="rrLlenar">' + this.llenarHtml(r) + '</div><div id="rrFaltan"></div>' +
+      cuerpo: '<div id="rrLlenar"></div><div id="rrFaltan"></div>' +
         this.campo('¿Sus viajes llevan remesa y manifiesto?', this.seg('rrLleva', [['si', 'Sí, llevan'], ['no', 'No llevan']], lleva ? 'si' : 'no'),
           'Los que no llevan, como los movimientos internos, no salen en Remesas y manifiestos.', 'mb0') +
         '<div id="rrCuerpo"' + (lleva ? '' : ' hidden') + '>' +
         '<div class="rn-sec">' + this.secH('pin', 'De dónde sale y adónde va', 'Como están registrados en el RNDC') +
           '<div class="rn-flujo rn-flujo-ed">' + this.parteEd('R', 'Remitente · donde se carga', d.remitente, true) + '<div class="rn-flecha">' + Icon('chevR', '', 18) + '</div>' +
-            this.parteEd('D', 'Destinatario · donde se descarga', d.destinatario, true) + '</div>' +
+            this.parteEd('D', 'Destinatario · donde se descarga', d.destinatario, true, '<div id="rrDests"></div>') + '</div>' +
           '<div class="rn-hint">Al escribir el nombre salen los que ya puso en otras rutas: al escoger uno, se llena lo demás. El municipio, de la lista del DANE.</div></div>' +
-        '<div class="rn-sec">' + this.secH('user', 'Generador', 'El dueño de la carga, que contrata el transporte') +
+        '<div class="rn-sec" id="rrGenSec">' + this.secH('user', 'Generador', 'El dueño de la carga, que contrata el transporte') +
           '<div class="rn-gen">' + this.seg('rrGen', [['remitente', 'Es el remitente'], ['destinatario', 'Es el destinatario'], ['otro', 'Es otro']], genEs) +
             '<div id="rrGenRes" class="rn-gen-res"></div></div>' +
           '<div id="rrGenOtro" class="mt12"' + (genEs === 'otro' ? '' : ' hidden') + '>' + this.parteEd('G', 'El generador', genEs === 'otro' ? d.generador : null, false) + '</div></div>' +
@@ -35181,19 +35320,29 @@ const Rndc = {
         '<button type="button" class="btn btn-primary" data-act="rnGuardarRuta" disabled' + (edita ? '' : ' title="Guardar necesita el permiso de editar"') + '>' + Icon('save', '', 14) + 'Guardar</button>'
     });
     m._id = r.id;
+    /* Los destinos de la ruta: el que se ve (m._di) está en la ventana; los demás, aquí, en la misma forma en que se leen */
+    m._dest = this.destinos(r.rndc).map(o => this.normDest(o));
+    if (!m._dest.length) m._dest = [this.normDest({})];
+    m._di = 0;
+    m._pintarDests = () => { $('#rrDests', m).innerHTML = this.destsHtml(m); };
+    m._pintarLlenar = () => { $('#rrLlenar', m).innerHTML = this.llenarHtml(r, m); };
     const ini = JSON.stringify(this.leerRndc(m));
     const revisar = m._revisar = () => {
-      const x = this.leerRndc(m), cambio = JSON.stringify(x) !== ini;
+      const x = this.leerRndc(m), cambio = JSON.stringify(x) !== ini, o = this.leerDestino(m), varios = Boolean(x.otros);
       $('[data-act="rnGuardarRuta"]', m).disabled = !cambio || !edita;
       $('#rrCambios', m).hidden = !cambio;
       $('#rrCuerpo', m).hidden = !x.lleva;
-      $('#rrGenOtro', m).hidden = x.genEs !== 'otro';
+      $('#rrGenOtro', m).hidden = o.genEs !== 'otro';
       $('#rrPolC', m).hidden = !x.poliza;
-      const g = x.genEs === 'otro' ? null : x[x.genEs];
+      /* El generador es del destino que se ve */
+      $('#rrGenSec .rn-sec-s', m).textContent = varios ? 'El dueño de la carga cuando va a «' + this.destNom(o, m._di) + '»' : 'El dueño de la carga, que contrata el transporte';
+      $('.rn-flujo-ed', m).classList.toggle('rn-varios', varios);
+      const g = o.genEs === 'otro' ? null : o.genEs === 'remitente' ? x.remitente : o.destinatario;
       $('#rrGenRes', m).innerHTML = !g ? '' : g.nombre ? Icon('user', '', 13) + '<b>' + esc(g.nombre) + '</b>' + (g.id ? '<span>' + esc((g.tipo || 'NIT') + ' ' + this.idTxt(g.id)) + '</span>' : '')
-        : '<span class="txt-3">Escriba arriba el ' + x.genEs + '.</span>';
+        : '<span class="txt-3">Escriba arriba el ' + o.genEs + '.</span>';
+      m._pintarDests();
       ['R', 'D'].forEach(k => {
-        const q = x[k === 'R' ? 'remitente' : 'destinatario'];
+        const q = k === 'R' ? x.remitente : o.destinatario;
         $('#rr' + k + 'MunH', m).innerHTML = !q.mun ? '' : q.dane ? 'Código DANE ' + q.dane : '<span class="rn-falta">Escójalo de la lista</span>';
         $('#rr' + k + 'Mun', m).classList.toggle('rn-mal', Boolean(q.mun && !q.dane));
       });
@@ -35224,36 +35373,85 @@ const Rndc = {
     m.addEventListener('change', revisar);
     $$('.seg button', m).forEach(b => b.addEventListener('click', () => { $$('button', b.parentNode).forEach(z => z.classList.toggle('on', z === b)); revisar(); }));
     revisar();
+    m._pintarLlenar();
   },
   /* ---------------- Llenar los datos de una ruta con lo que quedó en el RNDC (Juan, 12/12/2026) ---------------- */
   /* La remesa más nueva de la ruta que encontró «comparar», en las semanas comparadas desde que se abrió Flota */
-  remesaDeRuta(id) {
-    let x = null;
+  /* Todas las remesas de la ruta que encontró «comparar», de la más nueva a la más vieja */
+  remesasDeRuta(id) {
+    const xs = [];
     Object.values(this.comp).forEach(k => Object.entries(k.porViaje || {}).forEach(([vid, e]) => {
       const v = e.esta && e.reg && e.reg.rem ? Rutas.viaje(vid) : null;
-      if (v && v.ruta === id && (!x || e.reg.nuevo > x.g.nuevo)) x = { g: e.reg, v };
+      if (v && v.ruta === id) xs.push({ g: e.reg, v });
     }));
-    return x;
+    return xs.sort((a, b) => b.g.nuevo - a.g.nuevo);
   },
-  llenarHtml(r) {
+  remesaDeRuta(id) { return this.remesasDeRuta(id)[0] || null; },
+  /* El nombre de quien está en una remesa (y el de su sede): de otra ruta o de la lista de terceros del RNDC, si ya se trajo */
+  nomRemesa(tipo, id, cod) {
+    const i = this.dig(id), c = this.cod(cod), ps = [...this.partes().values()];
+    const p = ps.find(q => this.dig(q.id) === i && this.cod(q.cod) === c) || ps.find(q => this.dig(q.id) === i);
+    const z = this.ter.get(this.terClave(String(tipo || '').trim().toUpperCase() === 'C' ? 'CC' : 'NIT', i)), ok = z && z.encontrado;
+    const s = ok ? (z.sedes || []).find(x => this.cod(x.cod) === c) : null;
+    return { nom: (p && p.nombre) || (ok ? z.nombre : ''), sede: (p && this.cod(p.cod) === c && p.sede) || (s ? s.nombre : '') };
+  },
+  /* Arriba de la ventana de la ruta: llenar el destino que se ve con su remesa en el RNDC y, si hay remesas con otro destinatario (que no
+     es ninguno de los destinos), agregarlo como otro destino. soloAgregar: solo esto último (después de llenar) */
+  llenarHtml(r, m, soloAgregar) {
     if (!this.puedeEditar()) return '';
-    const x = this.remesaDeRuta(r.id), e = this.estadoRuta(r);
-    if (!x) return e === 'ok' || e === 'no' ? '' : '<div class="rn-hint mb16">Si compara la semana en «Remesas y manifiestos» y una remesa de esta ruta ya está en el RNDC, ' +
+    const xs = this.remesasDeRuta(r.id), e = this.estadoRuta(r);
+    if (!xs.length) return soloAgregar || e === 'ok' || e === 'no' ? '' : '<div class="rn-hint mb16">Si compara la semana en «Remesas y manifiestos» y una remesa de esta ruta ya está en el RNDC, ' +
       'aquí sale un botón para llenar esto con lo de esa remesa.</div>';
-    return '<div class="alert a-info mb16">' + Icon('search') + '<div class="f1"><b>En el RNDC está la remesa ' + esc(x.g.numero) + ' de esta ruta</b> (' +
-      esc(Rutas.placa(x.v.unidad) + ', ' + Rutas.diaSem(x.v.fecha).toLowerCase() + ' ' + Rutas.dia(x.v.fecha)) + '). Con ella se llena lo de aquí abajo como quedó registrado ' +
-      '(los nombres y los lugares, de la lista de terceros del RNDC). Usted lo revisa y guarda.</div><button type="button" class="btn btn-sm btn-primary" data-act="rnLlenarRuta">' +
-      Icon('download', '', 13) + 'Llenar con lo del RNDC</button></div>';
+    /* Los destinos como están en la ventana */
+    const ds = m ? this.destsDe(m) : this.destinos(r.rndc).map(o => this.normDest(o));
+    if (!ds.length) ds.push(this.normDest({}));
+    const cur = m ? m._di || 0 : 0, d0 = ds[0], vacio = !ds[cur].destinatario.id;
+    const dr = { remitente: m ? this.leerParte(m, 'R', true) : (r.rndc || {}).remitente || {}, destinatario: d0.destinatario, genEs: d0.genEs, generador: d0.generador, otros: ds.slice(1) };
+    const cuando = x => esc(Rutas.placa(x.v.unidad) + ', ' + Rutas.diaSem(x.v.fecha).toLowerCase() + ' ' + Rutas.dia(x.v.fecha));
+    const btn = (x, modo, ic, t) => '<button type="button" class="btn btn-sm btn-primary" data-act="rnLlenarRuta" data-modo="' + modo + '" data-n="' + attr(x.g.numero) + '">' + Icon(ic, '', 13) + t + '</button>';
+    const caja = (html, b) => '<div class="alert a-info mb16">' + Icon('search') + '<div class="f1">' + html + '</div>' + b + '</div>';
+    const como = ' como quedó registrado (los nombres y los lugares, de la lista de terceros del RNDC). Usted lo revisa y guarda.';
+    /* El destinatario de una remesa, como se dice */
+    const quien = x => {
+      const a = x.g.rem || {}, i = this.dig(a.numiddestinatario), c = String(a.codsededestinatario == null ? '' : a.codsededestinatario).trim();
+      const q = this.nomRemesa(a.codtipoiddestinatario, i, c);
+      return esc((q.nom || (String(a.codtipoiddestinatario || '').trim().toUpperCase() === 'C' ? 'C.C. ' : 'NIT ') + this.idTxt(i)) + (c ? ', sede ' + c + (q.sede ? ' (' + q.sede + ')' : '') : ''));
+    };
+    /* Las remesas cuyo destinatario (con su sede) no es ninguno de los destinos: una por destinatario, la más nueva */
+    const nuevos = [], vistos = new Set();
+    xs.forEach(x => {
+      const a = x.g.rem || {}, k = this.dig(a.numiddestinatario) + '|' + (this.cod(a.codsededestinatario) || '');
+      if (this.casaDestino(dr, x.g, true) < 0 && !vistos.has(k)) { vistos.add(k); nuevos.push(x); }
+    });
+    let h = '';
+    if (!vacio && !soloAgregar) {
+      const x = xs.find(z => this.casaDestino(dr, z.g, true) === cur) || xs.find(z => this.casaDestino(dr, z.g) === cur);
+      if (x) h += caja('<b>En el RNDC está la remesa ' + esc(x.g.numero) + (ds.length > 1 ? ' de «' + esc(this.destNom(ds[cur], cur)) + '»' : ' de esta ruta') + '</b> (' + cuando(x) + '). ' +
+        (cur ? 'Con ella se llena este destino' : 'Con ella se llena lo de aquí abajo') + como, btn(x, 'llenar', 'download', 'Llenar con lo del RNDC'));
+    }
+    nuevos.forEach(x => {
+      if (vacio && !soloAgregar) h += caja('<b>En el RNDC está la remesa ' + esc(x.g.numero) + ' de esta ruta</b> (' + cuando(x) + ')' +
+        (nuevos.length > 1 || ds.length > 1 ? ', con destinatario ' + quien(x) : '') + '. ' + (cur ? 'Con ella se llena este destino' : 'Con ella se llena lo de aquí abajo') + como,
+        btn(x, 'llenar', 'download', 'Llenar con lo del RNDC'));
+      else if (!vacio) h += caja('<b>La remesa ' + esc(x.g.numero) + ' de esta ruta tiene otro destinatario</b> (' + cuando(x) + '): ' + quien(x) + '. ' +
+        'Si esta ruta a veces descarga allá, agréguelo como otro destino; si fue un error en esa remesa, no haga nada.', btn(x, 'agregar', 'plus', 'Agregar este destino'));
+    });
+    return h;
   },
   /* Pone en la ventana lo de esa remesa: el remitente, el destinatario y el generador (NIT o cédula y sede; el municipio, del manifiesto),
      el producto, el empaque, la naturaleza, la póliza y los tiempos. Los nombres no vienen en la remesa: si el NIT no cambió, se queda el
      que había; si cambió, el de otra ruta con ese NIT (y el lugar, si también es la misma sede). Lo que quede vacío se le pide después a
-     la lista de terceros del RNDC (llenarNombres). No guarda: eso lo hace «Guardar» */
+     la lista de terceros del RNDC (llenarNombres). No guarda: eso lo hace «Guardar».
+     Con varios destinos: lo de la ruta (el remitente, la carga, los tiempos) se llena en el primero, o si todavía no hay remitente; en los
+     demás, solo el destinatario y el generador. «Agregar este destino» (data-modo agregar) primero agrega uno vacío y lo llena */
   llenarRuta(el) {
-    const m = el.closest('.modal-bd'), r = m && Rutas.ruta(m._id), x = r && this.remesaDeRuta(r.id);
+    const m = el.closest('.modal-bd'), r = m && Rutas.ruta(m._id), xs = r ? this.remesasDeRuta(r.id) : [];
+    const x = xs.find(z => String(z.g.numero) === el.dataset.n) || xs[0];
     if (!x) return;
     const a = x.g.rem || {}, b = x.g.man || null, t = s => String(s == null ? '' : s).trim();
     const $m = s => $('#' + s, m), val = (s, v) => { const z = $m(s); if (z) z.value = v == null ? '' : v; };
+    const agregar = el.dataset.modo === 'agregar', todo = !this.dig($m('rrRId').value) || (!agregar && !m._di);
+    if (agregar) this.masDestino(m, false);
     const seg = (id, v) => $$('#' + id + ' button', m).forEach(z => z.classList.toggle('on', z.dataset.v === v));
     const sel = (id, v) => {
       const z = $m(id);
@@ -35272,8 +35470,10 @@ const Rndc = {
       val('rr' + k + 'Cod', c);
       if (dane) val('rr' + k + 'Mun', this.munTxt(dane));
     };
-    seg('rrLleva', 'si');
-    parte('R', a.codtipoidremitente, a.numidremitente, a.codsederemitente, b && this.dane8(b.codmunicipioorigenmanifiesto));
+    if (todo) {
+      seg('rrLleva', 'si');
+      parte('R', a.codtipoidremitente, a.numidremitente, a.codsederemitente, b && this.dane8(b.codmunicipioorigenmanifiesto));
+    }
     parte('D', a.codtipoiddestinatario, a.numiddestinatario, a.codsededestinatario, b && this.dane8(b.codmunicipiodestinomanifiesto));
     /* El generador es el remitente o el destinatario solo si es la misma persona en la misma sede; si no, es otro (aunque sea la misma
        empresa en otra sede, y entonces lleva su nombre) */
@@ -35286,36 +35486,44 @@ const Rndc = {
       const misma = ['R', 'D'].map(k => $m('rr' + k + 'Nom')).find((z, i) => z.value.trim() && this.dig($m('rr' + ['R', 'D'][i] + 'Id').value) === this.dig(a.numidpropietario));
       if (!$m('rrGNom').value.trim() && misma) val('rrGNom', misma.value.trim());
     }
-    /* La carga: el código y la descripción como quedaron (la descripción que ya tenía la ruta se queda, si el código es el mismo) */
-    const cod = t(a.mercanciaremesa), desc = t(a.descripcioncortaproducto);
-    if (cod) {
-      const q = [...this.productos().values()].find(p => this.cod(p.cod) === this.cod(cod));
-      if (this.cod(cod) !== this.cod($m('rrPCod').value)) val('rrPNom', desc || (q ? q.nombre : ''));
-      else if (!$m('rrPNom').value.trim()) val('rrPNom', desc);
-      val('rrPCod', cod);
+    if (todo) {
+      /* La carga: el código y la descripción como quedaron (la descripción que ya tenía la ruta se queda, si el código es el mismo) */
+      const cod = t(a.mercanciaremesa), desc = t(a.descripcioncortaproducto);
+      if (cod) {
+        const q = [...this.productos().values()].find(p => this.cod(p.cod) === this.cod(cod));
+        if (this.cod(cod) !== this.cod($m('rrPCod').value)) val('rrPNom', desc || (q ? q.nombre : ''));
+        else if (!$m('rrPNom').value.trim()) val('rrPNom', desc);
+        val('rrPCod', cod);
+      }
+      sel('rrPEmp', t(a.codtipoempaque));
+      sel('rrPNat', t(a.codnaturalezacarga));
+      const pol = t(a.numpolizatransporte);
+      if (pol && !/^0+$/.test(pol)) { seg('rrPol', 'con'); val('rrPolA', t(a.companiaseguro)); val('rrPolN', pol); val('rrPolV', this.fecha(a.fechavencimientopolizacarga)); }
+      else seg('rrPol', 'sin');
+      /* Los tiempos: los pactados, y lo que dura el viaje de que sale cargado (la cita de cargue más las horas para cargar) hasta la cita
+         de descargue */
+      const pc = this.horas(a.horaspactocarga, a.minutospactocarga), pd = this.horas(a.horaspactodescargue, a.minutospactodescargue);
+      if (pc != null) val('rrPc', pc);
+      if (pd != null) val('rrPd', pd);
+      const cC = this.fh(a.fechacitapactadacargue, a.horacitapactadacargue), cD = this.fh(a.fechacitapactadadescargue, a.horacitapactadadescargueremesa);
+      const hv = cC && cD && pc != null ? (Date.parse(cD) - Date.parse(cC)) / 3600000 - +pc : NaN;
+      if (isFinite(hv) && hv >= 0 && hv <= 72) val('rrHv', String(Math.round(hv * 2) / 2));
     }
-    sel('rrPEmp', t(a.codtipoempaque));
-    sel('rrPNat', t(a.codnaturalezacarga));
-    const pol = t(a.numpolizatransporte);
-    if (pol && !/^0+$/.test(pol)) { seg('rrPol', 'con'); val('rrPolA', t(a.companiaseguro)); val('rrPolN', pol); val('rrPolV', this.fecha(a.fechavencimientopolizacarga)); }
-    else seg('rrPol', 'sin');
-    /* Los tiempos: los pactados, y lo que dura el viaje de que sale cargado (la cita de cargue más las horas para cargar) hasta la cita
-       de descargue */
-    const pc = this.horas(a.horaspactocarga, a.minutospactocarga), pd = this.horas(a.horaspactodescargue, a.minutospactodescargue);
-    if (pc != null) val('rrPc', pc);
-    if (pd != null) val('rrPd', pd);
-    const cC = this.fh(a.fechacitapactadacargue, a.horacitapactadacargue), cD = this.fh(a.fechacitapactadadescargue, a.horacitapactadadescargueremesa);
-    const hv = cC && cD && pc != null ? (Date.parse(cD) - Date.parse(cC)) / 3600000 - +pc : NaN;
-    if (isFinite(hv) && hv >= 0 && hv <= 72) val('rrHv', String(Math.round(hv * 2) / 2));
     m._revisar();
     ['R', 'D', 'G'].forEach(k => this.terLimpiar(m, k));
-    return this.llenarNombres(m, x.g.numero);
+    return this.llenarNombres(m, x.g.numero, agregar);
   },
   /* Después de llenar con la remesa: el nombre, el lugar y el municipio que quedaron vacíos, de la lista de terceros del RNDC (lo que ya
      estaba escrito no se toca). Si el RNDC no tiene a alguno, o no tiene esa sede, lo dice en su recuadro. Arriba, cómo quedó */
-  async llenarNombres(m, numero) {
-    const $m = s => $('#' + s, m), listo = '<b>Listo: se llenó con la remesa ' + esc(numero) + '.</b> ';
-    const aviso = (cls, ic, html) => { $m('rrLlenar').innerHTML = this.alerta(cls, ic, listo + html, 'mb16'); };
+  async llenarNombres(m, numero, agregar) {
+    const $m = s => $('#' + s, m);
+    /* Al final, el nombre del destino que se agregó y, debajo, las otras remesas con otro destinatario, si hay */
+    const listo = fin => '<b>Listo: ' + (!agregar ? 'se llenó' : fin ? 'se agregó el destino «' + esc(this.destNom(this.leerDestino(m), m._di)) + '»' : 'se agregó otro destino') +
+      ' con la remesa ' + esc(numero) + '.</b> ';
+    const aviso = (cls, ic, html, fin) => {
+      const r = fin ? Rutas.ruta(m._id) : null;
+      $m('rrLlenar').innerHTML = this.alerta(cls, ic, listo(fin) + html, 'mb16') + (r ? this.llenarHtml(r, m, true) : '');
+    };
     const ks = ['R', 'D', 'G'].filter(k => { const z = $m('rr' + k + 'Nom'); return z && !z.closest('[hidden]'); });
     const parte = k => this.leerParte(m, k, k !== 'G'), clave = k => { const p = parte(k); return this.terClave(p.tipo, p.id); };
     const pedir = !this.puedeComparar() ? [] : ks.filter(k => { const p = parte(k); return /^\d{3,15}$/.test(p.id) && (!p.nombre || (k !== 'G' && (!p.sede || !p.mun))); });
@@ -35334,15 +35542,16 @@ const Rndc = {
         const val = (id, v) => { const el = $m('rr' + k + id); if (el && v && !el.value.trim()) { el.value = v; trajo = true; } };
         if (z.encontrado) val('Nom', z.nombre);
         if (s) { val('Sede', s.nombre); val('Mun', this.sedeMun(s)); }
-        if (!s) this.terMostrar(m, k);
+        /* El generador que en la remesa va sin sede: solo el nombre */
+        if (!s && !(k === 'G' && z.encontrado && this.cod(p.cod) == null)) this.terMostrar(m, k);
       });
       m._revisar();
     }
     const vacios = ks.map(k => $m('rr' + k + 'Nom')).filter(z => !z.value.trim());
     const escriba = vacios.length ? ', escriba ' + (vacios.length === 1 ? 'el nombre que falta' : 'los nombres que faltan') : '';
     if (fallo) aviso('a-warn', 'warn', (trajo ? 'Algunos nombres no se pudieron traer del RNDC: ' : 'Los nombres no se pudieron traer del RNDC: ') + esc(fallo.replace(/\.?\s*$/, '.')) +
-      ' Revise lo de aquí abajo' + escriba + ' y oprima «Guardar».');
-    else aviso('a-ok', 'check', (trajo ? 'Los nombres y los lugares salieron de la lista de terceros del RNDC. ' : '') + 'Revise lo de aquí abajo' + escriba + ' y oprima «Guardar».');
+      ' Revise lo de aquí abajo' + escriba + ' y oprima «Guardar».', true);
+    else aviso('a-ok', 'check', (trajo ? 'Los nombres y los lugares salieron de la lista de terceros del RNDC. ' : '') + 'Revise lo de aquí abajo' + escriba + ' y oprima «Guardar».', true);
     const a = document.activeElement;
     if (vacios.length && !(a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))) vacios[0].focus();
   },
@@ -35395,7 +35604,7 @@ const Rndc = {
     };
     const sinSede = n && !z.sedes.some(s => c != null && this.cod(s.cod) === c);
     return this.terNota('ok', 'En el RNDC: <b>' + esc(z.nombre || 'sin el nombre') + '</b>' + (!n ? ', sin sedes.' : n === 1 ? ', con una sede.' : ', con ' + n + ' sedes.') +
-        (!sinSede ? '' : c == null ? (n === 1 ? ' Escójala para ponerla en esta ruta:' : ' Escoja la de esta ruta:')
+        (!sinSede ? '' : c == null ? (k === 'G' ? ' Si en sus remesas el generador lleva sede, escójala; si no, déjela vacía:' : n === 1 ? ' Escójala para ponerla en esta ruta:' : ' Escoja la de esta ruta:')
           : n === 1 ? ' Su sede tiene otro código: escójala si es la de esta ruta.' : ' Ninguna tiene el código ' + esc(c) + ': escoja la de esta ruta.')) +
       (n ? '<div class="rn-sedes">' + z.sedes.map(sede).join('') + '</div>' : '');
   },
@@ -35430,8 +35639,10 @@ const Rndc = {
       if (falla) { mostrar(this.terNota('warn', '<b>No se pudo traer del RNDC.</b> ' + esc(falla))); return; }
     }
     const z = this.ter.get(clave), c = this.cod(this.leerParte(m, k, false).cod);
-    const s = z.encontrado && (z.sedes.length === 1 ? z.sedes[0] : z.sedes.find(x => c != null && this.cod(x.cod) === c));
-    if (z.encontrado && (s || !z.sedes.length)) this.ponerSede(m, k, z, s || null);
+    /* El generador sin sede se queda sin sede (en el RNDC puede ir así, Juan 14/12/2026): solo se pone el nombre, y debajo sus sedes */
+    const gSin = k === 'G' && c == null;
+    const s = z.encontrado && !gSin && (z.sedes.length === 1 ? z.sedes[0] : z.sedes.find(x => c != null && this.cod(x.cod) === c));
+    if (z.encontrado && (s || !z.sedes.length || gSin)) this.ponerSede(m, k, z, s || null);
     else mostrar(this.terHtml(m, k));
   },
   escogerSede(el) {
@@ -35467,8 +35678,9 @@ const Rndc = {
     if (!this.puedeEditar()) { Toast.show('Guardar necesita el permiso de editar.', 'warn'); return; }
     const x = this.leerRndc(m);
     if (x.genEs !== 'otro') delete x.generador;
+    (x.otros || []).forEach(o => { if (o.genEs !== 'otro') delete o.generador; });
     /* Con el nombre del municipio como sale en la lista, aunque se haya escrito solo el nombre o el código */
-    [x.remitente, x.destinatario].forEach(p => { if (p && p.dane) p.mun = this.munTxt(p.dane); });
+    [x.remitente].concat(this.destinos(x).map(o => o.destinatario)).forEach(p => { if (p && p.dane) p.mun = this.munTxt(p.dane); });
     /* Queda con la ruta (en su «extra», con lo demás de la ruta) */
     r.rndc = x;
     Sincro.tocar();
@@ -35503,6 +35715,10 @@ Object.assign(Acciones, {
   rnRuta(el) { Rndc.abrirRuta(el.dataset.v); },
   rnGuardarRuta(el) { Rndc.guardarRuta(el); },
   rnLlenarRuta(el) { Rndc.llenarRuta(el); },
+  /* Los destinos de la ruta, en su ventana */
+  rnDest(el) { const m = el.closest('.modal-bd'); if (m) Rndc.irDestino(m, +el.dataset.i); },
+  rnDestMas(el) { const m = el.closest('.modal-bd'); if (m) Rndc.masDestino(m); },
+  rnDestQuitar(el) { const m = el.closest('.modal-bd'); if (m) Rndc.quitarDestino(m); },
   rnBuscarTer(el) { Rndc.buscarTer(el); },
   rnSedeTer(el) { Rndc.escogerSede(el); },
   rnGuardar(el) { Rndc.guardar(el); },
