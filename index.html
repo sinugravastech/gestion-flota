@@ -28177,6 +28177,8 @@ const Sincro = {
   ocupado: false,
   error: null,
   espera: 0,
+  /* Cuántas veces se ha subido algo (ver revisar) */
+  subidas: 0,
   tocar() { this.sucio = true; },
   /* Lo que se registra sin id propio (inspecciones, lecturas…) recibe uno
      antes de subir, para poder reconocerlo después */
@@ -28269,6 +28271,7 @@ const Sincro = {
     const c = this.cambios();
     if (!c.n) { this.error = null; this.pintarEstado(); return; }
     this.ocupado = true;
+    this.subidas++;
     this.pintarEstado();
     const fijar = (t, filas, quitados) => {
       const m = this.ultimo[t] = this.ultimo[t] || new Map(), k = this.CLAVE[t] || 'id';
@@ -28390,11 +28393,14 @@ const Sincro = {
         const hora = await this.horaNube();
         if (hora && !this.sinCambios) { pintar = await this.revisarTodo(); this.desde = hora; }
       } else {
+        const subidas = this.subidas;
         const r = await Nube._pedir('rpc/flota_cambios', { method: 'POST', publico: true, body: JSON.stringify({ desde: this.desde }) });
         if (!r || !r.ahora) return;
         /* Llegó mientras alguien empezaba a escribir o a guardar: se pregunta
-           otra vez la próxima vuelta, desde la misma hora */
-        if (!this.seguro()) return;
+           otra vez la próxima vuelta, desde la misma hora. También si mientras
+           tanto se subió algo: la respuesta no lo trae, y ponerla lo devolvería
+           a como estaba (Juan, 14/12/2026: se le perdía lo buscado en el RNDC) */
+        if (!this.seguro() || this.subidas !== subidas) return;
         const filas = r.filas || {}, borrados = r.borrados || [];
         if (Object.keys(filas).length || borrados.length) pintar = this.ponerCambios(filas, borrados);
         /* Los preoperacionales que mandan los conductores se vuelven a traer */
@@ -34149,6 +34155,7 @@ const Rndc = {
   cotejar(v, g) {
     const f = this.suyo(v, g), r = g.datos || {}, ter = Q.tercero(Q.unidad(v.unidad)), d = this.doc(v), out = [], sinRem = (this.cfg().sinRem || []).includes(v.unidad);
     const escrito = k => Boolean(d && !d.anulada && d.datos) && d.datos[k] != null && d.datos[k] !== '';
+    const dia = s => /^\d{4}-\d\d-\d\d$/.test(s || '');
     /* Con el flete que quedó en el RNDC, Flota saca la retención: así se ve si el porcentaje cuadra */
     if (ter && f.rete == null && +r.flete) f.rete = String(this.cuenta({ flete: +r.flete, anticipo: 0 }).rt);
     this.COMPARA.forEach(([k, t, parte, donde]) => {
@@ -34156,6 +34163,9 @@ const Rndc = {
       if (parte === 'remesa' ? !g.rem : !g.man) return;
       const a = f[k] == null ? null : String(f[k]), b = r[k] == null || r[k] === '' ? null : String(r[k]);
       if (a == null && b == null) return;
+      /* La fecha de pago del saldo es la más tarde que se le puede pagar (Juan, 14/12/2026: «se puede pagar en 4 días o antes… el límite
+         son 4 días»): una más temprana en el RNDC, desde el día del viaje, también está bien. Se muestra la del RNDC, con el límite */
+      if (k === 'pagoF' && dia(a) && dia(b) && b < a && b >= v.fecha) { out.push({ k, t, parte, donde, a: b, b, est: 'igual', lim: a }); return; }
       const solo = k === 'remolque' && sinRem && b === 'no';
       const est = a === b ? 'igual' : donde === 'cita' || donde === 'kg' || solo || (donde === 'cada' && ter && !escrito(k)) ? 'info' : 'dif';
       out.push({ k, t, parte, donde: solo && est === 'info' ? 'sinRem' : k === 'conductor' && ter ? 'camion' : donde, a: est === 'info' && donde === 'cada' ? null : a, b, est });
@@ -34431,7 +34441,8 @@ const Rndc = {
       : this.alerta('a-ok', 'check', '<b>Flota habría mandado lo mismo:</b> ' + (iguales.length === 1 ? 'el dato coincide' : 'los ' + iguales.length + ' datos coinciden') +
         (difs.length ? ', fuera de lo que se escribe en cada viaje' : '') + '.', difs.length ? 'mb12' : 'mb0');
     const tIg = iguales.length ? '<details class="rn-iguales"' + (nd ? '' : ' open') + '><summary>' + Icon('check', '', 13) + (iguales.length === 1 ? 'El dato que coincide' : 'Los ' + iguales.length + ' datos que coinciden') + '</summary>' +
-      '<div class="tbl-wrap"><table class="tbl rn-ctbl rn-ctbl-ig"><tbody>' + iguales.map(c => '<tr><td>' + nom(c) + '</td><td>' + this.txtCmp(c.k, c.a) + '</td></tr>').join('') + '</tbody></table></div></details>' : '';
+      '<div class="tbl-wrap"><table class="tbl rn-ctbl rn-ctbl-ig"><tbody>' + iguales.map(c => '<tr><td>' + nom(c) + '</td><td>' + this.txtCmp(c.k, c.a) +
+        (c.lim ? '<small>Dentro del plazo: a más tardar el ' + esc(Rutas.diaSem(c.lim).toLowerCase() + ' ' + Rutas.dia(c.lim)) + '</small>' : '') + '</td></tr>').join('') + '</tbody></table></div></details>' : '';
     return '<div class="rn-sec rn-sec1 rn-csec">' + this.secH('search', 'Comparado con el RNDC', 'El ' + esc(this.cuando(k.f)) + '. Solo se preguntó: no se registró nada') + cabeza + tDif + tIg + '</div>';
   },
 
@@ -35090,7 +35101,7 @@ const Rndc = {
             this.campo('ICA', num('rcIca', c.ica, '%', ' min="0" max="20" step="0.1"')) + this.campo('FOPAT', num('rcFopat', c.fopat, '%', ' min="0" max="20" step="0.1"')) + '</div>' +
           '<div class="rn-hint rn-hint0">En el RNDC, el ICA va por mil: <span id="rcIcaMil">' + esc(String(Math.round(+c.ica * 100) / 10).replace('.', ',')) + '</span> por mil.</div>' +
           '<div class="row">' + this.campo('Lugar de pago del saldo', '<input class="inp" id="rcPago" list="rcMuns" autocomplete="off" value="' + attr(c.pagoMun) + '"' + ro + '>', '<span id="rcPagoH"></span>') +
-            this.campo('Días para pagarlo', num('rcDias', c.diasPago, 'después del viaje', ' min="0" max="60" step="1"')) + '</div>' +
+            this.campo('Máximo de días para pagarlo', num('rcDias', c.diasPago, 'después del viaje', ' min="0" max="60" step="1"')) + '</div>' +
           '<div class="row mb0">' + this.campo('Cargue pagado por', '<select class="inp" id="rcCp"' + ro + '>' + opc('cargue') + '</select>', '', 'mb0') +
             this.campo('Descargue pagado por', '<select class="inp" id="rcDp"' + ro + '>' + opc('descargue') + '</select>', '', 'mb0') + '</div></div>' +
       '</div>' + this.remolquesHtml(c, ro) + this.munsDl('rcMuns') + '</div>' +
@@ -35838,7 +35849,8 @@ const Rndc = {
     return ps;
   },
   async fichaBuscar(el) {
-    const u = Q.unidad(el.dataset.u);
+    const id = el.dataset.u;
+    let u = Q.unidad(id);
     if (!u || el.disabled) return;
     if (!this.puedeEditar()) { Toast.show('Buscar necesita el permiso de editar.', 'warn'); return; }
     const ps = this.fichaPide(u);
@@ -35848,12 +35860,19 @@ const Rndc = {
     const antes = el.innerHTML;
     el.disabled = true;
     el.innerHTML = Icon('search', '', 12) + 'Buscando…';
+    /* Mientras se busca, lo que llegue de la nube espera, como con las fotos (ver Sincro.seguro): si se pusiera en ese momento, los datos
+       de la plataforma quedarían nuevos y lo encontrado iría al camión de antes, que ya no se guarda (Juan, 14/12/2026: buscó en un
+       camión, pasó a otro y al volver le salía «sin buscar») */
+    Sincro.trabajos++;
     try { await this.traerTerceros(ps); } catch (e) {
       el.disabled = false;
       el.innerHTML = antes;
       Toast.show('No se pudo buscar en el RNDC: ' + esc(this.terFalla(e)), 'err');
       return;
-    }
+    } finally { Sincro.trabajos--; }
+    /* Y el camión se toma otra vez, por si acaso: el de ahora */
+    u = Q.unidad(id);
+    if (!u) { Router.pintar(true); return; }
     /* Con la clave del tipo y el número; las de antes (solo el número, del 14/12/2026) se quitan */
     const nom = {};
     Object.entries(u.rndcNom && typeof u.rndcNom === 'object' ? u.rndcNom : {}).forEach(([k, z]) => { if (k.includes('|')) nom[k] = z; });
