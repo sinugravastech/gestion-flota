@@ -2650,6 +2650,24 @@ table.tbl tbody tr.rn-dia:hover{background:none}
 .rn-idf{display:flex;gap:6px}
 .rn-idf select{flex:0 0 78px}
 .rn-idf input{flex:1 1 auto;min-width:0}
+/* El nombre y las sedes de la lista de terceros del RNDC: «Buscar en el RNDC», lo que contestó y sus sedes */
+.rn-ter-w{margin-bottom:13px}
+.rn-ter-w:last-child{margin-bottom:0}
+.rn-ter{margin-top:8px}
+.rn-ter-n{display:flex;align-items:flex-start;gap:6px;font-size:12px;line-height:1.45;color:var(--text-2)}
+.rn-ter-n + .rn-ter-n{margin-top:6px}
+.rn-ter-n > svg{flex:0 0 auto;margin-top:2px;color:var(--ok-500)}
+.rn-ter-n.rn-ter-warn > svg{color:var(--warn-500)}
+.rn-ter-n.rn-ter-info > svg{color:var(--info-500)}
+.rn-ter-n b{font-weight:650;color:var(--text)}
+.rn-sedes{display:flex;flex-direction:column;gap:4px;margin-top:6px;max-height:190px;overflow-y:auto}
+.rn-sede{display:flex;align-items:baseline;gap:8px;width:100%;text-align:left;padding:6px 9px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font:inherit;font-size:12.5px;cursor:pointer}
+.rn-sede:hover{border-color:var(--border-strong)}
+.rn-sede.on{border-color:var(--accent);background:var(--accent-soft)}
+.rn-sede b{flex:0 0 auto;min-width:16px;font-weight:700}
+.rn-sede span{flex:1 1 auto;min-width:0}
+.rn-sede small{flex:0 1 auto;color:var(--text-3);font-size:11.5px;text-align:right}
+.rn-spin-i{vertical-align:-2px;margin-left:7px}
 .row > .field.rn-fcod2{flex:0 1 230px}
 .rn-gen{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .rn-gen-res{display:flex;align-items:center;gap:6px;font-size:13px}
@@ -33686,6 +33704,9 @@ Vistas.vencimientos = () => Venc.vista();
      si Flota habría mandado lo mismo. Lo que encuentra (el número, los radicados y los cumplidos) queda en flota.rndc_documentos (SQL
      052), que leen Facturación y Viajes. La comparación misma no se guarda: se hace otra vez cuando se quiera.
    · La parte de mandar (registrar en el RNDC) todavía no está hecha (Rndc.MANDAR): sus botones salen apagados.
+   · El nombre y las sedes del remitente, del destinatario y del generador salen de la lista de terceros de la empresa en el RNDC (Juan,
+     13/12/2026): con «Buscar en el RNDC», en cada recuadro de los datos de la ruta, y solos al «Llenar con lo del RNDC». Se le piden a
+     la función flota-rndc v2.1 («terceros», solo consulta): nunca el teléfono ni la dirección.
    · Cumplidos: cuando el viaje termina, la cantidad entregada (la de la báscula) y las seis horas, que salen de los estados del viaje.
      Lo que marcan los conductores en su app (las horas con «c» y el peso con «pc») no se usa mientras no se prenda en «Datos del RNDC»
      (Juan, 11/12/2026: «todavía no vamos a habilitar esa opción de traer los datos que llenen los conductores en el link porque yo
@@ -33903,7 +33924,8 @@ const Rndc = {
     nit_invalido: 'El NIT de la empresa no está bien en «Datos del RNDC»: van solo números, con el dígito de verificación pegado al final.',
     red: 'No hay conexión con el servidor. Revise el internet y vuelva a intentarlo.',
     tarde: 'El RNDC se demoró demasiado en contestar. Vuelva a intentarlo en un rato.',
-    sin_funcion: 'La función flota-rndc no está publicada en Supabase.'
+    sin_funcion: 'La función flota-rndc no está publicada en Supabase.',
+    accion_invalida: 'Falta publicar en Supabase la versión nueva de la función flota-rndc (la v2.1).'
   },
   errorTxt(e) {
     const j = e && e.j, k = e && e.codigo;
@@ -35067,6 +35089,9 @@ const Rndc = {
           ['NIT', 'CC'].map(x => '<option' + ((p.tipo || 'NIT') === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select>' +
           '<input class="inp" id="' + id('Id') + '" inputmode="numeric" autocomplete="off" value="' + attr(p.id || '') + '" aria-label="Número"></div>') +
         this.campo('Código de la sede', '<input class="inp rn-cod" id="' + id('Cod') + '" autocomplete="off" value="' + attr(p.cod || '') + '">', 'El que tiene en el RNDC', 'rn-fcod') + '</div>' +
+      '<div class="rn-ter-w"><button type="button" class="btn btn-sm" data-act="rnBuscarTer" data-v="' + k + '"' + (this.puedeComparar()
+        ? ' title="El nombre y las sedes que tiene en la lista de terceros del RNDC"' : ' disabled title="Preguntarle al RNDC necesita el permiso de configurar"') + '>' +
+        Icon('search', '', 13) + 'Buscar en el RNDC</button><div class="rn-ter" id="' + id('Ter') + '" hidden></div></div>' +
       (conMun ? '<div class="row mb0">' + this.campo('Lugar', '<input class="inp" id="' + id('Sede') + '" autocomplete="off" value="' + attr(p.sede || '') + '" placeholder="Ej.: Planta extractora">', '', 'mb0') +
         this.campo('Municipio', '<input class="inp" id="' + id('Mun') + '" list="rrMuns" autocomplete="off" value="' + attr(p.mun || '') + '">', '<span id="' + id('MunH') + '"></span>', 'mb0 rn-fmun') + '</div>' : '') +
       '</div>';
@@ -35157,7 +35182,12 @@ const Rndc = {
       if (k && partes.has(el.value)) {
         const q = partes.get(el.value), poner = (s, val) => { const z = $('#rr' + k[1] + s, m); if (z) z.value = val || ''; };
         poner('Nom', q.nombre); poner('Tipo', q.tipo || 'NIT'); poner('Id', q.id); poner('Cod', q.cod); poner('Sede', q.sede); poner('Mun', q.mun);
+        this.terLimpiar(m, k[1]);
       }
+      /* Lo que se trajo del RNDC: si cambia el número, ya no es de este; si cambia el código de la sede, se marca la que corresponde */
+      const t = /^rr([RDG])(Id|Tipo|Cod)$/.exec(el.id);
+      if (t && t[2] === 'Cod') { const b = $('#rr' + t[1] + 'Ter', m); if (b && !b.hidden) this.terMostrar(m, t[1]); }
+      else if (t) this.terLimpiar(m, t[1]);
       if (el.id === 'rrPCod' && prods.has(el.value)) {
         const q = prods.get(el.value), emp = $('#rrPEmp', m);
         el.value = q.cod;
@@ -35187,13 +35217,14 @@ const Rndc = {
     if (!x) return e === 'ok' || e === 'no' ? '' : '<div class="rn-hint mb16">Si compara la semana en «Remesas y manifiestos» y una remesa de esta ruta ya está en el RNDC, ' +
       'aquí sale un botón para llenar esto con lo de esa remesa.</div>';
     return '<div class="alert a-info mb16">' + Icon('search') + '<div class="f1"><b>En el RNDC está la remesa ' + esc(x.g.numero) + ' de esta ruta</b> (' +
-      esc(Rutas.placa(x.v.unidad) + ', ' + Rutas.diaSem(x.v.fecha).toLowerCase() + ' ' + Rutas.dia(x.v.fecha)) + '). Con ella se llena lo de aquí abajo como quedó registrado: ' +
-      'usted lo revisa, escribe los nombres que falten y guarda.</div><button type="button" class="btn btn-sm btn-primary" data-act="rnLlenarRuta">' +
+      esc(Rutas.placa(x.v.unidad) + ', ' + Rutas.diaSem(x.v.fecha).toLowerCase() + ' ' + Rutas.dia(x.v.fecha)) + '). Con ella se llena lo de aquí abajo como quedó registrado ' +
+      '(los nombres y los lugares, de la lista de terceros del RNDC). Usted lo revisa y guarda.</div><button type="button" class="btn btn-sm btn-primary" data-act="rnLlenarRuta">' +
       Icon('download', '', 13) + 'Llenar con lo del RNDC</button></div>';
   },
   /* Pone en la ventana lo de esa remesa: el remitente, el destinatario y el generador (NIT o cédula y sede; el municipio, del manifiesto),
-     el producto, el empaque, la naturaleza, la póliza y los tiempos. Los nombres no vienen del RNDC: si el NIT no cambió, se queda el que
-     había; si cambió, el de otra ruta con ese NIT (y el lugar, si también es la misma sede). No guarda: eso lo hace «Guardar» */
+     el producto, el empaque, la naturaleza, la póliza y los tiempos. Los nombres no vienen en la remesa: si el NIT no cambió, se queda el
+     que había; si cambió, el de otra ruta con ese NIT (y el lugar, si también es la misma sede). Lo que quede vacío se le pide después a
+     la lista de terceros del RNDC (llenarNombres). No guarda: eso lo hace «Guardar» */
   llenarRuta(el) {
     const m = el.closest('.modal-bd'), r = m && Rutas.ruta(m._id), x = r && this.remesaDeRuta(r.id);
     if (!x) return;
@@ -35253,10 +35284,158 @@ const Rndc = {
     const hv = cC && cD && pc != null ? (Date.parse(cD) - Date.parse(cC)) / 3600000 - +pc : NaN;
     if (isFinite(hv) && hv >= 0 && hv <= 72) val('rrHv', String(Math.round(hv * 2) / 2));
     m._revisar();
-    const vacios = ['R', 'D', 'G'].map(k => $m('rr' + k + 'Nom')).filter(z => z && !z.closest('[hidden]') && !z.value.trim());
-    $m('rrLlenar').innerHTML = this.alerta('a-ok', 'check', '<b>Listo: se llenó con la remesa ' + esc(x.g.numero) + '.</b> Revise lo de aquí abajo' +
-      (vacios.length ? ', escriba ' + (vacios.length === 1 ? 'el nombre que falta' : 'los nombres que faltan') : '') + ' y oprima «Guardar».', 'mb16');
-    if (vacios.length) vacios[0].focus();
+    ['R', 'D', 'G'].forEach(k => this.terLimpiar(m, k));
+    return this.llenarNombres(m, x.g.numero);
+  },
+  /* Después de llenar con la remesa: el nombre, el lugar y el municipio que quedaron vacíos, de la lista de terceros del RNDC (lo que ya
+     estaba escrito no se toca). Si el RNDC no tiene a alguno, o no tiene esa sede, lo dice en su recuadro. Arriba, cómo quedó */
+  async llenarNombres(m, numero) {
+    const $m = s => $('#' + s, m), listo = '<b>Listo: se llenó con la remesa ' + esc(numero) + '.</b> ';
+    const aviso = (cls, ic, html) => { $m('rrLlenar').innerHTML = this.alerta(cls, ic, listo + html, 'mb16'); };
+    const ks = ['R', 'D', 'G'].filter(k => { const z = $m('rr' + k + 'Nom'); return z && !z.closest('[hidden]'); });
+    const parte = k => this.leerParte(m, k, k !== 'G'), clave = k => { const p = parte(k); return this.terClave(p.tipo, p.id); };
+    const pedir = !this.puedeComparar() ? [] : ks.filter(k => { const p = parte(k); return /^\d{3,15}$/.test(p.id) && (!p.nombre || (k !== 'G' && (!p.sede || !p.mun))); });
+    let fallo = '', trajo = false;
+    if (pedir.length) {
+      aviso('a-info', 'search', 'Ahora se traen de la lista de terceros del RNDC los nombres y los lugares<span class="spin rn-spin-i"></span>');
+      let j = null;
+      try { j = await this.traerTerceros(pedir.map(parte)); } catch (e) { fallo = this.terFalla(e); }
+      if (!m.isConnected) return;
+      /* Si llegó incompleto: por qué no llegó el primero que falta */
+      if (!fallo && j && pedir.some(k => !this.ter.has(clave(k)))) fallo = this.terFalla({ j });
+      pedir.forEach(k => {
+        const p = parte(k), z = this.ter.get(clave(k));
+        if (!z) return;
+        const s = z.encontrado ? z.sedes.find(x => this.cod(x.cod) === this.cod(p.cod)) : null;
+        const val = (id, v) => { const el = $m('rr' + k + id); if (el && v && !el.value.trim()) { el.value = v; trajo = true; } };
+        if (z.encontrado) val('Nom', z.nombre);
+        if (s) { val('Sede', s.nombre); val('Mun', this.sedeMun(s)); }
+        if (!s) this.terMostrar(m, k);
+      });
+      m._revisar();
+    }
+    const vacios = ks.map(k => $m('rr' + k + 'Nom')).filter(z => !z.value.trim());
+    const escriba = vacios.length ? ', escriba ' + (vacios.length === 1 ? 'el nombre que falta' : 'los nombres que faltan') : '';
+    if (fallo) aviso('a-warn', 'warn', (trajo ? 'Algunos nombres no se pudieron traer del RNDC: ' : 'Los nombres no se pudieron traer del RNDC: ') + esc(fallo.replace(/\.?\s*$/, '.')) +
+      ' Revise lo de aquí abajo' + escriba + ' y oprima «Guardar».');
+    else aviso('a-ok', 'check', (trajo ? 'Los nombres y los lugares salieron de la lista de terceros del RNDC. ' : '') + 'Revise lo de aquí abajo' + escriba + ' y oprima «Guardar».');
+    const a = document.activeElement;
+    if (vacios.length && !(a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))) vacios[0].focus();
+  },
+  /* ---------------- El nombre y las sedes, de la lista de terceros del RNDC (Juan, 13/12/2026) ---------------- */
+  /* Juan, 13/12/2026: «si eso nos va a ayudar a seguir con este plan y poder lograr el objetivo, que ya tener listo todo, hazlo». El nombre
+     del remitente, del destinatario y del generador y sus sedes ya están en la lista de terceros de la empresa en el RNDC: se le piden a
+     la función con «terceros» (flota-rndc v2.1, solo consulta; nunca el teléfono ni la dirección). Lo que contesta queda en memoria
+     mientras Flota esté abierta, por «letra|número»: { encontrado, nombre, sedes: [{ cod, nombre, mun }] }, las sedes por su código */
+  ter: new Map(),
+  terClave(tipo, id) { return (this.TIPO_ID[tipo] || '') + '|' + String(id == null ? '' : id).replace(/[^A-Za-z0-9]/g, '').toUpperCase(); },
+  /* Le pregunta al RNDC por los que todavía no están en memoria (cada uno: { tipo: 'NIT' o 'CC', id }), 25 a lo sumo. Devuelve lo que
+     contestó, o null si no hubo que preguntar; si no se pudo, lanza como pedir() */
+  async traerTerceros(ps) {
+    const lista = [], vistos = new Set();
+    ps.forEach(p => {
+      const k = this.terClave(p.tipo, p.id), [tipo, id] = k.split('|');
+      if (/^[A-Z0-9]{3,15}$/.test(id) && !this.ter.has(k) && !vistos.has(k) && lista.length < 25) { vistos.add(k); lista.push({ tipo, id }); }
+    });
+    if (!lista.length) return null;
+    const j = await this.pedir({ accion: 'terceros', nit: this.cfg().nit, terceros: lista });
+    const n = c => (/^\d+$/.test(c) ? +c : Infinity);
+    (j.terceros || []).forEach(x => {
+      if (!x || !x.ok) return;
+      const sedes = (Array.isArray(x.sedes) ? x.sedes : []).map(s => ({ cod: String(s.cod || ''), nombre: String(s.nombre || ''), mun: String(s.mun || '') }))
+        .sort((a, b) => n(a.cod) - n(b.cod) || a.cod.localeCompare(b.cod));
+      this.ter.set(String(x.tipo || '') + '|' + String(x.id || ''), { encontrado: Boolean(x.encontrado), nombre: String(x.nombre || ''), sedes });
+    });
+    return j;
+  },
+  /* Por qué no se pudo: lo del tercero, si la función contestó por cada uno; si no, lo de pedir() */
+  terFalla(e) {
+    const x = e && e.j && Array.isArray(e.j.terceros) ? e.j.terceros.find(t => t && !t.ok && t.mensaje) : null;
+    return x ? String(x.mensaje) : this.errorTxt(e);
+  },
+  /* El municipio de una sede, como sale en la lista del DANE ('' si no es un código conocido) */
+  sedeMun(s) { const d = this.dane8(s && s.mun); return d && d.length === 8 && this.muns().has(d.slice(0, 5)) ? this.munTxt(d) : ''; },
+  terNota(cls, html) { return '<div class="rn-ter-n rn-ter-' + cls + '">' + Icon(cls === 'ok' ? 'check' : cls, '', 13) + '<span>' + html + '</span></div>'; },
+  /* Lo del RNDC en el recuadro: que no está, o el nombre con sus sedes (marcada, la del código que tiene ahora) */
+  terHtml(m, k) {
+    const p = this.leerParte(m, k, false), z = this.ter.get(this.terClave(p.tipo, p.id)), cc = p.tipo === 'CC';
+    if (!z) return '';
+    /* Un NIT de empresa de 9 números es, casi siempre, uno sin el dígito de verificación */
+    if (!z.encontrado) return this.terNota('warn', (cc ? 'Esta cédula' : 'Este NIT') + ' no está en la lista de terceros de la empresa en el RNDC.' +
+      (!cc && /^[89]\d{8}$/.test(p.id) ? ' Revise que lleve el dígito de verificación pegado al final.' : ''));
+    const c = this.cod(p.cod), n = z.sedes.length;
+    const sede = (s, i) => {
+      const on = c != null && this.cod(s.cod) === c, mun = this.sedeMun(s);
+      return '<button type="button" class="rn-sede' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-act="rnSedeTer" data-v="' + k + '" data-i="' + i + '">' +
+        '<b>' + esc(s.cod || '—') + '</b><span>' + esc(s.nombre || 'Sin nombre') + '</span>' + (mun ? '<small>' + esc(mun) + '</small>' : '') + '</button>';
+    };
+    const sinSede = n && !z.sedes.some(s => c != null && this.cod(s.cod) === c);
+    return this.terNota('ok', 'En el RNDC: <b>' + esc(z.nombre || 'sin el nombre') + '</b>' + (!n ? ', sin sedes.' : n === 1 ? ', con una sede.' : ', con ' + n + ' sedes.') +
+        (!sinSede ? '' : c == null ? (n === 1 ? ' Escójala para ponerla en esta ruta:' : ' Escoja la de esta ruta:')
+          : n === 1 ? ' Su sede tiene otro código: escójala si es la de esta ruta.' : ' Ninguna tiene el código ' + esc(c) + ': escoja la de esta ruta.')) +
+      (n ? '<div class="rn-sedes">' + z.sedes.map(sede).join('') + '</div>' : '');
+  },
+  terMostrar(m, k) { const b = $('#rr' + k + 'Ter', m); if (b) { b.innerHTML = this.terHtml(m, k); b.hidden = !b.innerHTML; } },
+  terLimpiar(m, k) { const b = $('#rr' + k + 'Ter', m); if (b && !b.hidden) { b.innerHTML = ''; b.hidden = true; } },
+  /* «Buscar en el RNDC»: el nombre y las sedes del NIT o la cédula que está escrito. Si tiene una sola sede, o una con el código que ya
+     tiene la ruta, se pone sola; si no, se escoge de la lista */
+  async buscarTer(el) {
+    const m = el.closest('.modal-bd'), k = el.dataset.v, box = m && $('#rr' + k + 'Ter', m);
+    if (!box || el.disabled) return;
+    const mostrar = html => { box.innerHTML = html; box.hidden = !html; };
+    const p = this.leerParte(m, k, false), clave = this.terClave(p.tipo, p.id);
+    if (!/^\d{3,15}$/.test(p.id)) {
+      mostrar(this.terNota('warn', 'Escriba primero ' + (p.tipo === 'CC' ? 'el número de la cédula.' : 'el NIT, con el dígito de verificación pegado al final.')));
+      $('#rr' + k + 'Id', m).focus();
+      return;
+    }
+    if (!this.ter.has(clave)) {
+      const antes = el.innerHTML;
+      el.disabled = true;
+      el.innerHTML = '<span class="spin"></span>Buscando…';
+      mostrar('');
+      let falla = '';
+      try { const j = await this.traerTerceros([p]); if (!this.ter.has(clave)) falla = j ? this.terFalla({ j }) : 'No contestó.'; }
+      catch (e) { falla = this.terFalla(e); }
+      el.disabled = false;
+      el.innerHTML = antes;
+      if (!m.isConnected) return;
+      const q = this.leerParte(m, k, false);
+      /* Si mientras tanto se cambió el número, lo que llegó ya no es de este */
+      if (this.terClave(q.tipo, q.id) !== clave) return;
+      if (falla) { mostrar(this.terNota('warn', '<b>No se pudo traer del RNDC.</b> ' + esc(falla))); return; }
+    }
+    const z = this.ter.get(clave), c = this.cod(this.leerParte(m, k, false).cod);
+    const s = z.encontrado && (z.sedes.length === 1 ? z.sedes[0] : z.sedes.find(x => c != null && this.cod(x.cod) === c));
+    if (z.encontrado && (s || !z.sedes.length)) this.ponerSede(m, k, z, s || null);
+    else mostrar(this.terHtml(m, k));
+  },
+  escogerSede(el) {
+    const m = el.closest('.modal-bd'), k = el.dataset.v;
+    if (!m) return;
+    const p = this.leerParte(m, k, false), z = this.ter.get(this.terClave(p.tipo, p.id)), s = z && z.sedes[+el.dataset.i];
+    if (s) this.ponerSede(m, k, z, s);
+  },
+  /* Pone en el recuadro el nombre del RNDC y, si hay, la sede: su código, su nombre (el lugar) y su municipio. Si el municipio era otro,
+     lo dice */
+  ponerSede(m, k, z, s) {
+    const $k = id => $('#rr' + k + id, m), val = (id, v) => { const el = $k(id); if (el) el.value = v == null ? '' : v; };
+    if (z.nombre) val('Nom', z.nombre);
+    let antes = '';
+    if (s) {
+      val('Cod', s.cod);
+      if ($k('Sede')) val('Sede', s.nombre);
+      const mun = this.sedeMun(s), el = $k('Mun');
+      if (el && mun) {
+        const d0 = this.dane(el.value);
+        if (d0 && d0 !== this.dane(mun)) antes = this.munTxt(d0);
+        el.value = mun;
+      }
+    }
+    m._revisar();
+    const b = $k('Ter');
+    b.innerHTML = this.terHtml(m, k) + (antes ? this.terNota('info', 'El municipio decía ' + esc(antes) + ': ahora es el de la sede.') : '');
+    b.hidden = false;
   },
   guardarRuta(el) {
     const m = el.closest('.modal-bd'), r = m && Rutas.ruta(m._id);
@@ -35300,6 +35479,8 @@ Object.assign(Acciones, {
   rnRuta(el) { Rndc.abrirRuta(el.dataset.v); },
   rnGuardarRuta(el) { Rndc.guardarRuta(el); },
   rnLlenarRuta(el) { Rndc.llenarRuta(el); },
+  rnBuscarTer(el) { Rndc.buscarTer(el); },
+  rnSedeTer(el) { Rndc.escogerSede(el); },
   rnGuardar(el) { Rndc.guardar(el); },
   rnMandar(el) { Rndc.mandar(el); },
   rnAnular(el) { Rndc.anular(el); },
