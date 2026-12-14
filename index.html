@@ -34111,7 +34111,9 @@ const Rndc = {
     o.placa = u ? this.pl(UI.placaTxt(u)) : null;
     o.remolque = rem ? this.pl(UI.placaTxt(rem)) : 'no';
     o.conductor = c ? txt(this.dig(c.escrito ? x.cedula : c.cedula)) : null;
-    o.titular = ter ? txt(this.dig(x.titularId)) : txt(this.dig(cfg.nit));
+    /* El titular con su tipo: «N 9006464143», «C 1000000009» o, si en la pestaña «RNDC» del camión falta escoger, «? 1000000009» */
+    const tid = this.dig(ter ? x.titularId : cfg.nit);
+    o.titular = tid ? (ter ? this.TIPO_ID[x.titularTipo] || '?' : 'N') + ' ' + tid : null;
     const k = this.cuenta(x);
     Object.assign(o, { flete: ter ? (x.flete ? String(Math.round(x.flete)) : null) : '0', rete: ter ? (x.flete ? String(k.rt) : null) : '0',
       ica: ter ? this.icaMil() : '0', anticipo: String(Math.round(x.anticipo || 0)) });
@@ -34133,7 +34135,7 @@ const Rndc = {
     }
     if (g.man) {
       Object.assign(o, { placa: this.pl(b.numplaca) || null, remolque: this.pl(b.numplacaremolque) || 'no', conductor: this.dig(b.numidconductor) || null,
-        titular: this.dig(b.numidtitularmanifiesto) || null, origen: this.dane8(b.codmunicipioorigenmanifiesto), destino: this.dane8(b.codmunicipiodestinomanifiesto),
+        titular: this.dig(b.numidtitularmanifiesto) ? (txt(b.codidtitularmanifiesto) || '?').toUpperCase() + ' ' + this.dig(b.numidtitularmanifiesto) : null, origen: this.dane8(b.codmunicipioorigenmanifiesto), destino: this.dane8(b.codmunicipiodestinomanifiesto),
         flete: this.pesos(b.valorfletepactadoviaje), rete: this.pesos(b.retencionfuentemanifiesto), ica: this.num(b.retencionicamanifiestocarga) || '0',
         anticipo: this.pesos(b.valoranticipomanifiesto), pagoMun: this.dane8(b.codmunicipiopagosaldo), pagoF: this.fecha(b.fechapagosaldomanifiesto) || null,
         cargue: txt(b.codresponsablepagocargue), descargue: txt(b.codresponsablepagodescargue) });
@@ -34197,11 +34199,14 @@ const Rndc = {
     if (k === 'remolque') return esc(x === 'no' ? 'Sin remolque' : x);
     if (k === 'conductor') { const n = this.quienEs(x); return (n ? esc(n) + '<small>CC ' + esc(this.idTxt(x)) + '</small>' : esc('CC ' + this.idTxt(x)) + '<small>No está en Conductores</small>'); }
     if (k === 'titular') {
-      /* El camión de tercero con ese titular (escrito o de la tarjeta), con el nombre que tiene en el RNDC, el de la tarjeta o el de quien presta el servicio */
-      const c = this.cfg(), u = Datos.unidades.find(z => z.tercero && this.titularDe(z).id === x), z = u ? this.nomGuardado(u, x) : null;
-      const n = x === this.dig(c.nit) ? c.nombre : u ? (z && z.n) || (this.titularDe(u).de === 'tarjeta' && this.propTarjeta(u)) || u.tercero.quien || '' : '';
-      const id = esc((x === this.dig(c.nit) ? 'NIT ' : 'NIT o CC ') + this.idTxt(x));
-      return n ? esc(n) + '<small>' + id + '</small>' : id;
+      /* «N 900…», «C 1…» o «? 1…» (sin escoger el tipo en el camión). Con el nombre: el de la empresa, o el del camión de tercero que tiene
+         ese titular en su pestaña «RNDC», con el nombre que tiene en el RNDC o, si no se ha buscado, el de quien presta el servicio */
+      const p = String(x).split(' '), tc = p.length > 1 ? p[0] : '?', id = p.length > 1 ? p[1] : p[0], c = this.cfg();
+      const u = Datos.unidades.find(z => z.tercero && this.titularDe(z).id === id), z = u ? this.nomTit(u, this.titularDe(u)) : null;
+      const n = id === this.dig(c.nit) ? c.nombre : u ? (z && z.n) || u.tercero.quien || '' : '';
+      const ti = esc(({ N: 'NIT ', C: 'CC ' }[tc] || (tc === '?' ? '' : 'Código ' + tc + ' · ')) + this.idTxt(id)) +
+        (tc === '?' ? ' · <span class="rn-falta">sin escoger si es cédula o NIT</span>' : '');
+      return n ? esc(n) + '<small>' + ti + '</small>' : ti;
     }
     if (['origen', 'destino', 'pagoMun'].includes(k)) { const n = this.munTxt(x); return esc(n) + (n !== x ? '<small>DANE ' + esc(x) + '</small>' : ''); }
     if (['flete', 'rete', 'anticipo'].includes(k)) return esc(Money.format(+x));
@@ -34566,22 +34571,26 @@ const Rndc = {
 
   /* ---------------- La ventana de un viaje ---------------- */
   /* Lo que se manda: lo guardado o, si no hay nada, lo que propone Flota con la ruta y el viaje. Mientras Flota solo compara, de uno que
-     ya está en el RNDC solo cuenta lo que se escribe en cada viaje (el flete, el anticipo y los documentos del tercero): lo demás sale
+     ya está en el RNDC solo cuenta lo que se escribe en cada viaje (el flete y el anticipo): lo demás sale
      otra vez de Rutas y de la ruta, como lo dice la ventana */
   valores(v) {
-    const d = this.doc(v), g = d && d.datos && !d.anulada ? d.datos : null, yaEsta = this.compara() && this.estado(v) === 'ok';
-    if (g && !yaEsta) return Object.assign({}, g);
-    const r = this.ruta(v), dr = this.deRuta(r) || {}, u = Q.unidad(v.unidad), t = (u && u.tercero) || null, cfg = this.cfg(), h = v.hora || '06:00';
+    const d = this.doc(v), g = d && d.datos && !d.anulada ? d.datos : null, yaEsta = this.compara() && this.estado(v) === 'ok', u = Q.unidad(v.unidad);
+    /* El titular y la cédula del conductor de un tercero salen siempre de la pestaña «RNDC» del camión, aunque el viaje ya se haya
+       guardado (Juan, 14/12/2026: «lo que confirme yo ahí es lo que va a tomar») */
+    const cam = this.delCamion(u);
+    if (g && !yaEsta) return Object.assign({}, g, cam);
+    const r = this.ruta(v), dr = this.deRuta(r) || {}, t = (u && u.tercero) || null, cfg = this.cfg(), h = v.hora || '06:00';
     const pc = dr.pactoC != null ? dr.pactoC : 6, pd = dr.pactoD != null ? dr.pactoD : 2, fin = this.sumar(v.fecha, h, pc + (dr.horasViaje != null ? dr.horasViaje : 3));
     const pr = this.peso(v), kg = pr != null ? Rutas.kg(pr) : v.ton != null ? Math.round(v.ton * 1000) : r && r.ton != null ? Math.round(r.ton * 1000) : null;
     const x = { kg, ccF: v.fecha, ccH: h, cdF: fin.f, cdH: fin.h, pc, pd, flete: t ? null : 0, anticipo: 0, pagoF: Rutas.mas(v.fecha, +cfg.diasPago || 0),
-      cargue: cfg.cargue, descargue: cfg.descargue, titularId: t ? String(t.doc || this.docTarjeta(u)) : '', cedula: t ? String(t.cedula || '') : '' };
-    if (g) ['flete', 'anticipo', 'titularId', 'cedula'].forEach(k => { if (g[k] != null && g[k] !== '') x[k] = g[k]; });
+      cargue: cfg.cargue, descargue: cfg.descargue };
+    Object.assign(x, cam);
+    if (g) ['flete', 'anticipo'].forEach(k => { if (g[k] != null && g[k] !== '') x[k] = g[k]; });
     return x;
   },
   /* Cada valor con su campo, para volver a ponerlo (al abrir otra vez la ventana con lo que ya se había escrito) */
   CAMPOS: [['kg', '#rnKg'], ['ccF', '#rnCcF'], ['ccH', '#rnCcH'], ['cdF', '#rnCdF'], ['cdH', '#rnCdH'], ['pc', '#rnPc'], ['pd', '#rnPd'], ['flete', '#rnFl'],
-    ['anticipo', '#rnAn'], ['pagoF', '#rnPf'], ['cargue', '#rnCp'], ['descargue', '#rnDp'], ['titularId', '#rnTit'], ['cedula', '#rnCed']],
+    ['anticipo', '#rnAn'], ['pagoF', '#rnPf'], ['cargue', '#rnCp'], ['descargue', '#rnDp']],
   leer(m) {
     const x = Object.assign({}, m._x), el = s => $(s, m), val = s => el(s).value.trim(), dig = s => val(s).replace(/\D/g, '');
     if (el('#rnKg')) x.kg = dig('#rnKg') ? +dig('#rnKg') : null;
@@ -34589,8 +34598,6 @@ const Rndc = {
     [['pc', '#rnPc'], ['pd', '#rnPd']].forEach(([k, s]) => { if (el(s)) x[k] = val(s) === '' ? null : +val(s); });
     if (el('#rnFl')) x.flete = Money.leer(val('#rnFl'));
     if (el('#rnAn')) x.anticipo = Money.leer(val('#rnAn')) || 0;
-    if (el('#rnTit')) x.titularId = dig('#rnTit');
-    if (el('#rnCed')) x.cedula = dig('#rnCed');
     return x;
   },
   /* Lo que de verdad falta para mandarlo: sin eso el RNDC no lo recibe */
@@ -34600,7 +34607,11 @@ const Rndc = {
     if (!u) f.push('el camión');
     if (!c) f.push('el conductor');
     else if (c.escrito ? !x.cedula : !c.cedula) f.push('la cédula del conductor');
-    if (Q.tercero(u)) { if (!x.titularId) f.push('el NIT o la cédula del dueño del camión'); if (!x.flete) f.push('el flete'); }
+    if (Q.tercero(u)) {
+      if (!x.titularId) f.push('el NIT o la cédula del dueño del camión');
+      else if (!x.titularTipo) f.push('el tipo del titular (cédula o NIT)');
+      if (!x.flete) f.push('el flete');
+    }
     if (!x.kg) f.push('la cantidad');
     if (!x.ccF || !x.ccH || !x.cdF || !x.cdH) f.push('las citas de cargue y descargue');
     return f;
@@ -34688,7 +34699,8 @@ const Rndc = {
           u ? esc((u.clase || '') + (ter ? ' · de ' + (u.tercero.quien || 'un tercero') : ' · propio')) : '') +
         this.dato('Remolque', rem ? esc(UI.placaTxt(rem)) : '<span class="txt-3">Sin remolque</span>', rem ? esc(rem.clase || '') : '') +
         this.dato('Conductor', c ? esc(c.nombre) : '<span class="txt-3">Sin conductor</span>',
-          c ? (c.escrito ? 'Del tercero: no está en RH' : c.cedula ? 'CC ' + esc(this.idTxt(c.cedula)) : '<span class="rn-falta">Sin cédula en Conductores</span>') : '') +
+          c ? (c.escrito ? (x.cedula ? 'CC ' + esc(this.idTxt(x.cedula)) + ' · del tercero' : '<span class="rn-falta">Sin cédula en el camión</span>')
+            : c.cedula ? 'CC ' + esc(this.idTxt(c.cedula)) : '<span class="rn-falta">Sin cédula en Conductores</span>') : '') +
         this.dato('Sale', esc(Rutas.diaSem(v.fecha) + ' ' + Rutas.dia(v.fecha)), esc(this.horaTxt(v.hora))) +
         this.dato('Peso', esc(this.peso(v) != null ? Rutas.kgTxt(v.pesoReal) : v.ton != null ? Rutas.tonTxt(v.ton) : '—'), this.peso(v) != null ? 'En báscula' : 'Programado') +
         this.dato('En Rutas', esc((Rutas.ESTADOS[v.estado] || ['—'])[0]), '') + '</div></div>';
@@ -34720,15 +34732,17 @@ const Rndc = {
         this.campo('Horas para descargar', '<input class="inp rn-h" type="number" min="0" max="72" step="0.5" id="rnPd" value="' + attr(x.pd == null ? '' : x.pd) + '"' + dis + '>', 'Pactadas con el generador') +
         '<div class="field rn-f2"><div class="hint">Las citas salen de la hora del viaje y de lo que suele durar la ruta. Cámbielas si este viaje es distinto.</div></div></div></div>';
 
+    /* El titular de un tercero, de la pestaña «RNDC» del camión: con el nombre que tiene en el RNDC, si se buscó */
+    const tit = ter ? this.titularDe(u) : null, zT = tit && tit.id ? this.nomTit(u, tit) : null;
+    const titTxt = !tit ? '' : !tit.id ? '<span class="rn-falta">Falta en el camión</span>'
+      : esc((tit.tipo === 'NIT' ? 'NIT ' : tit.tipo === 'CC' ? 'CC ' : '') + this.idTxt(tit.id)) + (tit.tipo ? '' : ' · <span class="rn-falta">falta: cédula o NIT</span>');
     const secMan = '<div class="rn-sec">' + this.secH('clipboard', 'Manifiesto', 'El viaje del camión con esa carga', nro + '<span id="rnPillM">' + this.pill('manifiesto', dv) + '</span>') +
       '<div class="rn-datos">' +
-        this.dato('Titular', esc(ter ? u.tercero.quien || 'El dueño del camión' : cfg.nombre), ter ? 'El dueño del camión' : cfg.nit ? 'NIT ' + esc(this.idTxt(cfg.nit)) : '') +
+        this.dato('Titular', esc(ter ? (zT && zT.n) || u.tercero.quien || 'El dueño del camión' : cfg.nombre), ter ? titTxt : cfg.nit ? 'NIT ' + esc(this.idTxt(cfg.nit)) : '') +
         this.dato('Origen', esc(dr ? dr.remitente.mun : '—'), '') + this.dato('Destino', esc(dr ? dr.destinatario.mun : '—'), '') + '</div>' +
       (ter
-        ? '<div class="row rn-campos">' + this.campo('NIT o cédula del dueño', '<input class="inp" id="rnTit" inputmode="numeric" autocomplete="off" value="' + attr(x.titularId || '') + '"' + dis + '>',
-            'Queda guardado en el camión') +
-          (c && c.escrito ? this.campo('Cédula de ' + esc(Rutas.cortoNombre(c.nombre)), '<input class="inp" id="rnCed" inputmode="numeric" autocomplete="off" value="' + attr(x.cedula || '') + '"' + dis + '>',
-            'El conductor del tercero no está en RH') : '') + '</div>' +
+        ? '<div class="rn-ruta-n rn-cam-n">' + Icon('info', '', 12) + '<span>El titular y la cédula del conductor salen de la pestaña «RNDC» del camión: si cambiaron, se corrigen allá.</span>' +
+            '<button type="button" class="btn btn-ghost btn-sm" data-act="rnFicha" data-u="' + attr(u.id) + '">' + Icon('truck', '', 12) + 'Datos del camión</button></div>' +
           '<div class="rn-pago"><div class="rn-pago-i">' +
             '<div class="row">' + this.campo('Flete pactado', '<input class="inp" id="rnFl" data-pesos inputmode="numeric" autocomplete="off" placeholder="Ej.: 2.080.000" value="' + attr(Money.campo(x.flete)) + '"' + dis + '>') +
               this.campo('Anticipo', '<input class="inp" id="rnAn" data-pesos inputmode="numeric" autocomplete="off" value="' + attr(Money.campo(x.anticipo)) + '"' + dis + '>') + '</div>' +
@@ -34804,16 +34818,13 @@ const Rndc = {
     const m = el.closest('.modal-bd'), v = m && Rutas.viaje(m._id);
     if (!v || el.disabled) return;
     if (!this.puedeEditar()) { Toast.show('Guardar necesita el permiso de editar.', 'warn'); return; }
-    const d = this.rehacer(v), x = this.leer(m), t = (Q.unidad(v.unidad) || {}).tercero;
+    const d = this.rehacer(v), x = this.leer(m);
+    /* El titular y la cédula del conductor no quedan en el viaje: salen siempre del camión (ver valores) */
+    ['titularId', 'titularTipo', 'cedula'].forEach(k => delete x[k]);
     d.datos = x;
     d.f = this.ahora();
     if (!d.numero) { d.placa = this.pl(Rutas.placa(v.unidad)); d.fechaViaje = v.fecha; }
     ['remesa', 'manifiesto'].forEach(p => { if (!d[p]) d[p] = { estado: 'guardada' }; });
-    /* El NIT del dueño y la cédula del conductor del tercero quedan en el camión, para los que vienen */
-    if (t) {
-      if (x.titularId) { if (x.titularId === this.docTarjeta(Q.unidad(v.unidad))) delete t.doc; else t.doc = x.titularId; }
-      if (x.cedula) t.cedula = x.cedula;
-    }
     Sincro.tocar();
     Modal.cerrar(m);
     Router.pintar(true);
@@ -35729,35 +35740,57 @@ const Rndc = {
      de nuevo… que sí solo sea un apartado para yo ver eso». La pestaña «RNDC» de la ficha de cada camión junta lo que Flota pone en sus
      manifiestos: la placa, el remolque, el titular y el conductor, con el nombre con que el RNDC tiene al titular y al conductor («Buscar
      en el RNDC», solo el nombre, con flota-rndc v2.1). Cada dato se cambia donde ya estaba: el remolque y el conductor, en la ficha; el
-     titular de un tercero, aquí. Nada se escribe dos veces: si el titular no se ha escrito, sale de la tarjeta («Identificación») */
+     titular de un tercero, aquí, con su tipo (cédula o NIT, como en el RNDC). Y el mismo día: «que no se tome ningún dato para el RNDC que
+     no sea de ese apartado… lo que confirme yo ahí es lo que va a tomar». Por eso el titular ya no sale de la tarjeta («Identificación»
+     de la ficha), y ni el titular ni la cédula del conductor de un tercero se escriben en la ventana del viaje: solo aquí */
   aplicaFicha(u) { return Boolean(u && u.tipo === 'carga'); },
-  /* La identificación del propietario en la tarjeta (el dato «Identificación» de la ficha), solo los números; '' si no parece una */
-  docTarjeta(u) { const d = this.dig(((u && u.ficha) || {})['Identificación']); return /^\d{5,15}$/.test(d) ? d : ''; },
-  propTarjeta(u) { return String(((u && u.ficha) || {})['Propietario'] || '').trim(); },
-  /* El titular del manifiesto: la empresa en los camiones propios; en los de terceros, el escrito o, si no hay, el de la tarjeta */
+  /* El titular del manifiesto: la empresa, con su NIT, en los camiones propios; en los de terceros, el escrito aquí, con su tipo ('CC' o
+     'NIT'; '' si todavía no se ha escogido) */
   titularDe(u) {
-    if (!Q.tercero(u)) { const c = this.cfg(); return { id: this.dig(c.nit), de: 'empresa', nombre: c.nombre }; }
-    const e = this.dig((u.tercero || {}).doc), tj = this.docTarjeta(u);
-    return e ? { id: e, de: 'escrito' } : tj ? { id: tj, de: 'tarjeta' } : { id: '', de: '' };
+    if (!Q.tercero(u)) { const c = this.cfg(); return { id: this.dig(c.nit), tipo: 'NIT', de: 'empresa', nombre: c.nombre }; }
+    const t = u.tercero || {}, id = this.dig(t.doc);
+    return { id, tipo: id && this.TIPO_ID[t.docTipo] ? t.docTipo : '', de: id ? 'escrito' : '' };
   },
+  /* Lo del camión que va en el manifiesto de un tercero (para la ventana del viaje y para comparar): solo de esta pestaña */
+  delCamion(u) {
+    if (!Q.tercero(u)) return { titularId: '', titularTipo: '', cedula: '' };
+    const tit = this.titularDe(u);
+    return { titularId: tit.id, titularTipo: tit.tipo, cedula: this.dig(u.tercero.cedula) };
+  },
+  /* «C.C. 1000000009» · «NIT 900111222», como se escribe */
+  docTxt(tipo, id) { return (tipo === 'NIT' ? 'NIT ' : tipo === 'CC' ? 'C.C. ' : '') + id; },
   /* El conductor del camión con su cédula: la escrita en la ficha, si es de un tercero; la de RH, si no */
   condFicha(u) {
     const c = Q.conductorDe(u);
     return c ? { nombre: c.nombre, ced: this.dig(c.escrito ? (u.tercero || {}).cedula : c.cedula), escrito: Boolean(c.escrito) } : null;
   },
-  /* Lo que contestó el RNDC por cada número, guardado en el camión (en su «extra»): { '900123456': { n: 'NOMBRE', f: '2026-12-14' } } o
-     { no: true, f } si no está en la lista de terceros de la empresa */
-  nomGuardado(u, id) { const z = id && u.rndcNom && typeof u.rndcNom === 'object' ? u.rndcNom[id] : null; return z && typeof z === 'object' ? z : null; },
-  nomLinea(u, id) {
-    const z = this.nomGuardado(u, id), f = z && z.f ? '<span class="txt-3"> · buscado el ' + esc(Fecha.corta(z.f)) + '</span>' : '';
+  /* Lo que contestó el RNDC por cada tipo y número, guardado en el camión (en su «extra») con la clave de terClave: { 'N|900123456':
+     { n: 'NOMBRE', f: '2026-12-14' } }, o { no: true, f } si no está en la lista de terceros de la empresa. «|900123456»: buscado sin el tipo */
+  nomGuardado(u, tipo, id) {
+    const z = id && u.rndcNom && typeof u.rndcNom === 'object' ? u.rndcNom[this.terClave(tipo, id)] : null;
+    return z && typeof z === 'object' ? z : null;
+  },
+  /* El del titular: con su tipo, si ya se escogió */
+  nomTit(u, tit) { return this.nomGuardado(u, tit.tipo || '', tit.id); },
+  nomLinea(z, no) {
+    const f = z && z.f ? '<span class="txt-3"> · buscado el ' + esc(Fecha.corta(z.f)) + '</span>' : '';
     if (!z) return '<div class="rn-fi-s rn-fi-gris">' + Icon('search', '', 12) + '<span>En el RNDC: sin buscar</span></div>';
-    if (z.no) return '<div class="rn-fi-s rn-fi-warn">' + Icon('warn', '', 12) + '<span>No está en la lista de terceros de la empresa en el RNDC' + f + '</span></div>';
+    if (z.no) return '<div class="rn-fi-s rn-fi-warn">' + Icon('warn', '', 12) + '<span>' + (no || 'No está en la lista de terceros de la empresa en el RNDC') + f + '</span></div>';
     return '<div class="rn-fi-s rn-fi-ok">' + Icon('check', '', 12) + '<span>En el RNDC: <b>' + esc(z.n || 'sin el nombre') + '</b>' + f + '</span></div>';
+  },
+  /* El titular: si con el tipo escogido no está pero sin el tipo sí, el tipo no es el que tiene en el RNDC. Un NIT de 9 números que no
+     está es, casi siempre, uno sin el dígito de verificación (como en los datos de la ruta) */
+  nomLineaTit(u, tit) {
+    const z = this.nomTit(u, tit), sin = tit.tipo ? this.nomGuardado(u, '', tit.id) : null;
+    const no = !z || !z.no ? '' : sin && !sin.no ? 'En el RNDC está como <b>' + esc(sin.n || 'sin el nombre') + '</b>, pero no con ' +
+        (tit.tipo === 'NIT' ? 'NIT: revise si es cédula' : 'cédula: revise si es NIT')
+      : tit.tipo === 'NIT' && /^[89]\d{8}$/.test(tit.id) ? 'No está en la lista de terceros de la empresa en el RNDC. Revise que lleve el dígito de verificación pegado al final' : '';
+    return this.nomLinea(z, no);
   },
   tabFicha(u) {
     if (!this.aplicaFicha(u)) return UI.card('RNDC', UI.empty('truck', 'Solo los camiones', 'Los datos del RNDC son de los vehículos de carga.'));
     const ter = Q.tercero(u), rem = u.remolque ? Q.unidad(u.remolque) : null, tit = this.titularDe(u), c = this.condFicha(u), puede = this.puedeEditar();
-    const sinRem = (this.cfg().sinRem || []).includes(u.id), tj = this.docTarjeta(u), prop = this.propTarjeta(u);
+    const sinRem = (this.cfg().sinRem || []).includes(u.id);
     const btn = (act, txt, ic) => puede ? '<button type="button" class="btn btn-sm" data-act="' + act + '" data-u="' + attr(u.id) + '">' + Icon(ic || 'lapiz', '', 12) + txt + '</button>' : '';
     const sub = (html, cls) => '<div class="rn-fi-s' + (cls ? ' ' + cls : '') + '"><span>' + html + '</span></div>';
     const fila = (ic, k, que, val, mas, accion) => '<div class="rn-fi-r"><div class="rn-fi-k">' + Icon(ic, '', 15) + '<div><b>' + k + '</b><small>' + que + '</small></div></div>' +
@@ -35767,18 +35800,17 @@ const Rndc = {
     if (!ter) { vTit = '<b class="rn-fi-n">' + esc(tit.nombre || 'La empresa') + '</b>'; mTit = sub('NIT ' + esc(tit.id || '—') + ' · de «Datos del RNDC»'); }
     else if (!tit.id) {
       vTit = '<b class="rn-fi-n rn-fi-falta">Falta</b>';
-      mTit = sub('Escriba el NIT o la cédula del dueño. Si llena la «Identificación» del propietario en la ficha (la de la tarjeta), Flota la toma de allá.');
+      mTit = sub('Escriba si es cédula o NIT y el número del dueño, con «Escribir».');
     } else {
-      vTit = '<b class="rn-fi-n">' + esc(tit.id) + '</b>';
-      mTit = sub(tit.de === 'tarjeta' ? 'De la tarjeta' + (prop ? ': ' + esc(prop) : '') + ' («Identificación» en la ficha)'
-        : 'Escrito aquí' + (tj && tj !== tit.id ? ' · la tarjeta dice ' + esc(tj) + (prop ? ' (' + esc(prop) + ')' : '') : '')) + this.nomLinea(u, tit.id);
+      vTit = '<b class="rn-fi-n">' + esc(this.docTxt(tit.tipo, tit.id)) + '</b>';
+      mTit = (tit.tipo ? '' : sub('<span class="rn-fi-falta">Falta escoger si es cédula o NIT.</span> Escójalo con «Cambiar».')) + this.nomLineaTit(u, tit);
     }
     /* El conductor */
     let vCond, mCond;
     if (!c) { vCond = '<b class="rn-fi-n rn-fi-falta">Sin conductor</b>'; mCond = sub(ter ? 'Escriba el del tercero, con su cédula.' : 'Asígnelo con «Cambiar».'); }
     else {
       vCond = '<b class="rn-fi-n">' + esc(c.nombre) + '</b>';
-      mCond = c.ced ? sub('C.C. ' + esc(c.ced) + ' · ' + (c.escrito ? 'escrita en la ficha (es de un tercero)' : 'de Recursos Humanos')) + this.nomLinea(u, c.ced)
+      mCond = c.ced ? sub('C.C. ' + esc(c.ced) + ' · ' + (c.escrito ? 'escrita en la ficha (es de un tercero)' : 'de Recursos Humanos')) + this.nomLinea(this.nomGuardado(u, 'CC', c.ced))
         : sub('<span class="rn-fi-falta">Falta la cédula.</span> ' + (c.escrito ? 'Escríbala con «Cambiar».' : 'Está en Recursos Humanos sin cédula.'));
     }
     /* El remolque */
@@ -35793,14 +35825,16 @@ const Rndc = {
     const buscar = this.fichaPide(u).length && puede;
     return UI.card('Datos del RNDC', cuerpo, { flush: true, sub: 'Lo que Flota pone en los manifiestos de este camión',
         act: buscar ? '<button type="button" class="btn btn-sm" data-act="rnFichaBuscar" data-u="' + attr(u.id) + '">' + Icon('search', '', 12) + 'Buscar en el RNDC</button>' : '' }) +
-      '<div class="alert a-info mt16">' + Icon('info') + '<div>Flota usa estos datos al comparar con el RNDC. «Buscar en el RNDC» trae el nombre con que el RNDC tiene ' +
-        (ter ? 'al titular y al conductor' : 'al conductor') + ': solo pregunta, no cambia nada allá.</div></div>';
+      '<div class="alert a-info mt16">' + Icon('info') + '<div>Lo del camión que va al RNDC sale solo de aquí, no de la tarjeta de propiedad. ' +
+        '«Buscar en el RNDC» trae el nombre con que el RNDC tiene ' + (ter ? 'al titular y al conductor' : 'al conductor') + ': solo pregunta, no cambia nada allá.</div></div>';
   },
-  /* A quiénes se les busca el nombre: al titular de un tercero (sin el tipo, porque puede ser cédula o NIT) y al conductor (cédula) */
+  /* A quiénes se les busca el nombre: al titular de un tercero, con su tipo y también sin él (así se sabe si el tipo escogido no es el
+     que tiene en el RNDC), y al conductor (cédula). Sin repetir: el dueño puede ser también el conductor */
   fichaPide(u) {
-    const ps = [], tit = this.titularDe(u), c = this.condFicha(u);
-    if (Q.tercero(u) && /^\d{3,15}$/.test(tit.id)) ps.push({ tipo: '', id: tit.id });
-    if (c && /^\d{3,15}$/.test(c.ced)) ps.push({ tipo: 'CC', id: c.ced });
+    const ps = [], tit = this.titularDe(u), c = this.condFicha(u), ya = new Set();
+    const pon = (tipo, id) => { const k = this.terClave(tipo, id); if (!ya.has(k)) { ya.add(k); ps.push({ tipo, id }); } };
+    if (Q.tercero(u) && /^\d{3,15}$/.test(tit.id)) { if (tit.tipo) pon(tit.tipo, tit.id); pon('', tit.id); }
+    if (c && /^\d{3,15}$/.test(c.ced)) pon('CC', c.ced);
     return ps;
   },
   async fichaBuscar(el) {
@@ -35820,51 +35854,61 @@ const Rndc = {
       Toast.show('No se pudo buscar en el RNDC: ' + esc(this.terFalla(e)), 'err');
       return;
     }
-    const nom = Object.assign({}, u.rndcNom && typeof u.rndcNom === 'object' ? u.rndcNom : {});
+    /* Con la clave del tipo y el número; las de antes (solo el número, del 14/12/2026) se quitan */
+    const nom = {};
+    Object.entries(u.rndcNom && typeof u.rndcNom === 'object' ? u.rndcNom : {}).forEach(([k, z]) => { if (k.includes('|')) nom[k] = z; });
     let n = 0;
     ps.forEach(p => {
-      const z = this.ter.get(this.terClave(p.tipo, p.id));
+      const k = this.terClave(p.tipo, p.id), z = this.ter.get(k);
       if (!z) return;
-      nom[p.id] = z.encontrado ? { n: z.nombre, f: hoyISO } : { no: true, f: hoyISO };
+      nom[k] = z.encontrado ? { n: z.nombre, f: hoyISO } : { no: true, f: hoyISO };
       n++;
     });
     if (n) { u.rndcNom = nom; Sincro.tocar(); }
     Router.pintar(true);
     Toast.show(n ? 'Buscado en el RNDC. No se cambió nada allá.' : 'El RNDC no contestó por ninguno.', n ? '' : 'warn');
   },
-  /* El titular de un camión de tercero, escrito aquí. Si queda vacío o igual al de la tarjeta, Flota usa el de la tarjeta */
+  /* El titular de un camión de tercero: si es cédula o NIT, y el número. Lo que quede aquí es lo que va al RNDC */
   ventanaTitular(u) {
     if (!u || !Q.tercero(u)) return;
-    const t = u.tercero, tj = this.docTarjeta(u), prop = this.propTarjeta(u), ya = this.dig(t.doc) || tj;
+    const t = u.tercero, tit = this.titularDe(u), ya = tit.tipo + '|' + tit.id;
+    const pista = tipo => 'El que sale de titular en sus manifiestos, solo los números' + (tipo === 'NIT' ? ', con el dígito de verificación pegado al final, sin guion.' : '.');
     const m = Modal.abrir({
       titulo: 'Titular del manifiesto', sub: esc(UI.placaTxt(u) + (t.quien ? ' · ' + t.quien : '')),
-      cuerpo: '<div class="field"><label for="rnTitF">NIT o cédula del dueño</label><input class="inp" id="rnTitF" inputmode="numeric" maxlength="15" autocomplete="off" value="' +
-          attr(ya) + '" placeholder="Solo los números"><div class="hint">El que sale de titular en sus manifiestos. Si es NIT, con el dígito de verificación pegado al final, sin guion.</div></div>' +
-        '<div class="rn-nota">' + Icon(tj ? 'idcard' : 'info', '', 13) + '<span>' + (tj
-          ? 'En la tarjeta: <b>' + esc(prop || 'el propietario') + '</b> · ' + esc(tj) + '. Si lo deja vacío, Flota usa ese.'
-          : 'La ficha no tiene la «Identificación» del propietario (la de la tarjeta). Si la llena allá, Flota la toma sola.') + '</span></div>',
+      cuerpo: '<div class="field"><label>Tipo de identificación</label><div class="seg" id="rnTitT">' + [['CC', 'Cédula'], ['NIT', 'NIT']]
+          .map(o => '<button type="button" data-v="' + o[0] + '"' + (tit.tipo === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>').join('') + '</div></div>' +
+        '<div class="field mb0"><label for="rnTitF">Número</label><input class="inp" id="rnTitF" inputmode="numeric" maxlength="15" autocomplete="off" value="' +
+          attr(tit.id) + '" placeholder="Solo los números"><div class="hint" id="rnTitH">' + esc(pista(tit.tipo)) + '</div></div>',
       pie: '<button class="btn" data-act="cerrarModal">Cancelar</button><button class="btn btn-primary" data-act="rnGuardarTitular" data-u="' + attr(u.id) + '" disabled>' +
         Icon('save', '', 14) + 'Guardar</button>'
     });
-    const i = $('#rnTitF', m), b = $('[data-act="rnGuardarTitular"]', m);
-    i.addEventListener('input', () => { b.disabled = this.dig(i.value) === ya; });
+    const i = $('#rnTitF', m), b = $('[data-act="rnGuardarTitular"]', m), seg = $('#rnTitT', m);
+    const tipo = () => { const o = $('button.on', seg); return o ? o.dataset.v : ''; };
+    const revisar = () => { b.disabled = tipo() + '|' + this.dig(i.value) === ya; $('#rnTitH', m).textContent = pista(tipo()); };
+    seg.addEventListener('click', ev => {
+      const o = ev.target.closest('button[data-v]');
+      if (!o) return;
+      $$('button', seg).forEach(z => z.classList.toggle('on', z === o));
+      revisar();
+    });
+    i.addEventListener('input', revisar);
     setTimeout(() => i.focus(), 60);
   },
   guardarTitular(el) {
     const m = el.closest('.modal-bd'), u = Q.unidad(el.dataset.u);
     if (!m || !u || !u.tercero || el.disabled) return;
     if (!this.puedeEditar()) { Toast.show('Guardar necesita el permiso de editar.', 'warn'); return; }
-    const d = this.dig($('#rnTitF', m).value), tj = this.docTarjeta(u);
+    const d = this.dig($('#rnTitF', m).value), o = $('#rnTitT button.on', m), tipo = o ? o.dataset.v : '';
     if (d && !/^\d{5,15}$/.test(d)) { Toast.show('El NIT o la cédula va con 5 a 15 números.', 'warn'); return; }
-    if (d && d !== tj) u.tercero.doc = d;
-    else delete u.tercero.doc;
+    if (d && !tipo) { Toast.show('Escoja si es cédula o NIT.', 'warn'); return; }
+    if (d) Object.assign(u.tercero, { doc: d, docTipo: tipo });
+    else { delete u.tercero.doc; delete u.tercero.docTipo; }
     Sincro.tocar();
     this.recotejar();
     Modal.cerrar(m);
     Router.pintar(true);
-    const tit = this.titularDe(u);
-    Toast.show(tit.id ? 'Titular de <b>' + esc(UI.placaTxt(u)) + '</b>: ' + esc(tit.id) + (tit.de === 'tarjeta' ? ', el de la tarjeta.' : '.')
-      : 'El titular de <b>' + esc(UI.placaTxt(u)) + '</b> quedó vacío.', tit.id ? '' : 'warn');
+    Toast.show(d ? 'Titular de <b>' + esc(UI.placaTxt(u)) + '</b>: ' + esc(this.docTxt(tipo, d)) + '.'
+      : 'El titular de <b>' + esc(UI.placaTxt(u)) + '</b> quedó vacío.', d ? '' : 'warn');
   }
 };
 UIState.rndc = { semana: null, ver: 'todos', verRutas: 'todas', verCum: 'pend' };
@@ -35888,7 +35932,15 @@ Object.assign(Acciones, {
   },
   rnRuta(el) { Rndc.abrirRuta(el.dataset.v); },
   /* La pestaña «RNDC» de la ficha del camión */
-  rnFicha(el) { Modal.cerrarTodo(); Acciones.irUnidad({ dataset: { u: el.dataset.u, tab: 'rndc' } }); },
+  /* A la pestaña «RNDC» del camión. Si la ventana de un viaje tiene cambios sin guardar, primero eso: al irse se perderían */
+  rnFicha(el) {
+    if ($$('#modals .modal-bd').some(b => b._rn === 'viaje' && b._cambios && b._cambios())) {
+      Toast.show('Antes de ir al camión, guarde o cancele lo que cambió en el viaje.', 'warn');
+      return;
+    }
+    Modal.cerrarTodo();
+    Acciones.irUnidad({ dataset: { u: el.dataset.u, tab: 'rndc' } });
+  },
   rnFichaBuscar(el) { Rndc.fichaBuscar(el); },
   rnTitular(el) { Rndc.ventanaTitular(Q.unidad(el.dataset.u)); },
   rnGuardarTitular(el) { Rndc.guardarTitular(el); },
