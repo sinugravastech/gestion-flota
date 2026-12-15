@@ -6048,11 +6048,15 @@ const Peso = {
 
 /* ==========================================================================
    POLÍTICA DE ARCHIVOS (Juan, 26/10/2026: que el plan gratis de Supabase dure)
+   · Los documentos se guardan tal cual, sin comprimir, en foto o en PDF (Juan,
+     15/12/2026: «que se guarde tal cual como se metió»): los de Documentos, de
+     las unidades y de los conductores, y la tarjeta del botón de la foto. Así
+     se leen y se bajan nítidos. Tampoco entran en «Comprimirlas ahora».
    · Cada foto se achica a un lado mayor y se guarda en JPEG, según lo que
      muestra: la de la unidad a 1.600 px (calidad 82 %), con una miniatura de
-     480 px para las listas; las tarjetas, el VIN y los demás documentos en
-     foto a 2.000 px (88 %), para que los números se sigan leyendo; el
-     registro fotográfico y las fotos de los arreglos a 1.600 px (80 %).
+     480 px para las listas; las facturas, los comparendos, los soportes y los
+     demás adjuntos en foto a 2.000 px (88 %), para que los números se sigan
+     leyendo; el registro fotográfico y las fotos de los arreglos a 1.600 px (80 %).
    · Los PDF se comprimen poco: se recodifican sus fotos para bajar entre el
      20 y el 30 % del peso, sin tocar la resolución. Un PDF con firma digital,
      o lo que no baje de peso, se guarda tal cual.
@@ -6061,12 +6065,13 @@ const Politica = {
   /* Por lo que muestra cada imagen: [lado mayor en píxeles, calidad JPEG] */
   PERFILES: { unidad: [1600, 0.82], documento: [2000, 0.88], registro: [1600, 0.80], mini: [480, 0.75] },
   /* Qué se le hace a un archivo: 'pdf', un perfil de imagen o 'original'.
-     destino: un perfil, o 'foto' (la de la unidad), 'licencia' (la tarjeta) o
-     'arreglo' (las fotos del taller); sin destino, documento. */
+     destino: un perfil, o 'foto' (la de la unidad), 'arreglo' (las fotos del taller), 'licencia' (la tarjeta) u 'original' (los
+     documentos); sin destino, como las facturas y los soportes. La tarjeta y los documentos van tal cual (Juan, 15/12/2026) */
   de(f, destino) {
+    if (destino === 'original' || destino === 'licencia') return 'original';
     if (/pdf/i.test(f.type) || /\.pdf$/i.test(f.name || '')) return 'pdf';
     if (!/^image\//i.test(f.type) || /svg/i.test(f.type)) return 'original';
-    const p = { foto: 'unidad', licencia: 'documento', arreglo: 'registro' }[destino] || destino;
+    const p = { foto: 'unidad', arreglo: 'registro' }[destino] || destino;
     return this.PERFILES[p] ? p : 'documento';
   },
   texto(p) { return p === 'original' ? 'se guarda tal cual' : p === 'pdf' ? 'se comprime un poco al guardar' : 'se achica y se comprime al guardar'; }
@@ -6466,9 +6471,9 @@ const Guardadas = {
     Nube.quitar(clave);
     return Promise.resolve();
   },
-  /* Pone la foto o la tarjeta (el documento de la foto) en la unidad y la sube, comprimida
-     según la política: la foto a 1.600 px, con su miniatura para las listas,
-     y la tarjeta a 2.000 px (si es PDF, con la compresión ligera). «previo»:
+  /* Pone la foto o la tarjeta (el documento de la foto) en la unidad y la sube, según la
+     política: la foto a 1.600 px, con su miniatura para las listas, y la tarjeta
+     tal cual, sin comprimir (Juan, 15/12/2026; queda con pol 3). «previo»:
      lo que ya se sabía de ese archivo, cuando solo se vuelve a comprimir.
      Devuelve lo que quedó (con su peso antes y después). */
   async poner(u, tipo, archivo, origen, previo) {
@@ -6485,7 +6490,7 @@ const Guardadas = {
     } catch (e) { blob = archivo; }
     const ext = /\.[a-z0-9]+$/i.test(blob.name || '') ? blob.name.match(/\.[a-z0-9]+$/i)[0].toLowerCase() : /pdf/i.test(blob.type) ? '.pdf' : '.jpg';
     const info = Object.assign({ fecha: hoyISO, hora: ahora(), origen: origen || 'boton' }, previo, {
-      ts: marca(), pol: 2, cambio: Boolean(u[tipo + 'Info']), mime: blob.type, tam: blob.size, antes: previo ? previo.antes || previo.tam || archivo.size : archivo.size,
+      ts: marca(), pol: tipo === 'licencia' ? 3 : 2, cambio: Boolean(u[tipo + 'Info']), mime: blob.type, tam: blob.size, antes: previo ? previo.antes || previo.tam || archivo.size : archivo.size,
       nombre: tipo === 'licencia' ? DocFoto.nombre(u) + ' ' + u.placa + ext : (previo && previo.nombre) || blob.name || archivo.name });
     let mini = null;
     if (tipo === 'foto') {
@@ -6529,7 +6534,8 @@ const Guardadas = {
     Router.pintar(true);
     const peso = info.tam < info.antes ? Peso.txt(info.antes) + ' → ' + Peso.txt(info.tam) : '';
     Toast.show(foto ? 'Foto de <b>' + esc(UI.placaTxt(u)) + '</b> guardada' + (peso ? ': ' + esc(peso) : '') + '.'
-      : esc(doc) + ' de <b>' + esc(UI.placaTxt(u)) + '</b> guardada' + (peso ? ' (' + esc(peso) + ')' : '') + '. Ya quedó en Documentos.');
+      : esc(doc) + ' de <b>' + esc(UI.placaTxt(u)) + '</b> guardada' + (peso ? ' (' + esc(peso) + ')' : ' tal cual (' + esc(Peso.txt(info.tam)) + ')') +
+        '. Ya quedó en Documentos.');
     return info;
   },
   /* Deja la imagen en la unidad. La licencia ES el documento de la foto (la
@@ -6870,21 +6876,28 @@ const Espacio = {
   /* Lo que pesa de más una foto ya comprimida con cada perfil: si pesa más (o
      no es JPEG), se subió antes de la compresión */
   TOPES: { registro: 700 * 1024, documento: 1300 * 1024 },
+  /* Los documentos: los de Documentos (de las unidades, también los «Otros documentos», y de los conductores) y los que quedaron
+     en la actividad al renovarlos. Van tal cual y nunca se comprimen (Juan, 15/12/2026); la tarjeta tampoco (su clave es licencia:) */
+  documentos() {
+    const s = new Set(), poner = id => { if (id) s.add(Nube.claveDe(id)); };
+    Datos.unidades.forEach(u => {
+      Object.values(u.docs || {}).forEach(d => poner(d && d.archivoId));
+      (u.otros || []).forEach(o => { if (o.cat === 'Documento') poner(o.archivoId); });
+    });
+    (Datos.conductores || []).forEach(c => Object.values(c.docs || {}).forEach(d => poner(d && d.archivoId)));
+    (Datos.actividad || []).forEach(a => { if (a.tipo === 'renovacion') (a.adjuntos || []).forEach(x => poner(x && x.id)); });
+    return s;
+  },
   /* Las fotos que se subieron antes de la compresión: la foto de una unidad
-     sin miniatura, la tarjeta sin la marca de la política, y lo demás que la
-     nube reporta grande (y que algo de la plataforma usa) si no es JPEG o
-     pesa más que su tope. Las que ya se intentaron en este equipo no se repiten. */
+     sin miniatura y lo demás que la nube reporta grande (y que algo de la
+     plataforma usa) si no es JPEG o pesa más que su tope. Los documentos no:
+     van tal cual. Las que ya se intentaron en este equipo no se repiten. */
   candidatos() {
-    const hechos = new Set(Prefs.get('comprimidos') || []), lista = [], arreglo = new Set();
+    const hechos = new Set(Prefs.get('comprimidos') || []), lista = [], arreglo = new Set(), docs = this.documentos();
     Datos.mantenimientos.forEach(m => (m.fotosData || []).forEach(f => { if (f.id) arreglo.add(Nube.claveDe(f.id)); }));
     ((this.datos || {}).grandes || []).forEach(o => {
       const clave = String(o.ruta).replace(/\//g, ':'), tipo = clave.split(':')[0], resto = clave.slice(tipo.length + 1);
-      if (hechos.has(clave) || !Nube.conocido(clave) || tipo === 'mini' || tipo === 'foto') return;
-      if (tipo === 'licencia') {
-        const u = Q.unidad(resto);
-        if (u && u.licenciaInfo && u.licenciaInfo.pol !== 2) lista.push({ clave, tam: o.tam, perfil: 'documento' });
-        return;
-      }
+      if (hechos.has(clave) || !Nube.conocido(clave) || tipo === 'mini' || tipo === 'foto' || tipo === 'licencia' || docs.has(clave)) return;
       const perfil = tipo === 'registro' || arreglo.has(clave) ? 'registro' : 'documento';
       if (!/^image\/jpe?g$/i.test(o.tipo || '') || o.tam > this.TOPES[perfil]) lista.push({ clave, tam: o.tam, perfil });
     });
@@ -16525,13 +16538,9 @@ const Ventanas = {
         '<div id="mdAviso"></div>',
       pie: '<button class="btn" data-act="cerrarModal">Cancelar</button><button class="btn btn-primary" data-act="guardarDocumento">' + Icon('save', '', 14) + 'Guardar</button>'
     });
-    /* El documento de la foto de una unidad (la tarjeta de propiedad, la de
-       registro…, ver DocFoto) se guarda como documento, a 2.000 px; lo demás,
-       según la política. La lista del archivo lo dice antes de guardar. */
-    const destino = () => {
-      const p = $('#mdTit', m).value.split(':'), u = p[0] === 'u' ? Q.unidad(p[1]) : null, t = $('#mdTipo', m).value;
-      return u && t === DocFoto.de(u) && !DocFoto.vence(u) ? 'licencia' : 'documento';
-    };
+    /* Los documentos, de las unidades y de los conductores, se guardan tal cual, sin comprimir (Juan, 15/12/2026). La lista del
+       archivo lo dice antes de guardar */
+    const destino = () => 'original';
     /* Un comparendo o un accidente no va en «Otros documentos»: si el nombre
        del archivo lo dice, se avisa y se ofrece llevarlo a su pestaña con el
        mismo archivo. Es solo un aviso: si de verdad va aquí, se guarda igual. */
@@ -16611,7 +16620,7 @@ const Ventanas = {
       $('#cdAviso', m).innerHTML = aviso ? '<div class="alert a-warn mt12">' + Icon('warn') + '<div><b>' + esc(aviso) + '</b> Si está bien así, puede guardar igual.</div></div>' : '';
     };
     ['input', 'change'].forEach(ev => m.addEventListener(ev, e => { if (e.target.type === 'date') revisar(); }));
-    Dz.bind('cdDz', files => { m._archivo = files[0]; Dz.lista('cdDz', [m._archivo], 'documento'); revisar(); });
+    Dz.bind('cdDz', files => { m._archivo = files[0]; Dz.lista('cdDz', [m._archivo], 'original'); revisar(); });
   },
 
   /* Nueva unidad: primero el tipo, y los campos se ajustan a él */
@@ -16899,11 +16908,11 @@ const Ventanas = {
           '<label class="btn btn-sm" style="cursor:pointer" title="O arrastre la nueva encima de ' + la + '">' + Icon('refresh', '', 12) +
             'Cambiar<input type="file" accept="image/*,application/pdf" hidden id="licInp"></label></div>'
         : UI.empty('idcard', 'Todavía no se ha adjuntado', 'Tómele una foto ' + (esLic ? 'al frente de la licencia de tránsito' : 'a la ' + bajo) + ', o escanéela, y súbala aquí. ' +
-            'Se guarda a 2.000 px, para que se lea bien, y queda también en Documentos como ' + bajo + (DocFoto.vence(u) ? ', con su fecha de vencimiento' : '') + '.') +
+            'Se guarda tal cual, sin comprimir, para que se lea bien, y queda también en Documentos como ' + bajo + (DocFoto.vence(u) ? ', con su fecha de vencimiento' : '') + '.') +
           Dz.html('licDz', 'Arrastre aquí la foto o el PDF ' + (esLic ? 'del frente de la licencia' : 'de la ' + bajo), 'O haga clic para buscarlo en el equipo', 'image/*,application/pdf', false) +
           (d && d.archivo ? '<div class="alert a-info mt12">' + Icon('info') + '<div>Hoy, en Documentos, la ' + esc(bajo) + ' es ' +
             UI.file(d.archivo, d.archivoId) + '. Lo que adjunte aquí la reemplaza.</div></div>' : '');
-      /* Como documento: a 2.000 px, para que los números se sigan leyendo. Lo
+      /* Tal cual, sin comprimir (Juan, 15/12/2026), en foto o en PDF. Lo
          que vence abre la ventana de Documentos para poner la fecha (ver Guardadas.recibir). */
       const recibir = f => Guardadas.recibir(u, 'licencia', f, 'boton').then(i => { if (i && document.body.contains(m)) pintar(); });
       if (a) {
@@ -17294,7 +17303,7 @@ const Acciones = {
     const f = m._archivo;
     /* El documento de la foto de una unidad (la tarjeta de propiedad, la de
        registro…, ver DocFoto) es la misma licencia del botón de la foto: se
-       comprime como documento y queda en los dos sitios. Lo que vence (la
+       guarda tal cual y queda en los dos sitios. Lo que vence (la
        patente) sigue como los demás documentos, con su fecha y su renovación. */
     if (p[0] === 'u' && t === DocFoto.de(quien) && !DocFoto.vence(quien) && f) {
       const ok = await Archivos.original(f);
@@ -17302,12 +17311,13 @@ const Acciones = {
       const info = await Archivos.conBoton(el, () => Guardadas.poner(quien, 'licencia', ok, 'documentos'));
       Modal.cerrarTodo();
       Toast.show(esc(DocFoto.nombre(quien)) + ' de <b>' + esc(UI.placaTxt(quien)) + '</b> guardada' +
-        (info.tam < info.antes ? ' (' + esc(Peso.txt(info.antes) + ' → ' + Peso.txt(info.tam)) + ')' : '') + '. También se ve en el botón sobre la foto.');
+        (info.tam < info.antes ? ' (' + esc(Peso.txt(info.antes) + ' → ' + Peso.txt(info.tam)) + ')' : ' tal cual (' + esc(Peso.txt(info.tam)) + ')') +
+        '. También se ve en el botón sobre la foto.');
       Router.pintar(true);
       return;
     }
-    /* Lo demás se comprime según la política de archivos */
-    const a = f ? await Archivos.conBoton(el, () => Archivos.preparar(f)) : null;
+    /* Lo demás también es un documento: va tal cual, sin comprimir (Juan, 15/12/2026) */
+    const a = f ? await Archivos.conBoton(el, () => Archivos.preparar(f, 'original')) : null;
     const nombre = a ? a.nombre : (t === 'otro' ? 'Documento' : DOC_TIPOS[t].nombre) + ' ' + (p[0] === 'u' ? quien.placa : quien.nombre) + '.pdf';
     const vence = DOC_TIPOS[t] && DOC_TIPOS[t].vence ? $('#mdVence', m).value : undefined;
     if (t === 'otro') {
@@ -17338,8 +17348,8 @@ const Acciones = {
     if (el.disabled) return;
     const c = Q.conductor(el.dataset.c), t = el.dataset.t, d = c && c.docs[t];
     if (!d) { Modal.cerrar(m); return; }
-    /* El archivo nuevo, si se soltó, se comprime como en «Subir» */
-    const a = m._archivo ? await Archivos.conBoton(el, () => Archivos.preparar(m._archivo)) : null;
+    /* El archivo nuevo, si se soltó, va tal cual, como en «Subir» */
+    const a = m._archivo ? await Archivos.conBoton(el, () => Archivos.preparar(m._archivo, 'original')) : null;
     if (m._archivo && !a) return;
     if (a) Object.assign(d, { archivo: a.nombre, archivoId: a.id, subido: hoyISO, hora: ahora(), ts: marca() });
     d.expedicion = $('#cdExp', m).value;
@@ -19329,9 +19339,11 @@ Object.assign(Vistas, {
         { cls: 'mb16', sub: 'Las partes de cada dibujo, la parte de cada pregunta del preoperacional y el dibujo de cada clase' }) +
       UI.card('Política de archivos', '<ul class="ul-check ul-pol">' + [
           ['Foto de la unidad', 'Se achica a 1.600 px y se guarda en JPEG (calidad 82 %), con una miniatura de 480 px para las listas.'],
-          ['Tarjetas, VIN y documentos en foto', 'A 2.000 px y calidad 88 %, para que los números se sigan leyendo.'],
+          ['Documentos de las unidades y de los conductores', 'Se guardan tal cual, sin comprimir, en foto o en PDF: los de Documentos y la tarjeta del ' +
+            'botón de la foto. Así se leen y se bajan nítidos.'],
+          ['Facturas, comparendos y soportes en foto', 'A 2.000 px y calidad 88 %, para que los números se sigan leyendo.'],
           ['Registro fotográfico y fotos de los arreglos', 'A 1.600 px y calidad 80 %.'],
-          ['PDF', 'Compresión ligera: bajan entre el 20 y el 30 % sin tocar la resolución. Los que tienen firma digital se guardan tal cual.'],
+          ['Los demás PDF', 'Compresión ligera: bajan entre el 20 y el 30 % sin tocar la resolución. Los que tienen firma digital se guardan tal cual.'],
           ['Lo que se baja de la nube', 'Al entrar solo bajan las miniaturas; lo demás, cuando se abre, y queda guardado en este equipo para no volver a bajarlo.']
         ].map(r => '<li>' + Icon('check', '', 15) + '<div><b>' + esc(r[0]) + '.</b> ' + esc(r[1]) + '</div></li>').join('') + '</ul>',
         { sub: 'Se aplica sola al adjuntar', cls: 'mb16' }) +
@@ -19993,7 +20005,7 @@ Object.assign(Ventanas, {
     };
     m._pintarFotos = pintar;
     /* Los adjuntos, cada uno con lo que pesaba y lo que quedó, y una X para quitarlo.
-       Se comprimen como los demás documentos (ver Politica) */
+       Se comprimen como las facturas y los soportes (ver Politica) */
     m._adj = [];
     m._pintarAdj = () => {
       $('#mcAdjF', m).innerHTML = m._adj.map((a, i) => '<div class="dz-file">' + Icon(/\.pdf$/i.test(a.nombre) ? 'pdf' : 'image', '', 15) +
