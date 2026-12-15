@@ -34340,7 +34340,9 @@ const Rndc = {
   TIPO_ID: { NIT: 'N', CC: 'C' },
   per(tipo, id, sede) { const i = this.dig(id); return i ? (this.TIPO_ID[tipo] || tipo || 'N') + ' ' + i + '|' + String(sede == null ? '' : sede).trim() : null; },
   horas(h, m) { const a = this.num(h), b = this.num(m); return a == null && b == null ? null : String(Math.round(((+a || 0) + (+b || 0) / 60) * 100) / 100); },
-  dane8(s) { const d = this.dig(s); return d.length === 5 ? d + '000' : d || null; },
+  /* El código DANE de 8 cifras. El RNDC devuelve los de Atlántico y Antioquia (08 y 05) como número, sin el cero de adelante: 8758000 es
+     08758000, Soledad (Juan, 15/12/2026) */
+  dane8(s) { let d = this.dig(s); if (d.length === 4 || d.length === 7) d = '0' + d; return d.length === 5 ? d + '000' : d || null; },
   icaMil() { return String(Math.round(+this.cfg().ica * 100) / 10); },
   paga(t) { return this.PAGA_COD[t] || (t ? String(t) : null); },
   /* «20/11/2026», «2026/11/20» o «2026-11-20», con la hora o sin ella → «2026-11-20» */
