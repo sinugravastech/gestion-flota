@@ -558,6 +558,8 @@ html[data-theme="dark"] table.tbl tbody tr.sel td{background:#172133}
 .dchip.miss{border-style:dashed}
 .dchip.nr{border-style:dashed;color:var(--text-3);font-weight:500}
 .dchip.nr::before{display:none}
+.dchip-ir{cursor:pointer}.dchip-ir:hover{border-color:var(--c)}
+.td-bajar{width:1%;text-align:right;white-space:nowrap}
 
 /* Ficha de una unidad */
 .crumbs{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-3);margin-bottom:12px}
@@ -1060,6 +1062,7 @@ html.en-pantalla .en-tit{display:inline}
 .en-fi b{font-variant-numeric:tabular-nums;color:var(--text);font-weight:700}
 .en-fi.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
 .en-d{width:9px;height:9px;border-radius:50%;flex:0 0 9px;background:var(--c)}
+.en-d[title]{position:relative}.en-d[title]::after{content:'';position:absolute;inset:-6px;border-radius:50%}
 .envivo .ok{--c:var(--ok-500)} .envivo .warn{--c:var(--warn-500)} .envivo .gris{--c:var(--ink-400)} .envivo .bad{--c:var(--dang-500)}
 .en-vivo{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--text-3);margin-right:4px;font-variant-numeric:tabular-nums}
 .en-vivo i{width:8px;height:8px;border-radius:50%;background:var(--ok-500);box-shadow:0 0 0 3px rgba(18,145,90,.18)}
@@ -4913,6 +4916,99 @@ const DocFoto = {
     if (u.licencia) { const i = u.licenciaInfo || {}; return { url: u.licencia, pdf: /pdf/i.test(i.mime || ''), fecha: i.fecha, tam: i.tam, antes: i.antes }; }
     const d = u.docs[this.de(u)], v = d && d.archivoId && !d.desdeLicencia ? Archivos.vistos.get(d.archivoId) : null;
     return v ? { url: v.url, pdf: /pdf/i.test(v.tipo || ''), fecha: d.subido, tam: v.tam, antes: v.antes } : null;
+  }
+};
+/* Bajar en PDF los documentos que ya están en Flota, tal cual se subieron (Juan, 15/12/2026). En la ficha de cada unidad, a la derecha
+   de «Imprimir hoja de vida»: su documento de la foto (la licencia de tránsito; en un remolque, la tarjeta de registro: ver DocFoto) y
+   el de la unidad enganchada (el remolque del camión o el camión del remolque), cada uno en su PDF. En Conductores, la cédula y la
+   licencia de cada uno, también por separado. Si lo subido es un PDF, sale ese mismo; si es una foto, un PDF de una hoja con esa foto */
+const BajarDocs = {
+  /* La unidad enganchada: el remolque del camión o el camión que arrastra al remolque */
+  otra(u) { return u.tipo === 'carga' ? Q.unidad(u.remolque) : u.tipo === 'remolque' ? Q.camionDe(u) : null; },
+  /* «licencia de tránsito del SNW 936», «tarjeta de registro del remolque R 12345» */
+  docTxt(x) { return DocFoto.titulo(x).toLowerCase() + ' del ' + (x.tipo === 'remolque' ? 'remolque ' : '') + UI.placaTxt(x); },
+  boton(u) {
+    const o = this.otra(u);
+    return '<button class="btn btn-ghost" data-act="bajarTarjetas" data-u="' + attr(u.id) + '" title="' +
+      attr('Bajar en PDF la ' + this.docTxt(u) + (o ? ' y la ' + this.docTxt(o) + ', cada una en su archivo' : '')) + '">' +
+      Icon('download', '', 14) + (o ? 'Bajar tarjetas' : 'Bajar tarjeta') + '</button>';
+  },
+  botonConductor(c) {
+    return '<button type="button" class="btn btn-sm btn-ghost btn-icon" data-act="bajarDocsConductor" data-c="' + attr(c.id) + '" ' +
+      'title="Bajar en PDF la cédula y la licencia, cada una en su archivo" aria-label="Bajar la cédula y la licencia de ' + attr(c.nombre) + '">' +
+      Icon('download', '', 15) + '</button>';
+  },
+  /* El archivo: el que ya está en este equipo o, si no, de la nube */
+  async blob(id, clave, ver) {
+    const v = ver != null ? Archivos.vigente(id, ver) : Archivos.vistos.get(id);
+    if (v) { const b = await fetch(v.url).then(r => r.blob()).catch(() => null); if (b) return b; }
+    return Archivos.traer(clave).catch(() => null);
+  },
+  /* El documento de la foto de una unidad: el subido con el botón junto a la foto o, si no, el de Documentos (ver DocFoto.tiene) */
+  deUnidad(u) {
+    if (u.licenciaInfo) return this.blob('licencia:' + u.id, 'licencia:' + u.id, u.licenciaInfo.ts);
+    const d = u.docs[DocFoto.de(u)];
+    return d && d.archivoId && !d.desdeLicencia ? this.blob(d.archivoId, Nube.claveDe(d.archivoId)) : Promise.resolve(null);
+  },
+  /* Lo subido, en PDF: el mismo, si ya es un PDF; si es una foto, una hoja de su tamaño con ella (ver Rutas.pdfDeLienzos) */
+  async pdf(b, titulo) {
+    if (/pdf/i.test(b.type || '') || (await b.slice(0, 5).text()) === '%PDF-') return b.type === 'application/pdf' ? b : new Blob([b], { type: 'application/pdf' });
+    const url = URL.createObjectURL(b);
+    try {
+      const img = await new Promise((ok, mal) => {
+        const i = new Image();
+        i.onload = () => ok(i);
+        i.onerror = () => mal(new Error('no se pudo abrir la foto'));
+        i.src = url;
+      });
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0);
+      return await Rutas.pdfDeLienzo(c, titulo);
+    } finally { URL.revokeObjectURL(url); }
+  },
+  /* El nombre del archivo, sin lo que Windows no deja poner */
+  nombre: t => String(t).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() + '.pdf',
+  /* Baja los que haya, uno tras otro, y dice cuáles no estaban o no se pudieron bajar */
+  async bajarVarios(boton, docs) {
+    const antes = boton.innerHTML, bajados = [], no = [];
+    boton.disabled = true;
+    boton.innerHTML = '<span class="spin"></span>' + (boton.classList.contains('btn-icon') ? '' : 'Bajando…');
+    try {
+      for (const x of docs) {
+        if (!x.tiene) { no.push('No está en Flota la ' + x.que); continue; }
+        try {
+          const b = await x.traer();
+          if (!b) throw new Error('sin archivo');
+          const nombre = this.nombre(x.titulo);
+          Xlsx.bajar(await this.pdf(b, x.titulo), nombre);
+          bajados.push(nombre);
+        } catch (e) { no.push('No se pudo bajar la ' + x.que + ': revise el internet e intente otra vez'); }
+      }
+    } finally {
+      boton.disabled = false;
+      boton.innerHTML = antes;
+    }
+    const b = bajados.map(n => '<b>' + esc(n) + '</b>');
+    const txt = (b.length ? (b.length > 1 ? 'Se bajaron ' + b.join(' y ') + '.' : 'Se bajó ' + b[0] + '.') : '') + (no.length ? ' ' + no.map(esc).join('. ') + '.' : '');
+    if (no.length) Toast.show(txt.trim(), 'warn');
+    else Toast.show(txt.trim());
+  },
+  unidad(boton, u) {
+    return this.bajarVarios(boton, [u].concat(this.otra(u) || []).map(x => ({
+      titulo: DocFoto.titulo(x) + ' ' + UI.placaTxt(x), tiene: DocFoto.tiene(x), traer: () => this.deUnidad(x), que: this.docTxt(x)
+    })));
+  },
+  conductor(boton, c) {
+    return this.bajarVarios(boton, ['cedula', 'licencia'].map(t => {
+      const d = (c.docs || {})[t] || {};
+      return { titulo: DOC_TIPOS[t].nombre + ' ' + c.nombre, tiene: Boolean(d.archivoId), traer: () => this.blob(d.archivoId, Nube.claveDe(d.archivoId)),
+        que: DOC_TIPOS[t].nombre.toLowerCase() + ' de ' + c.nombre };
+    }));
   }
 };
 /* El catálogo: las opciones de las listas desplegables, que Juan cambia en el
@@ -11055,7 +11151,10 @@ const EnVivo = {
   norm: t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ''),
   buscable(v) { const c = this.conductor(v); return this.norm(v.pl + ' ' + v.e.nombre + ' ' + (c ? c.nombre : '') + ' ' + this.dondeTxt(v.e)); },
   dondeTxt(e) { if (e.la == null) return 'Sin posición'; const l = GPS.lugarDe(e.la, e.lo); return l ? l.n : GPS.pueblo(e.la, e.lo); },
-  /* Cuánto lleva quieto, como lo manda el GPS («1h 10min 5s», «25min 0s» o en segundos), corto: «1 h 10 min», «25 min» */
+  /* Cuánto lleva quieto, como lo manda el GPS («1h 10min 5s», «25min 0s» o en segundos), corto: «1 h 10 min», «25 min». Es lo que la
+     página del GPS llama «duración de estacionamiento»: cuánto lleva estacionado, no cuánto lleva el motor encendido (Juan, 15/12/2026).
+     Por eso, en los quietos con el motor encendido, el texto dice «Estacionado». En la lista de la izquierda, solo «Estacionado · lugar»,
+     para que se alcance a ver el lugar: el circulito amarillo ya dice que tiene el motor encendido (y lo dice al pasarle el cursor) */
   durTxt(t) {
     const s = String(t == null ? '' : t).toLowerCase().trim();
     if (/^\d+$/.test(s)) return +s ? this.lapso(+s) : '';
@@ -11088,10 +11187,15 @@ const EnVivo = {
     if (v.k === 'bad') return e.ts ? this.lapso(this.seg(e.ts)) : '';
     return '';
   },
+  /* Lo que dice el circulito de color al pasarle el cursor, en las listas y en el mapa: si el motor está encendido o no (Juan, 15/12/2026) */
+  motorTxt(v) {
+    return { ok: 'Motor encendido · en ruta', warn: 'Motor encendido · estacionado', gris: 'Motor apagado' }[v.k] ||
+      'Sin señal: no se sabe si el motor está encendido';
+  },
   linea(v) {
     const e = v.e, d = this.dondeTxt(e), c = this.conductor(v);
     if (v.k === 'ok') return d + (c ? ' · ' + Rutas.cortoNombre(c.nombre) : '');
-    if (v.k === 'warn') return 'Motor encendido · ' + d;
+    if (v.k === 'warn') return 'Estacionado · ' + d;
     if (v.k === 'gris') return 'Apagado' + (this.durTxt(e.parado) ? ' hace ' + this.durTxt(e.parado) : '') + ' · ' + d;
     return 'Sin señal' + (e.ts ? ' desde ' + this.cuando(e.ts) : '') + (e.la != null ? ' · ' + d : '');
   },
@@ -11137,7 +11241,7 @@ const EnVivo = {
     return this.ORDEN.map(k => {
       const xs = vs.filter(v => v.k === k);
       return xs.length ? '<div class="en-g"><i class="en-d ' + k + '"></i>' + this.ESTADOS[k][0] + ' · ' + xs.length + '</div>' + xs.map(v =>
-        '<div class="en-f' + (v.id === this.sel ? ' on' : '') + '" data-act="vivoSel" data-id="' + attr(v.id) + '"><i class="en-d ' + v.k + '"></i><div class="en-ft"><b>' +
+        '<div class="en-f' + (v.id === this.sel ? ' on' : '') + '" data-act="vivoSel" data-id="' + attr(v.id) + '"><i class="en-d ' + v.k + '" title="' + attr(this.motorTxt(v)) + '"></i><div class="en-ft"><b>' +
         esc(v.pl) + '</b><span>' + esc(this.linea(v)) + '</span></div><span class="en-k">' + esc(this.corto(v)) + '</span></div>').join('') : '';
     }).join('');
   },
@@ -11151,7 +11255,7 @@ const EnVivo = {
     if (!v) return '';
     const e = v.e, u = v.u, c = this.conductor(v), x = this.viaje(v), rc = this.recorridos[v.id] || {};
     const pre = u && Aceite.medida(u) === 'km' ? Aceite.actual(u) : null, f = [];
-    const pill = v.k === 'ok' ? UI.pill('ok', 'En ruta · ' + Math.round(e.vel) + ' km/h') : v.k === 'warn' ? UI.pill('warn', 'Detenido · motor encendido')
+    const pill = v.k === 'ok' ? UI.pill('ok', 'En ruta · ' + Math.round(e.vel) + ' km/h') : v.k === 'warn' ? UI.pill('warn', 'Estacionado · motor encendido')
       : v.k === 'gris' ? UI.pill('nr', 'Apagado') : UI.pill('bad', 'Sin señal');
     const rumbo = e.rumbo != null ? 'Va ' + ['al norte', 'al nororiente', 'al oriente', 'al suroriente', 'al sur', 'al suroccidente', 'al occidente', 'al noroccidente'][Math.round(e.rumbo / 45) % 8] : '';
     const quieto = this.durTxt(e.parado);
@@ -11269,7 +11373,7 @@ const EnVivo = {
       : v.k === 'warn' ? '<svg viewBox="0 0 24 24" width="11" height="11"><path d="M8.5 6v12M15.5 6v12" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></svg>'
       : v.k === 'bad' ? '<svg viewBox="0 0 24 24" width="12" height="12"><path d="M12 6v7.5M12 17.5v.5" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></svg>'
       : '<svg viewBox="0 0 24 24" width="8" height="8"><circle cx="12" cy="12" r="7" fill="#fff"/></svg>';
-    return '<div class="en-mk ' + v.k + (v.id === this.sel ? ' sel' : '') + '"><span class="en-pt">' + ic + '</span><span class="en-pl">' + esc(v.pl) +
+    return '<div class="en-mk ' + v.k + (v.id === this.sel ? ' sel' : '') + '"><span class="en-pt" title="' + attr(this.motorTxt(v)) + '">' + ic + '</span><span class="en-pl">' + esc(v.pl) +
       (c ? '<small>' + esc(c) + '</small>' : '') + '</span></div>';
   },
   /* Cada refresco mueve las marcas que ya están y les cambia solo lo que cambió: no se vuelven a crear, y así ninguna parpadea
@@ -11353,7 +11457,7 @@ const EnVivo = {
         ['warn', 'bad'].filter(cuantos).map(k => '<i class="en-d ' + k + '"></i>').join('') + Icon('abajo', '', 11) + '</div></div>';
     }
     return '<div class="en-gp"><div class="en-gc"' + (l ? ' title="' + attr(l.n) + '"' : '') + '><h5>' + esc(t) + ' · ' + n + Icon('arriba', '', 12) + '</h5>' + g.vs.map(v =>
-      '<div data-id="' + attr(v.id) + '"><i class="en-d ' + v.k + '"></i>' + esc(v.pl) + '<small>' + esc(v.k === 'warn' ? ('Motor ' + this.corto(v)).trim() : this.ESTADOS[v.k][1]) +
+      '<div data-id="' + attr(v.id) + '"><i class="en-d ' + v.k + '" title="' + attr(this.motorTxt(v)) + '"></i>' + esc(v.pl) + '<small>' + esc(v.k === 'warn' ? (this.corto(v) ? 'Estacionado ' + this.corto(v) : 'Motor encendido') : this.ESTADOS[v.k][1]) +
       '</small></div>').join('') + '</div></div>';
   },
   dibujarRuta() {
@@ -11447,7 +11551,7 @@ const EnVivo = {
   adentroTxt(v) {
     const e = v.e, q = this.durTxt(e.parado);
     if (v.k === 'ok') return 'Pasando, a ' + Math.round(e.vel) + ' km/h';
-    if (v.k === 'warn') return 'Motor encendido' + (q ? ' · quieto hace ' + q : '');
+    if (v.k === 'warn') return (q ? 'Estacionado hace ' + q : 'Estacionado') + ' · motor encendido';
     if (v.k === 'gris') return 'Apagado' + (q ? ' hace ' + q : '');
     return 'Sin señal' + (e.ts ? ' desde ' + this.cuando(e.ts) : '');
   },
@@ -11694,7 +11798,7 @@ const EnVivo = {
         '<span class="en-x" data-act="vivoCercaCerrar" title="Cerrar">' + Icon('x', '', 16) + '</span></div>' +
       (x.carga ? '<div class="en-cz-a">Lleva: <b>' + esc(x.carga) + '</b></div>' : '') +
       '<div class="en-cz-l"><h6>Adentro ahora · ' + vs.length + '</h6>' + (vs.length ? vs.map(v => '<div class="en-f" data-act="vivoSel" data-id="' + attr(v.id) +
-        '"><i class="en-d ' + v.k + '"></i><div class="en-ft"><b>' + esc(v.pl) + '</b><span>' + esc(this.adentroTxt(v)) + '</span></div></div>').join('')
+        '"><i class="en-d ' + v.k + '" title="' + attr(this.motorTxt(v)) + '"></i><div class="en-ft"><b>' + esc(v.pl) + '</b><span>' + esc(this.adentroTxt(v)) + '</span></div></div>').join('')
         : '<div class="en-cz-n">Ningún vehículo adentro ahora.</div>') + '</div>' +
       '<div class="en-fc-b"><button type="button" class="btn btn-sm" data-act="vivoCercaEditar">' + Icon('lapiz', '', 13) + 'Editar</button>' +
         '<button type="button" class="btn btn-sm" data-act="vivoCercaQuitar">' + Icon('trash', '', 13) + 'Quitar</button></div></div>';
@@ -15787,7 +15891,7 @@ const Vistas = {
     return req.map(t => {
       const s = Est.doc(u.docs[t], t);
       return '<span class="dchip ' + s.k + '" title="' + attr(DOC_TIPOS[t].nombre + ': ' + s.txt + ' · ' + s.det) + '">' + esc(DOC_TIPOS[t].corto) + '</span>';
-    }).join('');
+    }).join('') + Rndc.chipHtml(u);
   },
   tarjeta(u) {
     /* El otro lado del enganche: el remolque del camión, o el camión que
@@ -15940,6 +16044,7 @@ const Vistas = {
             '<button class="btn" data-act="nuevoCorrectivo" data-u="' + u.id + '">' + Icon('camera', '', 14) + 'Correctivo</button>' +
             '<button class="btn" data-act="nuevaInspeccion" data-u="' + u.id + '">' + Icon('clipboard', '', 14) + 'Inspección</button>' +
             '<button class="btn btn-ghost" data-act="hojaDeVida" data-u="' + u.id + '">' + Icon('print', '', 14) + 'Imprimir hoja de vida</button>' +
+            BajarDocs.boton(u) +
           '</div>' +
         '</div>' +
       '</section>' +
@@ -19160,7 +19265,7 @@ Object.assign(Vistas, {
          tabla de lado, la categoría y el estado de la licencia van en una sola
          columna y «Unidad asignada» pasa a «Unidad» */
       '<div class="card">' + (lista.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Persona</th><th>Cargo</th><th>Celular corporativo</th>' +
-          '<th>Licencia</th><th>Vence</th><th>Cédula</th><th>Unidad</th></tr></thead><tbody>' +
+          '<th>Licencia</th><th>Vence</th><th>Cédula</th><th>Unidad</th><th class="td-bajar"></th></tr></thead><tbody>' +
         lista.map(c => {
           const l = Est.doc(c.docs.licencia, 'licencia'), ce = Est.doc(c.docs.cedula, 'cedula');
           const us = Q.unidadesDe(c.id);
@@ -19171,7 +19276,8 @@ Object.assign(Vistas, {
               UI.pill(l.k, l.k === 'ok' ? 'Vigente' : l.txt) + '</div></td>' +
             '<td class="nowrap">' + (c.docs.licencia && c.docs.licencia.vence ? esc(Fecha.corta(c.docs.licencia.vence)) + '<div class="dias d-' + l.k + '">' + esc(l.det) + '</div>' : '—') + '</td>' +
             '<td>' + UI.pill(ce.k, ce.k === 'ok' ? 'Subida' : ce.txt) + '</td>' +
-            '<td>' + (us.length ? us.map(u => UI.placa(u)).join(' ') : '<span class="txt-3">Sin asignar</span>') + '</td></tr>';
+            '<td>' + (us.length ? us.map(u => UI.placa(u)).join(' ') : '<span class="txt-3">Sin asignar</span>') + '</td>' +
+            '<td class="td-bajar">' + BajarDocs.botonConductor(c) + '</td></tr>';
         }).join('') + '</tbody></table></div>'
         : UI.empty('personas', 'Todavía no hay conductores', 'Se agregan en Recursos Humanos y llegan solos al entrar a Flota, o con «Traer de RH».')) +
         '<div class="card-f">' + Icon('info', '', 13) + '<span>Los conductores se agregan y se retiran en Recursos Humanos. ' +
@@ -22001,6 +22107,17 @@ Object.assign(Acciones, {
     if (m._hv) Imprimir.doc(Imprimir.enDosHojas(m._doc), 'hv');
     else Imprimir.doc(m._doc);
   },
+  /* La ficha «RNDC» de las tarjetas de Flota: la ficha del camión, en su pestaña «RNDC» */
+  verRndcCamion(el) {
+    const id = el.dataset.u;
+    if (!Q.unidad(id)) return;
+    Modal.cerrarTodo();
+    Object.assign(UIState, { unidadId: id, tab: 'rndc', act: 'todos', ocMes: '', peajesMesU: '' });
+    Router.ir('unidad/' + id);
+  },
+  /* Bajar en PDF los documentos de la ficha de una unidad y los de un conductor (ver BajarDocs) */
+  bajarTarjetas(el) { const u = Q.unidad(el.dataset.u); if (u && !el.disabled) BajarDocs.unidad(el, u); },
+  bajarDocsConductor(el) { const c = Q.conductor(el.dataset.c); if (c && !el.disabled) BajarDocs.conductor(el, c); },
   hojaDeVida(el) {
     const u = Q.unidad(el.dataset.u);
     const m = Ventanas.vistaPrevia('Hoja de vida · ' + UI.placaTxt(u), Formatos.hojaDeVida(u));
@@ -36601,6 +36718,54 @@ const Rndc = {
      no sea de ese apartado… lo que confirme yo ahí es lo que va a tomar». Por eso el titular ya no sale de la tarjeta («Identificación»
      de la ficha), y ni el titular ni la cédula del conductor de un tercero se escriben en la ventana del viaje: solo aquí */
   aplicaFicha(u) { return Boolean(u && u.tipo === 'carga'); },
+  /* La ficha «RNDC» en las tarjetas de Flota (Juan, 15/12/2026: «si está en verde es que todos los datos están actualizados al día y
+     funcionan, y si está en rojo es porque algo malo pasa»). Es lo de la pestaña «RNDC» del camión: verde si está completo y el RNDC
+     conoce al dueño (en los de terceros) y al conductor, por «Buscar en el RNDC»; amarillo si está completo pero falta buscarlos; rojo
+     si falta algo o el RNDC no los tiene en la lista de terceros de la empresa. Solo en los camiones que hacen viajes con remesa: los
+     que tienen algún viaje en una ruta con datos del RNDC (se cuentan otra vez si pasó medio segundo, así un cambio se ve enseguida) */
+  _usan: { t: 0, s: null },
+  usaRndc(u) {
+    if (!this.aplicaFicha(u)) return false;
+    const z = this._usan, ahora = Date.now();
+    if (!z.s || ahora - z.t > 500) {
+      const s = new Set();
+      (Datos.viajes || []).forEach(v => {
+        if (!v.unidad || s.has(v.unidad)) return;
+        const e = this.estadoRuta(this.ruta(v));
+        if (e === 'ok' || e === 'parcial') s.add(v.unidad);
+      });
+      z.t = ahora;
+      z.s = s;
+    }
+    return z.s.has(u.id);
+  },
+  /* Cómo está lo del camión para el RNDC: { k: 'ok' | 'warn' | 'bad', txt } */
+  revisarCamion(u) {
+    const faltan = [], noEsta = [], sinBuscar = [], ter = Q.tercero(u), tit = this.titularDe(u), c = this.condFicha(u);
+    if (!ter) { if (!tit.id) faltan.push('el NIT de la empresa (en «Datos del RNDC»)'); }
+    else if (!tit.id) faltan.push('el dueño del camión');
+    else if (!tit.tipo) faltan.push('el tipo del dueño (cédula o NIT)');
+    else { const z = this.nomTit(u, tit); if (!z) sinBuscar.push('al dueño'); else if (z.no) noEsta.push('al dueño'); }
+    if (!c) faltan.push('el conductor');
+    else if (!c.ced) faltan.push('la cédula del conductor');
+    else { const z = this.nomGuardado(u, 'CC', c.ced); if (!z) sinBuscar.push('al conductor'); else if (z.no) noEsta.push('al conductor'); }
+    if (!this.monDe(u)) faltan.push('el NIT de la empresa del GPS');
+    const y = a => (a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1] : a[0]);
+    const mal = [];
+    if (faltan.length) mal.push((faltan.length > 1 ? 'Faltan ' : 'Falta ') + y(faltan));
+    if (noEsta.length) mal.push('El RNDC no tiene ' + y(noEsta) + ' en la lista de terceros de la empresa');
+    if (mal.length) return { k: 'bad', txt: mal.join('. ') + '.' };
+    if (sinBuscar.length) return { k: 'warn', txt: 'Está completo, pero falta buscar ' + y(sinBuscar) + ' con «Buscar en el RNDC».' };
+    return { k: 'ok', txt: 'Está completo y el RNDC conoce ' + (ter ? 'al dueño y al conductor' : 'al conductor') + '.' };
+  },
+  /* En las tarjetas y en la lista de Flota, después de los documentos. Con un clic, la ficha del camión en su pestaña «RNDC» (mientras se
+     seleccionan unidades, sin clic propio) */
+  chipHtml(u) {
+    if (!this.usaRndc(u)) return '';
+    const s = this.revisarCamion(u), sel = UIState.flota && UIState.flota.sel;
+    return '<span class="dchip ' + s.k + (sel ? '' : ' dchip-ir" data-act="verRndcCamion" data-u="' + attr(u.id)) + '" title="' +
+      attr('RNDC: ' + s.txt + (sel ? '' : ' Clic para ver su pestaña «RNDC».')) + '">RNDC</span>';
+  },
   /* El titular del manifiesto: la empresa, con su NIT, en los camiones propios; en los de terceros, el escrito aquí, con su tipo ('CC' o
      'NIT'; '' si todavía no se ha escogido) */
   titularDe(u) {
