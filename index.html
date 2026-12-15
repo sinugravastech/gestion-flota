@@ -34510,13 +34510,33 @@ const Rndc = {
     });
     return { regs, malos };
   },
+  /* Qué tanto se parece un registro del RNDC a la ruta de un viaje: el producto, el remitente, el destinatario (alguno de sus destinos),
+     de dónde y a dónde. Suma lo que coincide y resta lo que no; lo que la ruta todavía no tiene, o el RNDC no trajo, no cuenta. Sirve
+     para escoger entre varios viajes del mismo camión el mismo día (Juan, 15/12/2026) */
+  parecido(v, g) {
+    const r = this.ruta(v), d = r && r.rndc, x = g.datos || {};
+    if (!d || d.lleva === false) return 0;
+    const id = p => (p && this.dig(p.id)) || '', idReg = t => String(t || '').split('|')[0].split(' ').pop(), ds = this.destinos(d);
+    let s = 0;
+    const ver = (a, b) => { if (a && b) s += a === b ? 1 : -1; };
+    const alguno = (xs, b) => { const ys = xs.filter(Boolean); if (ys.length && b) s += ys.includes(b) ? 1 : -1; };
+    ver(this.cod((d.producto || {}).cod), x.producto);
+    ver(id(d.remitente), idReg(x.remitente));
+    alguno(ds.map(o => id(o.destinatario)), idReg(x.destinatario));
+    ver(this.dane8((d.remitente || {}).dane), x.origen);
+    alguno(ds.map(o => this.dane8((o.destinatario || {}).dane)), x.destino);
+    return s;
+  },
+  /* Lo que ya no se mueve al comparar: lo que mandó Flota y lo que Juan dejó a mano con «Cambiarlas» o «Así está bien» (15/12/2026) */
+  fijo(d) { return Boolean(d) && !d.anulada && (Boolean(d.aMano) || this.deFlota(d, 'remesa') || this.deFlota(d, 'manifiesto')); },
   /* Cada registro del RNDC con su viaje, del más nuevo al más viejo (así, si uno se anuló y se hizo otro, gana el nuevo): el viaje con
-     el que ya estaba, si es el mismo camión; si no, el del mismo camión el día de la cita de cargue (si hay dos, el de la hora más
-     cercana); si no, el viaje con el que ya estaba, si es el mismo día (se cambió el camión en Rutas: la comparación lo muestra). Una
+     el que ya estaba, si es el mismo camión; si no, el del mismo camión el día de la cita de cargue (si el camión tiene varios ese día,
+     ver más abajo); si no, el viaje con el que ya estaba, si es el mismo día (se cambió el camión en Rutas: la comparación lo muestra). Una
      remesa sin manifiesto no tiene camión: va con el viaje de ese día de la misma ruta (el mismo remitente y el mismo destinatario).
      Los que quedan, en una segunda vuelta: el viaje del mismo camión que cargó antes y salió el día de la cita (ver segunda).
      vecinos: los de la semana siguiente con la cita el lunes o el martes; l: el lunes de esta semana. Devuelve también fuera: los que
-     quedaron con un viaje del sábado o el domingo de la semana anterior */
+     quedaron con un viaje del sábado o el domingo de la semana anterior, y dudas: los camiones con varios viajes un día que no se
+     pudieron separar por la ruta ({ placa, f, viajes }) */
   emparejar(vs, regs, vecinos, l) {
     const par = {}, fuera = {}, sueltos = [], quedan = [], usados = new Set(), ids = new Map(vs.map(v => [v.id, v]));
     const min = t => { const [a, b] = String(t || '0:0').split(':').map(Number); return a * 60 + (b || 0); };
@@ -34527,7 +34547,57 @@ const Rndc = {
       const dr = this.deRuta(this.ruta(v)), per = p => (p ? this.per(p.tipo || 'NIT', p.id, p.cod) : '');
       return dr ? this.destinos(dr).map(o => per(dr.remitente) + '>' + per(o.destinatario)) : [];
     };
+    /* Varios viajes del mismo camión el mismo día (Juan, 15/12/2026: fue por fruta, la descargó en la extractora y de ahí llevó almendra
+       a otra; con los dos viajes a la misma hora en Rutas, las remesas quedaban cruzadas, y así seguían al comparar otra vez).
+       1. Lo que mandó Flota, o lo que Juan dejó a mano, sigue con su viaje (ver fijo).
+       2. Los demás de ese día se reparten entre sus viajes de la forma en que más se parezcan a sus rutas (ver parecido). Si eso no
+          lo decide, la que deja por fuera a los más viejos (si hay más registros que viajes); después, la de las horas más cercanas a
+          las citas; después, la que deja cada uno con el viaje que ya tenía, y al final, en orden: el más viejo con el viaje de más
+          temprano. Si ni la ruta ni la hora lo deciden, ese día del camión queda en dudas: la pantalla lo avisa.
+       El que ya va con un viaje del camión de otro día (cargó un día y salió otro) sigue con él, en la primera vuelta */
+    const hechos = new Set(), dudas = [], yaDe = g => { const d = this.vigente(g.numero); return d && d.viaje ? ids.get(d.viaje) || null : null; };
+    regs.forEach(g => {
+      const ya = yaDe(g);
+      if (ya && this.fijo(this.vigente(g.numero)) && libre(ya) && g.placa && placa(ya) === g.placa) { usados.add(ya.id); par[ya.id] = g; hechos.add(g); }
+    });
+    const grupos = new Map(), aparte = new Set();
+    regs.forEach(g => {
+      if (hechos.has(g)) return;
+      const f = String(g.citaC || '').slice(0, 10), d = this.vigente(g.numero), ya = yaDe(g), otro = d && d.viaje && !ya ? Rutas.viaje(d.viaje) : null;
+      if (ya && g.placa && placa(ya) === g.placa && ya.fecha !== f) { aparte.add(ya.id); return; }
+      if (!g.placa || !f || (otro && placa(otro) === g.placa)) return;
+      const k = g.placa + '|' + f;
+      if (!grupos.has(k)) grupos.set(k, []);
+      grupos.get(k).push(g);
+    });
+    grupos.forEach((gs, k) => {
+      const [pl, f] = k.split('|'), ts = vs.filter(v => libre(v) && !aparte.has(v.id) && v.fecha === f && placa(v) === pl);
+      if (ts.length < 2 || ts.length > 6 || gs.length > 6) return;
+      const orden = gs.slice().sort((a, b) => a.nuevo - b.nuevo), hora = g => String(g.citaC || '').split('T')[1];
+      /* Cada pareja: s, qué tanto se parecen; n, qué tan nuevo es el registro; d, los minutos entre la hora del viaje y la de la cita;
+         ya, si ya estaban juntos; o, qué tan lejos de su orden */
+      const val = gs.map(g => ts.map((v, j) => ({ s: this.parecido(v, g), n: orden.indexOf(g), d: Math.abs(min(v.hora) - min(hora(g))),
+        ya: yaDe(g) === v ? 1 : 0, o: Math.abs(orden.indexOf(g) - j) })));
+      /* Todas las formas de repartirlos: cada viaje con uno a lo sumo, y tantos juntos como se pueda */
+      const formas = [], cuantos = Math.min(gs.length, ts.length);
+      const armar = (i, tomados, xs) => {
+        if (xs.length === cuantos) { formas.push(xs.slice()); return; }
+        if (i === gs.length) return;
+        ts.forEach((v, j) => { if (!tomados.has(j)) { tomados.add(j); xs.push([i, j]); armar(i + 1, tomados, xs); xs.pop(); tomados.delete(j); } });
+        armar(i + 1, tomados, xs);
+      };
+      armar(0, new Set(), []);
+      const suma = (xs, c) => xs.reduce((t, [i, j]) => t + val[i][j][c], 0);
+      const cs = formas.map(xs => ({ xs, quien: xs.map(p => p[0]).join(','), c: [suma(xs, 's'), suma(xs, 'n'), -suma(xs, 'd'), suma(xs, 'ya'), -suma(xs, 'o')] }));
+      cs.sort((a, b) => { const i = a.c.findIndex((x, z) => x !== b.c[z]); return i < 0 ? 0 : b.c[i] - a.c[i]; });
+      const mejor = cs[0];
+      if (!mejor) return;
+      mejor.xs.forEach(([i, j]) => { usados.add(ts[j].id); par[ts[j].id] = gs[i]; hechos.add(gs[i]); });
+      /* En duda: otra forma con los mismos registros que se parece igual a las rutas y tiene la misma diferencia de horas */
+      if (cs.some(x => x !== mejor && x.quien === mejor.quien && x.c[0] === mejor.c[0] && x.c[2] === mejor.c[2])) dudas.push({ placa: pl, f, viajes: ts.map(v => v.id) });
+    });
     regs.slice().sort((a, b) => b.nuevo - a.nuevo).forEach(g => {
+      if (hechos.has(g)) return;
       const [f, h] = String(g.citaC || '').split('T'), d = this.vigente(g.numero), ya = d && d.viaje ? ids.get(d.viaje) : null;
       /* Si ya quedó con un viaje del mismo camión de otra semana (cargó el domingo y salió el lunes), es de ese viaje */
       const otro = d && d.viaje && !ya ? Rutas.viaje(d.viaje) : null;
@@ -34570,7 +34640,7 @@ const Rndc = {
       const v = segunda(g, vs);
       if (v) { usados.add(v.id); par[v.id] = g; }
     });
-    return { par, sueltos, fuera };
+    return { par, sueltos, fuera, dudas };
   },
   /* Lo de un viaje en la comparación. dia: la fecha de la cita de cargue en el RNDC, si no es la del viaje en Rutas */
   entrada(v, g) {
@@ -34667,13 +34737,11 @@ const Rndc = {
     const vs = this.viajes(l), ids = new Set(vs.map(v => v.id));
     /* Los de la semana siguiente con la cita el lunes o el martes, por si son de un viaje de este fin de semana que salió después */
     const vecinos = regs.filter(g => { const f = String(g.citaC || '').slice(0, 10); return fin < f && f <= Rutas.mas(fin, 2); });
-    const { par, sueltos, fuera } = this.emparejar(vs, deSem, vecinos, l), porViaje = {};
-    vs.forEach(v => {
-      const g = par[v.id];
-      if (!g) { porViaje[v.id] = { esta: false }; return; }
-      this.ponerRegistro(g, v);
-      porViaje[v.id] = this.entrada(v, g);
-    });
+    const { par, sueltos, fuera, dudas } = this.emparejar(vs, deSem, vecinos, l), porViaje = {};
+    /* Lo que se escribió para cada viaje (el flete, el anticipo…) se queda con su viaje aunque su número cambie (Juan, 15/12/2026: dos
+       viajes del mismo camión el mismo día con los números cruzados, que se corrigen al comparar otra vez). Ver más abajo */
+    const antes = new Map(vs.map(v => { const d = this.doc(v); return [v.id, d && !d.anulada ? { n: d.numero || '', datos: d.datos } : null]; }));
+    vs.forEach(v => { if (par[v.id]) this.ponerRegistro(par[v.id], v); });
     /* Los que quedaron con un viaje del fin de semana anterior: si esa semana ya se comparó, también se pone al día allá */
     Object.keys(fuera).forEach(id => {
       const v = Rutas.viaje(id), g = fuera[id], k = v ? this.comp[Rutas.lunes(v.fecha)] : null;
@@ -34684,7 +34752,17 @@ const Rndc = {
     sueltos.forEach(g => this.ponerRegistro(g, null, ids));
     const puestos = new Set(Object.values(par).concat(Object.values(fuera)));
     regs.filter(g => !enSem(g) && !puestos.has(g)).forEach(g => this.ponerRegistro(g, undefined));
-    this.comp[l] = { f: this.ahora(), porViaje, sueltos, falla, malos };
+    /* Cada viaje con lo que se le escribió: si su número cambió, lo suyo pasa al número nuevo (y lo de otro viaje no se le pega); si
+       se quedó sin número, a un borrador suyo */
+    const suyos = new Set([...antes.values()].map(a => a && a.datos).filter(Boolean)), copia = x => JSON.parse(JSON.stringify(x));
+    vs.forEach(v => {
+      const a = antes.get(v.id), d = this.doc(v), vivo = d && !d.anulada ? d : null;
+      if (vivo && a && (vivo.numero || '') === a.n) return;
+      if (vivo) { if (a && a.datos) vivo.datos = copia(a.datos); else if (suyos.has(vivo.datos)) delete vivo.datos; }
+      else if (a && a.datos) Datos.rndc.push({ id: this.nuevoId(), viaje: v.id, hist: [], datos: copia(a.datos) });
+    });
+    vs.forEach(v => { porViaje[v.id] = par[v.id] ? this.entrada(v, par[v.id]) : { esta: false }; });
+    this.comp[l] = { f: this.ahora(), porViaje, sueltos, falla, malos, dudas };
     /* El número que sigue, al día con el RNDC: el que sigue al último que se encontró, si es más nuevo que el que había */
     const nums = regs.map(g => g.numero).filter(n => /^\d+$/.test(n)).map(Number), ult = nums.length ? Math.max(...nums) : 0, c0 = this.cfg();
     if (ult && ult >= +((c0.ultRndc || {}).numero || 0)) {
@@ -34710,6 +34788,69 @@ const Rndc = {
     const [f, h] = String(g.citaC || '').split('T');
     return 'el ' + g.numero + (g.placa ? ' de ' + g.placa : ' (sin manifiesto)') + (f ? ', ' + Rutas.diaSem(f).toLowerCase() + ' ' + Rutas.dia(f) + (h ? ' a las ' + this.horaTxt(h) : '') : '');
   },
+  /* Un camión con varios viajes el mismo día que Flota no pudo separar por la ruta (Juan, 15/12/2026): cómo quedaron y los botones */
+  dudaDe(v) { const k = this.comp[Rutas.lunes(v.fecha)]; return (k && (k.dudas || []).find(z => z.viajes.includes(v.id))) || null; },
+  dudaTxt(z) {
+    const vs = z.viajes.map(id => Rutas.viaje(id)).filter(Boolean);
+    if (vs.length < 2) return '';
+    const u = Q.unidad(vs[0].unidad), n = v => { const d = this.doc(v); return d && !d.anulada && d.numero ? d.numero : ''; }, con = vs.filter(n);
+    const cada = v => (n(v) ? 'la ' + n(v) : 'ninguna') + ' con «' + (this.ruta(v) ? Rutas.nombre(this.ruta(v)) : 'Sin ruta') + '»' + (v.hora ? ' (' + this.horaTxt(v.hora) + ')' : '');
+    const sin = vs.filter(v => !this.deRuta(this.ruta(v))).length, puede = this.puedeComparar(), ids = attr(vs.map(v => v.id).join(','));
+    const pista = sin ? 'Con los datos del RNDC en ' + (sin === vs.length ? 'sus rutas' : 'la ruta que no los tiene') + ', Flota las junta sola por el producto y el destino.'
+      : 'Sus rutas tienen los mismos datos del RNDC y la hora no alcanza para separarlas: revise cuál es de cuál.';
+    const b = (act, ic, t, pri) => '<button type="button" class="btn btn-sm' + (pri ? ' btn-primary' : '') + '" data-act="' + act + '" data-v="' + ids + '"' +
+      (puede ? '' : ' disabled title="Necesita el permiso de configurar"') + '>' + Icon(ic, '', 13) + t + '</button>';
+    return '<b>' + esc((u ? UI.placaTxt(u) : 'El camión') + ' tuvo ' + vs.length + ' viajes el ' + Rutas.diaSem(z.f).toLowerCase() + ' ' + Rutas.dia(z.f) +
+        ' y Flota no pudo saber ' + (con.length > 1 ? 'cuál remesa es de cuál' : 'de cuál viaje es la remesa')) + '.</b> ' +
+      esc('Quedaron así: ' + this.lista(vs.map(cada)) + '. ' + pista) +
+      '<div class="mt8 rn-duda-b" style="display:flex;gap:8px;flex-wrap:wrap">' + (vs.length === 2 ? b('rnCambiarViajes', 'refresh', con.length > 1 ? 'Cambiarlas' : 'Pasarla al otro viaje', true) : '') +
+      b('rnAsiEsta', 'check', 'Así está bien') + '</div>';
+  },
+  /* «Cambiarlas»: lo del RNDC de los dos viajes del camión ese día pasa de uno al otro. Lo que se escribió para cada viaje (el flete, el
+     anticipo…) se queda con su viaje. Queda a mano: al comparar otra vez, Flota no lo mueve */
+  cambiarViajes(el) {
+    const [a, b] = String(el.dataset.v || '').split(',').map(id => Rutas.viaje(id));
+    if (!a || !b) return;
+    if (!this.puedeComparar()) { Toast.show(this.ERRORES.sin_permiso, 'warn'); return; }
+    const vivo = v => { const d = this.doc(v); return d && !d.anulada ? d : null; }, x = vivo(a), y = vivo(b);
+    if (!x && !y) return;
+    /* Lo que mandó Flota no se mueve (la pantalla no lo ofrece; por si quedó abierta de antes) */
+    if ([x, y].some(d => d && (this.deFlota(d, 'remesa') || this.deFlota(d, 'manifiesto')))) { Toast.show('Una de estas la mandó Flota: esa no se cambia.', 'warn'); return; }
+    const f = this.ahora(), da = x ? x.datos : undefined, db = y ? y.datos : undefined;
+    const pasar = (d, v, datos) => { d.viaje = v.id; if (datos) d.datos = datos; else delete d.datos; if (d.numero) d.aMano = { f }; };
+    if (x) pasar(x, b, db);
+    if (y) pasar(y, a, da);
+    /* Lo escrito para el viaje que se queda sin número, en un borrador suyo */
+    if (x && !y && da) Datos.rndc.push({ id: this.nuevoId(), viaje: a.id, hist: [], datos: da });
+    if (y && !x && db) Datos.rndc.push({ id: this.nuevoId(), viaje: b.id, hist: [], datos: db });
+    const k = this.comp[Rutas.lunes(a.fecha)];
+    if (k) {
+      const ea = k.porViaje[a.id], eb = k.porViaje[b.id];
+      k.porViaje[a.id] = eb && eb.esta ? this.entrada(a, eb.reg) : { esta: false };
+      k.porViaje[b.id] = ea && ea.esta ? this.entrada(b, ea.reg) : { esta: false };
+      k.dudas = (k.dudas || []).filter(z => !z.viajes.includes(a.id) && !z.viajes.includes(b.id));
+    }
+    Sincro.tocar();
+    Modal.cerrarTodo();
+    Router.pintar(true);
+    const n = v => { const d = vivo(v); return d && d.numero ? d.numero : ''; }, ruta = v => '«' + (this.ruta(v) ? Rutas.nombre(this.ruta(v)) : 'Sin ruta') + '»';
+    const xs = [a, b].filter(n).map((v, i) => (i ? 'la ' + n(v) + ' con ' : 'La ' + n(v) + ' quedó con ') + ruta(v));
+    Toast.show('<b>Cambiado.</b> ' + esc(xs.join(' y ') + '. Al comparar otra vez, Flota lo deja así.'));
+  },
+  /* «Así está bien»: Juan revisó que cada número quedó con su viaje. Al comparar otra vez, Flota no los mueve */
+  asiEsta(el) {
+    const vs = String(el.dataset.v || '').split(',').map(id => Rutas.viaje(id)).filter(Boolean);
+    if (!vs.length) return;
+    if (!this.puedeComparar()) { Toast.show(this.ERRORES.sin_permiso, 'warn'); return; }
+    const f = this.ahora();
+    vs.forEach(v => { const d = this.doc(v); if (d && !d.anulada && d.numero) d.aMano = { f }; });
+    const k = this.comp[Rutas.lunes(vs[0].fecha)];
+    if (k) k.dudas = (k.dudas || []).filter(z => !z.viajes.some(id => vs.some(v => v.id === id)));
+    Sincro.tocar();
+    Modal.cerrarTodo();
+    Router.pintar(true);
+    Toast.show('<b>Listo.</b> Al comparar otra vez, Flota deja cada número con su viaje.');
+  },
   compCard(l, vs) {
     const k = this.comp[l], pasos = '<div class="rn-pasos" id="rnCompPasos" hidden></div>', puede = this.puedeComparar();
     const boton = t => '<button type="button" class="btn btn-sm' + (k ? '' : ' btn-primary') + '" data-act="rnComparar"' +
@@ -34729,9 +34870,10 @@ const Rndc = {
         (t => esc(t) + (/\.$/.test(t) ? ' ' : '. '))(this.lista(k.sueltos.map(g => this.sueltoTxt(g)))) +
         'Revise si en Rutas ese viaje quedó con otro camión o en otro día. Si es uno que se anuló en la página del RNDC, no tiene que hacer nada.') : '';
     const falla = k.falla ? linea('warn', '<b>No llegó todo:</b> ' + esc(k.falla) + ' Vuelva a comparar en un rato.') : '';
+    const dudas = (k.dudas || []).map(z => this.dudaTxt(z)).filter(Boolean).map(h => linea('warn', h)).join('');
     const malos = k.malos && k.malos.length ? linea('info', esc(Rutas.pl(k.malos.length, 'registro del RNDC no tiene', 'registros del RNDC no tienen') + ' un número que Flota pueda guardar: ' + this.lista(k.malos.slice(0, 5)) + '.')) : '';
     return '<div class="card mb16 rn-comp"><div class="rn-comp-b">' + Icon('search', '', 18) + '<div class="f1"><b>Comparada con el RNDC el ' + esc(this.cuando(k.f)) + '.</b> ' +
-      'Solo se preguntó: no se registró nada.<div class="rn-comp-r">' + partes + '</div></div>' + boton('Comparar otra vez') + '</div>' + pasos + falla + sueltos + malos + '</div>';
+      'Solo se preguntó: no se registró nada.<div class="rn-comp-r">' + partes + '</div></div>' + boton('Comparar otra vez') + '</div>' + pasos + falla + dudas + sueltos + malos + '</div>';
   },
   /* En la ventana del viaje: lo distinto arriba, con dónde se corrige; lo igual, recogido */
   compHtml(v) {
@@ -34751,6 +34893,8 @@ const Rndc = {
     const otroDia = e.dia ? this.alerta('a-info', 'truck', '<b>En el RNDC la cita de cargue quedó el ' + esc(dTxt(e.dia)) + '.</b> En Rutas este viaje está el ' +
       esc(dTxt(v.fecha)) + ', el día que cargó' + (sal === e.dia ? ', y salió el ' + esc(dTxt(sal)) + ' (así está en «En ruta»)' : '') +
       '. Flota los juntó porque es el mismo camión.', 'mb12') : '';
+    /* Varios viajes del camión ese día y Flota no pudo saber por la ruta cuál número es de cuál (Juan, 15/12/2026) */
+    const zd = this.dudaDe(v), duda = zd ? this.alerta('a-warn', 'warn', this.dudaTxt(zd), 'mb12') : '';
     /* Una remesa a otro destinatario (otro NIT) puede ser otro destino de la ruta */
     const donde = c => this.DONDE[c.donde] + (c.k === 'destinatario' && c.a && c.b && c.a.split('|')[0] !== c.b.split('|')[0]
       ? '. Si la ruta a veces descarga allá, agréguelo como otro destino' : '');
@@ -34766,7 +34910,7 @@ const Rndc = {
     const tIg = iguales.length ? '<details class="rn-iguales"' + (nd ? '' : ' open') + '><summary>' + Icon('check', '', 13) + (iguales.length === 1 ? 'El dato que coincide' : 'Los ' + iguales.length + ' datos que coinciden') + '</summary>' +
       '<div class="tbl-wrap"><table class="tbl rn-ctbl rn-ctbl-ig"><tbody>' + iguales.map(c => '<tr><td>' + nom(c) + '</td><td>' + this.txtCmp(c.k, c.a) +
         (c.lim ? '<small>Dentro del plazo: a más tardar el ' + esc(Rutas.diaSem(c.lim).toLowerCase() + ' ' + Rutas.dia(c.lim)) + '</small>' : '') + '</td></tr>').join('') + '</tbody></table></div></details>' : '';
-    return '<div class="rn-sec rn-sec1 rn-csec">' + this.secH('search', 'Comparado con el RNDC', 'El ' + esc(this.cuando(k.f)) + '. Solo se preguntó: no se registró nada') + otroDia + cabeza + tDif + tIg + '</div>';
+    return '<div class="rn-sec rn-sec1 rn-csec">' + this.secH('search', 'Comparado con el RNDC', 'El ' + esc(this.cuando(k.f)) + '. Solo se preguntó: no se registró nada') + otroDia + duda + cabeza + tDif + tIg + '</div>';
   },
 
   /* ---------------- Piezas de las ventanas ---------------- */
@@ -36407,7 +36551,8 @@ const Rndc = {
   remesasDeRuta(id) {
     const xs = [];
     Object.values(this.comp).forEach(k => Object.entries(k.porViaje || {}).forEach(([vid, e]) => {
-      const v = e.esta && e.reg && e.reg.rem ? Rutas.viaje(vid) : null;
+      /* Las de un camión con varios viajes ese día que Flota no pudo separar, no: pueden ser de otro viaje (Juan, 15/12/2026) */
+      const v = e.esta && e.reg && e.reg.rem && !(k.dudas || []).some(z => z.viajes.includes(vid)) ? Rutas.viaje(vid) : null;
       if (v && v.ruta === id) xs.push({ g: e.reg, v });
     }));
     return xs.sort((a, b) => b.g.nuevo - a.g.nuevo);
@@ -37026,6 +37171,9 @@ Object.assign(Acciones, {
   rnGuardarTitular(el) { Rndc.guardarTitular(el); },
   rnGuardarRuta(el) { Rndc.guardarRuta(el); },
   rnLlenarRuta(el) { Rndc.llenarRuta(el); },
+  /* Un camión con varios viajes el mismo día (Juan, 15/12/2026) */
+  rnCambiarViajes(el) { Rndc.cambiarViajes(el); },
+  rnAsiEsta(el) { Rndc.asiEsta(el); },
   /* Los destinos de la ruta, en su ventana */
   rnDest(el) { const m = el.closest('.modal-bd'); if (m) Rndc.irDestino(m, +el.dataset.i); },
   rnDestMas(el) { const m = el.closest('.modal-bd'); if (m) Rndc.masDestino(m); },
