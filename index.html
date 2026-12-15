@@ -34542,6 +34542,9 @@ const Rndc = {
     const min = t => { const [a, b] = String(t || '0:0').split(':').map(Number); return a * 60 + (b || 0); };
     const libre = v => Boolean(v) && !usados.has(v.id), placa = v => this.pl(Rutas.placa(v.unidad));
     const cerca = (xs, h) => xs.sort((a, b) => Math.abs(min(a.hora) - min(h)) - Math.abs(min(b.hora) - min(h)))[0] || null;
+    /* Los días entre dos fechas, y el día que salió un viaje (la fecha de «En ruta») */
+    const dias = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+    const salio = v => ((v.tiempos || {}).ruta || {}).f || '';
     /* La ruta de un viaje como «remitente>destinatario»: una por cada destino */
     const deRuta = v => {
       const dr = this.deRuta(this.ruta(v)), per = p => (p ? this.per(p.tipo || 'NIT', p.id, p.cod) : '');
@@ -34550,20 +34553,30 @@ const Rndc = {
     /* Varios viajes del mismo camión el mismo día (Juan, 15/12/2026: fue por fruta, la descargó en la extractora y de ahí llevó almendra
        a otra; con los dos viajes a la misma hora en Rutas, las remesas quedaban cruzadas, y así seguían al comparar otra vez).
        1. Lo que mandó Flota, o lo que Juan dejó a mano, sigue con su viaje (ver fijo).
-       2. Los demás de ese día se reparten entre sus viajes de la forma en que más se parezcan a sus rutas (ver parecido). Si eso no
-          lo decide, la que deja por fuera a los más viejos (si hay más registros que viajes); después, la de las horas más cercanas a
-          las citas; después, la que deja cada uno con el viaje que ya tenía, y al final, en orden: el más viejo con el viaje de más
-          temprano. Si ni la ruta ni la hora lo deciden, ese día del camión queda en dudas: la pantalla lo avisa.
-       El que ya va con un viaje del camión de otro día (cargó un día y salió otro) sigue con él, en la primera vuelta */
+       2. El día de los viajes de cada registro: el de su cita de cargue, si el camión tiene un viaje ese día; si no, el del viaje del
+          camión que cargó uno o dos días antes (Juan, 15/12/2026: la almendra cargó el sábado con la cita el domingo; ver segunda).
+       3. Los registros de un camión con varios viajes ese día se reparten entre ellos de la forma en que más se parezcan a sus rutas
+          (ver parecido). Si eso no lo decide, la que deja con su viaje a los de la cita ese mismo día, y por fuera a los más viejos
+          (si hay más registros que viajes); después, la de las horas más cercanas a las citas; después, la que deja cada uno con el
+          viaje que ya tenía, y al final, en orden: el más viejo con el viaje de más temprano. Si ni la ruta ni la hora lo deciden, ese
+          día del camión queda en dudas: la pantalla lo avisa.
+       El que ya va con un viaje del camión de otro día que no es el suyo sigue con él, en la primera vuelta */
     const hechos = new Set(), dudas = [], yaDe = g => { const d = this.vigente(g.numero); return d && d.viaje ? ids.get(d.viaje) || null : null; };
     regs.forEach(g => {
       const ya = yaDe(g);
       if (ya && this.fijo(this.vigente(g.numero)) && libre(ya) && g.placa && placa(ya) === g.placa) { usados.add(ya.id); par[ya.id] = g; hechos.add(g); }
     });
+    const diaDe = g => {
+      const f = String(g.citaC || '').slice(0, 10), del = g.placa && f ? vs.filter(v => libre(v) && placa(v) === g.placa) : [];
+      if (del.some(v => v.fecha === f)) return f;
+      const v = del.filter(x => x.fecha < f && (salio(x) === f || dias(x.fecha, f) <= 2))
+        .sort((a, b) => (salio(b) === f) - (salio(a) === f) || dias(a.fecha, f) - dias(b.fecha, f))[0];
+      return v ? v.fecha : null;
+    };
     const grupos = new Map(), aparte = new Set();
     regs.forEach(g => {
       if (hechos.has(g)) return;
-      const f = String(g.citaC || '').slice(0, 10), d = this.vigente(g.numero), ya = yaDe(g), otro = d && d.viaje && !ya ? Rutas.viaje(d.viaje) : null;
+      const f = diaDe(g), d = this.vigente(g.numero), ya = yaDe(g), otro = d && d.viaje && !ya ? Rutas.viaje(d.viaje) : null;
       if (ya && g.placa && placa(ya) === g.placa && ya.fecha !== f) { aparte.add(ya.id); return; }
       if (!g.placa || !f || (otro && placa(otro) === g.placa)) return;
       const k = g.placa + '|' + f;
@@ -34574,9 +34587,10 @@ const Rndc = {
       const [pl, f] = k.split('|'), ts = vs.filter(v => libre(v) && !aparte.has(v.id) && v.fecha === f && placa(v) === pl);
       if (ts.length < 2 || ts.length > 6 || gs.length > 6) return;
       const orden = gs.slice().sort((a, b) => a.nuevo - b.nuevo), hora = g => String(g.citaC || '').split('T')[1];
-      /* Cada pareja: s, qué tanto se parecen; n, qué tan nuevo es el registro; d, los minutos entre la hora del viaje y la de la cita;
-         ya, si ya estaban juntos; o, qué tan lejos de su orden */
-      const val = gs.map(g => ts.map((v, j) => ({ s: this.parecido(v, g), n: orden.indexOf(g), d: Math.abs(min(v.hora) - min(hora(g))),
+      /* Cada pareja: s, qué tanto se parecen; m, si la cita es ese mismo día; n, qué tan nuevo es el registro; d, los minutos entre la
+         hora del viaje y la de la cita; ya, si ya estaban juntos; o, qué tan lejos de su orden */
+      const val = gs.map(g => ts.map((v, j) => ({ s: this.parecido(v, g), m: String(g.citaC || '').slice(0, 10) === f ? 1 : 0, n: orden.indexOf(g),
+        d: Math.abs(min(v.hora) - min(hora(g))),
         ya: yaDe(g) === v ? 1 : 0, o: Math.abs(orden.indexOf(g) - j) })));
       /* Todas las formas de repartirlos: cada viaje con uno a lo sumo, y tantos juntos como se pueda */
       const formas = [], cuantos = Math.min(gs.length, ts.length);
@@ -34588,13 +34602,13 @@ const Rndc = {
       };
       armar(0, new Set(), []);
       const suma = (xs, c) => xs.reduce((t, [i, j]) => t + val[i][j][c], 0);
-      const cs = formas.map(xs => ({ xs, quien: xs.map(p => p[0]).join(','), c: [suma(xs, 's'), suma(xs, 'n'), -suma(xs, 'd'), suma(xs, 'ya'), -suma(xs, 'o')] }));
+      const cs = formas.map(xs => ({ xs, quien: xs.map(p => p[0]).join(','), c: [suma(xs, 's'), suma(xs, 'm'), suma(xs, 'n'), -suma(xs, 'd'), suma(xs, 'ya'), -suma(xs, 'o')] }));
       cs.sort((a, b) => { const i = a.c.findIndex((x, z) => x !== b.c[z]); return i < 0 ? 0 : b.c[i] - a.c[i]; });
       const mejor = cs[0];
       if (!mejor) return;
       mejor.xs.forEach(([i, j]) => { usados.add(ts[j].id); par[ts[j].id] = gs[i]; hechos.add(gs[i]); });
       /* En duda: otra forma con los mismos registros que se parece igual a las rutas y tiene la misma diferencia de horas */
-      if (cs.some(x => x !== mejor && x.quien === mejor.quien && x.c[0] === mejor.c[0] && x.c[2] === mejor.c[2])) dudas.push({ placa: pl, f, viajes: ts.map(v => v.id) });
+      if (cs.some(x => x !== mejor && x.quien === mejor.quien && x.c[0] === mejor.c[0] && x.c[3] === mejor.c[3])) dudas.push({ placa: pl, f, viajes: ts.map(v => v.id) });
     });
     regs.slice().sort((a, b) => b.nuevo - a.nuevo).forEach(g => {
       if (hechos.has(g)) return;
@@ -34615,8 +34629,6 @@ const Rndc = {
        la fecha que yo pongo ahí es la fecha de cargue»). En Rutas el viaje va el día que cargó, y en el RNDC la cita de cargue puede
        quedar el día que salió: el viaje del mismo camión, de antes de la cita, que salió ese día (la fecha de «En ruta») o, si no, el
        que cargó uno o dos días antes (primero el más cercano). Uno que ya tiene otro número, no */
-    const dias = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
-    const salio = v => ((v.tiempos || {}).ruta || {}).f || '';
     const conOtro = (v, n) => { const d = this.doc(v); return Boolean(d && !d.anulada && d.numero && d.numero !== n); };
     const segunda = (g, xs) => {
       const [f, h] = String(g.citaC || '').split('T');
