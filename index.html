@@ -2610,6 +2610,32 @@ table.tbl tbody tr.rn-dia:hover{background:none}
 .rn-paso.rn-mal{color:var(--dang-700)}
 .rn-paso.rn-mal svg{flex:0 0 auto;color:var(--dang-500)}
 .rn-ul{margin:4px 0;padding-left:18px}
+/* Mandar al RNDC: lo que va, la remesa y el manifiesto uno al lado del otro */
+.rn-va-top{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45;margin-bottom:14px;color:var(--text-2)}
+.rn-va-top > svg{flex:0 0 auto;margin-top:2px;color:var(--accent)}
+.rn-va{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.rn-va-c{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;min-width:0}
+.rn-va-h{display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--surface-2);border-bottom:1px solid var(--border);font-size:13px;font-weight:700}
+.rn-va-h > svg{color:var(--accent)}
+.rn-va-h .rn-num{margin-left:auto}
+.rn-va-f{display:grid;grid-template-columns:124px minmax(0,1fr);gap:10px;padding:7px 12px;border-bottom:1px dashed var(--border);font-size:12.5px;line-height:1.35}
+.rn-va-f:last-child{border-bottom:0}
+.rn-va-f > span{font-size:11.5px;font-weight:600;color:var(--text-3);padding-top:1px}
+.rn-va-f > b{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.rn-va-f small{display:block;margin-top:1px;font-size:11.5px;font-weight:400;color:var(--text-3)}
+.rn-va-f.rn-va-no > b{font-weight:500;color:var(--text-3)}
+@media (max-width:760px){.rn-va{grid-template-columns:1fr}}
+.rn-paso.rn-otra{padding:2px 0 6px 22px}
+/* Lo que trajo «comparar», para usarlo con un clic */
+.rn-visto{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;margin-top:6px;font-size:12px;line-height:1.35;color:var(--text-2)}
+.rn-visto > span{flex:0 1 auto;min-width:0}
+.rn-visto > span > svg{vertical-align:-2px;margin-right:5px;color:var(--accent)}
+.rn-visto .btn{padding-top:2px;padding-bottom:2px}
+#rcMonV .rn-visto{margin:-6px 0 12px}
+/* El destino de un viaje de una ruta con varios, y si lleva el remolque un camión que a veces sale sin él */
+.rn-dest-sel{align-items:center;flex-wrap:wrap}
+.rn-dest-sel select{width:auto;min-width:220px;margin-left:auto;padding-top:4px;padding-bottom:4px}
+.rn-conrem{margin-top:5px;font-size:12px;color:var(--text-2)}
 .rn-ul li{margin:2px 0}
 .rn-num s{font-weight:600}
 .rn-hist .rn-anu > svg{color:var(--text-3)}
@@ -33846,7 +33872,10 @@ Vistas.vencimientos = () => Venc.vista();
      «Comparar esta semana» le pregunta al RNDC qué quedó, con la función flota-rndc (solo consultas: tipo 3), y muestra viaje por viaje
      si Flota habría mandado lo mismo. Lo que encuentra (el número, los radicados y los cumplidos) queda en flota.rndc_documentos (SQL
      052), que leen Facturación y Viajes. La comparación misma no se guarda: se hace otra vez cuando se quiera.
-   · La parte de mandar (registrar en el RNDC) todavía no está hecha (Rndc.MANDAR): sus botones salen apagados.
+   · Mandar la remesa y el manifiesto (registrarlos en el RNDC) y anularlos: con la función flota-rndc v3 (escalón 3, 14/12/2026), solo
+     con la casilla «Mandar al RNDC» de «Datos del RNDC» prendida (Config.rndc.mandar, la prende Juan) y el secreto FLOTA_RNDC_MANDAR en
+     Supabase. Cada envío queda en flota.rndc_envios (SQL 053). Los cumplidos, por ahora, se siguen haciendo en la página del RNDC
+     (Rndc.CUMPLIR).
    · El nombre y las sedes del remitente, del destinatario y del generador salen de la lista de terceros de la empresa en el RNDC (Juan,
      13/12/2026): con «Buscar en el RNDC», en cada recuadro de los datos de la ruta, y solos al «Llenar con lo del RNDC». Se le piden a
      la función flota-rndc v2.1 («terceros», solo consulta): nunca el teléfono ni la dirección.
@@ -33858,12 +33887,15 @@ Vistas.vencimientos = () => Venc.vista();
    · Los valores del manifiesto no se suman a los gastos de Flota (condición 7 del panel).
    · Los municipios: la lista DIVIPOLA del DANE (datos.gov.co, gdxc-w37w, al 30/12/2024; bajada con permiso de Juan el 12/12/2026) */
 const Rndc = {
-  /* La parte de mandar al RNDC todavía no está hecha: mientras tanto Flota solo compara, y «Mandar al RNDC» sale apagado */
-  MANDAR: false,
+  /* Mandar al RNDC desde Flota (escalón 3): hecho. Lo prende Juan con la casilla de «Datos del RNDC» (Config.rndc.mandar); apagada,
+     Flota solo compara */
+  MANDAR: true,
+  /* Los cumplidos desde Flota todavía no están: se siguen haciendo en la página del RNDC */
+  CUMPLIR: false,
   /* Lo de la empresa (Config.rndc, en la configuración de Flota) */
   cfg() {
     return Object.assign({ nombre: 'SINUGRAVAS S.A.S.', nit: '9006464143', rete: 1, ica: 0.7, fopat: 0.1, pagoMun: '', pagoCod: '', diasPago: 3,
-      cargue: 'Destinatario', descargue: 'Destinatario', siguiente: null, conexion: null, app: false, mandar: false, sinRem: [] }, Config.rndc || {});
+      cargue: 'Destinatario', descargue: 'Destinatario', siguiente: null, conexion: null, app: false, mandar: false, sinRem: [], monitoreo: '' }, Config.rndc || {});
   },
   /* El peso de báscula de Rutas para la remesa y el cumplido: el que puso el conductor en su app (v.pc), solo si está prendido */
   peso(v) { return v.pesoReal != null && (!v.pc || this.cfg().app) ? v.pesoReal : null; },
@@ -33930,7 +33962,10 @@ const Rndc = {
   /* Las seis horas del cumplido de la remesa: la clave del estado del viaje en Rutas, cómo se llama y cómo se nombra al faltar */
   HORAS: [['sitio', 'Llegada', 'la llegada al cargue'], ['cargando', 'Entrada', 'la entrada al cargue'], ['carg', 'Salida', 'la salida del cargue'],
     ['destino', 'Llegada', 'la llegada al descargue'], ['desc', 'Entrada', 'la entrada al descargue'], ['hecho', 'Salida', 'la salida del descargue']],
-  MOTIVOS: ['Se digitó algo mal', 'Cambió el camión o el conductor', 'El viaje no se hizo', 'Otro'],
+  /* Los motivos para anular, con el código que va al RNDC: solo recibe D (error en la digitación) y S (cancelación del servicio). Lo
+     demás se explica en la observación */
+  MOTIVOS: [['Se digitó algo mal', 'D'], ['Cambió el camión o el conductor', 'D'], ['El viaje no se hizo', 'S']],
+  MOTIVO_RNDC: { D: 'Error en la digitación', S: 'Cancelación del servicio' },
   /* Anular (9 y 32): quien puede configurar o tiene el permiso propio (condición 5 del panel) */
   puedeAnular: () => Cuenta.admin || !Cuenta.rol || ['configurar', 'rndc_anular'].some(a => Cuenta.acciones.includes(a)),
   /* Preguntarle al RNDC (la función flota-rndc lo pide) y cambiar lo de la empresa: el permiso de configurar */
@@ -33939,6 +33974,21 @@ const Rndc = {
   puedeEditar: () => Cuenta.admin || !Cuenta.rol || Cuenta.acciones.includes('editar'),
   compara() { return !this.MANDAR || !this.cfg().mandar; },
   APAGADO: 'Todavía no se manda nada al RNDC desde Flota: por ahora solo se compara.',
+  CUM_APAGADO: 'Los cumplidos, por ahora, se siguen haciendo en la página del RNDC.',
+  /* Lo que contesta la función flota-rndc (v3) cuando NO mandó nada al RNDC. Cualquier otra cosa (se cortó, no hubo conexión, la nube
+     falló, contestó algo raro) es «no se sabe si llegó»: queda para consultar o para anular otra vez, nunca para mandar a ciegas */
+  NO_SALIO: ['sin_reserva', 'numero_usado', 'mandar_apagado', 'faltan_secretos', 'sin_permiso', 'no_autorizado', 'muy_seguido', 'datos_malos',
+    'no_se_reviso', 'sin_registro', 'sin_base', 'accion_invalida', 'sin_funcion', 'nit_invalido', 'numero_invalido', 'viaje_invalido', 'parte_invalida',
+    'motivo_invalido', 'solo_consultas', 'solo_desde_flota', 'rndc_no_contesta', 'metodo_no_permitido'],
+  /* Un 4xx sin código es de la puerta de Supabase (la sesión, por ejemplo): la función ni empezó */
+  noSalio(k) { return this.NO_SALIO.includes(k) || /^http_4\d\d$/.test(k || ''); },
+  /* Lo que va al RNDC, solo con letras de ISO-8859-1 (la ñ y las tildes sí): las comillas y las rayas de Word pasan a las sencillas, los
+     puntos suspensivos a tres puntos, y lo demás que no se puede mandar (y los saltos de línea) se quita. Sin espacios de más */
+  latin(t, max) {
+    const x = String(t == null ? '' : t).normalize('NFC').replace(/[‘’‚‛′]/g, "'").replace(/[“”„‟″]/g, '"')
+      .replace(/[‐-―−]/g, '-').replace(/…/g, '...').replace(/[^ -~ -ÿ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    return max ? x.slice(0, max).trim() : x;
+  },
 
   /* ---------------- Lo de las rutas ---------------- */
   ruta: v => Rutas.ruta(v.ruta) || null,
@@ -33986,7 +34036,7 @@ const Rndc = {
   drViaje(v, g) { const dr = this.deRuta(this.ruta(v)); return dr ? this.conDestino(dr, this.destinoDe(dr, g === undefined ? this.regDe(v) : g)) : null; },
   /* Lo que le falta a los datos del RNDC de una ruta para que sus remesas se puedan mandar. La sede del generador no: en el RNDC el
      dueño de la carga puede ir sin sede (Juan, 14/12/2026) */
-  faltanDe(d) {
+  faltanDe(d, paraMandar) {
     const f = [];
     if (!d || d.lleva === false) return f;
     const parte = (x, t, conMun, conSede) => {
@@ -34009,6 +34059,8 @@ const Rndc = {
       if (!d.poliza.aseg) f.push('la aseguradora');
       if (!d.poliza.num) f.push('el número de la póliza');
       if (!d.poliza.vence) f.push('el vencimiento de la póliza');
+      /* Para mandarlo (no para comparar ni para el estado de la ruta): si es de la empresa o del generador */
+      if (!d.poliza.dueno && paraMandar) f.push('de quién es la póliza');
     }
     if (d.pactoC == null || d.pactoD == null) f.push('las horas pactadas');
     return f;
@@ -34040,6 +34092,10 @@ const Rndc = {
     if (!d) return 'sin';
     if (d.anulada) return 'anulada';
     const a = (d.remesa || {}).estado, b = (d.manifiesto || {}).estado;
+    /* Se está anulando, se cortó mientras se anulaba, o quedó anulado el manifiesto y la remesa no: se termina con «Anular otra vez» */
+    if ([a, b].some(z => z === 'anulando' || z === 'anulado')) return 'anulando';
+    /* Se cortó mientras se mandaba: no se sabe si llegó (se aclara con «Consultar en el RNDC») */
+    if (a === 'enviando' || b === 'enviando') return 'duda';
     return a === 'error' || b === 'error' ? 'error' : a === 'ok' && b === 'ok' ? 'ok' : 'guardada';
   },
   /* El cumplido de uno que ya está en el RNDC: ok · error · listo (el viaje terminó) · viaje (todavía no) */
@@ -34110,7 +34166,13 @@ const Rndc = {
     red: 'No hay conexión con el servidor. Revise el internet y vuelva a intentarlo.',
     tarde: 'El RNDC se demoró demasiado en contestar. Vuelva a intentarlo en un rato.',
     sin_funcion: 'La función flota-rndc no está publicada en Supabase.',
-    accion_invalida: 'Falta publicar en Supabase la versión nueva de la función flota-rndc (la v2.1).'
+    accion_invalida: 'Falta publicar en Supabase la versión nueva de la función flota-rndc (la v3).',
+    mandar_apagado: 'En Supabase, la función flota-rndc tiene apagado el mandar (falta el secreto FLOTA_RNDC_MANDAR).',
+    sin_reserva: 'La nube no tiene ese número apartado para este viaje. Cierre la ventana y vuelva a intentarlo.',
+    numero_usado: 'Ese número ya está en el RNDC con otros datos (seguramente se hizo en la página del RNDC).',
+    datos_malos: 'La función no recibió bien los datos del viaje.',
+    sin_registro: 'No se pudo anotar el envío en la nube (rndc_envios, el SQL 053).',
+    motivo_invalido: 'El motivo no es uno de los que recibe el RNDC.'
   },
   errorTxt(e) {
     const j = e && e.j, k = e && e.codigo;
@@ -34410,10 +34472,13 @@ const Rndc = {
       else if (d.viaje && semana && semana.has(d.viaje)) d.viaje = null;
     }
     const parte = x => ({ estado: 'ok', radicado: String(x.ingresoid || ''), f: this.fh(x.fechaing, x.fechaing) || '' });
+    /* Lo que Flota mandó (o tomó del RNDC) sigue siendo de Flota: no se marca como hecho en la página, y se anula desde aquí (el panel,
+       15/12/2026) */
+    const fl = { remesa: this.deFlota(d, 'remesa'), manifiesto: this.deFlota(d, 'manifiesto') };
     d.numero = g.numero;
-    d.portal = true;
-    if (g.rem) d.remesa = parte(g.rem);
-    if (g.man) d.manifiesto = parte(g.man);
+    if (!fl.remesa && !fl.manifiesto) d.portal = true;
+    if (g.rem && !fl.remesa) d.remesa = parte(g.rem);
+    if (g.man && !fl.manifiesto) d.manifiesto = parte(g.man);
     if (g.cumR || g.cumM) {
       const c = d.cumplido = Object.assign({}, d.cumplido, { portal: true });
       if (g.cumR) c.remesa = parte(g.cumR);
@@ -34426,8 +34491,8 @@ const Rndc = {
     /* Lo que se ve en «Lo que contestó el RNDC»: lo de la página se escribe otra vez cada vez que se compara */
     const h = (x, t) => ({ f: x.f, p: t, ok: true, portal: true });
     const c = d.cumplido || {}, n = d.numero, nuevas = [];
-    if (g.rem || (d.remesa || {}).estado === 'ok') nuevas.push(Object.assign(h(d.remesa, 'remesa'), { t: 'Remesa ' + n + ' hecha en la página del RNDC · radicado ' + d.remesa.radicado }));
-    if (g.man || (d.manifiesto || {}).estado === 'ok') nuevas.push(Object.assign(h(d.manifiesto, 'manifiesto'), { t: 'Manifiesto ' + n + ' hecho en la página del RNDC · radicado ' + d.manifiesto.radicado }));
+    if (!fl.remesa && (g.rem || (d.remesa || {}).estado === 'ok')) nuevas.push(Object.assign(h(d.remesa, 'remesa'), { t: 'Remesa ' + n + ' hecha en la página del RNDC · radicado ' + d.remesa.radicado }));
+    if (!fl.manifiesto && (g.man || (d.manifiesto || {}).estado === 'ok')) nuevas.push(Object.assign(h(d.manifiesto, 'manifiesto'), { t: 'Manifiesto ' + n + ' hecho en la página del RNDC · radicado ' + d.manifiesto.radicado }));
     if ((c.remesa || {}).estado === 'ok') nuevas.push(Object.assign(h(c.remesa, 'cumplido'), { t: 'Cumplido de la remesa ' + n + ' hecho en la página del RNDC · radicado ' + c.remesa.radicado }));
     if ((c.manifiesto || {}).estado === 'ok') nuevas.push(Object.assign(h(c.manifiesto, 'cumplido'), { t: 'Cumplido del manifiesto ' + n + ' hecho en la página del RNDC · radicado ' + c.manifiesto.radicado }));
     d.hist = (d.hist || []).filter(x => !x.portal).concat(nuevas);
@@ -34610,7 +34675,8 @@ const Rndc = {
     if (!xs.length) return '';
     xs.reverse().sort((a, b) => String(b.f).localeCompare(String(a.f)));
     return '<div class="rn-sec">' + this.secH('clock', 'Lo que contestó el RNDC', '') + '<ul class="rn-hist">' + xs.map(h =>
-      '<li class="' + (h.p === 'anular' ? 'rn-anu' : h.ok ? 'rn-ok' : 'rn-mal') + '"><time>' + esc(h.f ? Rutas.cuando(h.f) : '—') + '</time>' + Icon(h.p === 'anular' ? 'x' : h.ok ? 'check' : 'warn', '', 13) +
+      '<li class="' + ((h.anular || h.p === 'anular') && h.ok ? 'rn-anu' : h.ok ? 'rn-ok' : 'rn-mal') + '"><time>' + esc(h.f ? Rutas.cuando(h.f) : '—') + '</time>' +
+      Icon((h.anular || h.p === 'anular') && h.ok ? 'x' : h.ok ? 'check' : 'warn', '', 13) +
       '<span>' + esc(this.histTxt(h)) + '</span></li>').join('') + '</ul></div>';
   },
   histTxt(h) {
@@ -34623,8 +34689,10 @@ const Rndc = {
   pill(p, d) {
     const a = p === 'remesa' ? 'a' : 'o', x = d ? d[p] || {} : {};
     if (!d) return UI.pill('nr', 'Sin hacer');
-    if (d.anulada) return UI.pill('nr', 'Anulad' + a);
+    if (d.anulada || x.estado === 'anulado') return UI.pill('nr', 'Anulad' + a);
+    if (x.estado === 'anulando') return '<span title="Se cortó mientras se anulaba: no se sabe si quedó anulad' + a + '">' + UI.pill('warn', '¿Anulad' + a + '?') + '</span>';
     return x.estado === 'ok' ? UI.pill('ok', 'En el RNDC') : x.estado === 'error' ? UI.pill('bad', 'Rechazad' + a)
+      : x.estado === 'enviando' ? '<span title="Se cortó mientras se mandaba: no se sabe si llegó">' + UI.pill('warn', '¿Llegó?') + '</span>'
       : d.portal ? '<span title="Se encontró ' + (p === 'remesa' ? 'el manifiesto, pero no la remesa' : 'la remesa, pero no el manifiesto') + '">' + UI.pill('nr', 'No está') + '</span>'
       : '<span title="Guardad' + a + ' en Flota: todavía no está en el RNDC">' + UI.pill('info', 'Guardad' + a) + '</span>';
   },
@@ -34640,12 +34708,12 @@ const Rndc = {
     }
     if (id === 'cumplidos') return this.cumplidosVista();
     if (id === 'datos') return this.datosVista();
-    const s = UIState.rndc, l = this.semana(), todos = this.viajes(l), n = k => todos.filter(v => this.estado(v) === k).length;
+    const s = UIState.rndc, l = this.semana(), todos = this.viajes(l), n = k => todos.filter(v => this.estado(v) === k || (k === 'error' && ['duda', 'anulando'].includes(this.estado(v)))).length;
     const enHoy = l <= hoyISO && hoyISO <= Rutas.mas(l, 6), hacer = n('sin') + n('guardada') + n('anulada');
     const porCumplir = todos.filter(v => this.porCumplir(v)).length;
     /* Por ahora solo se compara: en vez de los errores al mandar, las diferencias con lo que quedó en el RNDC */
     const cmp = this.compara(), kc = cmp ? this.comp[l] : null, dif = v => Boolean(kc && kc.porViaje[v.id] && kc.porViaje[v.id].difs), nDif = todos.filter(dif).length;
-    const FIL = { todos: () => true, hacer: v => ['sin', 'guardada', 'anulada'].includes(this.estado(v)), ok: v => this.estado(v) === 'ok', error: v => this.estado(v) === 'error', dif };
+    const FIL = { todos: () => true, hacer: v => ['sin', 'guardada', 'anulada'].includes(this.estado(v)), ok: v => this.estado(v) === 'ok', error: v => ['error', 'duda', 'anulando'].includes(this.estado(v)), dif };
     const ver = FIL[s.ver] ? s.ver : 'todos', vs = todos.filter(FIL[ver]);
     const head = UI.head('Remesas y manifiestos', cmp ? 'Cada viaje de Rutas con su remesa y su manifiesto. Por ahora se hacen en la página del RNDC, y Flota los compara con lo que habría mandado'
       : 'Cada viaje de Rutas con su remesa y su manifiesto. Se mandan al RNDC desde aquí, sin entrar a su página');
@@ -34694,7 +34762,7 @@ const Rndc = {
     const u = Q.unidad(v.unidad), rem = u && u.remolque ? Q.unidad(u.remolque) : null, r = this.ruta(v), d = this.doc(v), e = this.estado(v), c = Rutas.conductor(v);
     const kv = l && this.comp[l] ? this.comp[l].porViaje[v.id] : null;
     const b = l ? (kv && kv.difs ? ['Ver diferencias', ''] : ['Ver', 'btn-ghost'])
-      : e === 'ok' ? ['Ver', 'btn-ghost'] : e === 'anulada' ? ['Hacer otra', 'btn-primary'] : e === 'error' ? ['Revisar', ''] : e === 'guardada' ? ['Seguir', 'btn-primary'] : ['Hacer', 'btn-primary'];
+      : e === 'ok' ? ['Ver', 'btn-ghost'] : e === 'anulada' ? ['Hacer otra', 'btn-primary'] : ['error', 'duda', 'anulando'].includes(e) ? ['Revisar', ''] : e === 'guardada' ? ['Seguir', 'btn-primary'] : ['Hacer', 'btn-primary'];
     return '<tr class="row-click" data-act="rnAbrir" data-v="' + attr(v.id) + '">' +
       '<td class="nowrap">' + esc(this.horaTxt(v.hora)) + '</td>' +
       '<td><div class="rn-cam"><div>' + (u ? UI.placa(u) + (Q.tercero(u) ? UI.pillTercero(u) : '') : '<span class="txt-3">Sin camión</span>') + '</div>' +
@@ -34723,14 +34791,14 @@ const Rndc = {
     const pc = dr.pactoC != null ? dr.pactoC : 6, pd = dr.pactoD != null ? dr.pactoD : 2, fin = this.sumar(v.fecha, h, pc + (dr.horasViaje != null ? dr.horasViaje : 3));
     const pr = this.peso(v), kg = pr != null ? Rutas.kg(pr) : v.ton != null ? Math.round(v.ton * 1000) : r && r.ton != null ? Math.round(r.ton * 1000) : null;
     const x = { kg, ccF: v.fecha, ccH: h, cdF: fin.f, cdH: fin.h, pc, pd, flete: t ? null : 0, anticipo: 0, pagoF: Rutas.mas(v.fecha, +cfg.diasPago || 0),
-      cargue: cfg.cargue, descargue: cfg.descargue };
+      cargue: cfg.cargue, descargue: cfg.descargue, destino: null, conRem: true };
     Object.assign(x, cam);
     if (g) ['flete', 'anticipo'].forEach(k => { if (g[k] != null && g[k] !== '') x[k] = g[k]; });
     return x;
   },
   /* Cada valor con su campo, para volver a ponerlo (al abrir otra vez la ventana con lo que ya se había escrito) */
   CAMPOS: [['kg', '#rnKg'], ['ccF', '#rnCcF'], ['ccH', '#rnCcH'], ['cdF', '#rnCdF'], ['cdH', '#rnCdH'], ['pc', '#rnPc'], ['pd', '#rnPd'], ['flete', '#rnFl'],
-    ['anticipo', '#rnAn'], ['pagoF', '#rnPf'], ['cargue', '#rnCp'], ['descargue', '#rnDp']],
+    ['anticipo', '#rnAn'], ['pagoF', '#rnPf'], ['cargue', '#rnCp'], ['descargue', '#rnDp'], ['destino', '#rnDest']],
   leer(m) {
     const x = Object.assign({}, m._x), el = s => $(s, m), val = s => el(s).value.trim(), dig = s => val(s).replace(/\D/g, '');
     if (el('#rnKg')) x.kg = dig('#rnKg') ? +dig('#rnKg') : null;
@@ -34738,6 +34806,8 @@ const Rndc = {
     [['pc', '#rnPc'], ['pd', '#rnPd']].forEach(([k, s]) => { if (el(s)) x[k] = val(s) === '' ? null : +val(s); });
     if (el('#rnFl')) x.flete = Money.leer(val('#rnFl'));
     if (el('#rnAn')) x.anticipo = Money.leer(val('#rnAn')) || 0;
+    if (el('#rnDest')) x.destino = val('#rnDest') === '' ? null : +val('#rnDest');
+    if (el('#rnConRem')) x.conRem = el('#rnConRem').checked;
     return x;
   },
   /* Lo que de verdad falta para mandarlo: sin eso el RNDC no lo recibe */
@@ -34754,10 +34824,18 @@ const Rndc = {
     }
     if (!x.kg) f.push('la cantidad');
     if (!x.ccF || !x.ccH || !x.cdF || !x.cdH) f.push('las citas de cargue y descargue');
+    /* Para mandarlo (no para comparar): a cuál destino va, si la ruta tiene varios; el NIT de monitoreo de flota; y el número */
+    if (!this.compara()) {
+      const dr0 = this.deRuta(r);
+      if (dr0 && this.destinos(dr0).length > 1 && x.destino == null) f.push('escoger a cuál destino va');
+      if (u && !this.monDe(u)) f.push(Q.tercero(u) ? 'el NIT de monitoreo de flota del camión (en su pestaña «RNDC»)' : 'el NIT de monitoreo de flota (en «Datos del RNDC»)');
+      if (!this.cfg().siguiente && !this.numeros().size) f.push('el siguiente número (en «Datos del RNDC»)');
+      if (dr0 && dr0.poliza && !dr0.poliza.dueno) f.push('de quién es la póliza (en los datos de la ruta)');
+    }
     return f;
   },
   /* Lo que Flota ya sabe y puede hacer que el RNDC lo rechace: se avisa y se deja mandar */
-  avisos(v, x) {
+  avisos(v, x, sinConductor) {
     const u = Q.unidad(v.unidad), c = Rutas.conductor(v), a = [];
     if (u) ['soat', 'tecno'].forEach(t => {
       const doc = (u.docs || {})[t];
@@ -34770,6 +34848,8 @@ const Rndc = {
     if (lic && lic.archivo) { const e = Est.doc(lic, 'licencia'); if (e.k === 'bad') a.push('La licencia de ' + c.nombre + ' está vencida (' + e.det.toLowerCase() + ').'); }
     const fin = this.citaCorta(x);
     if (fin) a.push('La cita de descargue queda antes de que termine el tiempo pactado para cargar (' + this.horaTxt(fin.h) + (fin.f !== x.ccF ? ' del ' + Rutas.dia(fin.f) : '') + ').');
+    const oc = this.compara() || sinConductor ? null : this.otroConductor(v);
+    if (oc) a.push('En Rutas este viaje lo maneja ' + oc.viaje + ', pero en la pestaña «RNDC» del camión el conductor es ' + oc.ficha + ': al RNDC va el de la pestaña.');
     return a;
   },
   /* Si la cita de descargue queda antes de que termine el cargue pactado: cuándo termina; si no, null */
@@ -34798,6 +34878,13 @@ const Rndc = {
         ': radicado ' + esc(d.remesa.radicado) + ' · Manifiesto ' + esc(d.numero) + ': radicado ' + esc(d.manifiesto.radicado) + '. ' +
         (cum ? '<b>Cumplido' + (c.manifiesto.f ? ' el ' + esc(this.cuando(c.manifiesto.f)) : '') + '.</b>' : d.portal ? 'Todavía sin el cumplido.' : 'Si algo quedó mal, se anula.'));
     }
+    if (e === 'duda') {
+      const p = (d.remesa || {}).estado === 'enviando' ? 'remesa' : 'manifiesto', z = d[p] || {}, de = (p === 'remesa' ? 'la remesa ' : 'el manifiesto ') + esc(d.numero);
+      if (this.enCurso(v, d)) return this.alerta('a-info', 'send', '<b>Se está mandando ' + de + ' al RNDC.</b> Espere a que termine' +
+        (this._enviando.has(v.id) ? '.' : ': si se está mandando desde otro equipo, vuelva a abrir el viaje en un par de minutos.'));
+      return this.alerta('a-warn', 'warn', '<b>No se sabe si ' + de + ' llegó al RNDC.</b> Se cortó mientras se mandaba' + (z.f ? ' (' + esc(Rutas.cuando(z.f)) + ')' : '') +
+        '. Antes de mandarlo otra vez, use «Consultar en el RNDC»: si llegó, Flota lo toma; si no, queda para mandarlo.');
+    }
     if (e === 'error') {
       const p = (d.remesa || {}).estado === 'error' ? 'remesa' : 'manifiesto';
       return '<div class="alert a-err mb12">' + Icon('warn') + '<div><b>El RNDC no recibió ' + (p === 'remesa' ? 'la remesa' : 'el manifiesto') + '.</b> Contestó: «' + esc(d[p].msg) + '»<br>' +
@@ -34810,18 +34897,36 @@ const Rndc = {
       return this.alerta('a-warn', 'warn', '<b>En el RNDC está ' + (tiene === 'remesa' ? 'la remesa ' : 'el manifiesto ') + esc(d.numero) + ', pero no ' +
         (tiene === 'remesa' ? 'el manifiesto' : 'la remesa') + '.</b> Si ya lo hizo en la página del RNDC, vuelva a comparar en un rato.');
     }
+    if (e === 'guardada' && (d.remesa || {}).estado === 'ok') return this.alerta('a-info', 'info', '<b>La remesa ' + esc(d.numero) + ' está en el RNDC' +
+      (d.remesa.radicado ? ' (radicado ' + esc(d.remesa.radicado) + ')' : '') + '; el manifiesto todavía no.</b> Al mandarlo, solo va el manifiesto, con el mismo número.');
+    if (e === 'guardada' && d.mismoNumero && d.numero && !d.portal && (d.remesa || {}).estado !== 'ok') return this.alerta('a-info', 'info', '<b>La remesa ' +
+      esc(d.numero) + ' no llegó al RNDC.</b> Al mandarla otra vez va con el mismo número: si para entonces ya aparece allá con estos datos, Flota la toma en vez de mandarla de nuevo.');
     if (e === 'guardada') return this.alerta('a-info', 'info', '<b>Guardada en Flota' + (d.f ? ' el ' + esc(this.cuando(d.f)) : '') + '.</b> Todavía no está en el RNDC.');
-    if (e === 'anulada') return this.alerta('a-warn', 'x', '<b>La remesa y el manifiesto ' + esc(d.numero) + ' se anularon el ' + esc(this.cuando(d.anulada.f)) + '</b> (' +
+    if (e === 'anulando') {
+      const n = esc(d.numero), ma = (d.manifiesto || {}).estado, re = (d.remesa || {}).estado;
+      if (this.enCurso(v, d)) return this.alerta('a-info', 'x', '<b>Se está anulando en el RNDC lo del número ' + n + '.</b> Espere a que termine' +
+        (this._enviando.has(v.id) ? '.' : ': si se está anulando desde otro equipo, vuelva a abrir el viaje en un par de minutos.'));
+      if (ma === 'anulando') return this.alerta('a-warn', 'warn', '<b>No se sabe si el manifiesto ' + n + ' quedó anulado.</b> Se cortó mientras se anulaba. ' +
+        'Use «Anular otra vez»: si ya estaba anulado, Flota lo toma. La remesa ' + n + ' sigue en el RNDC.');
+      if (re === 'anulando') return this.alerta('a-warn', 'warn', '<b>El manifiesto ' + n + ' quedó anulado; no se sabe si la remesa ' + n + ' también.</b> ' +
+        'Se cortó mientras se anulaba. Use «Anular otra vez»: si ya estaba anulada, Flota la toma.');
+      const ult = (d.hist || []).filter(h => h.anular && !h.ok && h.p === 'remesa').slice(-1)[0];
+      return this.alerta('a-warn', 'warn', '<b>El manifiesto ' + n + ' quedó anulado, pero la remesa ' + n + ' sigue en el RNDC.</b>' +
+        (ult && ult.msg ? ' El RNDC contestó: «' + esc(String(ult.msg).replace(/[.\s]+$/, '')) + '».' : '') + ' Use «Anular la remesa». Si la anula en la página del RNDC, use ese mismo botón después: Flota la toma.');
+    }
+    if (e === 'anulada') return this.alerta('a-warn', 'x', '<b>La remesa y el manifiesto ' + esc(d.numero) + ' se anularon el ' + esc(Rutas.cuando(d.anulada.f)) + '</b> (' +
       esc(String(d.anulada.motivo || '').toLowerCase()) + '). Lo que se haga ahora sale con un número nuevo.');
     return '';
   },
   abrir(id, pre) {
     const v = Rutas.viaje(id);
     if (!v) { Toast.show('Ese viaje ya no está en Rutas.', 'warn'); Router.pintar(true); return; }
-    const r = this.ruta(v), dr = this.drViaje(v), d = this.doc(v), e = this.estado(v), x = this.valores(v), cfg = this.cfg();
+    const r = this.ruta(v), d = this.doc(v), e = this.estado(v), x = this.valores(v), cfg = this.cfg(), cmp = this.compara();
+    /* Para mandarlo, el destino escogido aquí (si la ruta tiene varios); si no, el de su remesa en el RNDC o el primero */
+    const dSel = pre && 'destino' in pre ? pre.destino : x.destino, dr = !cmp && dSel != null ? this.drMandar(v, { destino: dSel }) : this.drViaje(v);
     const u = Q.unidad(v.unidad), rem = u && u.remolque ? Q.unidad(u.remolque) : null, ter = Q.tercero(u), c = Rutas.conductor(v);
     /* Lo que está en el RNDC solo se mira; lo anulado se vuelve a hacer, con un número nuevo */
-    const quieto = e === 'ok', dis = quieto ? ' disabled' : '', dv = d && !d.anulada ? d : null, cmp = this.compara();
+    const quieto = e === 'ok' || e === 'duda' || e === 'anulando', dis = quieto ? ' disabled' : '', dv = d && !d.anulada ? d : null;
     const nro = '<span class="rn-nro' + (dv && dv.numero ? '' : ' rn-nro0') + '"' + (dv && dv.numero ? ''
       : ' title="' + (cmp ? 'El número lo escribe usted en la página del RNDC: Flota lo trae al comparar' : 'El número se pone al mandarlo, para que no queden huecos') + '"') + '>' +
       (dv && dv.numero ? 'Nº ' + esc(dv.numero) : cmp ? 'Sin número' : 'Nº al mandarlo') + '</span>';
@@ -34831,13 +34936,16 @@ const Rndc = {
       '<input class="inp" type="time" id="' + b + '" value="' + attr(x[b === 'rnCcH' ? 'ccH' : 'cdH'] || '') + '"' + dis + '></div>';
     const opc = k => this.PAGA.map(p => '<option' + (p === x[k] ? ' selected' : '') + '>' + p + '</option>').join('');
     const gen = this.gen(dr), pr = dr ? dr.producto : null;
+    /* Un camión que a veces sale sin su remolque: al mandarlo, se dice si este viaje lo lleva */
+    const conRemHtml = !cmp && rem && (cfg.sinRem || []).includes(v.unidad) ? '<label class="rn-app rn-conrem"><input type="checkbox" id="rnConRem"' +
+      (x.conRem !== false ? ' checked' : '') + dis + '>Este viaje lo lleva</label>' : '';
 
     const secViaje = '<div class="rn-sec rn-sec1">' + this.secH('truck', 'El viaje', 'Sale de Rutas: si algo está mal, se cambia allá',
         '<button type="button" class="btn btn-sm" data-act="rnEnRutas" data-v="' + attr(v.id) + '">' + Icon('ruta', '', 13) + 'Abrir en Rutas</button>') +
       '<div class="rn-datos">' +
         this.dato('Camión', u ? esc(UI.placaTxt(u)) + (ter ? ' ' + UI.pillTercero(u) : '') : '<span class="txt-3">Sin camión</span>',
           u ? esc((u.clase || '') + (ter ? ' · de ' + (u.tercero.quien || 'un tercero') : ' · propio')) : '') +
-        this.dato('Remolque', rem ? esc(UI.placaTxt(rem)) : '<span class="txt-3">Sin remolque</span>', rem ? esc(rem.clase || '') : '') +
+        this.dato('Remolque', rem ? esc(UI.placaTxt(rem)) : '<span class="txt-3">Sin remolque</span>', rem ? esc(rem.clase || '') + conRemHtml : '') +
         this.dato('Conductor', c ? esc(c.nombre) : '<span class="txt-3">Sin conductor</span>',
           c ? (c.escrito ? (x.cedula ? 'CC ' + esc(this.idTxt(x.cedula)) + ' · del tercero' : '<span class="rn-falta">Sin cédula en el camión</span>')
             : c.cedula ? 'CC ' + esc(this.idTxt(c.cedula)) : '<span class="rn-falta">Sin cédula en Conductores</span>') : '') +
@@ -34848,7 +34956,11 @@ const Rndc = {
     const parcial = r && this.estadoRuta(r) === 'parcial';
     /* Si la ruta tiene varios destinos: cuál es el de este viaje */
     const ds = dr ? this.destinos(r.rndc) : [], reg = ds.length > 1 ? this.regDe(v) : null, casa = reg ? this.casaDestino(r.rndc, reg) : -1;
-    const destLinea = ds.length < 2 ? '' : '<div class="rn-ruta-n">' + Icon('pin', '', 12) + '<span>' + esc('Esta ruta tiene ' + ds.length + ' destinos. ' + (casa >= 0
+    /* Para mandarlo: a cuál destino va este viaje (Flota no lo adivina) */
+    const destSel = '<div class="rn-ruta-n rn-dest-sel">' + Icon('pin', '', 12) + '<span>Esta ruta tiene ' + ds.length + ' destinos. ¿A cuál va este viaje?</span>' +
+      '<select class="inp" id="rnDest"><option value="">Escoja el destino…</option>' + ds.map((o, i) => '<option value="' + i + '"' + (x.destino === i ? ' selected' : '') + '>' +
+        esc(this.destNom(o, i)) + '</option>').join('') + '</select></div>';
+    const destLinea = ds.length < 2 ? '' : !cmp && !quieto ? destSel : '<div class="rn-ruta-n">' + Icon('pin', '', 12) + '<span>' + esc('Esta ruta tiene ' + ds.length + ' destinos. ' + (casa >= 0
         ? 'Este viaje va a «' + this.destNom(ds[casa], casa) + '», el de su remesa en el RNDC.'
         : reg ? 'Su remesa en el RNDC va a un destinatario que la ruta no tiene: aquí sale el primero, «' + this.destNom(ds[0], 0) + '». Si es otro destino, agréguelo en los datos de la ruta.'
           : 'Aquí sale el primero, «' + this.destNom(ds[0], 0) + '». Al comparar, cada viaje va con el destino de su remesa.')) + '</span></div>';
@@ -34896,10 +35008,18 @@ const Rndc = {
 
     const ce = quieto ? this.cumEstado(v) : '', edita = this.puedeEditar();
     const anular = ce === 'ok' ? '<span class="txt-3 fs12 mf-left">Ya está cumplido: no se anula</span>'
+      : d && d.portal ? '<span class="txt-3 fs12 mf-left">Se hizo en la página del RNDC: se anula allá</span>'
       : this.puedeAnular() ? '<button type="button" class="btn btn-ghost btn-del mf-left" data-act="rnAnular">' + Icon('x', '', 14) + 'Anular</button>'
-      : '<span class="mf-left" title="Anular necesita el permiso de configurar"><button type="button" class="btn btn-ghost btn-del" disabled>' + Icon('x', '', 14) + 'Anular</button></span>';
+      : '<span class="mf-left" title="' + attr(this.SIN_ANULAR) + '"><button type="button" class="btn btn-ghost btn-del" disabled>' + Icon('x', '', 14) + 'Anular</button></span>';
+    const otraVez = (d && (d.manifiesto || {}).estado === 'anulado' && (d.remesa || {}).estado === 'ok') ? 'Anular la remesa' : 'Anular otra vez';
     /* Por ahora solo se compara: lo hecho en la página del RNDC solo se mira (se anula y se cumple allá) */
-    const pie = quieto && cmp ? '<button type="button" class="btn btn-primary" data-act="cerrarModal">Cerrar</button>'
+    const pie = e === 'anulando' ? '<button type="button" class="btn" data-act="cerrarModal">Cerrar</button>' + (this.enCurso(v, d) ? ''
+        : '<button type="button" class="btn btn-danger" data-act="rnAnular"' + (this.puedeAnular() ? '' : ' disabled title="' + attr(this.SIN_ANULAR) + '"') + '>' +
+          Icon('x', '', 14) + otraVez + '</button>')
+      : e === 'duda' ? '<button type="button" class="btn" data-act="cerrarModal">Cerrar</button>' + (this.enCurso(v, d) ? ''
+        : '<button type="button" class="btn btn-primary" data-act="rnConsultar"' + (this.puedeComparar() ? '' : ' disabled title="Consultar necesita el permiso de configurar"') + '>' +
+          Icon('search', '', 14) + 'Consultar en el RNDC</button>')
+      : quieto && cmp ? '<button type="button" class="btn btn-primary" data-act="cerrarModal">Cerrar</button>'
       : quieto
       ? anular + '<button type="button" class="btn" data-act="cerrarModal">Cerrar</button>' +
         '<button type="button" class="btn' + (ce === 'ok' ? '' : ' btn-primary') + '" data-act="rnCumplir" data-v="' + attr(v.id) + '">' + Icon('shieldOk', '', 14) +
@@ -34930,6 +35050,7 @@ const Rndc = {
       if (!el || !(k in pre)) return;
       el.value = k === 'kg' ? (pre.kg != null ? Rutas.miles(pre.kg) : '') : k === 'flete' || k === 'anticipo' ? Money.campo(pre[k]) : pre[k] == null ? '' : pre[k];
     });
+    if (pre && !quieto && 'conRem' in pre && $('#rnConRem', m)) $('#rnConRem', m).checked = pre.conRem !== false;
     const revisar = () => {
       const y = this.leer(m), cambio = JSON.stringify(y) !== ini;
       const g = $('[data-act="rnGuardar"]', m), t = $('#rnCambios', m);
@@ -34951,8 +35072,19 @@ const Rndc = {
       if (el.id === 'rnKg') Rutas.kgFormatear(el);
       revisar();
     });
-    m.addEventListener('change', revisar);
+    m.addEventListener('change', ev => {
+      /* Otro destino: la ventana se abre otra vez con ese destino y con lo que ya se había escrito */
+      if (ev.target.id === 'rnDest') {
+        const p2 = m._cambios() || {};
+        p2.destino = ev.target.value === '' ? null : +ev.target.value;
+        Modal.cerrar(m);
+        this.abrir(v.id, p2);
+        return;
+      }
+      revisar();
+    });
     revisar();
+    return m;
   },
   guardar(el) {
     const m = el.closest('.modal-bd'), v = m && Rutas.viaje(m._id);
@@ -34970,10 +35102,568 @@ const Rndc = {
     Router.pintar(true);
     Toast.show('Guardado en Flota. Todavía no está en el RNDC.');
   },
-  /* La parte de mandar todavía no está hecha: los botones salen apagados y, si llegan aquí, solo lo dicen */
-  mandar() { Toast.show(this.APAGADO, 'warn'); },
-  anular() { Toast.show(this.APAGADO + ' Lo hecho en la página del RNDC se anula allá.', 'warn'); },
-  anularYa() { Toast.show(this.APAGADO, 'warn'); },
+  /* ---------------- Mandar al RNDC (escalón 3; Juan, 14/12/2026: «Sí, adelante») ----------------
+     La remesa y el manifiesto van por la función flota-rndc (v3), que es la que pone el usuario y la clave del RNDC: aquí nunca están.
+     Antes de mandar, el número queda apartado para el viaje en la nube: un número vigente no se repite, y si otro equipo ya lo tiene, la
+     nube no lo recibe y no sale nada. La función revisa ese apartado y le pregunta al RNDC si ya tiene el número antes de cada envío.
+     Si se corta en la mitad, el viaje queda «¿Llegó?» hasta que se le pregunte al RNDC («Consultar en el RNDC») */
+  _enviando: new Set(),
+  /* Los que se acabaron de mandar desde aquí: si quedaron «enviando», se cortó (no es que se esté mandando desde otro equipo) */
+  _acabados: new Set(),
+  /* Mandar: solo quien puede configurar, como en la función flota-rndc y en rndc_envios (053). Anular, también con rndc_anular */
+  puedeMandar: () => Cuenta.admin || !Cuenta.rol || Cuenta.acciones.includes('configurar'),
+  /* Se está mandando ahora: aquí, o desde otro equipo hace menos de 3 minutos. Mientras tanto no se consulta ni se manda otra vez */
+  enCurso(v, d) {
+    if (this._enviando.has(v.id)) return true;
+    if (this._acabados.has(v.id)) return false;
+    const z = d ? [d.remesa, d.manifiesto].find(p => p && (p.estado === 'enviando' || p.estado === 'anulando')) : null;
+    const t = z ? Date.parse((z.estado === 'anulando' ? z.fa : z.f) || '') : NaN;
+    return isFinite(t) && Date.now() - t < 180000;
+  },
+  /* El NIT de la empresa del GPS (monitoreo de flota) que va en el manifiesto: el de los camiones propios, de «Datos del RNDC»; el de
+     un tercero, el escrito en la pestaña «RNDC» de su camión. Solo los números */
+  monDe(u) { return this.dig(Q.tercero(u) ? (u.tercero || {}).gps : this.cfg().monitoreo); },
+  /* Lo que traen los manifiestos que encontró «comparar» (mientras Flota esté abierta), para proponerlo: el que más se repite entre los
+     viajes que cumplen f, en cuántos está y de cuántos */
+  visto(f, clave) {
+    const cuenta = new Map();
+    let de = 0;
+    Object.values(this.comp || {}).forEach(k => Object.entries((k && k.porViaje) || {}).forEach(([id, e]) => {
+      const v = Rutas.viaje(id), man = e && e.esta && e.reg ? e.reg.man : null;
+      if (!v || !man || !f(v)) return;
+      de++;
+      const z = String(man[clave] || '').trim();
+      if (z) cuenta.set(z, (cuenta.get(z) || 0) + 1);
+    }));
+    const mejor = [...cuenta.entries()].sort((a, b) => b[1] - a[1])[0];
+    return mejor ? { valor: mejor[0], n: mejor[1], de } : null;
+  },
+  vistoHtml(z, act, ya, extra) {
+    const igual = (a, b) => String(a || '').trim().toUpperCase() === String(b || '').trim().toUpperCase();
+    if (!z || igual(z.valor, ya)) return '';
+    const cuantos = z.n === z.de ? (z.de === 1 ? 'el manifiesto que encontró trae' : 'los ' + z.de + ' manifiestos que encontró traen') : z.n + ' de los ' + z.de + ' manifiestos que encontró traen';
+    return '<div class="rn-visto"><span>' + Icon('search', '', 12) + 'Al comparar, ' + cuantos + ' el <b>' + esc(z.valor) + '</b>.</span>' +
+      '<button type="button" class="btn btn-sm" data-act="' + act + '" data-v="' + attr(z.valor) + '"' + (extra || '') + '>Usar este</button></div>';
+  },
+  /* El número de la próxima: el siguiente de «Datos del RNDC» o, si ya se usó, el que sigue al más alto que hay en Flota (también los
+     anulados: el RNDC no recibe dos veces el mismo número) */
+  siguiente() {
+    const ns = [...this.numeros()], s = Math.floor(+this.cfg().siguiente || 0);
+    return Math.max(s, (ns.length ? Math.max(...ns) : 0) + 1);
+  },
+  /* Los datos de la ruta con el destino de este viaje: el escogido en la ventana; si no, el de su remesa en el RNDC (o el primero) */
+  drMandar(v, x) {
+    const dr = this.deRuta(this.ruta(v));
+    if (!dr) return null;
+    const ds = this.destinos(dr), i = x && x.destino != null && ds[x.destino] ? +x.destino : this.destinoDe(dr, this.regDe(v));
+    return this.conDestino(dr, i);
+  },
+  /* El conductor de un camión de un tercero va con la cédula de la pestaña «RNDC» del camión. Si en Rutas el viaje dice otro nombre
+     (sin el indicativo, «P1»), se avisa (el panel, 14/12/2026) */
+  otroConductor(v) {
+    const u = Q.unidad(v.unidad), c = Rutas.conductor(v);
+    if (!Q.tercero(u) || !c || !c.escrito) return null;
+    const sinP = t => this.clave(String(t || '').replace(/^\s*P\d+\s+/i, ''));
+    const ficha = String((u.tercero || {}).conductor || '').trim();
+    return ficha && c.nombre && sinP(ficha) !== sinP(c.nombre) ? { viaje: c.nombre, ficha } : null;
+  },
+  /* Lo que va al RNDC, con sus nombres: la remesa (proceso 3) y el manifiesto (proceso 4) del número n, de lo mismo que se compara
+     (ver suyo). Lo vacío no va. hoy: el día de expedición del manifiesto */
+  armar(v, x, n, hoy) {
+    const cfg = this.cfg(), u = Q.unidad(v.unidad), ter = Q.tercero(u), c = Rutas.conductor(v), dr = this.drMandar(v, x) || {};
+    const sinRemCam = (cfg.sinRem || []).includes(v.unidad), rem = u && u.remolque && (!sinRemCam || x.conRem !== false) ? Q.unidad(u.remolque) : null;
+    const p = dr.producto || {}, gen = this.gen(dr) || {}, re = dr.remitente || {}, de = dr.destinatario || {}, pol = dr.poliza, k = this.cuenta(x);
+    const tipo = q => this.TIPO_ID[q.tipo || 'NIT'] || 'N', dmy = f => (f ? f.slice(8, 10) + '/' + f.slice(5, 7) + '/' + f.slice(0, 4) : '');
+    const hm = h => { const t = Math.round((+h || 0) * 60); return [String(Math.floor(t / 60)), String(t % 60)]; };
+    const sede = q => String(q.cod || '').trim(), [hc, mc] = hm(x.pc), [hd, md] = hm(x.pd);
+    const R = {
+      NUMNITEMPRESATRANSPORTE: this.dig(cfg.nit), CONSECUTIVOREMESA: n, CODOPERACIONTRANSPORTE: 'G', CODNATURALEZACARGA: p.naturaleza || '1',
+      CANTIDADCARGADA: x.kg != null ? String(Math.round(x.kg)) : '', UNIDADMEDIDACAPACIDAD: '1', CODTIPOEMPAQUE: p.empaque || '',
+      MERCANCIAREMESA: String(p.cod || '').trim(), DESCRIPCIONCORTAPRODUCTO: String(p.nombre || '').trim().toUpperCase(),
+      CODTIPOIDREMITENTE: tipo(re), NUMIDREMITENTE: this.dig(re.id), CODSEDEREMITENTE: sede(re),
+      CODTIPOIDDESTINATARIO: tipo(de), NUMIDDESTINATARIO: this.dig(de.id), CODSEDEDESTINATARIO: sede(de),
+      DUENOPOLIZA: pol ? pol.dueno || '' : 'N', NUMPOLIZATRANSPORTE: pol ? String(pol.num || '').trim() : '', COMPANIASEGURO: pol ? this.dig(pol.aseg) : '',
+      FECHAVENCIMIENTOPOLIZACARGA: pol ? dmy(pol.vence) : '',
+      HORASPACTOCARGA: hc, MINUTOSPACTOCARGA: mc, HORASPACTODESCARGUE: hd, MINUTOSPACTODESCARGUE: md,
+      CODTIPOIDPROPIETARIO: tipo(gen), NUMIDPROPIETARIO: this.dig(gen.id), CODSEDEPROPIETARIO: sede(gen),
+      FECHACITAPACTADACARGUE: dmy(x.ccF), HORACITAPACTADACARGUE: x.ccH || '', FECHACITAPACTADADESCARGUE: dmy(x.cdF), HORACITAPACTADADESCARGUEREMESA: x.cdH || ''
+    };
+    const tit = ter ? { t: this.TIPO_ID[x.titularTipo] || '', id: this.dig(x.titularId) } : { t: 'N', id: this.dig(cfg.nit) };
+    const M = {
+      NUMNITEMPRESATRANSPORTE: this.dig(cfg.nit), NUMMANIFIESTOCARGA: n, CODOPERACIONTRANSPORTE: 'G', FECHAEXPEDICIONMANIFIESTO: dmy(hoy),
+      CODMUNICIPIOORIGENMANIFIESTO: this.dane8(re.dane) || '', CODMUNICIPIODESTINOMANIFIESTO: this.dane8(de.dane) || '',
+      CODIDTITULARMANIFIESTO: tit.t, NUMIDTITULARMANIFIESTO: tit.id, NUMPLACA: u ? this.pl(UI.placaTxt(u)) : '', NUMPLACAREMOLQUE: rem ? this.pl(UI.placaTxt(rem)) : '',
+      CODIDCONDUCTOR: 'C', NUMIDCONDUCTOR: c ? this.dig(c.escrito ? x.cedula : c.cedula) : '',
+      VALORFLETEPACTADOVIAJE: ter ? String(Math.round(x.flete || 0)) : '0', RETENCIONFUENTEMANIFIESTO: ter ? String(k.rt) : '0',
+      RETENCIONICAMANIFIESTOCARGA: ter ? this.icaMil() : '0', VALORANTICIPOMANIFIESTO: String(Math.round(x.anticipo || 0)),
+      CODMUNICIPIOPAGOSALDO: ter ? this.dane8(cfg.pagoCod || this.dane(cfg.pagoMun)) || '' : '', FECHAPAGOSALDOMANIFIESTO: ter ? dmy(x.pagoF) : '',
+      CODRESPONSABLEPAGOCARGUE: ter ? this.paga(x.cargue) || '' : '', CODRESPONSABLEPAGODESCARGUE: ter ? this.paga(x.descargue) || '' : '',
+      NITMONITOREOFLOTA: this.monDe(u), ACEPTACIONELECTRONICA: 'NO', CODVIA: String(dr.via || '').trim()
+    };
+    const limpio = o => { Object.keys(o).forEach(z => { const t = this.latin(o[z], 250); if (t === '') delete o[z]; else o[z] = t; }); return o; };
+    return { rem: limpio(R), man: limpio(M), remesas: [n], hoy };
+  },
+  /* Lo que va, en palabras: la remesa y el manifiesto, uno al lado del otro. Sale de lo armado (armar), no de la ventana */
+  armadoHtml(v, x, a, soloMan) {
+    const R = a.rem, M = a.man, dr = this.drMandar(v, x) || {}, gen = this.gen(dr) || {}, u = Q.unidad(v.unidad), ter = Q.tercero(u), c = Rutas.conductor(v), cfg = this.cfg();
+    const fila = (t, b, s, cls) => '<div class="rn-va-f' + (cls ? ' ' + cls : '') + '"><span>' + t + '</span><b>' + b + (s ? '<small>' + s + '</small>' : '') + '</b></div>';
+    const id = (t, z) => (t === 'C' ? 'C.C. ' : 'NIT ') + this.idTxt(z);
+    const quien = (t, nom, mun, tp, z, sd) => fila(t, esc(nom || '—'), esc([id(tp, z), sd ? 'sede ' + sd : '', mun || ''].filter(Boolean).join(' · ')));
+    const iso = f => String(f || '').split('/').reverse().join('-');
+    const dia = f => Rutas.diaSem(f).toLowerCase() + ' ' + Rutas.dia(f);
+    const hrs = (h, mi) => String(Math.round(((+h || 0) + (+mi || 0) / 60) * 100) / 100).replace('.', ',') + ' h';
+    const pg = z => ({ D: 'el destinatario', R: 'el remitente', T: 'el transportador' })[z] || z;
+    const rem = soloMan ? '' : '<div class="rn-va-c"><div class="rn-va-h">' + Icon('file', '', 15) + '<span>Remesa</span><span class="rn-num">' + esc(R.CONSECUTIVOREMESA) + '</span></div>' +
+      quien('Remitente', (dr.remitente || {}).nombre, (dr.remitente || {}).mun, R.CODTIPOIDREMITENTE, R.NUMIDREMITENTE, R.CODSEDEREMITENTE) +
+      quien('Destinatario', (dr.destinatario || {}).nombre, (dr.destinatario || {}).mun, R.CODTIPOIDDESTINATARIO, R.NUMIDDESTINATARIO, R.CODSEDEDESTINATARIO) +
+      quien('Dueño de la carga', gen.nombre, '', R.CODTIPOIDPROPIETARIO, R.NUMIDPROPIETARIO, R.CODSEDEPROPIETARIO) +
+      fila('Producto', esc(R.DESCRIPCIONCORTAPRODUCTO || '—'), esc('Código ' + R.MERCANCIAREMESA + ' · ' + this.empTxt(R.CODTIPOEMPAQUE) + ' · ' + this.natTxt(R.CODNATURALEZACARGA))) +
+      fila('Cantidad', esc(Rutas.miles(+R.CANTIDADCARGADA) + ' kg')) +
+      fila('Cita de cargue', esc(dia(iso(R.FECHACITAPACTADACARGUE)) + ' · ' + this.horaTxt(R.HORACITAPACTADACARGUE)), esc(hrs(R.HORASPACTOCARGA, R.MINUTOSPACTOCARGA) + ' pactadas para cargar')) +
+      fila('Cita de descargue', esc(dia(iso(R.FECHACITAPACTADADESCARGUE)) + ' · ' + this.horaTxt(R.HORACITAPACTADADESCARGUEREMESA)), esc(hrs(R.HORASPACTODESCARGUE, R.MINUTOSPACTODESCARGUE) + ' pactadas para descargar')) +
+      (R.NUMPOLIZATRANSPORTE ? fila('Póliza', esc(R.NUMPOLIZATRANSPORTE), esc('Aseguradora NIT ' + this.idTxt(R.COMPANIASEGURO) + ' · vence el ' + R.FECHAVENCIMIENTOPOLIZACARGA +
+          ' · es ' + (R.DUENOPOLIZA === 'G' ? 'del generador' : 'de la empresa')))
+        : fila('Póliza', 'No lleva', '', 'rn-va-no')) + '</div>';
+    const tit = ter ? (this.nomTit(u, this.titularDe(u)) || {}).n || u.tercero.quien || 'El dueño del camión' : cfg.nombre;
+    const cNom = c ? (c.escrito && ter ? String((u.tercero || {}).conductor || c.nombre) : c.nombre) : '—';
+    const pagos = M.CODRESPONSABLEPAGOCARGUE === M.CODRESPONSABLEPAGODESCARGUE ? 'Cargue y descargue: los paga ' + pg(M.CODRESPONSABLEPAGOCARGUE)
+      : 'Cargue: ' + pg(M.CODRESPONSABLEPAGOCARGUE) + ' · descargue: ' + pg(M.CODRESPONSABLEPAGODESCARGUE);
+    const man = '<div class="rn-va-c"><div class="rn-va-h">' + Icon('clipboard', '', 15) + '<span>Manifiesto</span><span class="rn-num">' + esc(M.NUMMANIFIESTOCARGA) + '</span></div>' +
+      (a.hoy === Fecha.iso(new Date()) ? fila('Expedición', esc('Hoy, ' + dia(a.hoy)))
+        : fila('Expedición', esc(dia(a.hoy).replace(/^./, z => z.toUpperCase())), 'La misma de la vez que se cortó: así el RNDC lo reconoce si ya había llegado')) +
+      fila('Recorrido', esc(((dr.remitente || {}).mun || '—') + ' → ' + ((dr.destinatario || {}).mun || '—')), esc('DANE ' + M.CODMUNICIPIOORIGENMANIFIESTO + ' → ' + M.CODMUNICIPIODESTINOMANIFIESTO)) +
+      fila('Titular', esc(tit), esc(id(M.CODIDTITULARMANIFIESTO, M.NUMIDTITULARMANIFIESTO))) +
+      fila('Camión', esc(M.NUMPLACA) + (M.NUMPLACAREMOLQUE ? ' con el remolque ' + esc(M.NUMPLACAREMOLQUE) : ''), M.NUMPLACAREMOLQUE ? '' : 'Sin remolque') +
+      fila('Conductor', esc(cNom), esc(id('C', M.NUMIDCONDUCTOR))) +
+      (ter ? fila('Flete', esc(Money.format(+M.VALORFLETEPACTADOVIAJE || 0)), esc('Retención en la fuente ' + Money.format(+M.RETENCIONFUENTEMANIFIESTO || 0) + ' · ICA ' + M.RETENCIONICAMANIFIESTOCARGA + ' por mil')) +
+          fila('Anticipo', esc(Money.format(+M.VALORANTICIPOMANIFIESTO || 0))) +
+          fila('Pago del saldo', esc(cfg.pagoMun || M.CODMUNICIPIOPAGOSALDO || '—'), esc('A más tardar el ' + (M.FECHAPAGOSALDOMANIFIESTO || '—') + ' · ' + pagos))
+        : fila('Flete', '$ 0', 'Camión propio: sin flete, retenciones, anticipo ni pago del saldo')) +
+      fila('Monitoreo de flota', esc('NIT ' + this.idTxt(M.NITMONITOREOFLOTA)), ter ? 'La empresa del GPS del camión del tercero' : 'La empresa del GPS de los camiones propios') +
+      (M.CODVIA ? fila('Vía', esc(M.CODVIA), 'El código de la vía, de los datos de la ruta') : '') +
+      fila('Aceptación electrónica', 'No') + '</div>';
+    return '<div class="rn-va">' + rem + man + '</div>';
+  },
+  /* «Mandar al RNDC» en la ventana del viaje: primero, la ventana con todo lo que va. el.dataset.n: el número, si se escogió otro (el que
+     se iba a usar ya lo tenía otro viaje) */
+  mandar(el) {
+    const m = el.closest('.modal-bd'), v = m && Rutas.viaje(m._id);
+    if (!v || el.disabled || m._mandando) return;
+    if (this.compara()) { Toast.show(this.APAGADO, 'warn'); return; }
+    if (!this.puedeMandar()) { Toast.show('Mandar al RNDC necesita el permiso de configurar.', 'warn'); return; }
+    if (this.enCurso(v, this.doc(v))) { Toast.show('Ese viaje se está mandando: espere a que termine.', 'warn'); return; }
+    const x = this.leer(m), f = this.faltan(v, x);
+    if (f.length) { Toast.show('Para mandarlo ' + esc(this.falta(f)) + '.', 'warn'); return; }
+    const d = this.doc(v), dv = d && !d.anulada ? d : null, soloMan = Boolean(dv && dv.numero && (dv.remesa || {}).estado === 'ok');
+    /* Después de un corte que al consultar no estaba en el RNDC, va con el mismo número, y el manifiesto con su misma fecha de expedición
+       (el panel, 15/12/2026): si llegó y todavía no se veía, la función lo encuentra y lo toma, en vez de hacer otro */
+    const mismo = !soloMan && Boolean(dv && dv.numero && dv.mismoNumero && !dv.portal);
+    const n = soloMan || mismo ? dv.numero : String(Math.max(this.siguiente(), Math.floor(+el.dataset.n || 0)));
+    const a = this.armar(v, x, n, soloMan && dv.fe ? dv.fe : Fecha.iso(new Date()));
+    const r = this.ruta(v), oc = this.otroConductor(v), av = this.avisos(v, x, true);
+    const ocHtml = !oc ? '' : '<div class="alert a-warn mb12">' + Icon('user') + '<div class="f1"><b>¿Quién maneja este viaje?</b> En Rutas dice <b>' + esc(oc.viaje) +
+      '</b>, pero en la pestaña «RNDC» del camión el conductor es <b>' + esc(oc.ficha) + '</b>. Al RNDC va el de la pestaña, con la C.C. ' + esc(this.idTxt(x.cedula)) +
+      '. Si lo manejó otro, cámbielo allá antes de mandarlo.</div><button type="button" class="btn btn-sm" data-act="rnFicha" data-u="' + attr(v.unidad) + '">' +
+      Icon('truck', '', 12) + 'Datos del camión</button></div>';
+    const cm = Modal.abrir({
+      titulo: soloMan ? 'Mandar el manifiesto ' + n : 'Mandar la remesa y el manifiesto ' + n,
+      sub: esc(Rutas.placa(v.unidad) + ' · ' + Rutas.diaSem(v.fecha).toLowerCase() + ' ' + Rutas.dia(v.fecha) + (r ? ' · ' + this.nombreRuta(r) : '')),
+      ancho: 'wide m-hoja', sinFoco: true,
+      cuerpo: '<div class="rn-va-top">' + Icon('send', '', 15) + '<span>' + (soloMan ? 'Va solo el manifiesto <b>' + esc(n) + '</b>: la remesa ya está en el RNDC.'
+          : 'Van con el número <b>' + esc(n) + '</b>' + (mismo ? ', el mismo de la vez que se cortó: si ya había llegado, Flota toma lo que está allá en vez de mandarlo otra vez.'
+            : ': la remesa y el manifiesto llevan el mismo.')) + ' Esto queda en el RNDC de verdad: revíselo antes de mandarlo.</span></div>' +
+        ocHtml + this.avisosHtml(av, 'Antes de mandarlo, revise:', 'Si está bien así, puede mandarlo igual.') + this.armadoHtml(v, x, a, soloMan),
+      pie: '<span class="txt-3 fs12 mf-left">Si algo queda mal, se anula desde Flota</span><button type="button" class="btn" data-act="cerrarModal">Volver</button>' +
+        '<button type="button" class="btn btn-primary" data-act="rnMandarYa">' + Icon('send', '', 14) + (soloMan ? 'Mandar el manifiesto' : 'Mandarlos al RNDC') + '</button>'
+    });
+    Object.assign(cm, { _rn: 'confirmar', _viaje: m, _id: v.id, _x: x, _n: n, _a: a, _solo: soloMan });
+  },
+  mandarYa(el) {
+    const cm = el.closest('.modal-bd');
+    if (!cm || el.disabled || cm._rn !== 'confirmar') return;
+    el.disabled = true;
+    const m = cm._viaje, v = Rutas.viaje(cm._id);
+    Modal.cerrar(cm);
+    if (!v || !m || !m.isConnected) { Toast.show('Se cerró la ventana del viaje: no se mandó nada.', 'warn'); return; }
+    this.enviar(m, v, cm._x, cm._n, cm._a, cm._solo);
+  },
+  /* Los pasos, en la ventana del viaje: el número apartado, la remesa y el manifiesto. Al final la ventana se abre otra vez con su estado */
+  async enviar(m, v, x, n, a, soloMan) {
+    const caja = $('#rnPasos', m), de = p => (p === 'remesa' ? 'la remesa ' : 'el manifiesto ') + n, Mayus = t => t.replace(/^./, z => z.toUpperCase());
+    const otra = sig => caja.insertAdjacentHTML('beforeend', '<div class="rn-paso rn-otra"><button type="button" class="btn btn-sm btn-primary" data-act="rnMandar" data-n="' +
+      attr(sig) + '">' + Icon('send', '', 13) + 'Mandar con la ' + esc(sig) + '</button></div>');
+    m._mandando = true;
+    this._enviando.add(v.id);
+    $$('[data-act="rnMandar"], [data-act="rnGuardar"]', m).forEach(b => { b.disabled = true; });
+    caja.innerHTML = '';
+    let li = null, d = null, fin = '';
+    Sincro.trabajos++;
+    try {
+      li = this.paso(caja, soloMan ? 'Revisando el número ' + n + '…' : 'Apartando el número ' + n + ' para este viaje…');
+      try { d = await this.apartar(v, x, n, soloMan); }
+      catch (e) {
+        fin = 'nada';
+        if (e.codigo === '23505') {
+          this.pasoMal(li, 'El número ' + n + ' ya lo tiene otro viaje (se apartó desde otro equipo). No se mandó nada.');
+          otra(String(Math.max(+n + 1, this.siguiente())));
+          Sincro.tocar();
+        } else this.pasoMal(li, 'No se pudo apartar el número: ' + (e.red ? 'no hay conexión con la nube' : e.message || 'error') + '. No se mandó nada.');
+        return;
+      }
+      this.pasoOk(li, soloMan ? 'La remesa ' + n + ' ya está en el RNDC: va solo el manifiesto' : 'Número ' + n + ' apartado para este viaje');
+      for (const p of soloMan ? ['manifiesto'] : ['remesa', 'manifiesto']) {
+        li = this.paso(caja, 'Mandando ' + de(p) + '…');
+        const r = await this.mandarParte(d, v, p, p === 'remesa' ? a.rem : Object.assign({}, a.man, { REMESAS: a.remesas }));
+        if (r.ok) {
+          this.pasoOk(li, r.ya ? Mayus(de(p)) + ' ya estaba en el RNDC: Flota ' + (p === 'remesa' ? 'la' : 'lo') + ' tomó · radicado ' + r.radicado
+            : (p === 'remesa' ? 'Remesa ' + n + ' recibida' : 'Manifiesto ' + n + ' recibido') + ' · radicado ' + r.radicado);
+          fin = 'ok';
+          continue;
+        }
+        fin = r.como;
+        if (r.como === 'rechazo') this.pasoMal(li, 'El RNDC no ' + (p === 'remesa' ? 'la' : 'lo') + ' recibió: «' + r.msg + '»' + (p === 'remesa' ? '. El número ' + n + ' quedó libre.' : ''));
+        else if (r.como === 'duda') this.pasoMal(li, 'Se cortó mientras se mandaba ' + de(p) + ': no se sabe si llegó. Use «Consultar en el RNDC».');
+        else {
+          this.pasoMal(li, 'No se mandó ' + de(p) + ': ' + r.msg.replace(/\.$/, '') + '.');
+          if (r.codigo === 'numero_usado' && p === 'remesa') {
+            Config.rndc = Object.assign({}, Config.rndc, { siguiente: Math.max(+this.cfg().siguiente || 0, +n + 1) });
+            otra(String(Math.max(+n + 1, this.siguiente())));
+          }
+        }
+        break;
+      }
+    } finally {
+      Sincro.trabajos--;
+      this._enviando.delete(v.id);
+      this._acabados.add(v.id);
+      m._mandando = false;
+      Sincro.tocar();
+      Router.pintar(true);
+      this.reabrir(m, v);
+      const pl = Rutas.placa(v.unidad);
+      if (fin === 'ok') Toast.show((soloMan ? 'Manifiesto ' : 'Remesa y manifiesto ') + esc(n) + ' en el RNDC (' + esc(pl) + ').');
+      else if (fin === 'rechazo') Toast.show('El RNDC no recibió todo lo de ' + esc(pl) + ': revise la ventana del viaje.', 'warn');
+      else if (fin === 'duda') Toast.show('No se sabe si llegó al RNDC lo de ' + esc(pl) + ': use «Consultar en el RNDC».', 'warn');
+    }
+  },
+  /* La ventana del viaje otra vez, con su estado nuevo y con los pasos de lo que se hizo */
+  reabrir(m, v) {
+    if (!m || !m.isConnected) return;
+    const pasos = $('#rnPasos', m).innerHTML;
+    Modal.cerrar(m);
+    const m2 = this.abrir(v.id), c = m2 && $('#rnPasos', m2);
+    if (c && pasos) { c.innerHTML = pasos; c.hidden = false; }
+  },
+  /* El número n queda apartado para el viaje: su fila sube ya a la nube, con la remesa «enviando» (o, si la remesa ya está, el
+     manifiesto). Si la nube no la recibe porque otro equipo ya tiene ese número vigente (23505), todo queda como estaba */
+  async apartar(v, x, n, soloMan) {
+    await Sincro.ahora();
+    return this.conSincro(async () => {
+      const ant = this.doc(v), nuevo = !ant || Boolean(ant.anulada), d = this.rehacer(v), copia = JSON.stringify(d), t = this.ahora();
+      const datos = Object.assign({}, x);
+      ['titularId', 'titularTipo', 'cedula'].forEach(k => { delete datos[k]; });
+      d.datos = datos;
+      d.f = t;
+      d.hist = d.hist || [];
+      if (soloMan) d.manifiesto = { estado: 'enviando', f: t };
+      else {
+        d.numero = String(n);
+        d.placa = this.pl(Rutas.placa(v.unidad));
+        d.fechaViaje = v.fecha;
+        d.remesa = { estado: 'enviando', f: t };
+        d.manifiesto = { estado: 'guardada' };
+      }
+      try { await this.subirFila(d); }
+      catch (e) {
+        if (nuevo) this.quitar(d);
+        else { Object.keys(d).forEach(k => { delete d[k]; }); Object.assign(d, JSON.parse(copia)); }
+        throw e;
+      }
+      return d;
+    });
+  },
+  /* Sincro quieto mientras se hace f: no sube ni trae nada de la nube (ver Sincro.ciclo y Sincro.seguro) */
+  async conSincro(f) {
+    for (let i = 0; i < 40 && Sincro.ocupado; i++) await this.espera(250);
+    if (Sincro.ocupado) throw new Error('la plataforma está guardando otra cosa; vuelva a intentarlo en un momento');
+    Sincro.ocupado = true;
+    try { return await f(); } finally { Sincro.ocupado = false; Sincro.pintarEstado(); }
+  },
+  /* La fila de d, a la nube ya (fuera del ciclo de Sincro), y anotada como guardada para que el ciclo no la suba otra vez */
+  async subirFila(d) {
+    const t = 'rndc_documentos', par = (Sincro.cambios().ahora[t] || new Map()).get(d.id);
+    if (!par) throw new Error('el viaje no tiene su fila del RNDC');
+    Sincro.subidas++;
+    await Nube.guardarFilas(t, [par[1]], Sincro.CLAVE[t]);
+    (Sincro.ultimo[t] = Sincro.ultimo[t] || new Map()).set(d.id, par[0]);
+  },
+  /* Una parte (la remesa o el manifiesto) por la función. Lo que contestó queda en d, y d sube ya a la nube. Devuelve { ok, radicado, ya }
+     o { ok: false, como, msg, codigo }: como «rechazo» (el RNDC no lo recibió), «duda» (se cortó: no se sabe si llegó) o «nada» (no salió) */
+  async mandarParte(d, v, p, vars) {
+    const n = d.numero, cfg = this.cfg(), guardar = () => this.conSincro(() => this.subirFila(d)).catch(() => Sincro.tocar());
+    /* El manifiesto guarda su fecha de expedición antes de salir: si se corta, al mandarlo otra vez va con la misma (ver mandar) */
+    const fe = p === 'manifiesto' ? this.fecha(vars.FECHAEXPEDICIONMANIFIESTO) : '';
+    if ((d[p] || {}).estado !== 'enviando' || (fe && d.fe !== fe)) {
+      if ((d[p] || {}).estado !== 'enviando') d[p] = { estado: 'enviando', f: this.ahora() };
+      if (fe) d.fe = fe;
+      await guardar();
+    }
+    let j = null, e = null;
+    try { j = await this.pedir({ accion: 'mandar', nit: this.dig(cfg.nit), numero: n, viaje: v.id, parte: p, variables: vars }); }
+    catch (z) { e = z; j = z.j || null; }
+    const k = e ? e.codigo : null, t = this.ahora(), P = p === 'remesa' ? 'Remesa ' : 'Manifiesto ';
+    let r;
+    if (!e && j && j.radicado) {
+      const rad = String(j.radicado);
+      d[p] = { estado: 'ok', radicado: rad, f: t };
+      d.hist.push(Object.assign({ f: t, p, ok: true, rad, n }, j.ya ? { t: P + n + ' ya estaba en el RNDC: Flota ' + (p === 'remesa' ? 'la' : 'lo') + ' tomó · radicado ' + rad } : {}));
+      if (p === 'remesa') { Config.rndc = Object.assign({}, Config.rndc, { siguiente: Math.max(+cfg.siguiente || 0, +n + 1) }); delete d.mismoNumero; }
+      r = { ok: true, radicado: rad, ya: Boolean(j.ya) };
+    } else if (k === 'rechazado') {
+      const msg = String((j && j.msg) || 'sin explicación').slice(0, 400);
+      d[p] = { estado: 'error', msg, f: t };
+      d.hist.push({ f: t, p, ok: false, msg, n });
+      /* La remesa que no entró deja libre el número: al mandarla otra vez se aparta de nuevo */
+      if (p === 'remesa') { d.numero = null; d.manifiesto = { estado: 'guardada' }; delete d.mismoNumero; } else delete d.fe;
+      r = { ok: false, como: 'rechazo', msg };
+    } else if (!this.noSalio(k)) {
+      /* No se sabe si llegó (se cortó, o contestó sin el radicado): queda «enviando» hasta consultar */
+      r = { ok: false, como: 'duda' };
+    } else {
+      /* No salió: queda como estaba antes de mandarlo. La remesa suelta el número, salvo el que siguió con el viaje después de un corte; si
+         el RNDC ya lo tiene con otros datos, lo suelta siempre, y se dice qué es distinto (lo dice la función) */
+      d[p] = { estado: 'guardada' };
+      if (p === 'remesa' && (k === 'numero_usado' || !d.mismoNumero)) { d.numero = null; delete d.mismoNumero; }
+      r = { ok: false, como: 'nada', msg: k === 'numero_usado' && j && j.msg ? String(j.msg).replace(/^El /, 'el ') : this.errorTxt(e || { codigo: 'sin_radicado', j }), codigo: k };
+    }
+    await guardar();
+    return r;
+  },
+  /* Con qué se sabe que lo que está en el RNDC es este mismo envío: lo mismo que mira la función flota-rndc antes de mandar (el panel,
+     15/12/2026). La remesa: el remitente, el destinatario, la cita de cargue (fecha y hora) y la cantidad; el manifiesto: la placa, el
+     conductor y la fecha de expedición. Las cédulas y los NIT no se muestran: solo se dice que es otro (el tercero de cada uno) */
+  IDENTIFICA: {
+    remesa: [['NUMIDREMITENTE', 'el remitente', 1], ['NUMIDDESTINATARIO', 'el destinatario', 1], ['FECHACITAPACTADACARGUE', 'la fecha de la cita de cargue'],
+      ['HORACITAPACTADACARGUE', 'la hora de la cita de cargue'], ['CANTIDADCARGADA', 'la cantidad']],
+    manifiesto: [['NUMPLACA', 'la placa'], ['NUMIDCONDUCTOR', 'el conductor', 1], ['FECHAEXPEDICIONMANIFIESTO', 'la fecha de expedición']]
+  },
+  /* Cada dato en una sola forma, como en la función: la fecha en aaaa-mm-dd, la hora en HH:MM, la cantidad en kilos enteros; lo demás, en
+     mayúsculas. Si no se entiende, queda como vino */
+  unaForma(k, s) {
+    const t = String(s == null ? '' : s).trim().toUpperCase();
+    if (/^FECHA/.test(k)) return this.fecha(t) || t;
+    if (/^HORA/.test(k)) return this.hora(t) || t;
+    if (k === 'CANTIDADCARGADA') { const x = this.num(t); return x == null ? t : String(Math.round(+x)); }
+    return t;
+  },
+  /* Lo que el RNDC (doc) tiene distinto de lo que Flota mandó (vars) en la parte p, en palabras: [] si es lo mismo */
+  distinto(p, vars, doc) {
+    const alla = k => String(doc[k.toLowerCase()] == null ? '' : doc[k.toLowerCase()]).trim(), aqui = k => String(vars[k] == null ? '' : vars[k]).trim();
+    return this.IDENTIFICA[p].filter(([k]) => this.unaForma(k, aqui(k)) !== this.unaForma(k, alla(k)))
+      .map(([k, t, oculto]) => (oculto ? t + ' es otro' : t + ' allá es ' + (alla(k).slice(0, 40) || 'vacío') + ' y aquí ' + (aqui(k).slice(0, 40) || 'vacío')));
+  },
+  /* Lo que Flota mandó de la parte p: se arma otra vez con lo que quedó guardado del viaje (y lo del camión) y, el manifiesto, con su
+     fecha de expedición */
+  loMandado(v, d, p) {
+    const a = this.armar(v, this.valores(v), d.numero, d.fe || Fecha.iso(new Date()));
+    return p === 'remesa' ? a.rem : a.man;
+  },
+  /* ¿La parte p la mandó Flota (o la tomó del RNDC al mandarla o al consultar)? Lo hecho en la página del RNDC solo llega al comparar */
+  deFlota(d, p) {
+    return Boolean(d) && (d[p] || {}).estado === 'ok' && (d.hist || []).some(h => h.p === p && h.ok && h.rad && !h.portal && !h.anular);
+  },
+  /* Se cortó mientras se mandaba: se le pregunta al RNDC por el número. Si lo tiene con los mismos datos, Flota lo toma; si lo tiene con
+     otros, no (puede ser de otro viaje); si no lo tiene, queda para mandarlo otra vez con el mismo número (el panel, 15/12/2026) */
+  async consultar(el) {
+    const m = el.closest('.modal-bd'), v = m && Rutas.viaje(m._id), d = v ? this.doc(v) : null;
+    if (!v || !d || !d.numero || el.disabled) return;
+    if (!this.puedeComparar()) { Toast.show(this.ERRORES.sin_permiso, 'warn'); return; }
+    el.disabled = true;
+    const caja = $('#rnPasos', m), n = d.numero, nit = this.dig(this.cfg().nit);
+    caja.innerHTML = '';
+    Sincro.trabajos++;
+    try {
+      for (const p of ['remesa', 'manifiesto']) {
+        if ((d[p] || {}).estado !== 'enviando') continue;
+        const P = p === 'remesa' ? 'La remesa ' : 'El manifiesto ', li = this.paso(caja, 'Preguntándole al RNDC por ' + P.toLowerCase() + n + '…');
+        let j;
+        try { j = await this.pedir({ accion: 'ver', nit, proceso: p === 'remesa' ? '3' : '4', numero: n }); }
+        catch (e) { this.pasoMal(li, this.errorTxt(e)); return; }
+        const docs = j.encontrado ? j.documentos || [] : [], doc = docs[0] || null, t = this.ahora(), a = p === 'remesa' ? 'a' : 'o';
+        if (doc) {
+          const dif = !doc.ingresoid ? ['no trae el radicado'] : docs.length > 1 ? ['lo tiene ' + docs.length + ' veces'] : this.distinto(p, this.loMandado(v, d, p), doc);
+          if (!dif.length) {
+            const rad = String(doc.ingresoid);
+            d[p] = { estado: 'ok', radicado: rad, f: this.fh(doc.fechaing, doc.fechaing) || t };
+            d.hist.push({ f: t, p, ok: true, rad, n, t: P + n + ': sí llegó al RNDC · radicado ' + rad });
+            if (p === 'remesa') { Config.rndc = Object.assign({}, Config.rndc, { siguiente: Math.max(+this.cfg().siguiente || 0, +n + 1) }); delete d.mismoNumero; }
+            this.pasoOk(li, P + n + ' sí llegó · radicado ' + rad);
+            continue;
+          }
+          /* Con otros datos: no se toma. La remesa suelta el número (allá ya está usado) y el viaje va con otro; el manifiesto queda para
+             revisarlo en la página del RNDC */
+          const txt = P + n + ' está en el RNDC con otros datos: ' + dif.join('; ') + '. Puede ser de otro viaje: Flota no l' + a + ' toma';
+          d[p] = { estado: 'guardada' };
+          if (p === 'remesa') {
+            d.numero = null;
+            d.manifiesto = { estado: 'guardada' };
+            delete d.mismoNumero;
+            Config.rndc = Object.assign({}, Config.rndc, { siguiente: Math.max(+this.cfg().siguiente || 0, +n + 1) });
+          }
+          d.hist.push({ f: t, p, ok: false, n, msg: 'otros datos', t: txt + (p === 'remesa' ? ' (el viaje va con otro número)' : '') });
+          this.pasoMal(li, txt + (p === 'remesa' ? '. Al mandarla otra vez va con otro número.' : '. Revíselo en la página del RNDC antes de mandarlo otra vez.'));
+          break;
+        }
+        /* No lo tiene: sigue con el mismo número. Si llegó y todavía no se veía, al mandarlo otra vez la función lo encuentra y lo toma */
+        d[p] = { estado: 'guardada' };
+        if (p === 'remesa') { d.manifiesto = { estado: 'guardada' }; d.mismoNumero = true; }
+        d.hist.push({ f: t, p, ok: false, n, msg: 'no llegó', t: P + n + ': no llegó al RNDC (al mandarl' + a + ' otra vez va con el mismo número)' });
+        this.pasoOk(li, P + n + ' no llegó al RNDC: al mandarl' + a + ' otra vez va con el mismo número');
+        break;
+      }
+      await this.conSincro(() => this.subirFila(d)).catch(() => Sincro.tocar());
+    } finally {
+      Sincro.trabajos--;
+      Sincro.tocar();
+      Router.pintar(true);
+      this.reabrir(m, v);
+    }
+  },
+  /* ---------------- Anular (9 y 32): primero el manifiesto, que nombra la remesa; después la remesa ---------------- */
+  SIN_ANULAR: 'Anular necesita el permiso de configurar o el de anular en el RNDC.',
+  /* La ventana de anular (la de la maqueta aprobada). También para terminar una que quedó a medias («Anular otra vez») */
+  anular(el) {
+    const vm = el.closest('.modal-bd'), v = vm && Rutas.viaje(vm._id), d = v && this.doc(v), e = v ? this.estado(v) : '';
+    if (!d || !['ok', 'anulando'].includes(e) || el.disabled) return;
+    if (this.compara()) { Toast.show(this.APAGADO, 'warn'); return; }
+    if (d.portal) { Toast.show('Lo hecho en la página del RNDC se anula allá.', 'warn'); return; }
+    if (!this.puedeAnular()) { Toast.show(this.SIN_ANULAR, 'warn'); return; }
+    if (this.cumEstado(v) === 'ok') { Toast.show('Ya está cumplido: no se anula desde Flota.', 'warn'); return; }
+    if (this.enCurso(v, d)) { Toast.show('Ese viaje se está mandando o anulando: espere a que termine.', 'warn'); return; }
+    const ya = (d.manifiesto || {}).estado === 'anulado', ant = d.anular || {}, n = d.numero;
+    const m = Modal.abrir({
+      titulo: ya ? 'Anular la remesa ' + n : 'Anular la remesa y el manifiesto ' + n, sub: esc(Rutas.placa(v.unidad) + ' · ' + Rutas.diaSem(v.fecha).toLowerCase() + ' ' + Rutas.dia(v.fecha)),
+      ancho: 'm-hoja', sinFoco: true,
+      cuerpo: this.alerta('a-warn', 'warn', ya ? '<b>Se anula en el RNDC la remesa ' + esc(n) + '</b> (el manifiesto ' + esc(n) + ' ya quedó anulado). No se puede deshacer. El viaje queda para hacerle otros, con un número nuevo.'
+          : '<b>Se anulan en el RNDC el manifiesto ' + esc(n) + ' y su remesa.</b> No se puede deshacer. El viaje queda para hacerle otros, con un número nuevo.') +
+        '<div class="rn-pasos" id="anPasos" hidden></div>' +
+        this.campo('Motivo', '<select class="inp" id="anMot"><option value="">Escoja el motivo</option>' + this.MOTIVOS.map(x => '<option' + (x[0] === ant.motivo ? ' selected' : '') + '>' +
+          esc(x[0]) + '</option>').join('') + '</select>', '<span id="anMotH">El RNDC lo pide para anular</span>') +
+        this.campo('Observación <span class="txt-3">(opcional)</span>', '<input class="inp" id="anObs" maxlength="200" autocomplete="off" placeholder="Ej.: la placa del remolque estaba mal" value="' +
+          attr(ant.obs || '') + '">', '', 'mb0'),
+      pie: '<button type="button" class="btn" data-act="cerrarModal">Cancelar</button>' +
+        '<button type="button" class="btn btn-danger" data-act="rnAnularYa" disabled>' + Icon('x', '', 14) + 'Anular en el RNDC</button>'
+    });
+    Object.assign(m, { _id: v.id, _vm: vm });
+    const b = $('[data-act="rnAnularYa"]', m), revisar = () => {
+      const x = this.MOTIVOS.find(z => z[0] === $('#anMot', m).value);
+      if (!m._mandando) b.disabled = !x;
+      $('#anMotH', m).textContent = x ? 'Al RNDC va como «' + this.MOTIVO_RNDC[x[1]] + '»' : 'El RNDC lo pide para anular';
+    };
+    m.addEventListener('change', revisar);
+    revisar();
+  },
+  /* Los pasos, en la ventana de anular. Si todo quedó anulado, se cierra; si no, la ventana del viaje se abre otra vez con su estado y
+     los pasos de lo que se hizo */
+  async anularYa(el) {
+    const m = el.closest('.modal-bd'), v = m && Rutas.viaje(m._id);
+    if (!v || m._mandando || el.disabled) return;
+    const mot = this.MOTIVOS.find(x => x[0] === $('#anMot', m).value), obs = this.latin($('#anObs', m).value, 200);
+    if (!mot) return;
+    m._mandando = true;
+    $$('.modal-f .btn, .modal-b select, .modal-b input', m).forEach(b => { b.disabled = true; });
+    const caja = $('#anPasos', m), Mayus = t => t.replace(/^./, z => z.toUpperCase());
+    caja.hidden = false;
+    caja.innerHTML = '';
+    let fin = '', n = '';
+    Sincro.trabajos++;
+    this._enviando.add(v.id);
+    try {
+      await Sincro.ahora().catch(() => {});
+      const d = this.doc(v), e = d ? this.estado(v) : '';
+      if (!d || !['ok', 'anulando'].includes(e) || d.portal || this.cumEstado(v) === 'ok') {
+        fin = 'nada';
+        this.pasoMal(this.paso(caja, 'Revisando el viaje…'), 'Ese viaje cambió desde otro equipo: ya no está para anular. No se anuló nada.');
+        return;
+      }
+      n = d.numero;
+      d.anular = { motivo: mot[0], obs };
+      for (const p of ['manifiesto', 'remesa']) {
+        if ((d[p] || {}).estado === 'anulado') continue;
+        const de = (p === 'remesa' ? 'la remesa ' : 'el manifiesto ') + n, a = p === 'remesa' ? 'a' : 'o', li = this.paso(caja, 'Anulando ' + de + '…');
+        const r = await this.anularParte(d, v, p, mot[1], obs);
+        if (r.ok) {
+          this.pasoOk(li, r.ya ? Mayus(de) + ' ya estaba anulad' + a + ' en el RNDC: Flota l' + a + ' tomó · radicado ' + r.radicado
+            : (p === 'remesa' ? 'Remesa ' : 'Manifiesto ') + n + ' anulad' + a + ' · radicado ' + r.radicado);
+          continue;
+        }
+        fin = r.como;
+        if (r.como === 'rechazo') this.pasoMal(li, 'El RNDC no l' + a + ' anuló: «' + r.msg + '»');
+        else if (r.como === 'duda') this.pasoMal(li, 'Se cortó mientras se anulaba ' + de + ': no se sabe si quedó anulad' + a + '. Use «Anular otra vez».');
+        else this.pasoMal(li, 'No se anuló ' + de + ': ' + r.msg.replace(/\.$/, '') + '.');
+        break;
+      }
+      if (!fin) {
+        d.anulada = { f: this.ahora(), motivo: mot[0], obs };
+        delete d.anular;
+        await this.conSincro(() => this.subirFila(d)).catch(() => Sincro.tocar());
+        fin = 'ok';
+      }
+    } finally {
+      this._enviando.delete(v.id);
+      this._acabados.add(v.id);
+      Sincro.trabajos--;
+      m._mandando = false;
+      Sincro.tocar();
+      if (fin === 'ok') {
+        Modal.cerrarTodo();
+        Router.pintar(true);
+        Toast.show('<b>La remesa y el manifiesto ' + esc(n) + ' quedaron anulados.</b> El viaje está para hacerle otros, con un número nuevo.');
+      } else {
+        const pasos = caja.innerHTML, vm = m._vm;
+        Modal.cerrar(m);
+        Router.pintar(true);
+        if (vm && vm.isConnected) { $('#rnPasos', vm).innerHTML = pasos; this.reabrir(vm, v); }
+        if (fin === 'rechazo') Toast.show('El RNDC no anuló todo lo de ' + esc(Rutas.placa(v.unidad)) + ': revise la ventana del viaje.', 'warn');
+        else if (fin === 'duda') Toast.show('No se sabe si quedó anulado lo de ' + esc(Rutas.placa(v.unidad)) + ': use «Anular otra vez».', 'warn');
+      }
+    }
+  },
+  /* Una parte por la función (accion «anular», con el motivo D o S). Antes queda «anulando» en la nube, que es lo que la función revisa.
+     Devuelve { ok, radicado, ya } o { ok: false, como, msg }: «rechazo» (el RNDC no la anuló: queda como estaba, en el RNDC), «duda» (se
+     cortó: queda «anulando», para anular otra vez) o «nada» (no salió: queda como estaba) */
+  async anularParte(d, v, p, cod, obs) {
+    const n = d.numero, antes = Object.assign({}, d[p]), a = p === 'remesa' ? 'a' : 'o', P = p === 'remesa' ? 'Remesa ' : 'Manifiesto ';
+    /* Siempre sube antes (también al anular otra vez): sin la fila «anulando» en la nube, la función no anula */
+    if (antes.estado !== 'anulando') d[p] = Object.assign({}, antes, { estado: 'anulando', fa: this.ahora() });
+    try { await this.conSincro(() => this.subirFila(d)); }
+    catch (e) { d[p] = antes; return { ok: false, como: 'nada', msg: 'no se pudo guardar en la nube (' + (e.red ? 'no hay conexión' : e.message || 'error') + ')' }; }
+    let j = null, e = null;
+    try { j = await this.pedir(Object.assign({ accion: 'anular', nit: this.dig(this.cfg().nit), numero: n, viaje: v.id, parte: p, motivo: cod }, obs ? { obs } : {})); }
+    catch (z) { e = z; j = z.j || null; }
+    const k = e ? e.codigo : null, t = this.ahora();
+    let r;
+    if (!e && j && j.radicado) {
+      const rad = String(j.radicado);
+      d[p] = Object.assign({}, d[p], { estado: 'anulado', fa: t, radAnula: rad });
+      d.hist.push({ f: t, p, anular: true, ok: true, n, rad, t: P + n + (j.ya ? ' ya estaba anulad' + a + ' en el RNDC: Flota l' + a + ' tomó' : ' anulad' + a) + ' · radicado ' + rad });
+      r = { ok: true, radicado: rad, ya: Boolean(j.ya) };
+    } else if (k === 'rechazado') {
+      const msg = String((j && j.msg) || 'sin explicación').slice(0, 400), sigue = Object.assign({}, antes, { estado: 'ok' });
+      delete sigue.fa;
+      d[p] = sigue;
+      d.hist.push({ f: t, p, anular: true, ok: false, n, msg, t: 'El RNDC no anuló ' + (p === 'remesa' ? 'la remesa ' : 'el manifiesto ') + n + ': «' + msg + '»' });
+      r = { ok: false, como: 'rechazo', msg };
+    } else if (!this.noSalio(k)) {
+      /* No se sabe si lo anuló: queda «anulando». Anular otra vez no hace daño: la función le pregunta antes al RNDC si ya está anulado */
+      r = { ok: false, como: 'duda' };
+    } else {
+      d[p] = antes;
+      r = { ok: false, como: 'nada', msg: this.errorTxt(e || { codigo: 'sin_radicado', j }) };
+    }
+    await this.conSincro(() => this.subirFila(d)).catch(() => Sincro.tocar());
+    return r;
+  },
 
   /* ---------------- Cumplidos ---------------- */
   /* La hora de un estado del viaje en Rutas; la salida del cargue, si no marcó «Cargado», la de «En ruta». La que marcó el conductor
@@ -35062,7 +35752,8 @@ const Rndc = {
             '<span>' + Rutas.pl(xs.length, 'viaje', 'viajes') + '</span></td></tr>' + xs.map(v => this.filaCum(v)).join('');
         }).join('') + '</tbody></table></div></div>';
     const nota = this.compara() ? this.alerta('a-info', 'search', '<b>Por ahora Flota solo compara:</b> los cumplidos se siguen haciendo en la página del RNDC. ' +
-      'Aquí salen los viajes que Flota encontró allá al comparar, y si ya tienen el cumplido.', 'mb16') : '';
+      'Aquí salen los viajes que Flota encontró allá al comparar, y si ya tienen el cumplido.', 'mb16')
+      : !this.CUMPLIR ? this.alerta('a-info', 'info', '<b>' + this.CUM_APAGADO + '</b> Desde Flota se mandan solo la remesa y el manifiesto.', 'mb16') : '';
     return { titulo: 'Cumplidos', sub: 'RNDC', html: head + nota + kpis + tool + tabla };
   },
   filaCum(v) {
@@ -35070,7 +35761,7 @@ const Rndc = {
     const x = c.datos || this.cumValores(v), nH = this.HORAS.filter(([k]) => x[k + 'F'] && x[k + 'H']).length;
     const est = e === 'ok' ? UI.pill('ok', 'Cumplido') : e === 'error' ? UI.pill('bad', 'Rechazado') : c.datos ? '<span title="Guardado en Flota: todavía no está en el RNDC">' + UI.pill('info', 'Guardado') + '</span>'
       : e === 'listo' ? UI.pill('warn', 'Por cumplir') : '<span title="El viaje todavía no termina en Rutas">' + UI.pill('nr', (Rutas.ESTADOS[v.estado] || ['En viaje'])[0]) + '</span>';
-    const b = e === 'ok' || this.compara() ? ['Ver', 'btn-ghost'] : e === 'error' ? ['Revisar', ''] : e === 'listo' ? [c.datos ? 'Seguir' : 'Cumplir', 'btn-primary'] : ['Ver', 'btn-ghost'];
+    const b = e === 'ok' || this.compara() || !this.CUMPLIR ? ['Ver', 'btn-ghost'] : e === 'error' ? ['Revisar', ''] : e === 'listo' ? [c.datos ? 'Seguir' : 'Cumplir', 'btn-primary'] : ['Ver', 'btn-ghost'];
     const hace = fin ? Math.round((Fecha.parse(hoyISO) - Fecha.parse(fin.f)) / 864e5) : null;
     return '<tr class="row-click" data-act="rnCumplir" data-v="' + attr(v.id) + '">' +
       '<td class="rn-num">' + esc(d.numero) + '</td>' +
@@ -35102,6 +35793,7 @@ const Rndc = {
       esc(d.numero) + ': radicado ' + esc(c.remesa.radicado) + ' · Manifiesto ' + esc(d.numero) + ': radicado ' + esc(c.manifiesto.radicado) + '.' +
       (c.portal ? ' Lo de aquí abajo es lo que Flota habría puesto.' : ''));
     else if (this.compara()) alerta = this.alerta('a-info', 'search', '<b>Por ahora Flota solo compara:</b> el cumplido se hace en la página del RNDC. Lo de aquí abajo es lo que Flota pondría.');
+    else if (!this.CUMPLIR) alerta = this.alerta('a-info', 'info', '<b>Por ahora el cumplido se hace en la página del RNDC.</b> Lo de aquí abajo es lo que Flota pondría.');
     else if (e === 'error') {
       const p = (c.remesa || {}).estado === 'error' ? 'remesa' : 'manifiesto';
       alerta = '<div class="alert a-err mb12">' + Icon('warn') + '<div><b>El RNDC no recibió el cumplido ' + (p === 'remesa' ? 'de la remesa' : 'del manifiesto') + '.</b> Contestó: «' + esc(c[p].msg) + '»<br>' +
@@ -35159,7 +35851,10 @@ const Rndc = {
       if (t) t.hidden = !cambio;
       if (quieto) return;
       const f = this.faltanCum(y), b = $('[data-act="rnMandarCum"]', m), o = this.desorden(y);
-      if (b && !m._mandando) { b.disabled = f.length > 0 || this.compara(); b.title = this.compara() ? this.APAGADO : f.length ? 'Para cumplirlo ' + this.falta(f) : ''; }
+      if (b && !m._mandando) {
+        b.disabled = f.length > 0 || this.compara() || !this.CUMPLIR;
+        b.title = this.compara() ? this.APAGADO : !this.CUMPLIR ? this.CUM_APAGADO : f.length ? 'Para cumplirlo ' + this.falta(f) : '';
+      }
       $('#ckFaltan', m).innerHTML = f.length ? this.alerta('a-warn', 'info', '<b>Para cumplirlo en el RNDC ' + esc(this.falta(f)) + '.</b> Puede guardar lo que lleva y seguir después.') : '';
       /* La hora que no va en orden, marcada en su campo; y de dónde sale cada una, otra vez, con lo que se escribió */
       this.HORAS.forEach(([k]) => ['F', 'H'].forEach(s => $('#ck_' + k + s, m).classList.toggle('rn-mal', Boolean(o && o.k === k))));
@@ -35180,7 +35875,7 @@ const Rndc = {
     Router.pintar(true);
     Toast.show('Guardado en Flota. Todavía no está en el RNDC.');
   },
-  mandarCum() { Toast.show(this.APAGADO, 'warn'); },
+  mandarCum() { Toast.show(this.compara() ? this.APAGADO : this.CUM_APAGADO, 'warn'); },
 
   /* ---------------- Datos del RNDC: lo de la empresa y lo de cada ruta ---------------- */
   conexionHtml() {
@@ -35208,11 +35903,14 @@ const Rndc = {
         '<div class="rn-cfg-c"><div class="rn-cfg-t">' + Icon('briefcase', '', 15) + '<b>La empresa</b></div>' +
           this.campo('Nombre', '<input class="inp" id="rcNom" autocomplete="off" value="' + attr(c.nombre) + '"' + ro + '>', 'Sale de titular en los manifiestos de los camiones propios') +
           this.campo('NIT', '<input class="inp" id="rcNit" inputmode="numeric" autocomplete="off" value="' + attr(c.nit) + '"' + ro + '>', 'Con el dígito de verificación pegado al final, sin guion') +
+          this.campo('NIT de monitoreo de flota', '<input class="inp" id="rcMon" inputmode="numeric" autocomplete="off" value="' + attr(c.monitoreo || '') + '"' + ro +
+            ' placeholder="La empresa del GPS">', 'La empresa del GPS de los camiones propios: va en sus manifiestos. La de un tercero, en la pestaña «RNDC» de su camión') +
+          '<div id="rcMonV">' + (puede ? this.vistoHtml(this.visto(v => { const u = Q.unidad(v.unidad); return Boolean(u) && !Q.tercero(u); }, 'nitmonitoreoflota'), 'rcUsarMon', c.monitoreo) : '') + '</div>' +
           '<div class="rn-con" id="rcCon">' + this.conexionHtml() + '</div>' +
           /* La parte de mandar todavía no está hecha: la casilla sale apagada hasta que esté, y la prende Juan el día que él decida */
           '<div class="rn-cfg-t rn-cfg-t2">' + Icon('send', '', 15) + '<b>Mandar al RNDC</b></div>' +
-          '<label class="rn-app rn-app-no"><input type="checkbox" id="rcMandar"' + (c.mandar && this.MANDAR ? ' checked' : '') + (this.MANDAR && puede ? '' : ' disabled') + '>Mandar las remesas, los manifiestos y los cumplidos desde Flota</label>' +
-          '<div class="rn-hint">' + (this.MANDAR ? 'Apagado, Flota solo compara: usted los sigue haciendo en la página del RNDC y Flota le dice si habría mandado lo mismo. Se prende el día que usted decida dar el último paso.'
+          '<label class="rn-app' + (this.MANDAR && puede ? '' : ' rn-app-no') + '"><input type="checkbox" id="rcMandar"' + (c.mandar && this.MANDAR ? ' checked' : '') + (this.MANDAR && puede ? '' : ' disabled') + '>Mandar las remesas, los manifiestos y los cumplidos desde Flota</label>' +
+          '<div class="rn-hint">' + (this.MANDAR ? c.mandar ? 'Prendido: cada viaje tiene «Mandar al RNDC», que manda la remesa y el manifiesto después de que usted los revisa. Los cumplidos, por ahora, se siguen haciendo en la página del RNDC.' : 'Apagado, Flota solo compara: usted los sigue haciendo en la página del RNDC y Flota le dice si habría mandado lo mismo. Se prende el día que usted decida dar el último paso.'
             : 'Todavía no se puede: por ahora Flota solo compara. La parte de mandar se prepara aparte y se prende el día que usted decida, cuando la comparación salga igual en varios viajes.') + '</div></div>' +
         '<div class="rn-cfg-c"><div class="rn-cfg-t">' + Icon('list', '', 15) + '<b>Numeración</b></div>' +
           this.campo('Siguiente número', num('rcSig', c.siguiente, '', ' min="1" step="1" placeholder="Se pone al comparar"'), 'El de la próxima remesa y su manifiesto, que van con el mismo número') +
@@ -35283,6 +35981,7 @@ const Rndc = {
     const v = s => { const el = $(s); return el ? el.value.trim() : ''; }, n = s => (v(s) === '' ? null : +v(s).replace(',', '.'));
     return { nombre: v('#rcNom'), nit: v('#rcNit').replace(/\D/g, ''), siguiente: n('#rcSig'), rete: n('#rcRete'), ica: n('#rcIca'), fopat: n('#rcFopat'),
       pagoMun: v('#rcPago'), diasPago: n('#rcDias'), cargue: v('#rcCp'), descargue: v('#rcDp'), app: Boolean(($('#rcApp') || {}).checked),
+      monitoreo: v('#rcMon').replace(/\D/g, ''), mandar: Boolean(($('#rcMandar') || {}).checked),
       sinRem: $$('#rcCard [data-sinrem]').filter(x => x.checked).map(x => x.dataset.sinrem) };
   },
   datosDespues() {
@@ -35301,6 +36000,8 @@ const Rndc = {
       if (x.siguiente != null && usados.has(x.siguiente)) a.push('La ' + x.siguiente + (cmp ? ' ya está en el RNDC' : ' ya salió de Flota') + ': el RNDC no recibe dos veces el mismo número.');
       else if (mal) a.push('El siguiente número no es mayor que la última ' + (cmp ? 'que está en el RNDC' : 'que salió de Flota') + ' (la ' + ult + ').');
       if (x.pagoMun && !dn) a.push('El lugar de pago del saldo no está en la lista de municipios.');
+      if (x.mandar && !x.monitoreo) a.push('Para mandar al RNDC falta el NIT de monitoreo de flota de los camiones propios.');
+      if (x.monitoreo && !/^\d{9,10}$/.test(x.monitoreo)) a.push('El NIT de monitoreo va con 9 o 10 números: el de la empresa del GPS, como sale en los manifiestos.');
       $('#rcSig', card).classList.toggle('rn-mal', mal);
       $('#rcAv', card).innerHTML = a.length ? '<div class="alert a-warn mb16">' + Icon('warn') + '<div><b>Revise:</b><ul class="rn-ul">' + a.map(z => '<li>' + esc(z) + '</li>').join('') +
         '</ul>Si está bien así, puede guardarlo igual.</div></div>' : '';
@@ -35320,6 +36021,15 @@ const Rndc = {
     this.recotejar();
     Router.pintar(true);
     Toast.show('Datos de la empresa guardados.');
+  },
+  usarVisto(el, sel) {
+    const caja = el.closest('.modal-bd') || el.closest('.card') || document, i = $(sel, caja);
+    if (!i || i.disabled) return;
+    i.value = el.dataset.v;
+    i.dispatchEvent(new Event('input', { bubbles: true }));
+    i.dispatchEvent(new Event('change', { bubbles: true }));
+    const z = el.closest('.rn-visto');
+    if (z) z.remove();
   },
   /* Una consulta que no cambia nada (los manifiestos de la última semana): dice si Flota llega al RNDC y si su usuario entra */
   async probar(el) {
@@ -35450,8 +36160,8 @@ const Rndc = {
     const x = { lleva: this.segOn(m, 'rrLleva') !== 'no', genEs: d0.genEs, remitente: this.leerParte(m, 'R', true), destinatario: d0.destinatario,
       generador: d0.genEs === 'otro' ? d0.generador : null,
       producto: { cod: v('#rrPCod'), nombre: v('#rrPNom'), empaque: v('#rrPEmp'), naturaleza: v('#rrPNat') },
-      poliza: pol ? { aseg: v('#rrPolA'), num: v('#rrPolN'), vence: v('#rrPolV') } : null,
-      pactoC: n('#rrPc'), pactoD: n('#rrPd'), horasViaje: n('#rrHv') };
+      poliza: pol ? { aseg: v('#rrPolA'), num: v('#rrPolN'), vence: v('#rrPolV'), dueno: v('#rrPolD') } : null,
+      pactoC: n('#rrPc'), pactoD: n('#rrPd'), horasViaje: n('#rrHv'), via: v('#rrVia').toUpperCase() };
     /* Los otros destinos, si los hay */
     if (ds.length > 1) x.otros = ds.slice(1).map(o => ({ destinatario: o.destinatario, genEs: o.genEs, generador: o.genEs === 'otro' ? o.generador : null }));
     return x;
@@ -35490,11 +36200,16 @@ const Rndc = {
           '<div id="rrPolC"' + (pol ? '' : ' hidden') + '><div class="row mb0 mt12">' +
             this.campo('Aseguradora', '<input class="inp" id="rrPolA" autocomplete="off" value="' + attr(pol ? d.poliza.aseg : '') + '">', '', 'mb0') +
             this.campo('Número', '<input class="inp" id="rrPolN" autocomplete="off" value="' + attr(pol ? d.poliza.num : '') + '">', '', 'mb0') +
-            this.campo('Vence', '<input class="inp" type="date" id="rrPolV" value="' + attr(pol ? d.poliza.vence : '') + '">', '', 'mb0') + '</div></div></div>' +
+            this.campo('Vence', '<input class="inp" type="date" id="rrPolV" value="' + attr(pol ? d.poliza.vence : '') + '">', '', 'mb0') +
+            this.campo('Es de', '<select class="inp" id="rrPolD"><option value="">Escoja…</option>' + [['E', 'La empresa'], ['G', 'El generador']].map(o => '<option value="' + o[0] + '"' +
+              (pol && d.poliza.dueno === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>', '', 'mb0') + '</div></div></div>' +
         '<div class="rn-sec">' + this.secH('clock', 'Los tiempos', 'Con esto Flota propone las citas de cada viaje; en la remesa se pueden cambiar') +
           '<div class="row mb0">' + hrs('rrPc', d.pactoC != null ? d.pactoC : 6, ['Para cargar', 'Pactadas con el generador']) +
             hrs('rrPd', d.pactoD != null ? d.pactoD : 2, ['Para descargar', 'Pactadas con el generador']) +
             hrs('rrHv', d.horasViaje, ['El viaje suele durar', 'De que sale cargado hasta que llega. Si lo deja vacío, se cuentan 3', 'Ej.: 3']) + '</div></div>' +
+        '<div class="rn-sec">' + this.secH('ruta', 'La vía', 'Solo algunos recorridos la llevan en el manifiesto') +
+          '<div class="row mb0">' + this.campo('Código de la vía', '<input class="inp" id="rrVia" autocomplete="off" maxlength="10" value="' + attr(d.via || '') + '" placeholder="Si no lleva, vacío">',
+            'El CODVIA del RNDC', 'mb0') + '<div class="field mb0 rn-f2">' + this.vistoHtml(this.visto(v => v.ruta === r.id, 'codvia'), 'rrUsarVia', d.via) + '</div></div></div>' +
         '</div>' +
         '<datalist id="rrPartes">' + [...partes.keys()].sort().map(x => '<option value="' + attr(x) + '">').join('') + '</datalist>' +
         '<datalist id="rrProds">' + [...prods.keys()].sort().map(x => '<option value="' + attr(x) + '">').join('') + '</datalist>' + this.munsDl('rrMuns'),
@@ -35528,7 +36243,7 @@ const Rndc = {
         $('#rr' + k + 'MunH', m).innerHTML = !q.mun ? '' : q.dane ? 'Código DANE ' + q.dane : '<span class="rn-falta">Escójalo de la lista</span>';
         $('#rr' + k + 'Mun', m).classList.toggle('rn-mal', Boolean(q.mun && !q.dane));
       });
-      const f = this.faltanDe(x);
+      const f = this.faltanDe(x, !this.compara());
       $('#rrFaltan', m).innerHTML = f.length ? this.alerta('a-warn', 'info', '<b>Para que sus remesas se puedan mandar ' + esc(this.falta(f)) + '.</b> Puede guardar lo que lleva y completarlo después.', 'mb16') : '';
     };
     m.addEventListener('input', ev => {
@@ -35680,7 +36395,7 @@ const Rndc = {
       sel('rrPEmp', t(a.codtipoempaque));
       sel('rrPNat', t(a.codnaturalezacarga));
       const pol = t(a.numpolizatransporte);
-      if (pol && !/^0+$/.test(pol)) { seg('rrPol', 'con'); val('rrPolA', t(a.companiaseguro)); val('rrPolN', pol); val('rrPolV', this.fecha(a.fechavencimientopolizacarga)); }
+      if (pol && !/^0+$/.test(pol)) { seg('rrPol', 'con'); val('rrPolA', t(a.companiaseguro)); val('rrPolN', pol); val('rrPolV', this.fecha(a.fechavencimientopolizacarga)); if (['E', 'G'].includes(t(a.duenopoliza))) sel('rrPolD', t(a.duenopoliza)); }
       else seg('rrPol', 'sin');
       /* Los tiempos: los pactados, y lo que dura el viaje de que sale cargado (la cita de cargue más las horas para cargar) hasta la cita
          de descargue */
@@ -35860,6 +36575,8 @@ const Rndc = {
     if (!this.puedeEditar()) { Toast.show('Guardar necesita el permiso de editar.', 'warn'); return; }
     const x = this.leerRndc(m);
     if (x.genEs !== 'otro') delete x.generador;
+    if (!x.via) delete x.via;
+    if (x.poliza && !x.poliza.dueno) delete x.poliza.dueno;
     (x.otros || []).forEach(o => { if (o.genEs !== 'otro') delete o.generador; });
     /* Con el nombre del municipio como sale en la lista, aunque se haya escrito solo el nombre o el código */
     [x.remitente].concat(this.destinos(x).map(o => o.destinatario)).forEach(p => { if (p && p.dane) p.mun = this.munTxt(p.dane); });
@@ -35957,11 +36674,17 @@ const Rndc = {
     const vRem = rem ? '<b class="rn-fi-n link" data-ir="unidad/' + attr(rem.id) + '">' + esc(this.pl(UI.placaTxt(rem))) + '</b>' : '<b class="rn-fi-n rn-fi-nada">Sin remolque</b>';
     const mRem = sinRem ? sub('A veces sale sin él: así está marcado en «Datos del RNDC».')
       : !rem && ter ? sub('Si el tercero lleva remolque y no está en Flota, créelo como unidad «Remolque», «De un tercero», y escójalo aquí.') : '';
+    /* La empresa del GPS (monitoreo de flota): la de los camiones propios, de «Datos del RNDC»; la de un tercero, escrita aquí */
+    const gps = this.monDe(u), zg = ter && puede ? this.visto(v => v.unidad === u.id, 'nitmonitoreoflota') : null;
+    const vGps = gps ? '<b class="rn-fi-n">NIT ' + esc(gps) + '</b>' : '<b class="rn-fi-n rn-fi-falta">Falta</b>';
+    const mGps = (ter ? sub(gps ? 'La empresa del GPS del tercero, escrita aquí.' : 'Escriba el NIT de la empresa del GPS del tercero, con «Escribir».')
+      : sub((gps ? 'De «Datos del RNDC»' : 'Se pone en «Datos del RNDC»') + ': es la misma para todos los camiones propios.')) + this.vistoHtml(zg, 'rnUsarGps', gps, ' data-u="' + attr(u.id) + '"');
     const cuerpo = '<div class="rn-fi">' +
       fila('truck', 'Placa', 'La del camión', '<b class="rn-fi-n">' + esc(this.pl(UI.placaTxt(u))) + '</b>', sub('Así va en el RNDC: sin espacio ni guion.')) +
       fila('trailer', 'Remolque', 'El que lleva', vRem, mRem, btn('cambiarRemolque', rem ? 'Cambiar' : 'Escoger', 'trailer')) +
       fila('briefcase', 'Titular del manifiesto', ter ? 'El dueño del camión' : 'La empresa', vTit, mTit, ter ? btn('rnTitular', tit.id ? 'Cambiar' : 'Escribir') : '') +
-      fila('user', 'Conductor', 'Con su cédula', vCond, mCond, btn('cambiarConductor', 'Cambiar', 'user')) + '</div>';
+      fila('user', 'Conductor', 'Con su cédula', vCond, mCond, btn('cambiarConductor', 'Cambiar', 'user')) +
+      fila('pin', 'Monitoreo de flota', 'La empresa del GPS', vGps, mGps, ter ? btn('rnGps', gps ? 'Cambiar' : 'Escribir') : '') + '</div>';
     const buscar = this.fichaPide(u).length && puede;
     return UI.card('Datos del RNDC', cuerpo, { flush: true, sub: 'Lo que Flota pone en los manifiestos de este camión',
         act: buscar ? '<button type="button" class="btn btn-sm" data-act="rnFichaBuscar" data-u="' + attr(u.id) + '">' + Icon('search', '', 12) + 'Buscar en el RNDC</button>' : '' }) +
@@ -36057,6 +36780,38 @@ const Rndc = {
     Router.pintar(true);
     Toast.show(d ? 'Titular de <b>' + esc(UI.placaTxt(u)) + '</b>: ' + esc(this.docTxt(tipo, d)) + '.'
       : 'El titular de <b>' + esc(UI.placaTxt(u)) + '</b> quedó vacío.', d ? '' : 'warn');
+  },
+  /* El NIT de la empresa del GPS de un tercero (monitoreo de flota): solo los números */
+  ventanaGps(u) {
+    if (!u || !Q.tercero(u)) return;
+    const ya = this.dig((u.tercero || {}).gps);
+    const m = Modal.abrir({
+      titulo: 'Monitoreo de flota', sub: esc(UI.placaTxt(u) + (u.tercero.quien ? ' · ' + u.tercero.quien : '')),
+      cuerpo: '<div class="field mb0"><label for="rnGpsF">NIT de la empresa del GPS</label><input class="inp" id="rnGpsF" inputmode="numeric" maxlength="15" autocomplete="off" value="' +
+          attr(ya) + '" placeholder="Solo los números"><div class="hint">La que le hace el monitoreo a este camión: va en sus manifiestos. Con el dígito de verificación pegado al final, sin guion.</div></div>' +
+        this.vistoHtml(this.visto(v => v.unidad === u.id, 'nitmonitoreoflota'), 'rnUsarGpsF', ya),
+      pie: '<button class="btn" data-act="cerrarModal">Cancelar</button><button class="btn btn-primary" data-act="rnGuardarGps" data-u="' + attr(u.id) + '" disabled>' +
+        Icon('save', '', 14) + 'Guardar</button>'
+    });
+    const i = $('#rnGpsF', m), b = $('[data-act="rnGuardarGps"]', m);
+    i.addEventListener('input', () => { b.disabled = this.dig(i.value) === ya; });
+    setTimeout(() => i.focus(), 60);
+  },
+  guardarGps(el) {
+    const m = el.closest('.modal-bd'), u = Q.unidad(el.dataset.u);
+    if (!m || !u || !u.tercero || el.disabled) return;
+    if (this.ponerGps(u, this.dig($('#rnGpsF', m).value))) Modal.cerrar(m);
+  },
+  ponerGps(u, z) {
+    if (!u || !u.tercero) return false;
+    if (!this.puedeEditar()) { Toast.show('Guardar necesita el permiso de editar.', 'warn'); return false; }
+    if (z && !/^\d{5,15}$/.test(z)) { Toast.show('El NIT va con 5 a 15 números.', 'warn'); return false; }
+    if (z) u.tercero.gps = z;
+    else delete u.tercero.gps;
+    Sincro.tocar();
+    Router.pintar(true);
+    Toast.show(z ? 'Monitoreo de flota de <b>' + esc(UI.placaTxt(u)) + '</b>: NIT ' + esc(z) + '.' : 'El monitoreo de flota de <b>' + esc(UI.placaTxt(u)) + '</b> quedó vacío.', z ? '' : 'warn');
+    return true;
   }
 };
 UIState.rndc = { semana: null, ver: 'todos', verRutas: 'todas', verCum: 'pend' };
@@ -36102,6 +36857,15 @@ Object.assign(Acciones, {
   rnSedeTer(el) { Rndc.escogerSede(el); },
   rnGuardar(el) { Rndc.guardar(el); },
   rnMandar(el) { Rndc.mandar(el); },
+  rnMandarYa(el) { Rndc.mandarYa(el); },
+  rnConsultar(el) { Rndc.consultar(el); },
+  rnGps(el) { Rndc.ventanaGps(Q.unidad(el.dataset.u)); },
+  rnGuardarGps(el) { Rndc.guardarGps(el); },
+  rnUsarGps(el) { Rndc.ponerGps(Q.unidad(el.dataset.u), Rndc.dig(el.dataset.v)); },
+  /* «Usar este»: lo que trajo «comparar», en su campo (y se guarda con «Guardar») */
+  rnUsarGpsF(el) { Rndc.usarVisto(el, '#rnGpsF'); },
+  rcUsarMon(el) { Rndc.usarVisto(el, '#rcMon'); },
+  rrUsarVia(el) { Rndc.usarVisto(el, '#rrVia'); },
   rnAnular(el) { Rndc.anular(el); },
   rnAnularYa(el) { Rndc.anularYa(el); },
   /* El cumplido: desde la lista de Cumplidos o desde la ventana del viaje */
