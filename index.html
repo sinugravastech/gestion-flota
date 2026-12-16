@@ -2536,6 +2536,24 @@ html[data-theme="dark"] .vc-sin .zchip.on{background:var(--accent-soft);color:va
 .rt-v .rt-sal svg{color:var(--warn-500)}
 .rt-v .rt-sal i{font-style:normal;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rt-v.e-no .rt-sal{color:var(--text-3);font-weight:400}
+/* La ficha que viene del día anterior (Juan, 16/12/2026; la flecha, la C de la maqueta): la cola sale arriba de la casilla del día en que quedó
+   (el punto, el ícono, cómo quedó y la hora), cruza los días de en medio y la punta llega a la ficha. --k: el color del estado */
+.rt-cola{display:flex;align-items:center;gap:4px;height:22px;margin-right:-6px;min-width:0;font-size:10.5px;color:var(--text-2);cursor:pointer;flex:0 0 auto}
+.rt-cola.pasa{margin-left:-6px}
+.rt-cola em{width:7px;height:7px;border-radius:50%;background:var(--k);flex:0 0 auto}
+.rt-cola svg{color:var(--k);flex:0 0 auto}
+.rt-cola i{font-style:normal;font-weight:600;color:var(--text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rt-cola s{flex:1 1 auto;min-width:12px;height:0;border-top:2px dashed var(--k)}
+.rt-cola:hover i{text-decoration:underline}
+.rt-v.desde,.rc-v.desde{position:relative}
+.rt-v.desde::before,.rc-v.desde::before{content:'';position:absolute;left:-10px;top:6px;border:5px solid transparent;border-left:7px solid var(--k);border-right:0}
+.rt-v .rt-ant{gap:4px;color:var(--text);font-weight:600}
+.rt-v .rt-ant svg{color:var(--k);flex:0 0 auto}
+.rt-v .rt-ant i{font-style:normal;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rt-ant-d{display:flex;align-items:center;gap:4px;margin-top:1px;font-size:11.5px;color:var(--text-2)}
+.rt-ant-d svg{color:var(--k);flex:0 0 auto}
+.rt-ley .rt-ley-fl{display:inline-block;position:relative;width:18px;height:0;margin-right:7px;border-top:2px dashed var(--violet-500)}
+.rt-ley .rt-ley-fl::after{content:'';position:absolute;right:-7px;top:-6px;border:5px solid transparent;border-left:6px solid var(--violet-500);border-right:0}
 .rt-v .rt-cd i{font-style:normal;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rt-v .rt-cd.otro{color:var(--accent);font-weight:650}
 .rt-v .rt-cd.sin{color:var(--warn-500);font-weight:600}
@@ -30441,6 +30459,40 @@ const Rutas = {
     }
   },
 
+  /* ---- La ficha que viene del día anterior (Juan, 16/12/2026) ----
+     «Hay un carro que se dejó cargando el día martes… pero salió el miércoles… quiero que quede como un aviso… como una flechita de que parte
+     desde el día martes»: si dejó el camión esperando cargue, en punto de cargue o cargado. Escogió la flecha (la C de la maqueta).
+     Sale de las horas de los estados, sin nada nuevo que escribir: el último de los tres con una fecha anterior a la del viaje */
+  QUEDO: { sitio: 'esperando cargue', cargando: 'en punto de cargue', carg: 'cargado' },
+  antes(v) {
+    const ti = v.tiempos || {};
+    if (!v.fecha || !v.unidad || v.estado === 'no') return null;
+    const k = ['carg', 'cargando', 'sitio'].find(x => ti[x] && /^\d{4}-\d\d-\d\d$/.test(ti[x].f || '') && ti[x].f < v.fecha);
+    return k ? { k, f: ti[k].f, h: ti[k].h || '' } : null;
+  },
+  antesColor: k => 'var(--' + (k === 'sitio' ? 'teal' : 'violet') + '-500)',
+  /* La flecha va si quedó en la misma semana de la ficha (la que se ve en el tablero); si quedó la semana anterior, va una línea en la ficha */
+  conFlecha(a, v) { return Boolean(a && a.f >= this.lunes(v.fecha)); },
+  /* En la casilla de un día del tablero: la cola de la flecha de los viajes del mismo camión que quedaron ese día (el ícono, cómo quedó y la
+     hora) y, en los días de en medio, la flecha sola. Va arriba, a la altura de la ficha, que va primera en su día (ver primeroAntes).
+     act: lo que abre al tocarla, lo mismo que la ficha */
+  colas(vs, uid, f, act) {
+    return vs.filter(v => v.unidad === uid && v.fecha > f).map(v => ({ v, a: this.antes(v) })).filter(x => this.conFlecha(x.a, x.v) && x.a.f <= f).map(({ v, a }) => {
+      const tt = 'Quedó ' + this.QUEDO[a.k] + ' desde el ' + this.diaSem(a.f).toLowerCase() + ' ' + this.dia(a.f) + (a.h ? ' a las ' + a.h : '') +
+        '. El viaje está el ' + this.diaSem(v.fecha).toLowerCase() + ' ' + this.dia(v.fecha) + ': toque aquí para abrirlo';
+      return '<div class="rt-cola' + (a.f < f ? ' pasa' : '') + '" style="--k:' + this.antesColor(a.k) + '" data-act="' + act + '" data-v="' + attr(v.id) + '" title="' + attr(tt) + '">' +
+        (a.f === f ? '<em></em>' + Icon(this.EST_IC[a.k], '', 10) + '<i>' + esc(this.QUEDO[a.k] + (a.h ? ' · ' + a.h : '')) + '</i>' : '') + '<s></s></div>';
+    }).join('');
+  },
+  /* En su día, primero la ficha que viene del día anterior, para que la flecha llegue a ella; después, por la hora */
+  primeroAntes(a, b) { return (this.antes(b) ? 1 : 0) - (this.antes(a) ? 1 : 0) || this.enOrden(a, b); },
+  /* En «Por día», debajo de la ruta: de qué día viene y cómo quedó */
+  antesFila(v) {
+    const a = this.antes(v);
+    return a ? '<div class="rt-ant-d" style="--k:' + this.antesColor(a.k) + '">' + Icon(this.EST_IC[a.k], '', 11) + esc('Viene del ' + this.diaSem(a.f).toLowerCase() + ' ' +
+      this.dia(a.f) + ': quedó ' + this.QUEDO[a.k] + (a.h ? ' desde las ' + a.h : '')) + '</div>' : '';
+  },
+
   /* ---- La ficha de un viaje ---- */
   ficha(v, rx) {
     /* rx: la ruta como va en la ventana de la ruta, para la ficha de ejemplo (ver muestra) */
@@ -30461,6 +30513,8 @@ const Rutas = {
        lado el día que salió, muy pequeñito»): la ficha queda el día que cargó y, si la fecha de «En ruta» es otra, abajo dice cuándo salió */
     const sal = v.fecha && ti.ruta && /^\d{4}-\d\d-\d\d$/.test(ti.ruta.f || '') && ti.ruta.f !== v.fecha ? ti.ruta : null;
     const salTxt = sal ? 'salió ' + this.diaSem(sal.f).slice(0, 3).toLowerCase() + ' ' + +sal.f.slice(8) + (sal.h ? ' · ' + sal.h : '') : '';
+    /* Si viene del día anterior (Juan, 16/12/2026), la punta de la flecha (ver colas); si quedó la semana anterior, una línea */
+    const ant = rx ? null : this.antes(v), flecha = this.conFlecha(ant, v);
     const aqui = (v.estado === 'sitio' || v.estado === 'destino') && ti[v.estado] && ti[v.estado].h ? ti[v.estado] : null;
     const linea = aqui ? 'desde las ' + aqui.h + (aqui.f !== v.fecha ? ' del ' + this.dia(aqui.f) : '') : eC != null ? 'esperó ' + this.durTxt(eC)
       : sT != null ? this.durTxt(sT) + ' en el sitio' : '';
@@ -30471,14 +30525,18 @@ const Rutas = {
       (v.racimos != null ? ' · ' + this.racTxt(v.racimos) : '') + (v.tiquete ? ' · con tiquete' : '') + this.appTit(v) + (al.length ? ' · Revisar: ' + al.join('; ') : '') +
       (sal ? ' · Cargó el ' + this.diaSem(v.fecha).toLowerCase() + ' ' + this.dia(v.fecha) + ' y salió el ' + this.diaSem(sal.f).toLowerCase() + ' ' + this.dia(sal.f) +
         (sal.h ? ' a las ' + sal.h : '') : '') +
+      (ant ? ' · Quedó ' + this.QUEDO[ant.k] + ' desde el ' + this.diaSem(ant.f).toLowerCase() + ' ' + this.dia(ant.f) + (ant.h ? ' a las ' + ant.h : '') : '') +
       (fija ? ' · semana liquidada' : rx ? '' : ' · arrástrela para moverla');
     /* La imagen del tipo, pequeña arriba a la derecha (Juan, 07/11/2026: «que salga en la tarjetita pequeñito») */
     const img = this.imagen(r.tipo);
-    return '<div class="rt-v e-' + v.estado + (fija ? ' fija' : '') + '" role="button" tabindex="0" style="--c:' + this.color(r.tipo) + '" data-act="rtViaje" data-v="' + attr(v.id) +
+    return '<div class="rt-v e-' + v.estado + (fija ? ' fija' : '') + (flecha ? ' desde' : '') + '" role="button" tabindex="0" style="--c:' + this.color(r.tipo) +
+      (ant ? ';--k:' + this.antesColor(ant.k) : '') + '" data-act="rtViaje" data-v="' + attr(v.id) +
       '" draggable="' + (fija ? 'false' : 'true') + '" title="' + attr(tit) + '"><b>' + esc(this.nombre(r)) + '</b><span>' + (img ? '<img class="rt-ti" src="' + attr(img) + '" alt="">' : '') + det +
       (al.length ? '<em class="rt-al">' + Icon('warn', '', 11) + '</em>' : '') + (prog && v.estado !== 'prog' ? '<em class="rt-ei">' + this.estIc(v.estado) + '</em>' : '') +
       (prog && (ti[v.estado] || {}).c ? '<em class="rt-mc" title="Lo marcó el conductor desde su celular">' + Icon('movil', '', 10) + '</em>' : '') +
-      '</span>' + (linea ? '<span class="rt-esp">' + Icon('clock', '', 10) + '<i>' + esc(linea) + '</i></span>' : '') +
+      '</span>' + (ant && !flecha ? '<span class="rt-ant">' + Icon(this.EST_IC[ant.k], '', 10) + '<i>' + esc('desde ' + this.diaSem(ant.f).slice(0, 3).toLowerCase() + ' ' +
+        +ant.f.slice(8) + (ant.h ? ' · ' + ant.h : '')) + '</i></span>' : '') +
+      (linea ? '<span class="rt-esp">' + Icon('clock', '', 10) + '<i>' + esc(linea) + '</i></span>' : '') +
       (sal ? '<span class="rt-sal">' + Icon('truck', '', 10) + '<i>' + esc(salTxt) + '</i></span>' : '') +
       (u || v.conductor ? '<span class="rt-cd' + (otro ? ' otro' : cd ? '' : ' sin') + '">' + Icon('user', '', 10) +
         '<i>' + esc(cd ? this.cortoNombre(cd.nombre) : 'Sin conductor') + '</i></span>' : '') + '</div>';
@@ -30505,7 +30563,8 @@ const Rutas = {
       '<span>' + Icon('movil', '', 11) + 'Lo marcó el conductor desde su celular</span>' +
       '<span>' + Icon('x', '', 11) + 'No se hizo: en gris, y no sale en la imagen ni en el PDF</span>' +
       '<span>' + Icon('warn', '', 11) + 'Revisar antes de salir</span><span><i class="rt-real">' + Icon('check', '', 11) + 'kg</i>Peso real de la báscula</span>' +
-      '<span class="rt-ley-sal">' + Icon('truck', '', 11) + 'Salió otro día: la ficha va el día que cargó y abajo dice cuándo salió (la fecha de «En ruta»)</span>' +
+      '<span class="rt-ley-sal">' + Icon('truck', '', 11) + 'Salió otro día: si la ficha va el día que cargó, abajo dice cuándo salió (la fecha de «En ruta»)</span>' +
+      '<span><i class="rt-ley-fl"></i>Viene del día anterior: la flecha sale del día en que quedó esperando cargue, en punto de cargue o cargado, y llega a la ficha</span>' +
       '<span class="rt-ley-sep"></span><span>' + Icon('mover', '', 11) +
       'Arrastre una ficha para moverla · con Ctrl presionada se copia (la casilla se pone verde)</span>' +
       '<span>' + Icon('user', '', 11) + 'El conductor de cada viaje; en azul, si ese día maneja otro. Se cambia abriendo el viaje</span></div>';
@@ -30532,7 +30591,7 @@ const Rutas = {
             (ocupados.has(u.id) ? '' : '<span>Libre esta semana</span>') + '</div></div>' +
           /* En una semana liquidada no se suelta ni se agrega nada */
           fs.map(f => '<div class="rt-c' + (f === hoyISO ? ' hoy' : '') + '"' + (liq ? '' : ' data-cel') + ' data-u="' + attr(u.id) + '" data-f="' + f + '">' +
-            vs.filter(v => v.unidad === u.id && v.fecha === f).sort(this.enOrden).map(v => this.ficha(v)).join('') +
+            this.colas(vs, u.id, f, 'rtViaje') + vs.filter(v => v.unidad === u.id && v.fecha === f).sort((a, b) => this.primeroAntes(a, b)).map(v => this.ficha(v)).join('') +
             (liq ? '' : '<button type="button" class="rt-mas" data-act="rtNuevo" data-u="' + attr(u.id) + '" data-f="' + f + '" title="' +
               attr('Agregar un viaje a ' + UI.placaTxt(u) + ' el ' + this.diaSem(f).toLowerCase() + ' ' + this.dia(f)) + '">' + Icon('plus', '', 12) + '</button>') + '</div>').join('');
       }).join('') +
@@ -30685,7 +30744,7 @@ const Rutas = {
         '<table class="tbl rt-lista"><tbody>' + ds.map(v => {
           const r = this.ruta(v.ruta) || {}, c = this.conductor(v), al = this.revisar(v);
           return '<tr class="row-click' + (v.estado === 'no' ? ' rt-no' : '') + '" data-act="rtViaje" data-v="' + attr(v.id) + '"><td class="nowrap mono">' + esc(v.hora || '—') + '</td><td>' + this.punto(r.tipo) +
-            '<b>' + esc(this.nombre(r)) + '</b><div class="dias">' + esc([r.tipo, r.cliente, v.nota].filter(Boolean).join(' · ')) + '</div></td>' +
+            '<b>' + esc(this.nombre(r)) + '</b><div class="dias">' + esc([r.tipo, r.cliente, v.nota].filter(Boolean).join(' · ')) + '</div>' + this.antesFila(v) + '</td>' +
             '<td class="num nowrap">' + (v.pesoReal != null ? '<span class="rt-real" title="' + attr('Peso real en báscula' + (v.ton != null ? '; programadas ' +
               this.tonTxt(v.ton) : '')) + '">' + Icon('check', '', 11) + esc(this.kgTxt(v.pesoReal)) + '</span>' : this.tonTxt(v.ton)) +
             (v.racimos != null ? '<div class="dias">' + esc(this.racTxt(v.racimos)) + '</div>' : '') +
@@ -34028,7 +34087,7 @@ const Rndc = {
   /* Lo de la empresa (Config.rndc, en la configuración de Flota) */
   cfg() {
     return Object.assign({ nombre: 'SINUGRAVAS S.A.S.', nit: '9006464143', rete: 1, ica: 0.7, fopat: 0.1, pagoMun: '', pagoCod: '', diasPago: 3,
-      cargue: 'Destinatario', descargue: 'Destinatario', siguiente: null, conexion: null, app: false, mandar: false, sinRem: [], monitoreo: '', aceptacion: true }, Config.rndc || {});
+      cargue: 'Destinatario', descargue: 'Destinatario', siguiente: null, conexion: null, app: false, mandar: false, sinRem: [], monitoreo: '', aceptacion: false }, Config.rndc || {});
   },
   /* El peso de báscula de Rutas para la remesa y el cumplido: el que puso el conductor en su app (v.pc), solo si está prendido */
   peso(v) { return v.pesoReal != null && (!v.pc || this.cfg().app) ? v.pesoReal : null; },
@@ -35507,9 +35566,9 @@ const Rndc = {
       RETENCIONFOPAT: ter ? String(k.fo) : '',
       CODMUNICIPIOPAGOSALDO: ter ? this.dane8(cfg.pagoCod || this.dane(cfg.pagoMun)) || '' : '', FECHAPAGOSALDOMANIFIESTO: ter ? dmy(x.pagoF) : '',
       CODRESPONSABLEPAGOCARGUE: ter ? this.paga(x.cargue) || '' : '', CODRESPONSABLEPAGODESCARGUE: ter ? this.paga(x.descargue) || '' : '',
-      /* La firma de aceptación electrónica: «SI», como la casilla de los datos de control que Juan pone en la página (Juan, 16/12/2026:
-         «mandemos el sí»). Se apaga en «Datos del RNDC» */
-      NITMONITOREOFLOTA: this.monDe(u), ACEPTACIONELECTRONICA: cfg.aceptacion === false ? 'NO' : 'SI', CODVIA: String(dr.via || '').trim()
+      /* La firma de aceptación electrónica: «NO», como han quedado siempre los manifiestos de la empresa en el RNDC (el 2200 del 30/09 y
+         el 2440 del 14/12: la «S» que se escribe en la página queda «NO»). «SI» solo si se prende en «Datos del RNDC» (Juan, 16/12/2026) */
+      NITMONITOREOFLOTA: this.monDe(u), ACEPTACIONELECTRONICA: cfg.aceptacion === true ? 'SI' : 'NO', CODVIA: String(dr.via || '').trim()
     };
     const limpio = o => { Object.keys(o).forEach(z => { const t = this.latin(o[z], 250); if (t === '') delete o[z]; else o[z] = t; }); return o; };
     return { rem: limpio(R), man: limpio(M), remesas: [n], hoy };
@@ -35554,7 +35613,7 @@ const Rndc = {
         : fila('Flete', '$ 0', 'Camión propio: sin flete, retenciones, anticipo ni pago del saldo')) +
       fila('Monitoreo de flota', esc('NIT ' + this.idTxt(M.NITMONITOREOFLOTA)), ter ? 'La empresa del GPS del camión del tercero' : 'La empresa del GPS de los camiones propios') +
       (M.CODVIA ? fila('Vía', esc(M.CODVIA), 'El código de la vía, de los datos de la ruta') : '') +
-      fila('Aceptación electrónica', M.ACEPTACIONELECTRONICA === 'SI' ? 'Sí' : 'No', 'La casilla de los datos de control de la página. Se cambia en «Datos del RNDC»') + '</div>';
+      fila('Aceptación electrónica', M.ACEPTACIONELECTRONICA === 'SI' ? 'Sí' : 'No', 'Se cambia en «Datos del RNDC»') + '</div>';
     return '<div class="rn-va">' + rem + man + '</div>';
   },
   /* «Mandar al RNDC» en la ventana del viaje: primero, la ventana con todo lo que va. el.dataset.n: el número, si se escogió otro (el que
@@ -36219,10 +36278,10 @@ const Rndc = {
           this.campo('NIT de monitoreo de flota', '<input class="inp" id="rcMon" inputmode="numeric" autocomplete="off" value="' + attr(c.monitoreo || '') + '"' + ro +
             ' placeholder="La empresa del GPS">', 'La empresa del GPS de los camiones propios: va en sus manifiestos. La de un tercero, en la pestaña «RNDC» de su camión') +
           '<div id="rcMonV">' + (puede ? this.vistoHtml(this.visto(v => { const u = Q.unidad(v.unidad); return Boolean(u) && !Q.tercero(u); }, 'nitmonitoreoflota'), 'rcUsarMon', c.monitoreo) : '') + '</div>' +
-          /* La firma de aceptación electrónica de los manifiestos, como la casilla de los datos de control en la página del RNDC (Juan,
-             16/12/2026: «mandemos el sí»). Prendida por defecto */
-          '<label class="rn-app"><input type="checkbox" id="rcAcep"' + (c.aceptacion !== false ? ' checked' : '') + ro + '>Firma de aceptación electrónica</label>' +
-          '<div class="rn-hint">Como la casilla de los datos de control del manifiesto en la página del RNDC. Prendida, va «SI»: el titular acepta el manifiesto con la aplicación RNDC Transportador.</div>' +
+          /* La firma de aceptación electrónica de los manifiestos. Apagada (y si no está en Config.rndc), «NO», como han quedado siempre en
+             el RNDC; prendida, «SI» (Juan, 16/12/2026) */
+          '<label class="rn-app"><input type="checkbox" id="rcAcep"' + (c.aceptacion === true ? ' checked' : '') + ro + '>Firma de aceptación electrónica</label>' +
+          '<div class="rn-hint">Apagada, va «NO», como han quedado siempre los manifiestos de la empresa en el RNDC. Prendida, va «SI», y el titular tiene que aceptar cada manifiesto en la aplicación RNDC Transportador.</div>' +
           '<div class="rn-con" id="rcCon">' + this.conexionHtml() + '</div>' +
           /* La parte de mandar todavía no está hecha: la casilla sale apagada hasta que esté, y la prende Juan el día que él decida */
           '<div class="rn-cfg-t rn-cfg-t2">' + Icon('send', '', 15) + '<b>Mandar al RNDC</b></div>' +
@@ -37467,7 +37526,8 @@ Object.assign(Rutas, {
       fs.map(f => '<div class="rt-h' + (f === hoyISO ? ' hoy' : '') + '"><b>' + this.diaSem(f) + '</b><span>' + this.dia(f) + (f === hoyISO ? ' · hoy' : '') + '</span></div>').join('') +
       us.map(u => '<div class="rt-u">' + UI.thumb(u) + '<div><b class="mono">' + esc(UI.placaTxt(u)) + '</b>' + this.conductorCamion(u) +
           (Q.tercero(u) ? '<span class="rt-ter" title="' + attr(Q.terceroTxt(u)) + '">Tercero' + (u.tercero.quien ? ' · ' + esc(u.tercero.quien) : '') + '</span>' : '') + '</div></div>' +
-        fs.map(f => '<div class="rt-c rc-c' + (f === hoyISO ? ' hoy' : '') + '">' + vs.filter(v => v.unidad === u.id && v.fecha === f).sort(this.enOrden).map(v => this.rcFicha(v)).join('') + '</div>').join('')).join('') +
+        fs.map(f => '<div class="rt-c rc-c' + (f === hoyISO ? ' hoy' : '') + '">' + this.colas(vs, u.id, f, 'rcVer') + vs.filter(v => v.unidad === u.id && v.fecha === f).sort((a, b) => this.primeroAntes(a, b)).map(v => this.rcFicha(v)).join('') +
+          '</div>').join('')).join('') +
       '</div></div>'
       : '<div class="card">' + UI.empty('movil', 'No hay viajes esta semana', 'Cuando programe viajes en «Semana», aquí sale lo que marque cada conductor.') + '</div>';
     return '<div class="rt-zona rc-zona">' + tablero + this.rcFeed(rs) + '</div>';
@@ -37494,7 +37554,9 @@ Object.assign(Rutas, {
         Icon('ticket', '', 10) + (q.kg != null ? esc(this.miles(q.kg)) : q.donde === 'cargue' ? 'cargue' : 'descargue') + (q.rev ? Icon('check', '', 9) : '') + '</em>').join('') +
       (notas.length ? '<em class="rc-chip rc-cn" title="' + attr(notas.map(n => '«' + n.t + '»').join(' · ')) + '">' + Icon('lapiz', '', 10) + notas.length + '</em>' : '');
     const tit = this.nombreTMS(r) + ' · ' + (cd ? cd.nombre : 'sin conductor') + (tiene ? '' : ' · Nada desde el celular del conductor') + ' · Clic para ver todo lo que mandó';
-    return '<div class="rc-v e-' + v.estado + (tiene ? '' : ' rc-sinr') + '" role="button" tabindex="0" style="--c:' + this.color(r.tipo) + '" data-act="rcVer" data-v="' + attr(v.id) + '" title="' + attr(tit) + '">' +
+    const ant = this.antes(v);
+    return '<div class="rc-v e-' + v.estado + (tiene ? '' : ' rc-sinr') + (this.conFlecha(ant, v) ? ' desde' : '') + '" role="button" tabindex="0" style="--c:' + this.color(r.tipo) +
+      (ant ? ';--k:' + this.antesColor(ant.k) : '') + '" data-act="rcVer" data-v="' + attr(v.id) + '" title="' + attr(tit) + '">' +
       '<b>' + esc(this.nombre(r)) + '</b><span class="rc-cab">' + (img ? '<img class="rt-ti" src="' + attr(img) + '" alt="">' : '') + '<i>' + esc(v.hora || '') + '</i>' + barra + '</span>' + linea +
       (esp ? '<span class="rc-esp" title="' + attr(esp[1]) + '">' + Icon('clock', '', 10) + '<i>' + esc(esp[0]) + '</i></span>' : '') + (chips ? '<span class="rc-chips">' + chips + '</span>' : '') +
       '<span class="rc-cd">' + Icon('user', '', 10) + '<i>' + esc(cd ? this.cortoNombre(cd.nombre) : 'Sin conductor') + '</i></span></div>';
