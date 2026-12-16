@@ -34117,18 +34117,20 @@ const RemesaPdf = {
   IMAGENES: [['transporte', 57.19, 28.84, 100.04, 58.87], ['super', 57.7, 86.97, 83.91, 34.84]],
   /* El título va con el ancho que tiene en la del RNDC (136,11), para que cierre con su raya */
   TITULO: [257.33, 44.4, 'REMESA de CARGA  - RNDC', 136.11],
-  /* Los letreros fijos: [negrilla, tamaño, x, y de la base de la letra, texto], escritos como los escribe el RNDC */
+  /* Los letreros fijos: [negrilla, tamaño, x, y de la base de la letra, texto, caja], escritos como los escribe el RNDC. La caja
+     [x1, y1, x2, y2], en los que el RNDC recorta: lo que se sale no se ve. Así esconde «Generador», «Mercancía:» y los dos «:»,
+     y a otros les corta lo de abajo (las mismas cajas en las 57 remesas que se leyeron, la 2443 incluida, 16/12/2026) */
   LETREROS: [
     [1, 10, 460.97, 58.65, 'Consecutivo REMESA'], [1, 10, 461.63, 101.51, 'Núm. AUTORIZACION'],
     [1, 10, 59.52, 139.52, 'Tipo de Operación:'], [1, 10, 219.86, 140.81, 'Tipo Empaque:'],
-    [1, 10, 459.2, 139.52, 'Orden Servicio'], [1, 10, 459.2, 150.98, 'Generador'],
-    [1, 12, 59.85, 177.99, 'Contratante/Generador:'], [1, 10, 59.52, 196.21, 'Nombre o Razón Social:'], [1, 10, 59.52, 218.3, 'Direccion:'],
-    [1, 12, 59.86, 238.41, 'Información de la Carga'], [1, 10, 59.52, 252.15, 'Naturaleza:'], [1, 10, 320.31, 252.15, 'Código Producto (Cod. Armonizada)'],
+    [1, 10, 459.2, 139.52, 'Orden Servicio'], [1, 10, 459.2, 150.98, 'Generador', [456.13, 127.31, 578.69, 142.98]],
+    [1, 12, 59.85, 177.99, 'Contratante/Generador:', [56.76, 163.89, 198.41, 177.39]], [1, 10, 59.52, 196.21, 'Nombre o Razón Social:', [56.44, 184, 181.08, 197.5]], [1, 10, 59.52, 218.3, 'Direccion:', [56.44, 206.09, 178.25, 219.59]],
+    [1, 12, 59.86, 238.41, 'Información de la Carga', [56.77, 224.32, 245.36, 239.99]], [1, 10, 59.52, 252.15, 'Naturaleza:'], [1, 10, 320.31, 252.15, 'Código Producto (Cod. Armonizada)'],
     [1, 10, 59.8, 269.16, 'Cantidad Kilos:'], [1, 10, 218.26, 267.83, 'U/M Mercancia'], [1, 10, 401.09, 267.7, 'Cantidad:'],
     [1, 10, 59.8, 284.56, 'Código UN:'], [1, 10, 218.26, 284.84, 'Estado Producto:'], [1, 10, 401.18, 280.34, 'Grupo'], [1, 10, 401.18, 291.8, 'Embalaje / Envase'],
-    [1, 10, 59.8, 303.4, 'Designación'], [1, 10, 59.8, 314.86, 'Mercancía:'], [1, 10, 59.8, 322.44, 'Descripción Residuo Peligroso'],
+    [1, 10, 59.8, 303.4, 'Designación'], [1, 10, 59.8, 314.86, 'Mercancía:', [56.73, 291.2, 129.1, 306.87]], [1, 10, 59.8, 322.44, 'Descripción Residuo Peligroso'],
     [1, 10, 59.52, 346.45, 'Caracteristica Peligrosidad'],
-    [1, 12, 101.96, 370.61, 'Remitente / Lugar de Cargue:'], [1, 12, 350.49, 371.45, 'Destinatario / Lugar de Descargue:'],
+    [1, 12, 101.96, 370.61, 'Remitente / Lugar de Cargue:', [99.65, 356.52, 273.35, 372.19]], [1, 12, 350.49, 371.45, 'Destinatario / Lugar de Descargue:', [332.54, 357.36, 569.08, 373.03]],
     [1, 10, 59.67, 387.91, 'Nombre:'], [1, 10, 321.42, 387.74, 'Nombre:'],
     [1, 10, 59.67, 406.31, 'Identificación:'], [1, 10, 321.42, 406.31, 'Identificación:'],
     [1, 10, 59.67, 424.91, 'Sede:'], [1, 10, 321.42, 425.07, 'Sede:'],
@@ -34137,8 +34139,8 @@ const RemesaPdf = {
     [1, 10, 59.67, 484.03, 'Municipio:'], [1, 10, 321.42, 484.19, 'Municipio:'],
     [1, 10, 59.52, 505.65, 'Fecha Hora Cita'], [1, 10, 320.31, 504.26, 'Fecha Hora Cita'],
     [1, 10, 59.52, 524.85, 'Tiempo Pactado'], [1, 10, 319.56, 524.77, 'Tiempo Pactado'],
-    [1, 10, 59.52, 544.87, 'Trasbordo 1'], [1, 10, 59.52, 556.33, ':'], [1, 10, 319.45, 544.87, 'Trasbordo 2'], [1, 10, 319.45, 556.33, ':'],
-    [1, 9, 113.8, 558.08, 'Tomador'], [1, 9, 120.04, 568.58, 'Póliza'], [1, 11, 176.43, 562.89, 'No. Póliza'], [1, 11, 248.1, 562.89, 'Aseguradora'],
+    [1, 10, 59.52, 544.87, 'Trasbordo 1'], [1, 10, 59.52, 556.33, ':', [56.44, 532.67, 134.48, 548.34]], [1, 10, 319.45, 544.87, 'Trasbordo 2'], [1, 10, 319.45, 556.33, ':', [316.38, 532.67, 391.58, 548.34]],
+    [1, 9, 113.8, 558.08, 'Tomador'], [1, 9, 120.04, 568.58, 'Póliza', [103.29, 546.76, 164.32, 568.1]], [1, 11, 176.43, 562.89, 'No. Póliza'], [1, 11, 248.1, 562.89, 'Aseguradora'],
     [1, 9, 493.01, 563.33, 'Fecha Vencimiento'], [1, 9, 56.72, 579.34, 'General'], [1, 9, 58.12, 599.26, 'Mercancía Peligrosa'],
     [1, 8, 59.5, 617.27, 'OBSERVACIONES']
   ],
@@ -34161,6 +34163,7 @@ const RemesaPdf = {
     naturaleza: { c: [141.35, 239.95, 314.42, 255.62], b: 0, t: 10, x: 144.42, y: 252.15 },
     prodCodigo: { c: [506.43, 239.95, 575.96, 255.62], b: 0, t: 10, x: 509.51, y: 252.15 },
     kilos: { c: [141.48, 255.83, 208.01, 271.5], b: 0, t: 10, x: 144.56, y: 268.04 },
+    um: { c: [317.23, 256.95, 389.43, 269.79], b: 0, t: 10, x: 320.31, y: 269.16 },
     cantidad: { c: [508.88, 257.12, 575.41, 269.96], b: 0, t: 10, x: 511.96, y: 269.33 },
     mercancia: { c: [140.6, 292.7, 573.91, 308.37], b: 0, t: 9, x: 143.66, y: 304.02 },
     remNombre: { c: [138.35, 373.85, 315.27, 395.19], b: 0, t: 8, x: 141.41, y: 384.29 },
@@ -34245,6 +34248,9 @@ const RemesaPdf = {
       naturaleza: nat ? this.NATURALEZAS[nat] || Rndc.natTxt(nat) : '',
       conId: this.idTxt(d.codtipoidpropietario, d.numidpropietario, true), conNombre: pro.nombre, conDir: pro.sede ? s(pro.sede.dir) : '',
       prodCodigo: s(d.mercanciaremesa), kilos: Rndc.num(d.cantidadcargada) || '', mercancia: s(d.descripcioncortaproducto),
+      /* La cantidad y la unidad del producto (CANTIDADPRODUCTO y UNIDADMEDIDAPRODUCTO), como las imprime el RNDC (la 2443, 16/12/2026).
+         Sin cantidad, el RNDC pone 0 (así salió la 2441); sin unidad, la deja en blanco (las 55 de la página) */
+      cantidad: Rndc.num(d.cantidadproducto) || '0', um: s(d.unidadmedidaproducto),
       remId: this.idTxt(d.codtipoidremitente, d.numidremitente), desId: this.idTxt(d.codtipoiddestinatario, d.numiddestinatario),
       remFecha: this.fechaTxt(d.fechacitapactadacargue), remHora: this.horaTxt(d.horacitapactadacargue), remPacto: this.pactoTxt(d.horaspactocarga, d.minutospactocarga),
       desFecha: this.fechaTxt(d.fechacitapactadadescargue), desHora: this.horaTxt(d.horacitapactadadescargueremesa),
@@ -34316,7 +34322,17 @@ const RemesaPdf = {
     doc.setLineWidth(0.8);
     doc.line(...this.SUBRAYA);
     this.IMAGENES.forEach(([k, x, y, w, h]) => doc.addImage(this.IMG[k], 'JPEG', x, y, w, h));
-    this.LETREROS.forEach(([b, t, x, y, s]) => { doc.setFont('helvetica', b ? 'bold' : 'normal'); doc.setFontSize(t); doc.text(s, x, y); });
+    this.LETREROS.forEach(([b, t, x, y, s, c]) => {
+      doc.setFont('helvetica', b ? 'bold' : 'normal');
+      doc.setFontSize(t);
+      if (!c) { doc.text(s, x, y); return; }
+      doc.saveGraphicsState();
+      doc.rect(c[0], c[1], c[2] - c[0], c[3] - c[1], null);
+      doc.clip();
+      doc.discardPath();
+      doc.text(s, x, y);
+      doc.restoreGraphicsState();
+    });
     const todo = Object.assign({}, this.FIJOS, v);
     for (const [k, f] of Object.entries(this.CAMPOS)) this.campo(doc, f, todo[k]);
     /* El título de último: el espacio entre letras que lleva no pasa a nada más */
