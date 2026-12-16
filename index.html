@@ -348,6 +348,9 @@ html:has(#modals > .modal-bd){overflow:hidden;padding-right:var(--barra,0px)}
 .modal-f{padding:12px 18px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;
   background:var(--surface-2);border-radius:0 0 var(--radius-lg) var(--radius-lg);flex-wrap:wrap}
 .modal-f .mf-left{margin-right:auto}
+/* «Bajar el manifiesto» (RNDC), junto a lo de la izquierda */
+.modal-f .mf-left.rn-mf-pdf{margin-right:0}
+.modal-f .rn-pie-pdf{margin-right:auto}
 
 .toasts{position:fixed;bottom:18px;right:18px;z-index:300;display:flex;flex-direction:column;gap:8px;max-width:420px}
 .toast{background:var(--ink-900);color:#fff;padding:10px 14px;border-radius:var(--radius);box-shadow:var(--sh-3);
@@ -3396,6 +3399,7 @@ html[data-theme="dark"] .el-oc-t{color:var(--warn-500)}
   .m-hoja .modal-b{flex:1;max-height:none;overflow:visible;padding:14px}
   .m-hoja .modal-f{position:sticky;bottom:0;z-index:3;border-radius:0;flex-wrap:nowrap;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
   .m-hoja .modal-f .mf-left{display:none}
+  .m-hoja .modal-f .rn-pie-pdf{display:none}
   .m-hoja .modal-f .btn{height:46px;font-size:14px}
   .m-hoja .modal-f .btn-primary{flex:1}
   /* Sin zoom al escribir: el iPhone lo hace con letra de menos de 16 */
@@ -34024,7 +34028,7 @@ const Rndc = {
   /* Lo de la empresa (Config.rndc, en la configuración de Flota) */
   cfg() {
     return Object.assign({ nombre: 'SINUGRAVAS S.A.S.', nit: '9006464143', rete: 1, ica: 0.7, fopat: 0.1, pagoMun: '', pagoCod: '', diasPago: 3,
-      cargue: 'Destinatario', descargue: 'Destinatario', siguiente: null, conexion: null, app: false, mandar: false, sinRem: [], monitoreo: '' }, Config.rndc || {});
+      cargue: 'Destinatario', descargue: 'Destinatario', siguiente: null, conexion: null, app: false, mandar: false, sinRem: [], monitoreo: '', aceptacion: true }, Config.rndc || {});
   },
   /* El peso de báscula de Rutas para la remesa y el cumplido: el que puso el conductor en su app (v.pc), solo si está prendido */
   peso(v) { return v.pesoReal != null && (!v.pc || this.cfg().app) ? v.pesoReal : null; },
@@ -34301,7 +34305,9 @@ const Rndc = {
     numero_usado: 'Ese número ya está en el RNDC con otros datos (seguramente se hizo en la página del RNDC).',
     datos_malos: 'La función no recibió bien los datos del viaje.',
     sin_registro: 'No se pudo anotar el envío en la nube (rndc_envios, el SQL 053).',
-    motivo_invalido: 'El motivo no es uno de los que recibe el RNDC.'
+    motivo_invalido: 'El motivo no es uno de los que recibe el RNDC.',
+    pdf_no_accesible: 'El RNDC no entregó el PDF: dice que el usuario de Flota no puede verlo. Pasa cuando ese radicado no está en el RNDC o es de otra empresa.',
+    radicado_invalido: 'El radicado del manifiesto no está bien guardado en Flota.'
   },
   errorTxt(e) {
     const j = e && e.j, k = e && e.codigo;
@@ -35137,6 +35143,9 @@ const Rndc = {
     if (fin) a.push('La cita de descargue queda antes de que termine el tiempo pactado para cargar (' + this.horaTxt(fin.h) + (fin.f !== x.ccF ? ' del ' + Rutas.dia(fin.f) : '') + ').');
     const oc = this.compara() || sinConductor ? null : this.otroConductor(v);
     if (oc) a.push('En Rutas este viaje lo maneja ' + oc.viaje + ', pero en la pestaña «RNDC» del camión el conductor es ' + oc.ficha + ': al RNDC va el de la pestaña.');
+    /* La descripción corta del producto: hasta 60 caracteres (guía de remesa V4, 4.4). Se avisa, sin cortarla */
+    const pn = String(((this.drMandar(v, x) || {}).producto || {}).nombre || '').trim();
+    if (pn.length > 60) a.push('La descripción del producto tiene ' + pn.length + ' caracteres y el RNDC acepta hasta 60: acórtela en los datos de la ruta.');
     return a;
   },
   /* Si la cita de descargue queda antes de que termine el cargue pactado: cuándo termina; si no, null */
@@ -35294,10 +35303,12 @@ const Rndc = {
         : '<div class="alert a-info mb0">' + Icon('info') + '<div><b>Camión propio:</b> el flete, las retenciones y el anticipo van en cero, como siempre.</div></div>') + '</div>';
 
     const ce = quieto ? this.cumEstado(v) : '', edita = this.puedeEditar();
-    const anular = ce === 'ok' ? '<span class="txt-3 fs12 mf-left">Ya está cumplido: no se anula</span>'
-      : d && d.portal ? '<span class="txt-3 fs12 mf-left">Se hizo en la página del RNDC: se anula allá</span>'
-      : this.puedeAnular() ? '<button type="button" class="btn btn-ghost btn-del mf-left" data-act="rnAnular">' + Icon('x', '', 14) + 'Anular</button>'
-      : '<span class="mf-left" title="' + attr(this.SIN_ANULAR) + '"><button type="button" class="btn btn-ghost btn-del" disabled>' + Icon('x', '', 14) + 'Anular</button></span>';
+    /* «Bajar el manifiesto», junto a «Anular» (Juan, 15/12/2026): el PDF del RNDC, si el manifiesto está allá con su radicado */
+    const pdf = e === 'ok' && this.pdfDe(v) ? this.pdfBoton(v, 'btn-ghost rn-pie-pdf') : '', izq = 'mf-left' + (pdf ? ' rn-mf-pdf' : '');
+    const anular = ce === 'ok' ? '<span class="txt-3 fs12 ' + izq + '">Ya está cumplido: no se anula</span>'
+      : d && d.portal ? '<span class="txt-3 fs12 ' + izq + '">Se hizo en la página del RNDC: se anula allá</span>'
+      : this.puedeAnular() ? '<button type="button" class="btn btn-ghost btn-del ' + izq + '" data-act="rnAnular">' + Icon('x', '', 14) + 'Anular</button>'
+      : '<span class="' + izq + '" title="' + attr(this.SIN_ANULAR) + '"><button type="button" class="btn btn-ghost btn-del" disabled>' + Icon('x', '', 14) + 'Anular</button></span>';
     const otraVez = (d && (d.manifiesto || {}).estado === 'anulado' && (d.remesa || {}).estado === 'ok') ? 'Anular la remesa' : 'Anular otra vez';
     /* Por ahora solo se compara: lo hecho en la página del RNDC solo se mira (se anula y se cumple allá) */
     const pie = e === 'anulando' ? '<button type="button" class="btn" data-act="cerrarModal">Cerrar</button>' + (this.enCurso(v, d) ? ''
@@ -35306,9 +35317,9 @@ const Rndc = {
       : e === 'duda' ? '<button type="button" class="btn" data-act="cerrarModal">Cerrar</button>' + (this.enCurso(v, d) ? ''
         : '<button type="button" class="btn btn-primary" data-act="rnConsultar"' + (this.puedeComparar() ? '' : ' disabled title="Consultar necesita el permiso de configurar"') + '>' +
           Icon('search', '', 14) + 'Consultar en el RNDC</button>')
-      : quieto && cmp ? '<button type="button" class="btn btn-primary" data-act="cerrarModal">Cerrar</button>'
+      : quieto && cmp ? pdf + '<button type="button" class="btn btn-primary" data-act="cerrarModal">Cerrar</button>'
       : quieto
-      ? anular + '<button type="button" class="btn" data-act="cerrarModal">Cerrar</button>' +
+      ? anular + pdf + '<button type="button" class="btn" data-act="cerrarModal">Cerrar</button>' +
         '<button type="button" class="btn' + (ce === 'ok' ? '' : ' btn-primary') + '" data-act="rnCumplir" data-v="' + attr(v.id) + '">' + Icon('shieldOk', '', 14) +
           (ce === 'ok' ? 'Ver el cumplido' : 'Hacer el cumplido') + '</button>'
       : '<span class="txt-3 fs12 mf-left" id="rnCambios" hidden>Hay cambios sin guardar</span>' +
@@ -35454,6 +35465,11 @@ const Rndc = {
     const ficha = String((u.tercero || {}).conductor || '').trim();
     return ficha && c.nombre && sinP(ficha) !== sinP(c.nombre) ? { viaje: c.nombre, ficha } : null;
   },
+  /* La fecha de expedición del manifiesto: el día de la cita de cargue, como la pone Juan en la página del RNDC (53 de sus 54) y como
+     lo pide la guía V7 (§4.3: el día en que se planea el cargue de la primera remesa, no el día en que se radica). Si se manda después,
+     el RNDC lo cuenta como tardío, igual que los de la página. Sin cita (no debería pasar: sin ella no se manda), la de hoy.
+     Juan, 16/12/2026: «Sí, cámbiela» */
+  expedicion(x) { const f = String((x || {}).ccF || ''); return /^\d{4}-\d{2}-\d{2}$/.test(f) ? f : Fecha.iso(new Date()); },
   /* Lo que va al RNDC, con sus nombres: la remesa (proceso 3) y el manifiesto (proceso 4) del número n, de lo mismo que se compara
      (ver suyo). Lo vacío no va. hoy: el día de expedición del manifiesto */
   armar(v, x, n, hoy) {
@@ -35465,7 +35481,10 @@ const Rndc = {
     const sede = q => String(q.cod || '').trim(), [hc, mc] = hm(x.pc), [hd, md] = hm(x.pd);
     const R = {
       NUMNITEMPRESATRANSPORTE: this.dig(cfg.nit), CONSECUTIVOREMESA: n, CODOPERACIONTRANSPORTE: 'G', CODNATURALEZACARGA: p.naturaleza || '1',
-      CANTIDADCARGADA: x.kg != null ? String(Math.round(x.kg)) : '', UNIDADMEDIDACAPACIDAD: '1', CODTIPOEMPAQUE: p.empaque || '',
+      CANTIDADCARGADA: x.kg != null ? String(Math.round(x.kg)) : '', UNIDADMEDIDACAPACIDAD: '1',
+      /* La cantidad del producto, como la pone Juan en la página: en kilogramos (KGM, guía de remesa V4) y los mismos kilos del viaje.
+         Sin ella, el RNDC la deja en 0 (Juan, 16/12/2026: «Sí, hágalos») */
+      UNIDADMEDIDAPRODUCTO: x.kg != null ? 'KGM' : '', CANTIDADPRODUCTO: x.kg != null ? String(Math.round(x.kg)) : '', CODTIPOEMPAQUE: p.empaque || '',
       MERCANCIAREMESA: String(p.cod || '').trim(), DESCRIPCIONCORTAPRODUCTO: String(p.nombre || '').trim().toUpperCase(),
       CODTIPOIDREMITENTE: tipo(re), NUMIDREMITENTE: this.dig(re.id), CODSEDEREMITENTE: sede(re),
       CODTIPOIDDESTINATARIO: tipo(de), NUMIDDESTINATARIO: this.dig(de.id), CODSEDEDESTINATARIO: sede(de),
@@ -35483,9 +35502,14 @@ const Rndc = {
       CODIDCONDUCTOR: 'C', NUMIDCONDUCTOR: c ? this.dig(c.escrito ? x.cedula : c.cedula) : '',
       VALORFLETEPACTADOVIAJE: ter ? String(Math.round(x.flete || 0)) : '0', RETENCIONFUENTEMANIFIESTO: ter ? String(k.rt) : '0',
       RETENCIONICAMANIFIESTOCARGA: ter ? this.icaMil() : '0', VALORANTICIPOMANIFIESTO: String(Math.round(x.anticipo || 0)),
+      /* La retención FOPAT, el 0,1 % del flete, solo en los de terceros: la guía V7 del RNDC la pide y la revisa (§4.7). En los propios no
+         va: el valor a pagar es 0 (Juan, 15/12/2026: «Sí, los dos») */
+      RETENCIONFOPAT: ter ? String(k.fo) : '',
       CODMUNICIPIOPAGOSALDO: ter ? this.dane8(cfg.pagoCod || this.dane(cfg.pagoMun)) || '' : '', FECHAPAGOSALDOMANIFIESTO: ter ? dmy(x.pagoF) : '',
       CODRESPONSABLEPAGOCARGUE: ter ? this.paga(x.cargue) || '' : '', CODRESPONSABLEPAGODESCARGUE: ter ? this.paga(x.descargue) || '' : '',
-      NITMONITOREOFLOTA: this.monDe(u), ACEPTACIONELECTRONICA: 'NO', CODVIA: String(dr.via || '').trim()
+      /* La firma de aceptación electrónica: «SI», como la casilla de los datos de control que Juan pone en la página (Juan, 16/12/2026:
+         «mandemos el sí»). Se apaga en «Datos del RNDC» */
+      NITMONITOREOFLOTA: this.monDe(u), ACEPTACIONELECTRONICA: cfg.aceptacion === false ? 'NO' : 'SI', CODVIA: String(dr.via || '').trim()
     };
     const limpio = o => { Object.keys(o).forEach(z => { const t = this.latin(o[z], 250); if (t === '') delete o[z]; else o[z] = t; }); return o; };
     return { rem: limpio(R), man: limpio(M), remesas: [n], hoy };
@@ -35505,7 +35529,7 @@ const Rndc = {
       quien('Destinatario', (dr.destinatario || {}).nombre, (dr.destinatario || {}).mun, R.CODTIPOIDDESTINATARIO, R.NUMIDDESTINATARIO, R.CODSEDEDESTINATARIO) +
       quien('Dueño de la carga', gen.nombre, '', R.CODTIPOIDPROPIETARIO, R.NUMIDPROPIETARIO, R.CODSEDEPROPIETARIO) +
       fila('Producto', esc(R.DESCRIPCIONCORTAPRODUCTO || '—'), esc('Código ' + R.MERCANCIAREMESA + ' · ' + this.empTxt(R.CODTIPOEMPAQUE) + ' · ' + this.natTxt(R.CODNATURALEZACARGA))) +
-      fila('Cantidad', esc(Rutas.miles(+R.CANTIDADCARGADA) + ' kg')) +
+      fila('Cantidad', esc(Rutas.miles(+R.CANTIDADCARGADA) + ' kg'), R.CANTIDADPRODUCTO ? 'La del producto y la del transporte, en kilogramos' : '') +
       fila('Cita de cargue', esc(dia(iso(R.FECHACITAPACTADACARGUE)) + ' · ' + this.horaTxt(R.HORACITAPACTADACARGUE)), esc(hrs(R.HORASPACTOCARGA, R.MINUTOSPACTOCARGA) + ' pactadas para cargar')) +
       fila('Cita de descargue', esc(dia(iso(R.FECHACITAPACTADADESCARGUE)) + ' · ' + this.horaTxt(R.HORACITAPACTADADESCARGUEREMESA)), esc(hrs(R.HORASPACTODESCARGUE, R.MINUTOSPACTODESCARGUE) + ' pactadas para descargar')) +
       (R.NUMPOLIZATRANSPORTE ? fila('Póliza', esc(R.NUMPOLIZATRANSPORTE), esc('Aseguradora NIT ' + this.idTxt(R.COMPANIASEGURO) + ' · vence el ' + R.FECHAVENCIMIENTOPOLIZACARGA +
@@ -35516,19 +35540,21 @@ const Rndc = {
     const pagos = M.CODRESPONSABLEPAGOCARGUE === M.CODRESPONSABLEPAGODESCARGUE ? 'Cargue y descargue: los paga ' + pg(M.CODRESPONSABLEPAGOCARGUE)
       : 'Cargue: ' + pg(M.CODRESPONSABLEPAGOCARGUE) + ' · descargue: ' + pg(M.CODRESPONSABLEPAGODESCARGUE);
     const man = '<div class="rn-va-c"><div class="rn-va-h">' + Icon('clipboard', '', 15) + '<span>Manifiesto</span><span class="rn-num">' + esc(M.NUMMANIFIESTOCARGA) + '</span></div>' +
-      (a.hoy === Fecha.iso(new Date()) ? fila('Expedición', esc('Hoy, ' + dia(a.hoy)))
-        : fila('Expedición', esc(dia(a.hoy).replace(/^./, z => z.toUpperCase())), 'La misma de la vez que se cortó: así el RNDC lo reconoce si ya había llegado')) +
+      fila('Expedición', esc(a.hoy === Fecha.iso(new Date()) ? 'Hoy, ' + dia(a.hoy) : dia(a.hoy).replace(/^./, z => z.toUpperCase())),
+        a.hoy === x.ccF ? 'El día de la cita de cargue, como en la página del RNDC'
+          : x.ccF ? 'La misma de la vez que se cortó: así el RNDC lo reconoce si ya había llegado' : '') +
       fila('Recorrido', esc(((dr.remitente || {}).mun || '—') + ' → ' + ((dr.destinatario || {}).mun || '—')), esc('DANE ' + M.CODMUNICIPIOORIGENMANIFIESTO + ' → ' + M.CODMUNICIPIODESTINOMANIFIESTO)) +
       fila('Titular', esc(tit), esc(id(M.CODIDTITULARMANIFIESTO, M.NUMIDTITULARMANIFIESTO))) +
       fila('Camión', esc(M.NUMPLACA) + (M.NUMPLACAREMOLQUE ? ' con el remolque ' + esc(M.NUMPLACAREMOLQUE) : ''), M.NUMPLACAREMOLQUE ? '' : 'Sin remolque') +
       fila('Conductor', esc(cNom), esc(id('C', M.NUMIDCONDUCTOR))) +
-      (ter ? fila('Flete', esc(Money.format(+M.VALORFLETEPACTADOVIAJE || 0)), esc('Retención en la fuente ' + Money.format(+M.RETENCIONFUENTEMANIFIESTO || 0) + ' · ICA ' + M.RETENCIONICAMANIFIESTOCARGA + ' por mil')) +
+      (ter ? fila('Flete', esc(Money.format(+M.VALORFLETEPACTADOVIAJE || 0)), esc('Retención en la fuente ' + Money.format(+M.RETENCIONFUENTEMANIFIESTO || 0) + ' · ICA ' + M.RETENCIONICAMANIFIESTOCARGA + ' por mil' +
+          (M.RETENCIONFOPAT ? ' · FOPAT ' + Money.format(+M.RETENCIONFOPAT || 0) : ''))) +
           fila('Anticipo', esc(Money.format(+M.VALORANTICIPOMANIFIESTO || 0))) +
           fila('Pago del saldo', esc(cfg.pagoMun || M.CODMUNICIPIOPAGOSALDO || '—'), esc('A más tardar el ' + (M.FECHAPAGOSALDOMANIFIESTO || '—') + ' · ' + pagos))
         : fila('Flete', '$ 0', 'Camión propio: sin flete, retenciones, anticipo ni pago del saldo')) +
       fila('Monitoreo de flota', esc('NIT ' + this.idTxt(M.NITMONITOREOFLOTA)), ter ? 'La empresa del GPS del camión del tercero' : 'La empresa del GPS de los camiones propios') +
       (M.CODVIA ? fila('Vía', esc(M.CODVIA), 'El código de la vía, de los datos de la ruta') : '') +
-      fila('Aceptación electrónica', 'No') + '</div>';
+      fila('Aceptación electrónica', M.ACEPTACIONELECTRONICA === 'SI' ? 'Sí' : 'No', 'La casilla de los datos de control de la página. Se cambia en «Datos del RNDC»') + '</div>';
     return '<div class="rn-va">' + rem + man + '</div>';
   },
   /* «Mandar al RNDC» en la ventana del viaje: primero, la ventana con todo lo que va. el.dataset.n: el número, si se escogió otro (el que
@@ -35546,7 +35572,7 @@ const Rndc = {
        (el panel, 15/12/2026): si llegó y todavía no se veía, la función lo encuentra y lo toma, en vez de hacer otro */
     const mismo = !soloMan && Boolean(dv && dv.numero && dv.mismoNumero && !dv.portal);
     const n = soloMan || mismo ? dv.numero : String(Math.max(this.siguiente(), Math.floor(+el.dataset.n || 0)));
-    const a = this.armar(v, x, n, soloMan && dv.fe ? dv.fe : Fecha.iso(new Date()));
+    const a = this.armar(v, x, n, soloMan && dv.fe ? dv.fe : this.expedicion(x));
     const r = this.ruta(v), oc = this.otroConductor(v), av = this.avisos(v, x, true);
     const ocHtml = !oc ? '' : '<div class="alert a-warn mb12">' + Icon('user') + '<div class="f1"><b>¿Quién maneja este viaje?</b> En Rutas dice <b>' + esc(oc.viaje) +
       '</b>, pero en la pestaña «RNDC» del camión el conductor es <b>' + esc(oc.ficha) + '</b>. Al RNDC va el de la pestaña, con la C.C. ' + esc(this.idTxt(x.cedula)) +
@@ -35752,7 +35778,7 @@ const Rndc = {
   /* Lo que Flota mandó de la parte p: se arma otra vez con lo que quedó guardado del viaje (y lo del camión) y, el manifiesto, con su
      fecha de expedición */
   loMandado(v, d, p) {
-    const a = this.armar(v, this.valores(v), d.numero, d.fe || Fecha.iso(new Date()));
+    const x = this.valores(v), a = this.armar(v, x, d.numero, d.fe || this.expedicion(x));
     return p === 'remesa' ? a.rem : a.man;
   },
   /* ¿La parte p la mandó Flota (o la tomó del RNDC al mandarla o al consultar)? Lo hecho en la página del RNDC solo llega al comparar */
@@ -36193,6 +36219,10 @@ const Rndc = {
           this.campo('NIT de monitoreo de flota', '<input class="inp" id="rcMon" inputmode="numeric" autocomplete="off" value="' + attr(c.monitoreo || '') + '"' + ro +
             ' placeholder="La empresa del GPS">', 'La empresa del GPS de los camiones propios: va en sus manifiestos. La de un tercero, en la pestaña «RNDC» de su camión') +
           '<div id="rcMonV">' + (puede ? this.vistoHtml(this.visto(v => { const u = Q.unidad(v.unidad); return Boolean(u) && !Q.tercero(u); }, 'nitmonitoreoflota'), 'rcUsarMon', c.monitoreo) : '') + '</div>' +
+          /* La firma de aceptación electrónica de los manifiestos, como la casilla de los datos de control en la página del RNDC (Juan,
+             16/12/2026: «mandemos el sí»). Prendida por defecto */
+          '<label class="rn-app"><input type="checkbox" id="rcAcep"' + (c.aceptacion !== false ? ' checked' : '') + ro + '>Firma de aceptación electrónica</label>' +
+          '<div class="rn-hint">Como la casilla de los datos de control del manifiesto en la página del RNDC. Prendida, va «SI»: el titular acepta el manifiesto con la aplicación RNDC Transportador.</div>' +
           '<div class="rn-con" id="rcCon">' + this.conexionHtml() + '</div>' +
           /* La parte de mandar todavía no está hecha: la casilla sale apagada hasta que esté, y la prende Juan el día que él decida */
           '<div class="rn-cfg-t rn-cfg-t2">' + Icon('send', '', 15) + '<b>Mandar al RNDC</b></div>' +
@@ -36267,7 +36297,7 @@ const Rndc = {
   leerCfg() {
     const v = s => { const el = $(s); return el ? el.value.trim() : ''; }, n = s => (v(s) === '' ? null : +v(s).replace(',', '.'));
     return { nombre: v('#rcNom'), nit: v('#rcNit').replace(/\D/g, ''), siguiente: n('#rcSig'), rete: n('#rcRete'), ica: n('#rcIca'), fopat: n('#rcFopat'),
-      pagoMun: v('#rcPago'), diasPago: n('#rcDias'), cargue: v('#rcCp'), descargue: v('#rcDp'), app: Boolean(($('#rcApp') || {}).checked),
+      pagoMun: v('#rcPago'), diasPago: n('#rcDias'), cargue: v('#rcCp'), descargue: v('#rcDp'), app: Boolean(($('#rcApp') || {}).checked), aceptacion: Boolean(($('#rcAcep') || {}).checked),
       monitoreo: v('#rcMon').replace(/\D/g, ''), mandar: Boolean(($('#rcMandar') || {}).checked),
       sinRem: $$('#rcCard [data-sinrem]').filter(x => x.checked).map(x => x.dataset.sinrem) };
   },
@@ -36480,7 +36510,8 @@ const Rndc = {
         '<div class="rn-sec">' + this.secH('caja', 'La carga', 'Lo que se lleva siempre en esta ruta') +
           '<div class="row">' + this.campo('Código del producto', '<input class="inp" id="rrPCod" list="rrProds" autocomplete="off" value="' + attr(p.cod || '') + '" placeholder="Ej.: 001210">',
               'El del RNDC. Escriba para buscar los que ya usó', 'rn-fcod2') +
-            this.campo('Descripción', '<input class="inp" id="rrPNom" autocomplete="off" value="' + attr(p.nombre || '') + '" placeholder="Ej.: Racimos de fruta de palma">') + '</div>' +
+            this.campo('Descripción', '<input class="inp" id="rrPNom" autocomplete="off" maxlength="60" value="' + attr(p.nombre || '') + '" placeholder="Ej.: Racimos de fruta de palma">',
+              'Hasta 60 caracteres, como en el RNDC') + '</div>' +
           '<div class="row">' + this.campo('Empaque', '<select class="inp" id="rrPEmp">' + opc(this.EMPAQUES, p.empaque || this.EMPAQUES[0][0]) + '</select>') +
             this.campo('Naturaleza', '<select class="inp" id="rrPNat">' + opc(this.NATURALEZAS, p.naturaleza || this.NATURALEZAS[0][0]) + '</select>') + '</div>' +
           this.campo('Póliza de la carga', this.seg('rrPol', [['sin', 'Sin póliza'], ['con', 'Con póliza']], pol ? 'con' : 'sin'), '', 'mb0') +
@@ -36880,6 +36911,65 @@ const Rndc = {
     const f = this.faltanRuta(r);
     Toast.show('Datos del RNDC guardados: <b>' + esc(Rutas.nombre(r)) + '</b>.' + (x.lleva && f.length ? ' Todavía ' + esc(this.falta(f)) + '.' : ''), x.lleva && f.length ? 'warn' : '');
   },
+  /* ---------------- Bajar el manifiesto (Juan, 15/12/2026) ---------------- */
+  /* Juan, 15/12/2026: «¿No podemos nosotros reimprimir desde nuestro programa de flota sin yo tener que ir allá al apartado de RNDC?». El
+     manifiesto va en el formato del Ministerio, con su QR (Resolución 20263040016075 de 2026), así que Flota no lo copia: baja el PDF que da
+     el RNDC, el mismo de su página, con la función (flota-rndc v3.1, «pdf»: la consulta del tipo 21 de la Guía de Manifiesto V7). Solo
+     lee: el usuario y la clave del RNDC no salen de Supabase. Se pide con el radicado del manifiesto, el que Flota guardó al mandarlo o al
+     comparar, y no se guarda en Flota: se baja cada vez. Juan aprobó el botón en la ventana del viaje, junto a «Anular», y en la pestaña
+     «RNDC» del camión («Sí, los dos») */
+  _bajandoPdf: new Set(),
+  /* El manifiesto del viaje que se puede bajar: { d, radicado }, o null si no está en el RNDC con su radicado (o se anuló) */
+  pdfDe(v) {
+    const d = v && this.doc(v), z = d && !d.anulada ? d.manifiesto || {} : {};
+    return z.estado === 'ok' && /^\d{1,15}$/.test(String(z.radicado || '')) ? { d, radicado: String(z.radicado) } : null;
+  },
+  /* El botón. cls: las clases de más; txt: lo que dice (si no, «Bajar el manifiesto») */
+  pdfBoton(v, cls, txt) {
+    const chico = /\bbtn-sm\b/.test(cls || '');
+    return '<button type="button" class="btn ' + (cls || '') + '" data-act="rnPdf" data-v="' + attr(v.id) + '"' + (this.puedeComparar()
+      ? ' title="El PDF del manifiesto, como lo da el RNDC: con su QR"' : ' disabled title="Bajar el manifiesto necesita el permiso de configurar"') + '>' +
+      Icon('download', '', chico ? 12 : 14) + (txt || 'Bajar el manifiesto') + '</button>';
+  },
+  /* Los manifiestos de un camión que están en el RNDC con su radicado, del viaje más nuevo al más viejo: a lo sumo n */
+  manifiestosDe(u, n) {
+    const conDoc = new Set((Datos.rndc || []).map(d => d.viaje));
+    return (Datos.viajes || []).filter(v => v.unidad === u.id && conDoc.has(v.id)).map(v => Object.assign({ v }, this.pdfDe(v))).filter(z => z.d)
+      .sort((a, b) => String(b.v.fecha).localeCompare(String(a.v.fecha)) || String(b.v.hora || '').localeCompare(String(a.v.hora || '')))
+      .slice(0, n || 5);
+  },
+  async bajarPdf(el) {
+    const v = Rutas.viaje(el.dataset.v), x = this.pdfDe(v);
+    if (!v || el.disabled || this._bajandoPdf.has(v.id)) return;
+    if (!this.puedeComparar()) { Toast.show('Bajar el manifiesto necesita el permiso de configurar.', 'warn'); return; }
+    if (!x) { Toast.show('Ese manifiesto no está en el RNDC con su radicado: no se puede bajar.', 'warn'); return; }
+    const antes = el.innerHTML;
+    this._bajandoPdf.add(v.id);
+    el.disabled = true;
+    el.innerHTML = '<span class="spin"></span>Bajando…';
+    let j = null, e = null;
+    try { j = await this.pedir({ accion: 'pdf', parte: 'manifiesto', radicado: x.radicado }); } catch (z) { e = z; }
+    this._bajandoPdf.delete(v.id);
+    el.disabled = false;
+    el.innerHTML = antes;
+    const b = j && typeof j.pdf === 'string' ? this.deBase64(j.pdf) : null;
+    if (!b) {
+      Toast.show(esc(e && e.codigo === 'accion_invalida' ? 'Falta publicar en Supabase la versión nueva de la función flota-rndc (la v3.1, la que baja el PDF).'
+        : e ? this.errorTxt(e) : 'El RNDC no mandó el PDF. Vuelva a intentarlo en un rato.'), 'warn');
+      return;
+    }
+    const nombre = BajarDocs.nombre('Manifiesto ' + x.d.numero + ' ' + Rutas.placa(v.unidad));
+    Xlsx.bajar(new Blob([b], { type: 'application/pdf' }), nombre);
+    Toast.show('Se bajó <b>' + esc(nombre) + '</b>.');
+  },
+  /* El PDF que llegó en base64. null si no empieza como un PDF */
+  deBase64(t) {
+    try {
+      const s = atob(String(t)), b = new Uint8Array(s.length);
+      for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+      return s.slice(0, 5) === '%PDF-' ? b : null;
+    } catch (e) { return null; }
+  },
   /* ---------------- El RNDC en la ficha del camión (Juan, 14/12/2026) ---------------- */
   /* Juan, 14/12/2026: «cada vehículo debería tener su apartado especial de los datos que se utilizan para el RNDC y no tener que escribirlo
      de nuevo… que sí solo sea un apartado para yo ver eso». La pestaña «RNDC» de la ficha de cada camión junta lo que Flota pone en sus
@@ -37025,7 +37115,17 @@ const Rndc = {
     return UI.card('Datos del RNDC', cuerpo, { flush: true, sub: 'Lo que Flota pone en los manifiestos de este camión',
         act: buscar ? '<button type="button" class="btn btn-sm" data-act="rnFichaBuscar" data-u="' + attr(u.id) + '">' + Icon('search', '', 12) + 'Buscar en el RNDC</button>' : '' }) +
       '<div class="alert a-info mt16">' + Icon('info') + '<div>Lo del camión que va al RNDC sale solo de aquí, no de la tarjeta de propiedad. ' +
-        '«Buscar en el RNDC» trae el nombre con que el RNDC tiene ' + (ter ? 'al titular y al conductor' : 'al conductor') + ': solo pregunta, no cambia nada allá.</div></div>';
+        '«Buscar en el RNDC» trae el nombre con que el RNDC tiene ' + (ter ? 'al titular y al conductor' : 'al conductor') + ': solo pregunta, no cambia nada allá.</div></div>' +
+      this.fichaManifiestos(u, fila, sub);
+  },
+  /* Los últimos manifiestos del camión en el RNDC, cada uno con «Bajar» (Juan, 15/12/2026). Si no tiene, nada */
+  fichaManifiestos(u, fila, sub) {
+    const xs = this.manifiestosDe(u);
+    return !xs.length ? '' : UI.card('Manifiestos en el RNDC', '<div class="rn-fi">' + xs.map(z => {
+      const r = this.ruta(z.v);
+      return fila('clipboard', 'Manifiesto ' + esc(z.d.numero), esc(Rutas.diaSem(z.v.fecha).toLowerCase() + ' ' + Rutas.dia(z.v.fecha)),
+        '<b class="rn-fi-n">' + esc(r ? this.nombreRuta(r) : 'Sin ruta') + '</b>', sub('Radicado ' + esc(z.radicado)), this.pdfBoton(z.v, 'btn-sm', 'Bajar'));
+    }).join('') + '</div>', { flush: true, cls: 'mt16', sub: 'Los últimos de este camión, en PDF como los da el RNDC: con su QR' });
   },
   /* A quiénes se les busca el nombre: al titular de un tercero, con su tipo y también sin él (así se sabe si el tipo escogido no es el
      que tiene en el RNDC), y al conductor (cédula). Sin repetir: el dueño puede ser también el conductor */
@@ -37207,6 +37307,8 @@ Object.assign(Acciones, {
   rrUsarVia(el) { Rndc.usarVisto(el, '#rrVia'); },
   rnAnular(el) { Rndc.anular(el); },
   rnAnularYa(el) { Rndc.anularYa(el); },
+  /* «Bajar el manifiesto»: en la ventana del viaje y en la pestaña «RNDC» del camión */
+  rnPdf(el) { Rndc.bajarPdf(el); },
   /* El cumplido: desde la lista de Cumplidos o desde la ventana del viaje */
   rnCumplir(el) { const id = el.dataset.v; Modal.cerrarTodo(); Rndc.abrirCumplido(id); },
   rnGuardarCum(el) { Rndc.guardarCum(el); },
