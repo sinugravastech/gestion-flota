@@ -348,9 +348,10 @@ html:has(#modals > .modal-bd){overflow:hidden;padding-right:var(--barra,0px)}
 .modal-f{padding:12px 18px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;
   background:var(--surface-2);border-radius:0 0 var(--radius-lg) var(--radius-lg);flex-wrap:wrap}
 .modal-f .mf-left{margin-right:auto}
-/* «Bajar el manifiesto» (RNDC), junto a lo de la izquierda */
+/* «Bajar la remesa» y «Bajar el manifiesto» (RNDC), junto a lo de la izquierda; con los dos, el espacio va después del segundo */
 .modal-f .mf-left.rn-mf-pdf{margin-right:0}
 .modal-f .rn-pie-pdf{margin-right:auto}
+.modal-f .rn-pie-pdf.rn-pie-pdf0{margin-right:0}
 
 .toasts{position:fixed;bottom:18px;right:18px;z-index:300;display:flex;flex-direction:column;gap:8px;max-width:420px}
 .toast{background:var(--ink-900);color:#fff;padding:10px 14px;border-radius:var(--radius);box-shadow:var(--sh-3);
@@ -2738,6 +2739,7 @@ table.tbl tbody tr.rn-dia:hover{background:none}
 .rn-fi-warn > svg{color:var(--warn-500)}
 .rn-fi-gris{color:var(--text-3)}
 .rn-fi-a{display:flex;justify-content:flex-end}
+.rn-fi-dos{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
 @media (max-width:640px){.rn-fi-r{grid-template-columns:minmax(0,1fr) auto;padding:13px 14px}.rn-fi-v{grid-column:1 / -1;grid-row:2}}
 /* El nombre y las sedes de la lista de terceros del RNDC: «Buscar en el RNDC», lo que contestó y sus sedes */
 .rn-ter-w{margin-bottom:13px}
@@ -34049,6 +34051,284 @@ Object.assign(Acciones, {
 Vistas.vencimientos = () => Venc.vista();
 
 /* ==========================================================================
+   LA REMESA COMO LA REIMPRIME EL RNDC: «Bajar la remesa», en la ventana del
+   viaje y en la pestaña «RNDC» del camión (Juan, 16/12/2026: «exactamente
+   igual»). Todo se midió en las remesas que bajó el RNDC (las 56 tienen las
+   mismas rayas, letreros y cajas): puntos desde arriba a la izquierda, hoja
+   carta (612 × 792), Helvetica (las mismas medidas de la Arial del RNDC),
+   todo en negro y sin rellenos. La maqueta es pruebas/maqueta-remesa.html.
+   Los datos los trae del RNDC la función flota-rndc v3.2 («imprimir», solo
+   consulta): la remesa por su número y su radicado, y el nombre y la sede de
+   sus terceros, con la dirección y la ubicación (Juan: «Del RNDC»). Lo de
+   arriba, la empresa, sale de «Datos del RNDC». Nada de eso se guarda en
+   Flota: se trae cada vez que se baja
+   ========================================================================== */
+const RemesaPdf = {
+  /* Las dos imágenes del formato del RNDC, tal cual vienen en la remesa que reimprime el RNDC */
+  IMG: {
+    transporte: 'data:image/jpeg;base64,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',
+    super: 'data:image/jpeg;base64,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'
+  },
+  /* jsPDF 2.5.1, del mismo sitio que el del preoperacional, y el texto en Latin-1 (lo demás, por lo más parecido) */
+  promesa: null,
+  cargar() {
+    if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
+    if (!this.promesa) {
+      this.promesa = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+        s.onload = () => resolve(window.jspdf.jsPDF);
+        s.onerror = () => {
+          this.promesa = null;
+          s.remove();
+          reject(Object.assign(new Error('No se pudo cargar el generador del PDF'), { codigo: 'sin_generador' }));
+        };
+        document.head.appendChild(s);
+      });
+    }
+    return this.promesa;
+  },
+  txt: s => String(s == null ? '' : s).normalize('NFC').replace(/\r/g, '')
+    .replace(/[‘’‚′]/g, "'").replace(/[“”„″]/g, '"')
+    .replace(/[‐-―−]/g, '-').replace(/…/g, '...').replace(/[ -   ]/g, ' ')
+    .replace(/[•●]/g, '-').replace(/[^\n\x20-\x7E\xA0-\xFF]/g, ''),
+  /* Recuadros [x, y, ancho, alto] y rayas [x1, y1, x2, y2], de 0,75 */
+  CUADROS: [[54.36, 125.58, 524.41, 97.51], [54.36, 225.29, 524.41, 124.72], [54.36, 351.99, 524.41, 178.02], [54.36, 468.22, 524.41, 42.52],
+    [54.36, 548.49, 524.41, 56.13], [54.36, 607.18, 524.41, 36.85], [54.36, 646.8, 524.41, 28.35]],
+  RAYAS: [
+    [54.36, 145.26, 578.77, 145.26], [54.36, 162.07, 578.77, 162.07], [54.36, 180.58, 578.77, 180.58], [54.36, 201.76, 578.77, 201.76],
+    [213.1, 125.58, 213.1, 164.13], [454.04, 125.58, 454.04, 164.13], [213.1, 162.07, 213.1, 223.3],
+    [54.36, 239.46, 578.77, 239.46], [54.36, 256.2, 578.77, 256.2], [54.36, 271.47, 578.77, 271.47], [54.36, 292.16, 578.77, 292.16],
+    [55.85, 310.1, 580.26, 310.1], [54.36, 334.99, 578.77, 334.99],
+    [136.56, 239.46, 136.56, 310.33], [212.6, 257.32, 212.6, 289.63], [316, 240.59, 316, 290.2], [397.35, 256.19, 397.35, 290.2],
+    [505.71, 239.46, 505.71, 290.48], [212.53, 309.48, 212.53, 349.16], [316, 334.99, 316, 352],
+    [54.36, 373.95, 578.77, 373.95], [54.36, 393.88, 578.77, 393.88], [54.36, 412.22, 578.77, 412.22], [54.36, 430.85, 578.77, 430.85],
+    [54.36, 450.06, 578.77, 450.06], [54.36, 490.42, 578.77, 490.42],
+    [316.1, 351.65, 316.1, 527.4], [136.56, 376.09, 136.56, 531.43], [398.1, 374.5, 398.1, 530.4],
+    [54.36, 529.08, 54.36, 550.06], [136.56, 527.91, 136.56, 548.89], [316, 527.74, 316, 548.72], [398.2, 529.08, 398.2, 550.06],
+    [578.77, 527.74, 578.77, 548.72],
+    [54.36, 568.83, 578.77, 568.83], [54.36, 587.84, 578.77, 587.84],
+    [100.79, 548.5, 100.79, 583.65], [165.81, 549.26, 165.81, 604.54], [241.45, 547.75, 241.45, 603.02], [491.56, 547.75, 491.56, 603.02],
+    [316, 646.8, 316, 675.15]
+  ],
+  /* La raya bajo el título, de 0,8 */
+  SUBRAYA: [257.33, 45.6, 393.17, 45.6],
+  /* [imagen, x, y, ancho, alto] */
+  IMAGENES: [['transporte', 57.19, 28.84, 100.04, 58.87], ['super', 57.7, 86.97, 83.91, 34.84]],
+  /* El título va con el ancho que tiene en la del RNDC (136,11), para que cierre con su raya */
+  TITULO: [257.33, 44.4, 'REMESA de CARGA  - RNDC', 136.11],
+  /* Los letreros fijos: [negrilla, tamaño, x, y de la base de la letra, texto], escritos como los escribe el RNDC */
+  LETREROS: [
+    [1, 10, 460.97, 58.65, 'Consecutivo REMESA'], [1, 10, 461.63, 101.51, 'Núm. AUTORIZACION'],
+    [1, 10, 59.52, 139.52, 'Tipo de Operación:'], [1, 10, 219.86, 140.81, 'Tipo Empaque:'],
+    [1, 10, 459.2, 139.52, 'Orden Servicio'], [1, 10, 459.2, 150.98, 'Generador'],
+    [1, 12, 59.85, 177.99, 'Contratante/Generador:'], [1, 10, 59.52, 196.21, 'Nombre o Razón Social:'], [1, 10, 59.52, 218.3, 'Direccion:'],
+    [1, 12, 59.86, 238.41, 'Información de la Carga'], [1, 10, 59.52, 252.15, 'Naturaleza:'], [1, 10, 320.31, 252.15, 'Código Producto (Cod. Armonizada)'],
+    [1, 10, 59.8, 269.16, 'Cantidad Kilos:'], [1, 10, 218.26, 267.83, 'U/M Mercancia'], [1, 10, 401.09, 267.7, 'Cantidad:'],
+    [1, 10, 59.8, 284.56, 'Código UN:'], [1, 10, 218.26, 284.84, 'Estado Producto:'], [1, 10, 401.18, 280.34, 'Grupo'], [1, 10, 401.18, 291.8, 'Embalaje / Envase'],
+    [1, 10, 59.8, 303.4, 'Designación'], [1, 10, 59.8, 314.86, 'Mercancía:'], [1, 10, 59.8, 322.44, 'Descripción Residuo Peligroso'],
+    [1, 10, 59.52, 346.45, 'Caracteristica Peligrosidad'],
+    [1, 12, 101.96, 370.61, 'Remitente / Lugar de Cargue:'], [1, 12, 350.49, 371.45, 'Destinatario / Lugar de Descargue:'],
+    [1, 10, 59.67, 387.91, 'Nombre:'], [1, 10, 321.42, 387.74, 'Nombre:'],
+    [1, 10, 59.67, 406.31, 'Identificación:'], [1, 10, 321.42, 406.31, 'Identificación:'],
+    [1, 10, 59.67, 424.91, 'Sede:'], [1, 10, 321.42, 425.07, 'Sede:'],
+    [1, 10, 59.67, 444.93, 'Dirección:'], [1, 10, 321.42, 444.93, 'Dirección:'],
+    [1, 10, 59.67, 464.06, 'Coordenadas:'], [1, 10, 321.42, 464.06, 'Coordenadas:'],
+    [1, 10, 59.67, 484.03, 'Municipio:'], [1, 10, 321.42, 484.19, 'Municipio:'],
+    [1, 10, 59.52, 505.65, 'Fecha Hora Cita'], [1, 10, 320.31, 504.26, 'Fecha Hora Cita'],
+    [1, 10, 59.52, 524.85, 'Tiempo Pactado'], [1, 10, 319.56, 524.77, 'Tiempo Pactado'],
+    [1, 10, 59.52, 544.87, 'Trasbordo 1'], [1, 10, 59.52, 556.33, ':'], [1, 10, 319.45, 544.87, 'Trasbordo 2'], [1, 10, 319.45, 556.33, ':'],
+    [1, 9, 113.8, 558.08, 'Tomador'], [1, 9, 120.04, 568.58, 'Póliza'], [1, 11, 176.43, 562.89, 'No. Póliza'], [1, 11, 248.1, 562.89, 'Aseguradora'],
+    [1, 9, 493.01, 563.33, 'Fecha Vencimiento'], [1, 9, 56.72, 579.34, 'General'], [1, 9, 58.12, 599.26, 'Mercancía Peligrosa'],
+    [1, 8, 59.5, 617.27, 'OBSERVACIONES']
+  ],
+  /* Los datos. c: la caja del dato [x1, y1, x2, y2]: lo que no cabe en ella no se ve, como en la del RNDC; b: negrilla; t: tamaño;
+     x: donde empieza, o 'c' si va centrado en la caja; y: la base de la letra del primer renglón. Si el texto no cabe a lo ancho,
+     sigue en el renglón de abajo (que solo se ve si la caja es alta) */
+  CAMPOS: {
+    consecutivo: { c: [457.64, 67.29, 575.36, 82.96], b: 1, t: 10, x: 'c', y: 79.5 },
+    autorizacion: { c: [460.39, 106.31, 575.28, 121.98], b: 1, t: 10, x: 'c', y: 118.52 },
+    empNombre: { c: [200.51, 47.94, 455.26, 63.61], b: 1, t: 10, x: 'c', y: 60.15 },
+    empNit: { c: [218.02, 61.95, 409.44, 77.62], b: 1, t: 8, x: 'c', y: 72.39 },
+    empDir: { c: [187.66, 83.36, 452.78, 116.04], b: 0, t: 8, x: 'c', y: 93.79 },
+    empTel: { c: [187.66, 83.36, 452.78, 116.04], b: 0, t: 8, x: 'c', y: 103.33 },
+    empCiudad: { c: [187.66, 83.36, 452.78, 116.04], b: 0, t: 8, x: 'c', y: 112.87 },
+    operacion: { c: [56, 146.6, 169.56, 161.6], b: 0, t: 10, x: 'c', y: 158.81 },
+    empaque: { c: [218.02, 146.6, 408.61, 161.6], b: 0, t: 10, x: 221.09, y: 158.81 },
+    conId: { c: [218.14, 163.89, 409.25, 177.39], b: 0, t: 10, x: 221.22, y: 176.1 },
+    conNombre: { c: [218.02, 184, 573.54, 197.5], b: 0, t: 10, x: 221.09, y: 196.21 },
+    conDir: { c: [218.02, 205.34, 573.54, 218.84], b: 0, t: 10, x: 221.09, y: 217.55 },
+    naturaleza: { c: [141.35, 239.95, 314.42, 255.62], b: 0, t: 10, x: 144.42, y: 252.15 },
+    prodCodigo: { c: [506.43, 239.95, 575.96, 255.62], b: 0, t: 10, x: 509.51, y: 252.15 },
+    kilos: { c: [141.48, 255.83, 208.01, 271.5], b: 0, t: 10, x: 144.56, y: 268.04 },
+    cantidad: { c: [508.88, 257.12, 575.41, 269.96], b: 0, t: 10, x: 511.96, y: 269.33 },
+    mercancia: { c: [140.6, 292.7, 573.91, 308.37], b: 0, t: 9, x: 143.66, y: 304.02 },
+    remNombre: { c: [138.35, 373.85, 315.27, 395.19], b: 0, t: 8, x: 141.41, y: 384.29 },
+    remId: { c: [139.1, 394.85, 279.5, 409.85], b: 0, t: 8, x: 142.16, y: 405.29 },
+    remSede: { c: [138.35, 413.62, 312.76, 429.29], b: 0, t: 8, x: 141.41, y: 424.05 },
+    remDir: { c: [138.35, 431.98, 309.93, 452.81], b: 0, t: 8, x: 141.41, y: 442.41 },
+    remCoord: { c: [139.1, 453.35, 311.6, 466.85], b: 0, t: 8, x: 142.16, y: 463.79 },
+    remMun: { c: [138.57, 471.99, 310.15, 487.66], b: 0, t: 8, x: 141.63, y: 482.42 },
+    remFecha: { c: [141.38, 494.31, 202.41, 509.31], b: 0, t: 8, x: 144.44, y: 504.75 },
+    remHora: { c: [206.02, 493.56, 250.04, 508.56], b: 0, t: 8, x: 209.08, y: 504 },
+    remPacto: { c: [139.04, 512.82, 310.62, 525.66], b: 0, t: 8, x: 'c', y: 523.26 },
+    remTrasbordo: { c: [138.65, 532.66, 310.23, 545.5], b: 0, t: 8, x: 141.71, y: 543.1 },
+    desNombre: { c: [399.35, 373.84, 576.6, 395.19], b: 0, t: 8, x: 402.41, y: 384.29 },
+    desId: { c: [401.43, 395.87, 550.33, 410.87], b: 0, t: 8, x: 404.49, y: 406.31 },
+    desSede: { c: [399.93, 412.87, 575.17, 428.54], b: 0, t: 8, x: 402.99, y: 423.3 },
+    desDir: { c: [400.68, 431.23, 576.09, 452.06], b: 0, t: 8, x: 403.74, y: 441.66 },
+    desCoord: { c: [400.68, 452.6, 576.35, 466.1], b: 0, t: 8, x: 403.74, y: 463.04 },
+    desMun: { c: [400.68, 471.55, 566.59, 487.22], b: 0, t: 8, x: 403.74, y: 481.99 },
+    desFecha: { c: [399.74, 491.3, 459.94, 506.3], b: 0, t: 8, x: 402.8, y: 501.74 },
+    desHora: { c: [463.23, 492.05, 504.75, 507.05], b: 0, t: 8, x: 466.29, y: 502.49 },
+    desPacto: { c: [400.58, 512.82, 577.83, 528.49], b: 0, t: 8, x: 'c', y: 523.26 },
+    desTrasbordo: { c: [399.44, 532.66, 571.02, 545.5], b: 0, t: 8, x: 402.5, y: 543.1 },
+    poliza: { c: [101.8, 566.52, 165.66, 587.86], b: 0, t: 8, x: 'c', y: 576.95 },
+    /* Con póliza (de la empresa o del generador), en el renglón «General»: no se ha visto una reimpresa así; centrado en su columna */
+    polNum: { c: [166.56, 569.58, 240.7, 587.09], b: 0, t: 8, x: 'c', y: 581.2 },
+    polAseg: { c: [242.2, 569.58, 490.81, 587.09], b: 0, t: 8, x: 'c', y: 581.2 },
+    polFecha: { c: [492.31, 569.58, 578.02, 587.09], b: 0, t: 8, x: 'c', y: 581.2 }
+  },
+  /* Lo que el RNDC pone igual en todas */
+  FIJOS: { operacion: 'General', naturaleza: 'Carga Normal', remTrasbordo: '0', desTrasbordo: '0', poliza: 'No existe póliza' },
+  /* Margen de la caja y espacio entre renglones, como en la del RNDC */
+  MARGEN: 3.07,
+  interlinea: t => 0.96 * t + 1.86,
+  /* Lo centrado queda 0,66 a la izquierda del centro de la caja, como en la del RNDC */
+  CENTRO: -0.66,
+
+  /* ---- Cómo escribe el RNDC cada dato ---- */
+  EMPAQUES: { 15: 'Granel Sólido', 6: 'Granel Líquido', 4: 'General Fraccionada (Bulto, Caja, Saco, Paca, Pieza)' },
+  coordTxt(lat, lon) { return lat || lon ? 'Latitud:  ' + (lat || '') + '   Longitud: ' + (lon || '') : ''; },
+  /* «Villa Ejemplo (Córdoba)», como lo escribe Flota → «VILLA EJEMPLO CORDOBA»: en mayúsculas, sin tildes ni paréntesis */
+  munTxt(s) {
+    return String(s || '').toUpperCase().replace(/[ÁÀÄÂ]/g, 'A').replace(/[ÉÈËÊ]/g, 'E').replace(/[ÍÌÏÎ]/g, 'I').replace(/[ÓÒÖÔ]/g, 'O')
+      .replace(/[ÚÙÜÛ]/g, 'U').replace(/[()·,]/g, ' ').replace(/\s+/g, ' ').trim();
+  },
+  OPERACIONES: { G: 'General' },
+  NATURALEZAS: { 1: 'Carga Normal' },
+  /* «NIT  900…» en el remitente y el destinatario; «NIT - 900…» en el contratante. Con cédula: «Cédula Ciudadanía» */
+  TIPOS_ID: { N: 'NIT', C: 'Cédula Ciudadanía', E: 'Cédula Extranjería', P: 'Pasaporte' },
+  idTxt(tipo, num, guion) {
+    const n = String(num == null ? '' : num).trim(), k = String(tipo || 'N').trim().toUpperCase();
+    return n ? (this.TIPOS_ID[k] || k) + (guion ? ' - ' : '  ') + n : '';
+  },
+  /* La fecha del RNDC («17/12/2026», con la hora o sin ella) → «2026/12/17» */
+  fechaTxt(f) { const iso = Rndc.fecha(f); return iso ? iso.replace(/-/g, '/') : String(f == null ? '' : f).trim(); },
+  /* «06:00», «6:00:00 a. m.» o «18:30:00» → «06:00» y «18:30» */
+  horaTxt(h) {
+    const s = String(h == null ? '' : h).trim(), x = /^(\d{1,2}):(\d{2})/.exec(s);
+    if (!x) return s;
+    let hh = +x[1];
+    if (/p\.?\s*m/i.test(s) && hh < 12) hh += 12;
+    else if (/a\.?\s*m/i.test(s) && hh === 12) hh = 0;
+    return String(hh).padStart(2, '0') + ':' + x[2];
+  },
+  pactoTxt(h, m) { const a = Rndc.num(h), b = Rndc.num(m); return a == null && b == null ? '' : (+a || 0) + ' Horas ' + (+b || 0) + ' Minutos'; },
+  /* j: lo que contestó «imprimir» (la remesa y sus tres terceros); c: «Datos del RNDC». Lo que no llegó va en blanco */
+  valores(j, c) {
+    const d = j.remesa || {}, t = j.terceros || {}, s = x => String(x == null ? '' : x).trim();
+    const ter = k => { const z = t[k] || {}; return { nombre: s(z.nombre), sede: z.sede || null }; };
+    const rem = ter('remitente'), des = ter('destinatario'), pro = ter('propietario');
+    /* La sede, con su nombre y su código; el municipio, en mayúsculas y con el departamento */
+    const sede = z => (z.sede ? [s(z.sede.nombre), s(z.sede.cod)].filter(Boolean).join(' ') : '');
+    const mun = z => { const k = z.sede && Rndc.dane8(z.sede.mun); return k ? this.munTxt(Rndc.munTxt(k.slice(0, 5))) : ''; };
+    const lugar = (z, p) => ({ [p + 'Nombre']: z.nombre, [p + 'Sede']: sede(z), [p + 'Dir']: z.sede ? s(z.sede.dir) : '',
+      [p + 'Coord']: z.sede ? this.coordTxt(s(z.sede.lat), s(z.sede.lon)) : '', [p + 'Mun']: mun(z) });
+    const tel = [s(c.impTel1), s(c.impTel2)].filter(Boolean).join(' - '), op = s(d.codoperaciontransporte).toUpperCase();
+    const nat = s(d.codnaturalezacarga), emp = s(d.codtipoempaque), pol = s(d.duenopoliza).toUpperCase(), nit = Rndc.dig(c.nit);
+    const v = Object.assign({
+      consecutivo: s(d.consecutivoremesa), autorizacion: s(d.ingresoid),
+      empNombre: s(c.impNombre) || s(c.nombre), empNit: nit ? 'Nit: ' + nit : '', empDir: s(c.impDir), empTel: tel ? 'Tel: ' + tel : '',
+      empCiudad: this.munTxt(c.impCiudad),
+      operacion: op ? this.OPERACIONES[op] || op : '', empaque: emp ? this.EMPAQUES[emp] || Rndc.empTxt(emp) : '',
+      naturaleza: nat ? this.NATURALEZAS[nat] || Rndc.natTxt(nat) : '',
+      conId: this.idTxt(d.codtipoidpropietario, d.numidpropietario, true), conNombre: pro.nombre, conDir: pro.sede ? s(pro.sede.dir) : '',
+      prodCodigo: s(d.mercanciaremesa), kilos: Rndc.num(d.cantidadcargada) || '', mercancia: s(d.descripcioncortaproducto),
+      remId: this.idTxt(d.codtipoidremitente, d.numidremitente), desId: this.idTxt(d.codtipoiddestinatario, d.numiddestinatario),
+      remFecha: this.fechaTxt(d.fechacitapactadacargue), remHora: this.horaTxt(d.horacitapactadacargue), remPacto: this.pactoTxt(d.horaspactocarga, d.minutospactocarga),
+      desFecha: this.fechaTxt(d.fechacitapactadadescargue), desHora: this.horaTxt(d.horacitapactadadescargueremesa),
+      desPacto: this.pactoTxt(d.horaspactodescargue, d.minutospactodescargue)
+    }, lugar(rem, 'rem'), lugar(des, 'des'));
+    /* Con póliza, lo que trae el RNDC (todavía no se ha visto una reimpresa así) */
+    if (pol === 'E' || pol === 'G') Object.assign(v, { poliza: pol === 'E' ? 'Empresa de transporte' : 'Generador de la carga', polNum: s(d.numpolizatransporte),
+      polAseg: s(d.companiaseguro) ? 'NIT ' + s(d.companiaseguro) : '', polFecha: this.fechaTxt(d.fechavencimientopolizacarga) });
+    /* Lo vacío no tapa lo que el RNDC pone igual en todas (FIJOS) */
+    Object.keys(v).forEach(k => { if (v[k] === '') delete v[k]; });
+    return v;
+  },
+
+  /* El ancho del texto como queda escrito, sin kerning (jsPDF no lo aplica al escribir y el RNDC no lo tiene en cuenta para centrar) */
+  ancho(doc, s) {
+    const w = this.ANCHOS[doc.getFont().fontStyle === 'bold' ? 'b' : 'n'];
+    let u = 0;
+    for (const ch of s) { const c = ch.charCodeAt(0); u += c >= 32 && c <= 255 ? w[c - 32] : 556; }
+    return u * doc.internal.getFontSize() / 1000;
+  },
+  /* Los anchos de Helvetica (los mismos de la Arial), en milésimas, del espacio (32) a la ÿ (255). Los de jsPDF son aproximados
+     (los números le dan 550 y no 556) y con ellos lo centrado y los cortes de renglón no quedarían donde los pone el RNDC */
+  ANCHOS: {
+    n: [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,552,400,549,333,333,333,576,537,333,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,549,611,556,556,556,556,500,556,500],
+    b: [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,552,400,549,333,333,333,576,556,333,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,549,611,611,611,611,611,556,611,556]
+  },
+  /* Parte el texto en renglones del ancho dado (por palabras; una palabra que sola no cabe, por letras) */
+  partir(doc, s, ancho) {
+    const W = t => this.ancho(doc, t);
+    if (W(s) <= ancho) return [s];
+    const out = [];
+    let l = '';
+    const meter = p => { for (const ch of p) { if (l && W(l + ch) > ancho) { out.push(l); l = ''; } l += ch; } };
+    for (const p of s.split(' ')) {
+      if (!l) { if (W(p) <= ancho) l = p; else meter(p); continue; }
+      if (W(l + ' ' + p) <= ancho) { l += ' ' + p; continue; }
+      out.push(l);
+      l = '';
+      if (W(p) <= ancho) l = p; else meter(p);
+    }
+    if (l) out.push(l);
+    return out;
+  },
+  /* Un dato en su caja: lo que se sale de la caja no se ve */
+  campo(doc, f, valor) {
+    const s = this.txt(valor).replace(/\s+$/, '');
+    if (!s.trim()) return;
+    doc.setFont('helvetica', f.b ? 'bold' : 'normal');
+    doc.setFontSize(f.t);
+    const [x1, y1, x2, y2] = f.c, margen = f.x === 'c' ? this.MARGEN : f.x - x1, il = this.interlinea(f.t);
+    /* El renglón se corta donde lo corta el RNDC: en las 56 remesas, al ancho de la caja menos un margen */
+    const lineas = this.partir(doc, s, x2 - x1 - (f.x === 'c' ? 2 : 1) * margen).filter((l, i) => f.y + i * il - 0.72 * f.t < y2);
+    doc.saveGraphicsState();
+    doc.rect(x1, y1, x2 - x1, y2 - y1, null);
+    doc.clip();
+    doc.discardPath();
+    lineas.forEach((l, i) => doc.text(l, f.x === 'c' ? (x1 + x2) / 2 - this.ancho(doc, l) / 2 + this.CENTRO : f.x, f.y + i * il));
+    doc.restoreGraphicsState();
+  },
+  /* v: lo que va en cada dato, ya escrito como lo escribe el RNDC (las claves de CAMPOS) */
+  pdf(jsPDF, v) {
+    const doc = new jsPDF({ unit: 'pt', format: 'letter', compress: true });
+    doc.setProperties({ title: 'Remesa ' + (v.consecutivo || ''), subject: 'Remesa terrestre de carga' });
+    doc.setDrawColor(0);
+    doc.setTextColor(0);
+    doc.setLineWidth(0.75);
+    this.CUADROS.forEach(r => doc.rect(r[0], r[1], r[2], r[3]));
+    this.RAYAS.forEach(r => doc.line(r[0], r[1], r[2], r[3]));
+    doc.setLineWidth(0.8);
+    doc.line(...this.SUBRAYA);
+    this.IMAGENES.forEach(([k, x, y, w, h]) => doc.addImage(this.IMG[k], 'JPEG', x, y, w, h));
+    this.LETREROS.forEach(([b, t, x, y, s]) => { doc.setFont('helvetica', b ? 'bold' : 'normal'); doc.setFontSize(t); doc.text(s, x, y); });
+    const todo = Object.assign({}, this.FIJOS, v);
+    for (const [k, f] of Object.entries(this.CAMPOS)) this.campo(doc, f, todo[k]);
+    /* El título de último: el espacio entre letras que lleva no pasa a nada más */
+    const [tx, ty, ts, tw] = this.TITULO;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.text(ts, tx, ty, { charSpace: (tw - this.ancho(doc, ts)) / ts.length });
+    return doc;
+  }
+};
+
+/* ==========================================================================
    §RNDC  REMESAS, MANIFIESTOS Y CUMPLIDOS — comparados con el RNDC
    ========================================================================== */
 /* Juan, 10/12/2026: «que nuestro sistema pueda crear las remesas, manifiestos y cumplidos directamente de la plataforma… Yo normalmente
@@ -34070,7 +34350,8 @@ Vistas.vencimientos = () => Venc.vista();
      (Rndc.CUMPLIR).
    · El nombre y las sedes del remitente, del destinatario y del generador salen de la lista de terceros de la empresa en el RNDC (Juan,
      13/12/2026): con «Buscar en el RNDC», en cada recuadro de los datos de la ruta, y solos al «Llenar con lo del RNDC». Se le piden a
-     la función flota-rndc v2.1 («terceros», solo consulta): nunca el teléfono ni la dirección.
+     la función flota-rndc v2.1 («terceros», solo consulta): nunca el teléfono ni la dirección. La dirección y la ubicación de sus sedes
+     se piden solo para bajar la remesa (v3.2, «imprimir», 16/12/2026), y no se guardan.
    · Cumplidos: cuando el viaje termina, la cantidad entregada (la de la báscula) y las seis horas, que salen de los estados del viaje.
      Lo que marcan los conductores en su app (las horas con «c» y el peso con «pc») no se usa mientras no se prenda en «Datos del RNDC»
      (Juan, 11/12/2026: «todavía no vamos a habilitar esa opción de traer los datos que llenen los conductores en el link porque yo
@@ -34087,7 +34368,8 @@ const Rndc = {
   /* Lo de la empresa (Config.rndc, en la configuración de Flota) */
   cfg() {
     return Object.assign({ nombre: 'SINUGRAVAS S.A.S.', nit: '9006464143', rete: 1, ica: 0.7, fopat: 0.1, pagoMun: '', pagoCod: '', diasPago: 3,
-      cargue: 'Destinatario', descargue: 'Destinatario', siguiente: null, conexion: null, app: false, mandar: false, sinRem: [], monitoreo: '', aceptacion: false }, Config.rndc || {});
+      cargue: 'Destinatario', descargue: 'Destinatario', siguiente: null, conexion: null, app: false, mandar: false, sinRem: [], monitoreo: '', aceptacion: false,
+      impNombre: '', impDir: '', impTel1: '', impTel2: '', impCiudad: '' }, Config.rndc || {});
   },
   /* El peso de báscula de Rutas para la remesa y el cumplido: el que puso el conductor en su app (v.pc), solo si está prendido */
   peso(v) { return v.pesoReal != null && (!v.pc || this.cfg().app) ? v.pesoReal : null; },
@@ -34366,7 +34648,8 @@ const Rndc = {
     sin_registro: 'No se pudo anotar el envío en la nube (rndc_envios, el SQL 053).',
     motivo_invalido: 'El motivo no es uno de los que recibe el RNDC.',
     pdf_no_accesible: 'El RNDC no entregó el PDF: dice que el usuario de Flota no puede verlo. Pasa cuando ese radicado no está en el RNDC o es de otra empresa.',
-    radicado_invalido: 'El radicado del manifiesto no está bien guardado en Flota.'
+    radicado_invalido: 'El radicado del manifiesto no está bien guardado en Flota.',
+    sin_generador: 'No se pudo cargar el generador del PDF. Revise el internet y vuelva a intentarlo.'
   },
   errorTxt(e) {
     const j = e && e.j, k = e && e.codigo;
@@ -35362,8 +35645,11 @@ const Rndc = {
         : '<div class="alert a-info mb0">' + Icon('info') + '<div><b>Camión propio:</b> el flete, las retenciones y el anticipo van en cero, como siempre.</div></div>') + '</div>';
 
     const ce = quieto ? this.cumEstado(v) : '', edita = this.puedeEditar();
-    /* «Bajar el manifiesto», junto a «Anular» (Juan, 15/12/2026): el PDF del RNDC, si el manifiesto está allá con su radicado */
-    const pdf = e === 'ok' && this.pdfDe(v) ? this.pdfBoton(v, 'btn-ghost rn-pie-pdf') : '', izq = 'mf-left' + (pdf ? ' rn-mf-pdf' : '');
+    /* «Bajar el manifiesto», junto a «Anular» (Juan, 15/12/2026): el PDF del RNDC, si el manifiesto está allá con su radicado. Antes,
+       «Bajar la remesa» (16/12/2026), si la remesa está allá con el suyo */
+    const pdfMan = e === 'ok' && this.pdfDe(v), pdfRem = e === 'ok' && this.remesaDe(v);
+    const pdf = (pdfRem ? this.remesaBoton(v, 'btn-ghost rn-pie-pdf' + (pdfMan ? ' rn-pie-pdf0' : '')) : '') + (pdfMan ? this.pdfBoton(v, 'btn-ghost rn-pie-pdf') : ''),
+      izq = 'mf-left' + (pdf ? ' rn-mf-pdf' : '');
     const anular = ce === 'ok' ? '<span class="txt-3 fs12 ' + izq + '">Ya está cumplido: no se anula</span>'
       : d && d.portal ? '<span class="txt-3 fs12 ' + izq + '">Se hizo en la página del RNDC: se anula allá</span>'
       : this.puedeAnular() ? '<button type="button" class="btn btn-ghost btn-del ' + izq + '" data-act="rnAnular">' + Icon('x', '', 14) + 'Anular</button>'
@@ -36298,7 +36584,15 @@ const Rndc = {
           /* Lo de la app de los conductores, apagado hasta que Juan lo prenda (11/12/2026: primero lo socializa y lo aprueba su jefe) */
           '<div class="rn-cfg-t rn-cfg-t2">' + Icon('shieldOk', '', 15) + '<b>Cumplidos</b></div>' +
           '<label class="rn-app"><input type="checkbox" id="rcApp"' + (c.app ? ' checked' : '') + ro + '>Llenar el cumplido con lo que marcan los conductores en su app</label>' +
-          '<div class="rn-hint">Las horas y el peso. Mientras esté apagado, el cumplido trae solo lo que se pone en Rutas desde la plataforma; lo demás se escribe a mano.</div></div>' +
+          '<div class="rn-hint">Las horas y el peso. Mientras esté apagado, el cumplido trae solo lo que se pone en Rutas desde la plataforma; lo demás se escribe a mano.</div>' +
+          /* Lo de arriba de la remesa que se baja en cada viaje (Juan, 16/12/2026): como sale en la que reimprime el RNDC */
+          '<div class="rn-cfg-t rn-cfg-t2">' + Icon('download', '', 15) + '<b>La remesa que se baja</b></div>' +
+          '<div class="rn-hint rn-hint0">Lo de arriba de la remesa, como sale en la que reimprime el RNDC. Lo demás lo trae el RNDC en cada viaje.</div>' +
+          this.campo('Nombre', '<input class="inp" id="rcImpNom" autocomplete="off" value="' + attr(c.impNombre) + '" placeholder="' + attr(c.nombre) + '"' + ro + '>') +
+          this.campo('Dirección', '<input class="inp" id="rcImpDir" autocomplete="off" value="' + attr(c.impDir) + '"' + ro + '>') +
+          '<div class="row">' + this.campo('Teléfono', '<input class="inp" id="rcImpTel1" inputmode="tel" autocomplete="off" value="' + attr(c.impTel1) + '"' + ro + '>') +
+            this.campo('Otro teléfono', '<input class="inp" id="rcImpTel2" inputmode="tel" autocomplete="off" value="' + attr(c.impTel2) + '"' + ro + '>') + '</div>' +
+          this.campo('Ciudad', '<input class="inp" id="rcImpCiu" list="rcMuns" autocomplete="off" value="' + attr(c.impCiudad) + '"' + ro + '>', '<span id="rcImpCiuH"></span>', 'mb0') + '</div>' +
         '<div class="rn-cfg-c"><div class="rn-cfg-t">' + Icon('truck', '', 15) + '<b>Camiones de terceros</b></div>' +
           '<div class="row rn-pct">' + this.campo('Retención en la fuente', num('rcRete', c.rete, '%', ' min="0" max="20" step="0.1"')) +
             this.campo('ICA', num('rcIca', c.ica, '%', ' min="0" max="20" step="0.1"')) + this.campo('FOPAT', num('rcFopat', c.fopat, '%', ' min="0" max="20" step="0.1"')) + '</div>' +
@@ -36358,6 +36652,7 @@ const Rndc = {
     return { nombre: v('#rcNom'), nit: v('#rcNit').replace(/\D/g, ''), siguiente: n('#rcSig'), rete: n('#rcRete'), ica: n('#rcIca'), fopat: n('#rcFopat'),
       pagoMun: v('#rcPago'), diasPago: n('#rcDias'), cargue: v('#rcCp'), descargue: v('#rcDp'), app: Boolean(($('#rcApp') || {}).checked), aceptacion: Boolean(($('#rcAcep') || {}).checked),
       monitoreo: v('#rcMon').replace(/\D/g, ''), mandar: Boolean(($('#rcMandar') || {}).checked),
+      impNombre: v('#rcImpNom'), impDir: v('#rcImpDir'), impTel1: v('#rcImpTel1'), impTel2: v('#rcImpTel2'), impCiudad: v('#rcImpCiu'),
       sinRem: $$('#rcCard [data-sinrem]').filter(x => x.checked).map(x => x.dataset.sinrem) };
   },
   datosDespues() {
@@ -36369,6 +36664,8 @@ const Rndc = {
       $('[data-act="rcGuardar"]', card).disabled = !cambio || !puede;
       $('#rcCambios', card).hidden = !cambio;
       $('#rcPagoH', card).innerHTML = !x.pagoMun ? 'Donde se le paga el saldo al tercero' : dn ? 'Código DANE ' + dn : '<span class="rn-falta">Escójalo de la lista</span>';
+      const dc = this.dane(x.impCiudad);
+      $('#rcImpCiuH', card).innerHTML = !x.impCiudad ? 'Escójala de la lista de municipios' : dc ? 'En la remesa: ' + esc(RemesaPdf.munTxt(this.munTxt(dc))) : '<span class="rn-falta">Escójala de la lista</span>';
       $('#rcIcaMil', card).textContent = x.ica == null ? '—' : String(Math.round(+x.ica * 100) / 10).replace('.', ',');
       const mal = x.siguiente != null && (usados.has(x.siguiente) || x.siguiente <= ult);
       if (!x.nit) a.push('Sin el NIT de la empresa, Flota no le puede preguntar al RNDC.');
@@ -36376,6 +36673,7 @@ const Rndc = {
       if (x.siguiente != null && usados.has(x.siguiente)) a.push('La ' + x.siguiente + (cmp ? ' ya está en el RNDC' : ' ya salió de Flota') + ': el RNDC no recibe dos veces el mismo número.');
       else if (mal) a.push('El siguiente número no es mayor que la última ' + (cmp ? 'que está en el RNDC' : 'que salió de Flota') + ' (la ' + ult + ').');
       if (x.pagoMun && !dn) a.push('El lugar de pago del saldo no está en la lista de municipios.');
+      if (x.impCiudad && !dc) a.push('La ciudad de la remesa no está en la lista de municipios: sale como está escrita.');
       if (x.mandar && !x.monitoreo) a.push('Para mandar al RNDC falta el NIT de monitoreo de flota de los camiones propios.');
       if (x.monitoreo && !/^\d{9,10}$/.test(x.monitoreo)) a.push('El NIT de monitoreo va con 9 o 10 números: el de la empresa del GPS, como sale en los manifiestos.');
       $('#rcSig', card).classList.toggle('rn-mal', mal);
@@ -36392,6 +36690,8 @@ const Rndc = {
     const x = this.leerCfg(), dn = this.dane(x.pagoMun);
     /* Con el nombre como sale en la lista, aunque se haya escrito solo el municipio o su código */
     if (dn) x.pagoMun = this.munTxt(dn);
+    const dc = this.dane(x.impCiudad);
+    if (dc) x.impCiudad = this.munTxt(dc);
     Config.rndc = Object.assign({}, Config.rndc, x, { pagoCod: dn });
     Sincro.tocar();
     this.recotejar();
@@ -37029,6 +37329,59 @@ const Rndc = {
       return s.slice(0, 5) === '%PDF-' ? b : null;
     } catch (e) { return null; }
   },
+  /* «Bajar la remesa» (Juan, 16/12/2026: «exactamente igual» a la que reimprime el RNDC; las direcciones y las coordenadas, «Del RNDC»).
+     La función (flota-rndc v3.2, «imprimir», solo consulta) trae del RNDC la remesa por su número y su radicado, y el nombre y la sede de
+     sus terceros con la dirección y la ubicación; Flota arma el PDF aquí mismo (RemesaPdf), con lo de arriba de «Datos del RNDC». Nada
+     de eso se guarda en Flota: se trae cada vez. Está junto a «Bajar el manifiesto» */
+  _bajandoRem: new Set(),
+  /* La remesa del viaje que se puede bajar: { d, radicado }, o null si no está en el RNDC con su radicado (o se anuló) */
+  remesaDe(v) {
+    const d = v && this.doc(v), z = d && !d.anulada ? d.remesa || {} : {};
+    return z.estado === 'ok' && /^\d{1,15}$/.test(String(z.radicado || '')) && /^[A-Za-z0-9]{1,15}$/.test(String(d.numero || ''))
+      ? { d, radicado: String(z.radicado) } : null;
+  },
+  remesaBoton(v, cls, txt) {
+    const chico = /\bbtn-sm\b/.test(cls || '');
+    return '<button type="button" class="btn ' + (cls || '') + '" data-act="rnRemesa" data-v="' + attr(v.id) + '"' + (this.puedeComparar()
+      ? ' title="La remesa en PDF, como la reimprime el RNDC"' : ' disabled title="Bajar la remesa necesita el permiso de configurar"') + '>' +
+      Icon('download', '', chico ? 12 : 14) + (txt || 'Bajar la remesa') + '</button>';
+  },
+  async bajarRemesa(el) {
+    const v = Rutas.viaje(el.dataset.v), x = this.remesaDe(v);
+    if (!v || el.disabled || this._bajandoRem.has(v.id)) return;
+    if (!this.puedeComparar()) { Toast.show('Bajar la remesa necesita el permiso de configurar.', 'warn'); return; }
+    if (!x) { Toast.show('Esa remesa no está en el RNDC con su radicado: no se puede bajar.', 'warn'); return; }
+    /* Lo que se usa después de esperar, tomado antes: Sincro puede cambiar los objetos mientras tanto */
+    const id = v.id, numero = String(x.d.numero), placa = Rutas.placa(v.unidad), antes = el.innerHTML;
+    this._bajandoRem.add(id);
+    el.disabled = true;
+    el.innerHTML = '<span class="spin"></span>Bajando…';
+    let j = null, jsPDF = null, e = null;
+    try {
+      [jsPDF, j] = await Promise.all([RemesaPdf.cargar(), this.pedir({ accion: 'imprimir', nit: this.dig(this.cfg().nit), numero, radicado: x.radicado })]);
+    } catch (z) { e = z; }
+    this._bajandoRem.delete(id);
+    el.disabled = false;
+    el.innerHTML = antes;
+    if (e || !j || !j.remesa || typeof j.remesa !== 'object') {
+      Toast.show(esc(e && e.codigo === 'accion_invalida' ? 'Falta publicar en Supabase la versión nueva de la función flota-rndc (la v3.2, la que trae lo de la remesa).'
+        : e ? this.errorTxt(e) : 'El RNDC no mandó la remesa. Vuelva a intentarlo en un rato.'), 'warn');
+      return;
+    }
+    const c = this.cfg();
+    let doc;
+    try { doc = RemesaPdf.pdf(jsPDF, RemesaPdf.valores(j, c)); }
+    catch (z) { console.error(z); Toast.show('No se pudo armar el PDF de la remesa.', 'warn'); return; }
+    const nombre = BajarDocs.nombre('Remesa ' + numero + ' ' + placa);
+    Xlsx.bajar(doc.output('blob'), nombre);
+    /* Lo que no llegó, o lo que falta en «Datos del RNDC», va en blanco: se dice, sin dejar de bajarla */
+    const t = j.terceros || {}, avisos = [];
+    const sin = [['remitente', 'del remitente'], ['destinatario', 'del destinatario'], ['propietario', 'del contratante']].filter(z => !(t[z[0]] || {}).sede).map(z => z[1]);
+    if (sin.length) avisos.push('El RNDC no trajo todo lo ' + this.lista(sin) + ': en la remesa, lo que falta va en blanco.');
+    if (!['impDir', 'impTel1', 'impCiudad'].every(k => String(c[k] || '').trim())) avisos.push('Arriba faltan datos de la empresa: se ponen en «Datos del RNDC».');
+    if (/^[EG]$/i.test(String(j.remesa.duenopoliza || '').trim())) avisos.push('Lleva póliza: revise cómo quedó, que todavía no se ha comparado con una del RNDC.');
+    Toast.show('Se bajó <b>' + esc(nombre) + '</b>.' + (avisos.length ? ' ' + esc(avisos.join(' ')) : ''), avisos.length ? 'warn' : undefined);
+  },
   /* ---------------- El RNDC en la ficha del camión (Juan, 14/12/2026) ---------------- */
   /* Juan, 14/12/2026: «cada vehículo debería tener su apartado especial de los datos que se utilizan para el RNDC y no tener que escribirlo
      de nuevo… que sí solo sea un apartado para yo ver eso». La pestaña «RNDC» de la ficha de cada camión junta lo que Flota pone en sus
@@ -37180,11 +37533,12 @@ const Rndc = {
   /* Los últimos manifiestos del camión en el RNDC, cada uno con «Bajar» (Juan, 15/12/2026). Si no tiene, nada */
   fichaManifiestos(u, fila, sub) {
     const xs = this.manifiestosDe(u);
-    return !xs.length ? '' : UI.card('Manifiestos en el RNDC', '<div class="rn-fi">' + xs.map(z => {
+    return !xs.length ? '' : UI.card('Manifiestos y remesas en el RNDC', '<div class="rn-fi">' + xs.map(z => {
       const r = this.ruta(z.v);
       return fila('clipboard', 'Manifiesto ' + esc(z.d.numero), esc(Rutas.diaSem(z.v.fecha).toLowerCase() + ' ' + Rutas.dia(z.v.fecha)),
-        '<b class="rn-fi-n">' + esc(r ? this.nombreRuta(r) : 'Sin ruta') + '</b>', sub('Radicado ' + esc(z.radicado)), this.pdfBoton(z.v, 'btn-sm', 'Bajar'));
-    }).join('') + '</div>', { flush: true, cls: 'mt16', sub: 'Los últimos de este camión, en PDF como los da el RNDC: con su QR' });
+        '<b class="rn-fi-n">' + esc(r ? this.nombreRuta(r) : 'Sin ruta') + '</b>', sub('Radicado ' + esc(z.radicado)), this.remesaDe(z.v)
+          ? '<span class="rn-fi-dos">' + this.remesaBoton(z.v, 'btn-sm', 'Remesa') + this.pdfBoton(z.v, 'btn-sm', 'Manifiesto') + '</span>' : this.pdfBoton(z.v, 'btn-sm', 'Bajar'));
+    }).join('') + '</div>', { flush: true, cls: 'mt16', sub: 'Los últimos de este camión, en PDF: el manifiesto como lo da el RNDC (con su QR) y la remesa como la reimprime' });
   },
   /* A quiénes se les busca el nombre: al titular de un tercero, con su tipo y también sin él (así se sabe si el tipo escogido no es el
      que tiene en el RNDC), y al conductor (cédula). Sin repetir: el dueño puede ser también el conductor */
@@ -37368,6 +37722,8 @@ Object.assign(Acciones, {
   rnAnularYa(el) { Rndc.anularYa(el); },
   /* «Bajar el manifiesto»: en la ventana del viaje y en la pestaña «RNDC» del camión */
   rnPdf(el) { Rndc.bajarPdf(el); },
+  /* «Bajar la remesa»: en los mismos dos sitios */
+  rnRemesa(el) { Rndc.bajarRemesa(el); },
   /* El cumplido: desde la lista de Cumplidos o desde la ventana del viaje */
   rnCumplir(el) { const id = el.dataset.v; Modal.cerrarTodo(); Rndc.abrirCumplido(id); },
   rnGuardarCum(el) { Rndc.guardarCum(el); },
