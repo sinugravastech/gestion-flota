@@ -34228,9 +34228,18 @@ const RemesaPdf = {
     return String(hh).padStart(2, '0') + ':' + x[2];
   },
   pactoTxt(h, m) { const a = Rndc.num(h), b = Rndc.num(m); return a == null && b == null ? '' : (+a || 0) + ' Horas ' + (+b || 0) + ' Minutos'; },
-  /* j: lo que contestó «imprimir» (la remesa y sus tres terceros); c: «Datos del RNDC». Lo que no llegó va en blanco */
-  valores(j, c) {
+  /* j: lo que contestó «imprimir» (la remesa y sus tres terceros); c: «Datos del RNDC»; hecha: 'flota' si la mandó Flota, 'pagina' si
+     se hizo en la página del RNDC. Lo que no llegó va en blanco */
+  valores(j, c, hecha) {
     const d = j.remesa || {}, t = j.terceros || {}, s = x => String(x == null ? '' : x).trim();
+    /* «Cantidad» y «U/M Mercancia» del producto. El RNDC no las deja consultar (contesta «Error RNDC027»): «imprimir» no las trae.
+       Juan, 16/12/2026: «mercancía siempre va a ser en kilogramos… y con respecto a cantidad siempre va a ser la misma» de la remesa.
+       Así van las registradas del 16/12 en adelante (Flota las manda así desde ese día: la 2443). Las de antes, como quedaron en el
+       RNDC: las que mandó Flota (la 2441 y la 2442, del 15/12) no las llevaban, y el RNDC imprime 0 y sin unidad; las de la página,
+       los kilos y sin unidad (las 55 que se leyeron). Sin los kilos, en blanco: no se sabe. Si algún día el RNDC las deja consultar,
+       van las suyas */
+    const kg = Rndc.num(d.cantidadcargada), dia = Rndc.fecha(d.fechaing), antes = Boolean(dia) && dia < '2026-12-16';
+    const prod = { cantidad: Rndc.num(d.cantidadproducto) || (antes && hecha === 'flota' ? '0' : kg || ''), um: s(d.unidadmedidaproducto) || (kg && !antes ? 'KGM' : '') };
     const ter = k => { const z = t[k] || {}; return { nombre: s(z.nombre), sede: z.sede || null }; };
     const rem = ter('remitente'), des = ter('destinatario'), pro = ter('propietario');
     /* La sede, con su nombre y su código; el municipio, en mayúsculas y con el departamento */
@@ -34248,9 +34257,7 @@ const RemesaPdf = {
       naturaleza: nat ? this.NATURALEZAS[nat] || Rndc.natTxt(nat) : '',
       conId: this.idTxt(d.codtipoidpropietario, d.numidpropietario, true), conNombre: pro.nombre, conDir: pro.sede ? s(pro.sede.dir) : '',
       prodCodigo: s(d.mercanciaremesa), kilos: Rndc.num(d.cantidadcargada) || '', mercancia: s(d.descripcioncortaproducto),
-      /* La cantidad y la unidad del producto (CANTIDADPRODUCTO y UNIDADMEDIDAPRODUCTO), como las imprime el RNDC (la 2443, 16/12/2026).
-         Sin cantidad, el RNDC pone 0 (así salió la 2441); sin unidad, la deja en blanco (las 55 de la página) */
-      cantidad: Rndc.num(d.cantidadproducto) || '0', um: s(d.unidadmedidaproducto),
+      cantidad: prod.cantidad, um: prod.um,
       remId: this.idTxt(d.codtipoidremitente, d.numidremitente), desId: this.idTxt(d.codtipoiddestinatario, d.numiddestinatario),
       remFecha: this.fechaTxt(d.fechacitapactadacargue), remHora: this.horaTxt(d.horacitapactadacargue), remPacto: this.pactoTxt(d.horaspactocarga, d.minutospactocarga),
       desFecha: this.fechaTxt(d.fechacitapactadadescargue), desHora: this.horaTxt(d.horacitapactadadescargueremesa),
@@ -37369,6 +37376,9 @@ const Rndc = {
     if (!x) { Toast.show('Esa remesa no está en el RNDC con su radicado: no se puede bajar.', 'warn'); return; }
     /* Lo que se usa después de esperar, tomado antes: Sincro puede cambiar los objetos mientras tanto */
     const id = v.id, numero = String(x.d.numero), placa = Rutas.placa(v.unidad), antes = el.innerHTML;
+    /* ¿La mandó Flota? Solo si Flota tiene el registro de ese mismo radicado (y número): lo de la página llega con «Comparar» */
+    const hecha = (x.d.hist || []).some(h => h.p === 'remesa' && h.ok && !h.portal && !h.anular && String(h.rad || '') === x.radicado &&
+      (h.n == null || String(h.n) === numero)) ? 'flota' : 'pagina';
     this._bajandoRem.add(id);
     el.disabled = true;
     el.innerHTML = '<span class="spin"></span>Bajando…';
@@ -37386,7 +37396,7 @@ const Rndc = {
     }
     const c = this.cfg();
     let doc;
-    try { doc = RemesaPdf.pdf(jsPDF, RemesaPdf.valores(j, c)); }
+    try { doc = RemesaPdf.pdf(jsPDF, RemesaPdf.valores(j, c, hecha)); }
     catch (z) { console.error(z); Toast.show('No se pudo armar el PDF de la remesa.', 'warn'); return; }
     const nombre = BajarDocs.nombre('Remesa ' + numero + ' ' + placa);
     Xlsx.bajar(doc.output('blob'), nombre);
