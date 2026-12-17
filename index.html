@@ -27570,7 +27570,8 @@ const Nube = {
       throw errorNube(r.status === 400 || r.status === 401 ? 'El correo o la contraseña no coinciden. Revíselos e intente otra vez.'
         : 'El servidor no dejó entrar: ' + (j.error_description || j.msg || j.message || 'error ' + r.status) + '.');
     }
-    this.guardarSesion(this._sesionDe(j, correo));
+    /* Un ingreso nuevo guarda la marca del panel que haya ahora y se une a la corrida viva (ver SesionPanel) */
+    this.guardarSesion(SesionPanel.alIngresar(this._sesionDe(j, correo)));
   },
   /* El pase del Panel de control se cambia por una sesión nueva. Dice 'ok',
      'red' (no hubo conexión) o 'vencido' (ya se usó, venció o la cuenta está
@@ -27585,7 +27586,7 @@ const Nube = {
     } catch (e) { return 'red'; }
     const j = r.ok ? await r.json().catch(() => null) : null;
     if (!j || !j.access_token) return 'vencido';
-    this.guardarSesion(this._sesionDe(j));
+    this.guardarSesion(SesionPanel.alIngresar(this._sesionDe(j)));
     return 'ok';
   },
   async refrescar() {
@@ -27601,6 +27602,12 @@ const Nube = {
     if (!r.ok) { this.guardarSesion(null); return null; }
     const nueva = this._sesionDe(await r.json(), s.correo);
     nueva.refresh_token = nueva.refresh_token || s.refresh_token;
+    /* La marca del panel sigue con la sesión renovada: es la del ingreso (o la adoptada mientras tanto), nunca la cookie de ahora */
+    const mp = s.marcaPanel || (this.sesion() || this._memoria || {}).marcaPanel;
+    if (mp) nueva.marcaPanel = mp;
+    /* La corrida también sigue: la de ahora en la sesión, por si el latido tomó otra mientras tanto */
+    const cr = (this.sesion() || this._memoria || {}).corrida || s.corrida;
+    if (cr) nueva.corrida = cr;
     this.guardarSesion(nueva);
     return nueva;
   },
@@ -28749,8 +28756,8 @@ const Sincro = {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.ciclo(true); else this.programar(300, true); });
     window.addEventListener('focus', () => this.programar(300, true));
     window.addEventListener('online', () => { this.espera = 0; this.ciclo(true); Nube._trabajar(); });
-    /* Si queda algo sin subir, el navegador pregunta antes de cerrar */
-    window.addEventListener('beforeunload', e => { if (this.pendiente()) { e.preventDefault(); e.returnValue = ''; } });
+    /* Si queda algo sin subir, el navegador pregunta antes de cerrar (menos cuando la cierra el Panel de control: ya se avisó) */
+    window.addEventListener('beforeunload', e => { if (this.pendiente() && !SesionPanel.cerrando) { e.preventDefault(); e.returnValue = ''; } });
     this.programar(this.RAPIDA);
   },
   /* El aviso de arriba: guardado, guardando o pendiente */
@@ -28794,13 +28801,15 @@ const Sesion = {
   /* «¿Olvidó su contraseña?» (Juan, por el panel, 06/12/2026): la recupera en el Panel de control, que manda el correo. Solo «#olvido»:
      ni el correo ni otro dato en la dirección. Flota no arma una recuperación propia */
   olvido: '<div class="ses-olvido"><a href="' + attr(PANEL_URL + '/#olvido') + '">¿Olvidó su contraseña?</a></div>',
-  /* Pide el correo y la contraseña. Termina cuando hay una sesión válida. */
-  pedir(aviso) {
+  /* Pide el correo y la contraseña. Termina cuando hay una sesión válida. Con «alPanel», el aviso
+     lleva el camino de vuelta al Panel de control (ver SesionPanel). */
+  pedir(aviso, alPanel) {
     return new Promise(listo => {
       const cont = $('#sesion'), correo = Prefs.get('ultimoCorreo') || '';
       cont.innerHTML = '<div class="ses"><div class="ses-caja">' + this.marca() +
         '<div class="card"><div class="card-b">' +
-          (aviso ? '<div class="alert a-warn" style="padding:9px 11px;margin-bottom:12px">' + Icon('warn', '', 14) + '<div>' + esc(aviso) + '</div></div>' : '') +
+          (aviso ? '<div class="alert a-warn" style="padding:9px 11px;margin-bottom:12px">' + Icon('warn', '', 14) + '<div>' + esc(aviso) +
+            (alPanel ? ' <a href="' + attr(PANEL_URL) + '">Volver al Panel de control</a>' : '') + '</div></div>' : '') +
           '<div class="field"><label for="sesCorreo">Correo</label>' +
             '<input class="inp" id="sesCorreo" type="email" autocomplete="username" value="' + attr(correo) + '"></div>' +
           '<div class="field"><label for="sesClave">Contraseña</label><div class="ses-clave">' +
@@ -28907,6 +28916,146 @@ const Sesion = {
   }
 };
 
+/* «Cerrar sesión» en el Panel de control cierra también Flota en este navegador (Juan, 17/12/2026: «Solo ese navegador»;
+   especificación del panel, §5 bis). Mientras el panel tiene sesión en este navegador, pone la cookie «sg_panel»: una huella que no
+   sirve de credencial ni lleva datos de nadie. Flota solo la lee: nunca la escribe ni la borra, no la manda a ninguna parte y no la
+   escribe en la consola. Cada ingreso nuevo (con el pase o con la contraseña) guarda junto a la sesión la que haya en ese momento
+   («marcaPanel»; ninguna si no hay cookie), y la renovación de la sesión la conserva. Se revisa al cargar, antes de traer o mostrar
+   datos; cada 10 s (leer la cookie no gasta red), y al volver a la pestaña. Con marca, si la cookie falta o es otra, Flota se cierra
+   por el mismo camino de «Salir»; sin marca y con cookie, la adopta; sin las dos, sigue como siempre. El «Salir» de Flota no la toca,
+   y los otros equipos siguen como estaban.
+   Y al cerrar el navegador, la sesión termina (Juan, 17/12/2026: «…cuando cierre el navegador, también la sesión finalice»; §5 ter):
+   mientras haya una página con sesión abierta, da una señal en la cookie «sg_vivo» = <corrida>.<hora>, de sesión y en .sinugravas.com
+   (esta sí la escriben todas las páginas con sesión; nadie la borra). La «corrida» se guarda junto a la sesión. Viva es la de una
+   señal de menos de 5 minutos (30 en celulares y tabletas). Al ingresar, se une a la corrida viva o empieza una. Al cargar una sesión
+   guardada (sin pase), antes de la marca del panel: si su corrida no es la viva, se cierra. Adentro, cada 10 s, al volver a la
+   pestaña y antes de que la página se vaya (una recarga, también la del cambio de día al volver de una suspensión), toma la corrida
+   viva o revive la suya y da la señal: eso nunca cierra nada. Las páginas de los conductores no tienen sesión de cuenta y no la usan. */
+const SesionPanel = {
+  AVISO: 'sigf.cerradaPorPanel',
+  MOTIVOS: { panel: 'Se cerró la sesión en el Panel de control.', navegador: 'La sesión se cerró porque el navegador estuvo cerrado.' },
+  cerrando: false,
+  cookie() {
+    let t = '';
+    try { t = document.cookie; } catch (e) { /* sin cookies: como siempre */ }
+    const m = /(?:^|;\s*)sg_panel=([^;]*)/.exec(t);
+    return m && m[1] ? m[1] : '';
+  },
+  /* La corrida viva: la de una señal de menos de 5 minutos, o de 30 en celulares y tabletas. Si no hay, ninguna */
+  viva() {
+    let t = '', coarse = false;
+    try { t = document.cookie; coarse = matchMedia('(pointer: coarse)').matches; } catch (e) { /* sin cookies */ }
+    const m = /(?:^|;\s*)sg_vivo=([0-9a-f]+)\.(\d+)/.exec(t);
+    return m && Date.now() - Number(m[2]) < (coarse ? 30 : 5) * 60000 ? m[1] : '';
+  },
+  /* La señal: cookie de sesión (sin Max-Age), en .sinugravas.com para que la vean el panel y los otros módulos */
+  senal(c) {
+    try {
+      document.cookie = 'sg_vivo=' + c + '.' + Date.now() + '; Path=/; SameSite=Lax' +
+        (/(^|\.)sinugravas\.com$/i.test(location.hostname) ? '; Domain=sinugravas.com' : '') + (location.protocol === 'https:' ? '; Secure' : '');
+    } catch (e) { /* sin cookies */ }
+  },
+  /* Para un ingreso nuevo: la marca de ahora (o ninguna), y la corrida viva o una nueva, con su señal */
+  alIngresar(s) {
+    const c = this.cookie();
+    if (c) s.marcaPanel = c;
+    s.corrida = this.viva() || Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('');
+    this.senal(s.corrida);
+    return s;
+  },
+  /* Adentro: toma la corrida viva (si otra página empezó una) o revive la suya, y da la señal. Nunca cierra. Como con la marca, si otra
+     pestaña ya quitó la sesión de este navegador, solo cambia la de memoria */
+  latido() {
+    const s = Nube.sesion() || Nube._memoria;
+    if (!s) return;
+    const c = this.viva() || s.corrida;
+    if (!c) return;
+    if (s.corrida !== c) {
+      const g = Nube.sesion();
+      if (g) { g.corrida = c; Nube.guardarSesion(g); } else s.corrida = c;
+    }
+    this.senal(c);
+  },
+  /* ¿Hay que cerrar? Con marca, si la cookie falta o es otra. Sin marca y con cookie, la adopta: en la sesión guardada o, si otra
+     pestaña ya la quitó de este navegador, solo en la de memoria (no se vuelve a guardar lo que se cerró) */
+  revisar() {
+    const s = Nube.sesion() || Nube._memoria;
+    if (!s) return false;
+    const c = this.cookie();
+    if (s.marcaPanel) return c !== s.marcaPanel;
+    if (c) {
+      const g = Nube.sesion();
+      if (g) { g.marcaPanel = c; Nube.guardarSesion(g); } else s.marcaPanel = c;
+    }
+    return false;
+  },
+  /* Al cargar, antes de traer o mostrar nada; «recien», si la sesión se acaba de hacer con el pase. Primero la corrida (una sesión
+     guardada de antes de cerrar el navegador), luego la marca del panel y al final la señal. Devuelve el aviso, si hay que darlo: por
+     lo de ahora, o por un cierre desde el panel justo antes de recargar */
+  async alCargar(recien) {
+    let aviso = '';
+    try { if (sessionStorage.getItem(this.AVISO) === '1') aviso = this.MOTIVOS.panel; sessionStorage.removeItem(this.AVISO); } catch (e) { /* sin almacenamiento */ }
+    const s = Nube.sesion();
+    if (!s) return aviso;
+    const motivo = !recien && (!s.corrida || this.viva() !== s.corrida) ? 'navegador' : this.revisar() ? 'panel' : '';
+    if (motivo) {
+      await Nube.salir();
+      await Cache.vaciar();
+      return this.MOTIVOS[motivo];
+    }
+    this.latido();
+    return aviso;
+  },
+  /* Cada 10 s y al volver a la pestaña: primero la marca del panel y, si sigue adentro, la señal. Antes de que la página se vaya, la
+     señal (así una recarga no la cierra). Una sola vez, para la plataforma, «Solo el PDF» y la cuenta de los gastos de viaje */
+  vigilar() {
+    if (this._vigila) return;
+    this._vigila = true;
+    const ver = () => { if (this.cerrando) return; if (this.revisar()) this.cerrar(); else this.latido(); };
+    setInterval(ver, 10000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') ver(); });
+    window.addEventListener('focus', ver);
+    window.addEventListener('pageshow', e => { if (e.persisted) ver(); });
+    window.addEventListener('pagehide', () => { if (!this.cerrando && !this.revisar()) this.latido(); });
+  },
+  /* Lo que se ve mientras se cierra: lo cargado queda tapado desde el primer momento. Con «falta», lo que no ha podido subir */
+  pintar(falta) {
+    $('#sesion').innerHTML = '<div class="ses"><div class="ses-caja ancha">' + Sesion.marca() +
+      '<div class="card"><div class="card-b">' +
+        '<div class="alert a-warn" style="padding:9px 11px;margin-bottom:12px">' + Icon('shield', '', 14) +
+          '<div><b>Se cerró la sesión en el Panel de control.</b></div></div>' +
+        (falta
+          ? '<p class="ses-txt">Hay cambios que todavía no han llegado a la nube. Revise el internet: se guardan solos y enseguida se cierra Flota. ' +
+              'Si la cierra ahora, esos cambios se pierden.</p>' +
+            '<div class="ses-botones"><button class="btn" type="button" id="sesPanelYa">' + Icon('salir', '', 14) + 'Cerrar de todos modos</button></div>'
+          : '<div class="ses-estado" style="font-size:12.5px"><span class="spin"></span>Guardando lo último y cerrando Flota…</div>') +
+      '</div></div></div></div>';
+    const b = $('#sesPanelYa');
+    if (b) b.onclick = () => { this._deTodos = true; b.disabled = true; };
+  },
+  /* El mismo camino de «Salir»: primero termina un envío al RNDC que vaya en camino (su respuesta se guarda) y se sube lo que falte;
+     después se cierra solo esta sesión (scope=local), se olvida aquí aunque no haya red, y se recarga sin nada en memoria, con el aviso */
+  async cerrar() {
+    if (this.cerrando) return;
+    this.cerrando = true;
+    this.pintar();
+    const esperar = ms => new Promise(ok => setTimeout(ok, ms));
+    const falta = () => { try { return Sincro.pendiente(); } catch (e) { return false; } };
+    /* Lo más que se demora la función del RNDC (ver Rndc.pedir), con margen */
+    for (const fin = Date.now() + 200000; Rndc._enviando.size && Date.now() < fin;) await esperar(500);
+    try { if (falta()) await Sincro.ahora(); } catch (e) { /* se sigue intentando abajo */ }
+    /* Si no sube, Sincro lo sigue intentando solo; a los 6 s se dice y se ofrece cerrar de todos modos */
+    for (let i = 0; falta() && !this._deTodos; i++) {
+      if (i === 4) this.pintar(true);
+      await esperar(1500);
+    }
+    /* Una renovación de la sesión que vaya en camino termina antes: si no, volvería a guardar lo que se cierra */
+    try { if (Nube._renovando) await Nube._renovando; } catch (e) { /* igual se cierra */ }
+    try { sessionStorage.setItem(this.AVISO, '1'); } catch (e) { /* sin almacenamiento: se cierra igual, sin el aviso */ }
+    await Acciones.cerrarSesionYa();
+  }
+};
+
 /* «Solo el PDF» (ver SOLO_PDF), para abrirlo desde una orden de Facturación: trae los datos sin vigilar ni guardar nada (no corren
    Sincro.vigilar, Comparendos.alDia ni lo de Recursos Humanos), busca el mantenimiento por su consecutivo y abre su «Ver PDF», con fotos,
    adjuntos e «Imprimir o guardar PDF». No usa el enrutador, para que la pestaña tenga un solo paso en el historial. «Cerrar», la X y Esc
@@ -28965,13 +29114,17 @@ const Arranque = {
     try {
       /* Si llegó del Panel de control, el pase se cambia por la sesión y entra
          directo. Si no sirve, el ingreso de siempre con el aviso. */
-      let aviso = '';
+      let aviso = '', canje = '';
       if (PASE) {
-        const r = await Nube.canjear(PASE);
-        if (r === 'red') aviso = 'No hay conexión con el servidor. Revise el internet y vuelva a entrar desde el Panel de control, o ingrese con su contraseña.';
-        else if (r !== 'ok') aviso = 'El enlace del Panel de control ya se usó o venció. Vuelva al panel y entre otra vez, o ingrese con su contraseña.';
+        canje = await Nube.canjear(PASE);
+        if (canje === 'red') aviso = 'No hay conexión con el servidor. Revise el internet y vuelva a entrar desde el Panel de control, o ingrese con su contraseña.';
+        else if (canje !== 'ok') aviso = 'El enlace del Panel de control ya se usó o venció. Vuelva al panel y entre otra vez, o ingrese con su contraseña.';
       }
-      if (!(await Nube.token())) await Sesion.pedir(aviso);
+      /* Antes de traer o mostrar nada (ver SesionPanel): una sesión guardada de antes de cerrar el navegador se cierra, y también si se
+         cerró la sesión en el Panel de control */
+      const porPanel = await SesionPanel.alCargar(canje === 'ok');
+      if (porPanel) aviso = porPanel;
+      if (!(await Nube.token())) await Sesion.pedir(aviso, Boolean(porPanel));
       for (;;) {
         let acc;
         try { acc = await Nube.miAcceso(); } catch (e) { Nube.guardarSesion(null); await Sesion.pedir(); continue; }
@@ -28983,6 +29136,8 @@ const Arranque = {
         await Sesion.sinAcceso(acc);
         await Sesion.pedir();
       }
+      /* Desde aquí, «Cerrar sesión» en el Panel de control también cierra esta (ver SesionPanel) */
+      SesionPanel.vigilar();
       /* La cuenta que solo tiene los gastos de viaje: se abre ese apartado, sin traer ni sincronizar lo demás */
       /* Desde una orden de Facturación: solo el PDF del mantenimiento (ver SoloPdf) */
       if (SOLO_PDF) { await SoloPdf.abrir(); return; }
