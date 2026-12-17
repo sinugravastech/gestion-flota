@@ -2772,6 +2772,22 @@ table.tbl tbody tr.rn-dia:hover{background:none}
 .rn-hora > label{display:block;font-size:12px;font-weight:600;margin-bottom:4px}
 .rn-hora > small{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text-3);margin-top:3px}
 .rn-seis{display:inline-flex;align-items:center;gap:4px;color:var(--ok-700);font-weight:600;font-size:12px}
+.rn-tarde{display:flex;align-items:center;gap:4px;color:var(--dang-700);font-weight:600}
+.rn-pronto{color:var(--warn-700);font-weight:600}
+.rn-rev-t{margin-left:4px}
+.rn-plazo{padding:12px 16px}
+.rn-plazo-t{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+.rn-plazo-t > span{color:var(--text-3);font-size:12px}
+.rn-plazo-t > svg{flex:0 0 auto}
+.rn-plazo-ok .rn-plazo-t > svg{color:var(--ok-500)}
+.rn-plazo-warn .rn-plazo-t > svg{color:var(--warn-500)}
+.rn-plazo-bad .rn-plazo-t > svg{color:var(--dang-500)}
+.rn-plazo-b{position:relative;height:8px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);margin:10px 0 6px;overflow:hidden}
+.rn-plazo-b > i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--ok-500)}
+.rn-plazo-warn .rn-plazo-b > i{background:var(--warn-500)}
+.rn-plazo-bad .rn-plazo-b > i{background:var(--dang-500)}
+.rn-plazo-s{font-size:11.5px;color:var(--text-3);line-height:1.45}
+@media (max-width:760px){.rn-rev-t{display:none}}
 /* Comparar con el RNDC: por ahora Flota solo pregunta qué quedó y lo compara con lo que habría mandado */
 .rn-comp .rn-comp-b{display:flex;align-items:center;gap:12px;padding:13px 16px;font-size:12.5px;line-height:1.5}
 .rn-comp .rn-comp-b > svg{flex:0 0 18px;color:var(--accent)}
@@ -24882,12 +24898,18 @@ h1 { font-size: 21px; letter-spacing: -.02em; line-height: 1.2; }
      ========================================================================== */
   const Pdf = {
     promesa: null,
+    /* La huella (sha384) de jsPDF 2.5.1, sacada el 17/12/2026 de la copia de cdnjs y comprobada con la de jsdelivr (idénticas, de
+       364.463 bytes). Si el archivo que llega no es ese, el navegador no lo corre y queda como si no hubiera red (el panel, 16/12/2026).
+       La misma va en RemesaPdf */
+    HUELLA: 'sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk',
     cargar() {
       if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
       if (!this.promesa) {
         this.promesa = new Promise((resolve, reject) => {
           const s = document.createElement('script');
           s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+          s.integrity = this.HUELLA;
+          s.crossOrigin = 'anonymous';
           s.onload = () => resolve(window.jspdf.jsPDF);
           s.onerror = () => {
             this.promesa = null;
@@ -34069,7 +34091,9 @@ const RemesaPdf = {
     transporte: 'data:image/jpeg;base64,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',
     super: 'data:image/jpeg;base64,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'
   },
-  /* jsPDF 2.5.1, del mismo sitio que el del preoperacional, y el texto en Latin-1 (lo demás, por lo más parecido) */
+  /* jsPDF 2.5.1, del mismo sitio y con la misma huella que el del preoperacional (si el archivo que llega no es ese, no se corre), y
+     el texto en Latin-1 (lo demás, por lo más parecido) */
+  HUELLA: 'sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk',
   promesa: null,
   cargar() {
     if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
@@ -34077,6 +34101,8 @@ const RemesaPdf = {
       this.promesa = new Promise((resolve, reject) => {
         const s = document.createElement('script');
         s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+        s.integrity = this.HUELLA;
+        s.crossOrigin = 'anonymous';
         s.onload = () => resolve(window.jspdf.jsPDF);
         s.onerror = () => {
           this.promesa = null;
@@ -34369,8 +34395,8 @@ const RemesaPdf = {
      052), que leen Facturación y Viajes. La comparación misma no se guarda: se hace otra vez cuando se quiera.
    · Mandar la remesa y el manifiesto (registrarlos en el RNDC) y anularlos: con la función flota-rndc v3 (escalón 3, 14/12/2026), solo
      con la casilla «Mandar al RNDC» de «Datos del RNDC» prendida (Config.rndc.mandar, la prende Juan) y el secreto FLOTA_RNDC_MANDAR en
-     Supabase. Cada envío queda en flota.rndc_envios (SQL 053). Los cumplidos, por ahora, se siguen haciendo en la página del RNDC
-     (Rndc.CUMPLIR).
+     Supabase. Cada envío queda en flota.rndc_envios (SQL 053). Los cumplidos se mandan igual (Juan, 17/12/2026: «Sí, ármela»): el de la
+     remesa (proceso 5) y después el del manifiesto (6), con la v3.3, desde «Cumplidos» (Rndc.CUMPLIR).
    · El nombre y las sedes del remitente, del destinatario y del generador salen de la lista de terceros de la empresa en el RNDC (Juan,
      13/12/2026): con «Buscar en el RNDC», en cada recuadro de los datos de la ruta, y solos al «Llenar con lo del RNDC». Se le piden a
      la función flota-rndc v2.1 («terceros», solo consulta): nunca el teléfono ni la dirección. La dirección y la ubicación de sus sedes
@@ -34386,8 +34412,8 @@ const Rndc = {
   /* Mandar al RNDC desde Flota (escalón 3): hecho. Lo prende Juan con la casilla de «Datos del RNDC» (Config.rndc.mandar); apagada,
      Flota solo compara */
   MANDAR: true,
-  /* Los cumplidos desde Flota todavía no están: se siguen haciendo en la página del RNDC */
-  CUMPLIR: false,
+  /* Los cumplidos desde Flota (Juan, 17/12/2026): con la función flota-rndc v3.3 y la misma casilla «Mandar al RNDC» de «Datos del RNDC» */
+  CUMPLIR: true,
   /* Lo de la empresa (Config.rndc, en la configuración de Flota) */
   cfg() {
     return Object.assign({ nombre: 'SINUGRAVAS S.A.S.', nit: '9006464143', rete: 1, ica: 0.7, fopat: 0.1, pagoMun: '', pagoCod: '', diasPago: 3,
@@ -34476,7 +34502,7 @@ const Rndc = {
      falló, contestó algo raro) es «no se sabe si llegó»: queda para consultar o para anular otra vez, nunca para mandar a ciegas */
   NO_SALIO: ['sin_reserva', 'numero_usado', 'mandar_apagado', 'faltan_secretos', 'sin_permiso', 'no_autorizado', 'muy_seguido', 'datos_malos',
     'no_se_reviso', 'sin_registro', 'sin_base', 'accion_invalida', 'sin_funcion', 'nit_invalido', 'numero_invalido', 'viaje_invalido', 'parte_invalida',
-    'motivo_invalido', 'solo_consultas', 'solo_desde_flota', 'rndc_no_contesta', 'metodo_no_permitido'],
+    'motivo_invalido', 'solo_consultas', 'solo_desde_flota', 'rndc_no_contesta', 'metodo_no_permitido', 'cumplidos_varios'],
   /* Un 4xx sin código es de la puerta de Supabase (la sesión, por ejemplo): la función ni empezó */
   noSalio(k) { return this.NO_SALIO.includes(k) || /^http_4\d\d$/.test(k || ''); },
   /* Lo que va al RNDC, solo con letras de ISO-8859-1 (la ñ y las tildes sí): las comillas y las rayas de Word pasan a las sencillas, los
@@ -34595,14 +34621,22 @@ const Rndc = {
     if (a === 'enviando' || b === 'enviando') return 'duda';
     return a === 'error' || b === 'error' ? 'error' : a === 'ok' && b === 'ok' ? 'ok' : 'guardada';
   },
-  /* El cumplido de uno que ya está en el RNDC: ok · error · listo (el viaje terminó) · viaje (todavía no) */
+  /* El cumplido de uno que ya está en el RNDC: ok · duda (se cortó mientras se mandaba: no se sabe si llegó) · error · listo (el viaje
+     terminó) · viaje (todavía no) */
   cumEstado(v) {
     const c = (this.doc(v) || {}).cumplido || {};
     if ((c.remesa || {}).estado === 'ok' && (c.manifiesto || {}).estado === 'ok') return 'ok';
+    if ((c.remesa || {}).estado === 'cumpliendo' || (c.manifiesto || {}).estado === 'cumpliendo') return 'duda';
     if ((c.remesa || {}).estado === 'error' || (c.manifiesto || {}).estado === 'error') return 'error';
     return v.estado === 'hecho' ? 'listo' : 'viaje';
   },
   porCumplir(v) { return this.estado(v) === 'ok' && this.cumEstado(v) !== 'ok'; },
+  /* ¿Tiene algo del cumplido en el RNDC, o se está mandando? Entonces no se anula: el RNDC no anula lo cumplido */
+  algoCumplido(v) { const c = (this.doc(v) || {}).cumplido || {}; return ['remesa', 'manifiesto'].some(p => ['ok', 'cumpliendo'].includes((c[p] || {}).estado)); },
+  /* ¿El cumplido de la parte p lo mandó Flota (o lo tomó del RNDC al mandarlo)? Lo hecho en la página del RNDC llega con «Revisar en el RNDC» */
+  cumDeFlota(d, p) {
+    return Boolean(d) && ((d.cumplido || {})[p] || {}).estado === 'ok' && (d.hist || []).some(h => h.p === 'cumplido' && h.parte === p && h.ok && h.rad && !h.portal);
+  },
   /* Lo anulado se vuelve a hacer con un número nuevo: el anulado queda como estaba y se empieza otro */
   rehacer(v) {
     const d = this.doc(v);
@@ -35063,10 +35097,12 @@ const Rndc = {
     if (!fl.remesa && !fl.manifiesto) d.portal = true;
     if (g.rem && !fl.remesa) d.remesa = parte(g.rem);
     if (g.man && !fl.manifiesto) d.manifiesto = parte(g.man);
+    /* Lo mismo con los cumplidos: los que mandó Flota siguen siendo de Flota */
+    const flC = { remesa: this.cumDeFlota(d, 'remesa'), manifiesto: this.cumDeFlota(d, 'manifiesto') };
     if (g.cumR || g.cumM) {
-      const c = d.cumplido = Object.assign({}, d.cumplido, { portal: true });
-      if (g.cumR) c.remesa = parte(g.cumR);
-      if (g.cumM) c.manifiesto = parte(g.cumM);
+      const c = d.cumplido = Object.assign({}, d.cumplido, flC.remesa || flC.manifiesto ? {} : { portal: true });
+      if (g.cumR && !flC.remesa) c.remesa = parte(g.cumR);
+      if (g.cumM && !flC.manifiesto) c.manifiesto = parte(g.cumM);
       c.f = [(c.remesa || {}).f, (c.manifiesto || {}).f].filter(Boolean).sort().pop() || c.f || '';
     }
     d.f = (d.remesa || {}).f || (d.manifiesto || {}).f || d.f || '';
@@ -35077,8 +35113,8 @@ const Rndc = {
     const c = d.cumplido || {}, n = d.numero, nuevas = [];
     if (!fl.remesa && (g.rem || (d.remesa || {}).estado === 'ok')) nuevas.push(Object.assign(h(d.remesa, 'remesa'), { t: 'Remesa ' + n + ' hecha en la página del RNDC · radicado ' + d.remesa.radicado }));
     if (!fl.manifiesto && (g.man || (d.manifiesto || {}).estado === 'ok')) nuevas.push(Object.assign(h(d.manifiesto, 'manifiesto'), { t: 'Manifiesto ' + n + ' hecho en la página del RNDC · radicado ' + d.manifiesto.radicado }));
-    if ((c.remesa || {}).estado === 'ok') nuevas.push(Object.assign(h(c.remesa, 'cumplido'), { t: 'Cumplido de la remesa ' + n + ' hecho en la página del RNDC · radicado ' + c.remesa.radicado }));
-    if ((c.manifiesto || {}).estado === 'ok') nuevas.push(Object.assign(h(c.manifiesto, 'cumplido'), { t: 'Cumplido del manifiesto ' + n + ' hecho en la página del RNDC · radicado ' + c.manifiesto.radicado }));
+    if ((c.remesa || {}).estado === 'ok' && !flC.remesa) nuevas.push(Object.assign(h(c.remesa, 'cumplido'), { t: 'Cumplido de la remesa ' + n + ' hecho en la página del RNDC · radicado ' + c.remesa.radicado }));
+    if ((c.manifiesto || {}).estado === 'ok' && !flC.manifiesto) nuevas.push(Object.assign(h(c.manifiesto, 'cumplido'), { t: 'Cumplido del manifiesto ' + n + ' hecho en la página del RNDC · radicado ' + c.manifiesto.radicado }));
     d.hist = (d.hist || []).filter(x => !x.portal).concat(nuevas);
     return d;
   },
@@ -35673,7 +35709,7 @@ const Rndc = {
     const pdfMan = e === 'ok' && this.pdfDe(v), pdfRem = e === 'ok' && this.remesaDe(v);
     const pdf = (pdfRem ? this.remesaBoton(v, 'btn-ghost rn-pie-pdf' + (pdfMan ? ' rn-pie-pdf0' : '')) : '') + (pdfMan ? this.pdfBoton(v, 'btn-ghost rn-pie-pdf') : ''),
       izq = 'mf-left' + (pdf ? ' rn-mf-pdf' : '');
-    const anular = ce === 'ok' ? '<span class="txt-3 fs12 ' + izq + '">Ya está cumplido: no se anula</span>'
+    const anular = ce === 'ok' || (quieto && this.algoCumplido(v)) ? '<span class="txt-3 fs12 ' + izq + '">' + (ce === 'ok' ? 'Ya está cumplido' : 'Tiene parte del cumplido') + ': no se anula</span>'
       : d && d.portal ? '<span class="txt-3 fs12 ' + izq + '">Se hizo en la página del RNDC: se anula allá</span>'
       : this.puedeAnular() ? '<button type="button" class="btn btn-ghost btn-del ' + izq + '" data-act="rnAnular">' + Icon('x', '', 14) + 'Anular</button>'
       : '<span class="' + izq + '" title="' + attr(this.SIN_ANULAR) + '"><button type="button" class="btn btn-ghost btn-del" disabled>' + Icon('x', '', 14) + 'Anular</button></span>';
@@ -36219,7 +36255,7 @@ const Rndc = {
     if (this.compara()) { Toast.show(this.APAGADO, 'warn'); return; }
     if (d.portal) { Toast.show('Lo hecho en la página del RNDC se anula allá.', 'warn'); return; }
     if (!this.puedeAnular()) { Toast.show(this.SIN_ANULAR, 'warn'); return; }
-    if (this.cumEstado(v) === 'ok') { Toast.show('Ya está cumplido: no se anula desde Flota.', 'warn'); return; }
+    if (this.algoCumplido(v)) { Toast.show('Ya tiene cumplido en el RNDC (o se está mandando): no se anula desde Flota.', 'warn'); return; }
     if (this.enCurso(v, d)) { Toast.show('Ese viaje se está mandando o anulando: espere a que termine.', 'warn'); return; }
     const ya = (d.manifiesto || {}).estado === 'anulado', ant = d.anular || {}, n = d.numero;
     const m = Modal.abrir({
@@ -36262,7 +36298,7 @@ const Rndc = {
     try {
       await Sincro.ahora().catch(() => {});
       const d = this.doc(v), e = d ? this.estado(v) : '';
-      if (!d || !['ok', 'anulando'].includes(e) || d.portal || this.cumEstado(v) === 'ok') {
+      if (!d || !['ok', 'anulando'].includes(e) || d.portal || this.algoCumplido(v)) {
         fin = 'nada';
         this.pasoMal(this.paso(caja, 'Revisando el viaje…'), 'Ese viaje cambió desde otro equipo: ya no está para anular. No se anuló nada.');
         return;
@@ -36369,7 +36405,9 @@ const Rndc = {
   cumValores(v) {
     const c = (this.doc(v) || {}).cumplido || {};
     if (c.datos) return Object.assign({}, c.datos);
-    const pr = this.peso(v), x = { ent: pr != null ? Rutas.kg(pr) : null, docF: hoyISO, obs: '' };
+    /* La entregada: la de la báscula; sin ella, la misma cargada (así están 21 de los 33 cumplidos de Juan que se vieron el 12/12/2026). La
+       entrega de los documentos no la sabe Flota: queda vacía para escribirla (en los de Juan nunca fue el día en que se hizo el cumplido) */
+    const pr = this.peso(v), kg = this.valores(v).kg, x = { ent: pr != null ? Rutas.kg(pr) : kg != null ? Math.round(+kg) : null, docF: '', obs: '' };
     this.HORAS.forEach(([k]) => { const z = this.tiempo(v, k) || {}; x[k + 'F'] = z.f || ''; x[k + 'H'] = z.h || ''; });
     return x;
   },
@@ -36419,7 +36457,11 @@ const Rndc = {
       UI.kpi({ label: 'Con error', valor: n('error'), icono: 'warn', color: 'var(--dang-500)', vcolor: n('error') ? 'var(--dang-500)' : '', act: 'rnVerCum', v: 'error',
         meta: n('error') ? 'El RNDC no los recibió: revisar y mandar otra vez' : 'Ninguno' }) +
       UI.kpi({ label: 'Cumplidos', valor: n('ok'), icono: 'check', color: 'var(--ok-500)', act: 'rnVerCum', v: 'hechos', meta: 'Con el radicado de los dos cumplidos' }) + '</div>';
-    const tool = '<div class="toolbar rt-tool"><span class="tb-spacer"></span><div class="seg">' +
+    /* «Revisar en el RNDC»: trae los cumplidos que se hicieron en la página del RNDC */
+    const rev = this.compara() || !this.CUMPLIR || !todos.length ? '' : '<button type="button" class="btn btn-sm" data-act="rnRevisarCum"' +
+      (this.puedeComparar() ? '' : ' disabled title="Necesita el permiso de configurar"') + '>' + Icon('refresh', '', 13) + 'Revisar en el RNDC</button>' +
+      '<span class="txt-3 fs12 rn-rev-t">Trae los que ya se cumplieron en la página del RNDC</span>';
+    const tool = '<div class="toolbar rt-tool">' + rev + '<span class="tb-spacer"></span><div class="seg">' +
       [['pend', 'Por cumplir', todos.length - n('ok')], ['error', 'Con error', n('error')], ['hechos', 'Cumplidos', n('ok')]].map(x =>
         '<button type="button" data-act="rnVerCum" data-v="' + x[0] + '" class="' + (ver === x[0] ? 'on' : '') + '">' + x[1] + '<span class="seg-n">' + x[2] + '</span></button>').join('') + '</div></div>';
     const dias = [...new Set(vs.map(v => v.fecha))].sort().reverse();
@@ -36435,14 +36477,21 @@ const Rndc = {
     const nota = this.compara() ? this.alerta('a-info', 'search', '<b>Por ahora Flota solo compara:</b> los cumplidos se siguen haciendo en la página del RNDC. ' +
       'Aquí salen los viajes que Flota encontró allá al comparar, y si ya tienen el cumplido.', 'mb16')
       : !this.CUMPLIR ? this.alerta('a-info', 'info', '<b>' + this.CUM_APAGADO + '</b> Desde Flota se mandan solo la remesa y el manifiesto.', 'mb16') : '';
-    return { titulo: 'Cumplidos', sub: 'RNDC', html: head + nota + kpis + tool + tabla };
+    return { titulo: 'Cumplidos', sub: 'RNDC', html: head + nota + kpis + this.plazoHtml() + tool + tabla };
   },
   filaCum(v) {
     const d = this.doc(v), e = this.cumEstado(v), c = d.cumplido || {}, u = Q.unidad(v.unidad), r = this.ruta(v), fin = this.tiempo(v, 'hecho');
     const x = c.datos || this.cumValores(v), nH = this.HORAS.filter(([k]) => x[k + 'F'] && x[k + 'H']).length;
-    const est = e === 'ok' ? UI.pill('ok', 'Cumplido') : e === 'error' ? UI.pill('bad', 'Rechazado') : c.datos ? '<span title="Guardado en Flota: todavía no está en el RNDC">' + UI.pill('info', 'Guardado') + '</span>'
+    const est = e === 'ok' ? UI.pill('ok', 'Cumplido') : e === 'error' ? UI.pill('bad', 'Rechazado')
+      : e === 'duda' ? '<span title="Se cortó mientras se mandaba: no se sabe si llegó">' + UI.pill('warn', '¿Llegó?') + '</span>'
+      : c.datos ? '<span title="Guardado en Flota: todavía no está en el RNDC">' + UI.pill('info', 'Guardado') + '</span>'
       : e === 'listo' ? UI.pill('warn', 'Por cumplir') : '<span title="El viaje todavía no termina en Rutas">' + UI.pill('nr', (Rutas.ESTADOS[v.estado] || ['En viaje'])[0]) + '</span>';
-    const b = e === 'ok' || this.compara() || !this.CUMPLIR ? ['Ver', 'btn-ghost'] : e === 'error' ? ['Revisar', ''] : e === 'listo' ? [c.datos ? 'Seguir' : 'Cumplir', 'btn-primary'] : ['Ver', 'btn-ghost'];
+    /* Hasta cuándo hay para cumplirlo (5 días hábiles desde que descargó) o, si ya está, de dónde salió */
+    const pz = e === 'ok' ? null : this.plazoCum(v), manana = Rutas.mas(hoyISO, 1);
+    const plazo = e === 'ok' ? '<div class="rn-sub">' + (c.portal ? 'En la página del RNDC' : 'Desde Flota') + '</div>'
+      : !pz ? '' : hoyISO > pz ? '<div class="rn-sub rn-tarde">' + Icon('warn', '', 11) + 'Atrasado: venció el ' + esc(this.diaTxt(pz)) + '</div>'
+      : '<div class="rn-sub' + (pz <= manana ? ' rn-pronto' : '') + '">' + (pz === hoyISO ? 'Vence hoy' : pz === manana ? 'Vence mañana' : 'Hasta el ' + esc(this.diaTxt(pz))) + '</div>';
+    const b = e === 'ok' || this.compara() || !this.CUMPLIR ? ['Ver', 'btn-ghost'] : e === 'error' || e === 'duda' ? ['Revisar', ''] : e === 'listo' ? [c.datos ? 'Seguir' : 'Cumplir', 'btn-primary'] : ['Ver', 'btn-ghost'];
     const hace = fin ? Math.round((Fecha.parse(hoyISO) - Fecha.parse(fin.f)) / 864e5) : null;
     return '<tr class="row-click" data-act="rnCumplir" data-v="' + attr(v.id) + '">' +
       '<td class="rn-num">' + esc(d.numero) + '</td>' +
@@ -36453,19 +36502,19 @@ const Rndc = {
         : '<span class="txt-3">Todavía no</span>') + '</td>' +
       '<td class="num rn-hc">' + (x.ent ? esc(Rutas.miles(x.ent) + ' kg') : '<span class="txt-3">—</span>') + '</td>' +
       '<td class="rn-hc">' + (nH === 6 ? '<span class="rn-seis">' + Icon('check', '', 12) + '6 de 6</span>' : '<span class="rn-falta" title="Las que faltan se escriben en el cumplido">' + nH + ' de 6</span>') + '</td>' +
-      '<td>' + est + '</td>' +
+      '<td><div class="rn-est">' + est + plazo + '</div></td>' +
       '<td class="tr"><button type="button" class="btn btn-sm ' + b[1] + '" data-act="rnCumplir" data-v="' + attr(v.id) + '">' + b[0] + '</button></td></tr>';
   },
   abrirCumplido(id) {
     const v = Rutas.viaje(id), d = v && this.doc(v);
     if (!v || !d || this.estado(v) !== 'ok') { Toast.show('Ese viaje no tiene la remesa y el manifiesto en el RNDC.', 'warn'); return; }
-    const e = this.cumEstado(v), c = d.cumplido || {}, x = this.cumValores(v), quieto = e === 'ok', dis = quieto ? ' disabled' : '';
+    const e = this.cumEstado(v), c = d.cumplido || {}, x = this.cumValores(v), quieto = e === 'ok', dis = quieto ? ' disabled' : '', disR = quieto || (c.remesa || {}).estado === 'ok' ? ' disabled' : '';
     const u = Q.unidad(v.unidad), rem = u && u.remolque ? Q.unidad(u.remolque) : null, r = this.ruta(v), co = Rutas.conductor(v), ter = Q.tercero(u), cfg = this.cfg();
     const pillC = p => { const z = c[p] || {}; return z.estado === 'ok' ? UI.pill('ok', 'En el RNDC') : z.estado === 'error' ? UI.pill('bad', 'Rechazado') : c.datos ? UI.pill('info', 'Guardado') : UI.pill('nr', 'Sin hacer'); };
     const hora = h => {
       const k = h[0], f = x[k + 'F'], hh = x[k + 'H'];
-      return '<div class="rn-hora"><label for="ck_' + k + 'F">' + h[1] + '</label><div class="rn-fh"><input class="inp" type="date" id="ck_' + k + 'F" value="' + attr(f || '') + '"' + dis + '>' +
-        '<input class="inp" type="time" id="ck_' + k + 'H" value="' + attr(hh || '') + '" aria-label="' + attr('Hora de ' + h[2]) + '"' + dis + '></div>' +
+      return '<div class="rn-hora"><label for="ck_' + k + 'F">' + h[1] + '</label><div class="rn-fh"><input class="inp" type="date" id="ck_' + k + 'F" value="' + attr(f || '') + '"' + disR + '>' +
+        '<input class="inp" type="time" id="ck_' + k + 'H" value="' + attr(hh || '') + '" aria-label="' + attr('Hora de ' + h[2]) + '"' + disR + '></div>' +
         '<small id="ckDe_' + k + '">' + this.deHora(v, k, f, hh) + '</small></div>';
     };
     const grupo = (t, ic, xs) => '<div class="rn-horas-c"><div class="rn-horas-t">' + Icon(ic, '', 13) + t + '</div>' + xs.map(hora).join('') + '</div>';
@@ -36475,6 +36524,8 @@ const Rndc = {
       (c.portal ? ' Lo de aquí abajo es lo que Flota habría puesto.' : ''));
     else if (this.compara()) alerta = this.alerta('a-info', 'search', '<b>Por ahora Flota solo compara:</b> el cumplido se hace en la página del RNDC. Lo de aquí abajo es lo que Flota pondría.');
     else if (!this.CUMPLIR) alerta = this.alerta('a-info', 'info', '<b>Por ahora el cumplido se hace en la página del RNDC.</b> Lo de aquí abajo es lo que Flota pondría.');
+    else if (e === 'duda') alerta = this.alerta('a-warn', 'warn', '<b>Se cortó mientras se mandaba: no se sabe si el cumplido llegó al RNDC.</b> Use «Mandar otra vez»: ' +
+      'Flota primero le pregunta al RNDC si ya lo tiene y, si está, lo toma sin mandarlo de nuevo.');
     else if (e === 'error') {
       const p = (c.remesa || {}).estado === 'error' ? 'remesa' : 'manifiesto';
       alerta = '<div class="alert a-err mb12">' + Icon('warn') + '<div><b>El RNDC no recibió el cumplido ' + (p === 'remesa' ? 'de la remesa' : 'del manifiesto') + '.</b> Contestó: «' + esc(c[p].msg) + '»<br>' +
@@ -36496,19 +36547,21 @@ const Rndc = {
     const kgR = this.valores(v).kg;
     const secRem = '<div class="rn-sec">' + this.secH('file', 'Cumplido de la remesa', 'Lo que se entregó y cuándo', '<span id="ckPillR">' + pillC('remesa') + '</span>') +
       '<div class="row rn-campos">' + this.campo('Cantidad cargada (kg)', '<div class="inp inp-fijo"><span>' + esc(kgR != null ? Rutas.miles(kgR) : '—') + '</span>' + Icon('lock', '', 13) + '</div>', 'La de la remesa') +
-        this.campo('Cantidad entregada (kg)', '<input class="inp" id="ckEnt" inputmode="numeric" autocomplete="off" value="' + attr(x.ent != null ? Rutas.miles(x.ent) : '') + '"' + dis + '>',
+        this.campo('Cantidad entregada (kg)', '<input class="inp" id="ckEnt" inputmode="numeric" autocomplete="off" value="' + attr(x.ent != null ? Rutas.miles(x.ent) : '') + '"' + disR + '>',
           this.peso(v) != null ? (this.pesoApp(v) ? 'La de la báscula: la puso el conductor' : 'La de la báscula')
-            : this.pesoApp(v) ? 'La que puso el conductor no se usa todavía: escríbala' : 'No hay peso de báscula en Rutas: escríbala') +
+            : this.pesoApp(v) ? 'La del conductor no se usa todavía: va la cargada. Cámbiela si se entregó otra' : 'Sin peso de báscula en Rutas: va la cargada. Cámbiela si se entregó otra') +
         '<div class="field rn-f2"></div></div>' +
       '<div class="rn-horas">' + grupo('En el cargue', 'upload', this.HORAS.slice(0, 3)) + grupo('En el descargue', 'download', this.HORAS.slice(3)) + '</div>' +
-      '<div class="rn-hint">' + (cfg.app ? 'Salen de los estados del viaje en Rutas. Si alguna no cuadra, cámbiela aquí: en Rutas se queda como está.'
+      '<div class="rn-hint">' + (disR && !quieto ? 'El cumplido de la remesa ya está en el RNDC: esto ya no se cambia.' : cfg.app ? 'Salen de los estados del viaje en Rutas. Si alguna no cuadra, cámbiela aquí: en Rutas se queda como está.'
         : 'Salen de lo que se pone en Rutas desde la plataforma (lo de la app de los conductores no se usa todavía). Si alguna falta o no cuadra, escríbala aquí: en Rutas se queda como está.') +
       '</div></div>';
-    const ds = this.valores(v), k = this.cuenta(ds);
+    const ds = this.valores(v), k = this.cuenta(ds), rtC = this.reteCum(v);
     const secMan = '<div class="rn-sec">' + this.secH('clipboard', 'Cumplido del manifiesto', 'La entrega de los documentos', '<span id="ckPillM">' + pillC('manifiesto') + '</span>') +
       '<div class="row rn-campos">' + this.campo('Tipo de cumplido', '<div class="inp inp-fijo"><span>Normal</span>' + Icon('lock', '', 13) + '</div>', 'Llegó y entregó la carga') +
-        this.campo('Entrega de los documentos', '<input class="inp" type="date" id="ckDoc" value="' + attr(x.docF || '') + '"' + dis + '>', 'El día que el conductor los entregó') +
-        '<div class="field rn-f2"></div></div>' +
+        this.campo('Entrega de los documentos', '<input class="inp" type="date" id="ckDoc" value="' + attr(x.docF || '') + '"' + dis + '>', 'El día que el conductor los entregó en la oficina') +
+        this.campo('Retención en la fuente', '<div class="inp inp-fijo"><span>' + (rtC == null ? '<span class="txt-3">La del RNDC</span>' : esc(Money.format(+rtC || 0))) + '</span>' +
+          Icon('lock', '', 13) + '</div>', !ter ? 'Camión propio: sin flete' : rtC == null ? 'La del manifiesto: se trae del RNDC al cumplirlo' : 'La del manifiesto') + '</div>' +
+      '<div class="rn-hint rn-hint0">Van en $ 0: los valores adicionales (por horas de cargue y de descargue, y al flete), el descuento y el sobreanticipo.</div>' +
       this.campo('Observaciones <span class="txt-3">(opcional)</span>', '<input class="inp" id="ckObs" autocomplete="off" value="' + attr(x.obs || '') + '"' + dis + '>', '', ter && ds.flete ? '' : 'mb0') +
       (ter && ds.flete ? this.alerta('a-info', 'pesos', '<b>Camión de un tercero:</b> el saldo de ' + esc(Money.format(k.saldo)) + ' se le paga en ' + esc(cfg.pagoMun || '—') +
         (ds.pagoF ? ' el ' + esc(Rutas.dia(ds.pagoF)) : '') + ', como dice el manifiesto.', 'mb0') : '') + '</div>';
@@ -36516,7 +36569,7 @@ const Rndc = {
     const pie = quieto ? '<button type="button" class="btn" data-act="cerrarModal">Cerrar</button>'
       : '<span class="txt-3 fs12 mf-left" id="ckCambios" hidden>Hay cambios sin guardar</span><button type="button" class="btn" data-act="cerrarModal">Cancelar</button>' +
         '<button type="button" class="btn" data-act="rnGuardarCum" disabled' + (edita ? '' : ' title="Guardar necesita el permiso de editar"') + '>' + Icon('save', '', 14) + 'Guardar</button>' +
-        '<button type="button" class="btn btn-primary" data-act="rnMandarCum">' + Icon('send', '', 14) + (e === 'error' ? 'Mandar otra vez' : 'Cumplir en el RNDC') + '</button>';
+        '<button type="button" class="btn btn-primary" data-act="rnMandarCum">' + Icon('send', '', 14) + (e === 'error' || e === 'duda' ? 'Mandar otra vez' : 'Cumplir en el RNDC') + '</button>';
     const m = Modal.abrir({
       titulo: 'Cumplido · ' + Rutas.placa(v.unidad) + ' · ' + Rutas.diaSem(v.fecha).toLowerCase() + ' ' + Rutas.dia(v.fecha),
       sub: esc((r ? this.nombreRuta(r) : 'Sin ruta') + ' · Nº ' + d.numero), ancho: 'wide m-hoja', sinFoco: true,
@@ -36545,6 +36598,7 @@ const Rndc = {
     m.addEventListener('input', ev => { if (ev.target.id === 'ckEnt') Rutas.kgFormatear(ev.target); revisar(); });
     m.addEventListener('change', revisar);
     revisar();
+    return m;
   },
   guardarCum(el) {
     const m = el.closest('.modal-bd'), v = m && Rutas.viaje(m._id), d = v && this.doc(v);
@@ -36556,7 +36610,268 @@ const Rndc = {
     Router.pintar(true);
     Toast.show('Guardado en Flota. Todavía no está en el RNDC.');
   },
-  mandarCum() { Toast.show(this.compara() ? this.APAGADO : this.CUM_APAGADO, 'warn'); },
+  /* «Cumplir en el RNDC» en la ventana del cumplido: primero, la ventana con todo lo que va (como «Mandar al RNDC» en la del viaje) */
+  async mandarCum(el) {
+    const m = el.closest('.modal-bd'), v = m && Rutas.viaje(m._id), d = v && this.doc(v);
+    if (!v || !d || el.disabled || m._mandando || m._trayendo) return;
+    if (this.compara()) { Toast.show(this.APAGADO, 'warn'); return; }
+    if (!this.CUMPLIR) { Toast.show(this.CUM_APAGADO, 'warn'); return; }
+    if (!this.puedeMandar()) { Toast.show('Cumplir en el RNDC necesita el permiso de configurar.', 'warn'); return; }
+    if (this._enviando.has(v.id)) { Toast.show('Ese viaje se está mandando: espere a que termine.', 'warn'); return; }
+    if (this.estado(v) !== 'ok') { Toast.show('Ese viaje no tiene la remesa y el manifiesto en el RNDC.', 'warn'); return; }
+    const x = this.leerCum(m), f = this.faltanCum(x);
+    if (f.length) { Toast.show('Para cumplirlo ' + esc(this.falta(f)) + '.', 'warn'); return; }
+    /* El manifiesto de un tercero hecho en la página del RNDC: su retención se le pide al RNDC (ver, solo ese dato), para que el cumplido
+       lleve la misma */
+    let rete = this.reteCum(v);
+    if (rete == null) {
+      const txt = el.innerHTML;
+      m._trayendo = true;
+      el.disabled = true;
+      el.innerHTML = '<span class="spin"></span>Trayendo la retención del manifiesto…';
+      try {
+        const j = await this.pedir({ accion: 'ver', nit: this.dig(this.cfg().nit), proceso: '4', numero: d.numero, variables: ['RETENCIONFUENTEMANIFIESTO'] });
+        const docs = j.encontrado ? j.documentos || [] : [];
+        rete = docs.length === 1 ? this.num(docs[0].retencionfuentemanifiesto) : null;
+        if (rete == null) Toast.show('El RNDC no trajo la retención del manifiesto ' + esc(d.numero) + '. Vuelva a intentarlo en un rato.', 'warn');
+      } catch (e) { Toast.show('No se pudo traer del RNDC la retención del manifiesto: ' + esc(this.errorTxt(e)), 'warn'); }
+      finally { m._trayendo = false; el.disabled = false; el.innerHTML = txt; }
+      if (rete == null || !m.isConnected) return;
+    }
+    const soloMan = ((d.cumplido || {}).remesa || {}).estado === 'ok', a = this.armarCum(v, d, x, rete), r = this.ruta(v);
+    const cm = Modal.abrir({
+      titulo: soloMan ? 'Cumplir el manifiesto ' + d.numero : 'Cumplir la remesa y el manifiesto ' + d.numero,
+      sub: esc(Rutas.placa(v.unidad) + ' · ' + Rutas.diaSem(v.fecha).toLowerCase() + ' ' + Rutas.dia(v.fecha) + (r ? ' · ' + this.nombreRuta(r) : '')),
+      ancho: 'wide m-hoja', sinFoco: true,
+      cuerpo: '<div class="rn-va-top">' + Icon('send', '', 15) + '<span>' + (soloMan ? 'Va solo el cumplido del manifiesto <b>' + esc(d.numero) + '</b>: el de la remesa ya está en el RNDC.'
+          : 'Van los dos cumplidos del <b>' + esc(d.numero) + '</b>: primero el de la remesa y, si queda, el del manifiesto.') +
+        ' Esto queda en el RNDC de verdad y lo cumplido no se anula desde Flota: revíselo antes de mandarlo.</span></div>' +
+        this.avisosHtml(this.avisosCum(v, x), 'Antes de cumplirlo, revise:', 'Si está bien así, puede cumplirlo igual.') + this.cumArmadoHtml(v, a, soloMan),
+      pie: '<span class="txt-3 fs12 mf-left">Lo cumplido no se anula desde Flota</span><button type="button" class="btn" data-act="cerrarModal">Volver</button>' +
+        '<button type="button" class="btn btn-primary" data-act="rnCumplirYa">' + Icon('send', '', 14) + (soloMan ? 'Cumplir el manifiesto' : 'Cumplirlos en el RNDC') + '</button>'
+    });
+    Object.assign(cm, { _rn: 'cumplir', _viaje: m, _id: v.id, _x: x, _a: a, _solo: soloMan });
+  },
+  /* Lo que va en los dos cumplidos (procesos 5 y 6), con los nombres del RNDC y como los hace Juan en la página (lo visto el 17/12/2026:
+     siempre «C», cumplido normal, en kilogramos, y con los valores adicionales, el descuento y el sobreanticipo en 0) */
+  armarCum(v, d, x, rete) {
+    const n = d.numero, nit = this.dig(this.cfg().nit), kg = this.valores(v).kg;
+    const dmy = f => (/^\d{4}-\d{2}-\d{2}$/.test(f || '') ? f.slice(8, 10) + '/' + f.slice(5, 7) + '/' + f.slice(0, 4) : '');
+    const R = { NUMNITEMPRESATRANSPORTE: nit, CONSECUTIVOREMESA: n, TIPOCUMPLIDOREMESA: 'C', CANTIDADCARGADA: kg != null ? String(Math.round(+kg)) : '',
+      CANTIDADENTREGADA: x.ent != null ? String(Math.round(+x.ent)) : '', UNIDADMEDIDACAPACIDAD: '1' };
+    [['sitio', 'FECHALLEGADACARGUE', 'HORALLEGADACARGUEREMESA'], ['cargando', 'FECHAENTRADACARGUE', 'HORAENTRADACARGUEREMESA'],
+      ['carg', 'FECHASALIDACARGUE', 'HORASALIDACARGUEREMESA'], ['destino', 'FECHALLEGADADESCARGUE', 'HORALLEGADADESCARGUECUMPLIDO'],
+      ['desc', 'FECHAENTRADADESCARGUE', 'HORAENTRADADESCARGUECUMPLIDO'], ['hecho', 'FECHASALIDADESCARGUE', 'HORASALIDADESCARGUECUMPLIDO']]
+      .forEach(([k, f, h]) => { R[f] = dmy(x[k + 'F']); R[h] = x[k + 'H'] || ''; });
+    const M = { NUMNITEMPRESATRANSPORTE: nit, NUMMANIFIESTOCARGA: n, TIPOCUMPLIDOMANIFIESTO: 'C', FECHAENTREGADOCUMENTOS: dmy(x.docF),
+      VALORADICIONALHORASCARGUE: '0', VALORADICIONALHORASDESCARGUE: '0', VALORADICIONALFLETE: '0', VALORDESCUENTOFLETE: '0', VALORSOBREANTICIPO: '0',
+      RETENCIONFUENTEMANIFIESTO: String(Math.round(+rete || 0)), OBSERVACIONES: x.obs || '' };
+    const limpio = o => { Object.keys(o).forEach(z => { const t = this.latin(o[z], 250); if (t === '') delete o[z]; else o[z] = t; }); return o; };
+    return { rem: limpio(R), man: limpio(M) };
+  },
+  /* La retención en la fuente del cumplido del manifiesto: la misma del manifiesto (así están los de Juan: 9 de 9, vistos el 17/12/2026).
+     En los camiones propios, 0. Si el manifiesto de un tercero se hizo en la página del RNDC, Flota no la sabe: null (se le pide al RNDC
+     al cumplirlo) */
+  reteCum(v) {
+    if (!Q.tercero(Q.unidad(v.unidad))) return '0';
+    const d = this.doc(v);
+    return d && this.deFlota(d, 'manifiesto') ? String(this.loMandado(v, d, 'manifiesto').RETENCIONFUENTEMANIFIESTO || '0') : null;
+  },
+  /* Lo que va, en palabras: los dos cumplidos, uno al lado del otro. Sale de lo armado (armarCum), no de la ventana */
+  cumArmadoHtml(v, a, soloMan) {
+    const R = a.rem, M = a.man, fila = (t, b, s, cls) => '<div class="rn-va-f' + (cls ? ' ' + cls : '') + '"><span>' + t + '</span><b>' + b + (s ? '<small>' + s + '</small>' : '') + '</b></div>';
+    const iso = f => String(f || '').split('/').reverse().join('-'), dia = f => f ? Rutas.diaSem(iso(f)).toLowerCase() + ' ' + Rutas.dia(iso(f)) : '—';
+    const cu = (f, h) => esc(dia(f) + ' · ' + this.horaTxt(h));
+    const kgC = +R.CANTIDADCARGADA || 0, kgE = +R.CANTIDADENTREGADA || 0, dif = kgC - kgE;
+    const rem = soloMan ? '' : '<div class="rn-va-c"><div class="rn-va-h">' + Icon('file', '', 15) + '<span>Cumplido de la remesa</span><span class="rn-num">' + esc(R.CONSECUTIVOREMESA) + '</span></div>' +
+      fila('Tipo', 'Normal', 'Se entregó la carga') +
+      fila('Entregó', esc(Rutas.miles(kgE) + ' kg'), esc('De ' + Rutas.miles(kgC) + ' kg cargados' + (dif ? ': ' + Rutas.miles(Math.abs(dif)) + ' kg ' + (dif > 0 ? 'menos' : 'más') : ', los mismos'))) +
+      fila('Llegó al cargue', cu(R.FECHALLEGADACARGUE, R.HORALLEGADACARGUEREMESA)) + fila('Entró a cargar', cu(R.FECHAENTRADACARGUE, R.HORAENTRADACARGUEREMESA)) +
+      fila('Salió cargado', cu(R.FECHASALIDACARGUE, R.HORASALIDACARGUEREMESA)) + fila('Llegó a descargar', cu(R.FECHALLEGADADESCARGUE, R.HORALLEGADADESCARGUECUMPLIDO)) +
+      fila('Entró a descargar', cu(R.FECHAENTRADADESCARGUE, R.HORAENTRADADESCARGUECUMPLIDO)) + fila('Salió descargado', cu(R.FECHASALIDADESCARGUE, R.HORASALIDADESCARGUECUMPLIDO)) + '</div>';
+    const man = '<div class="rn-va-c"><div class="rn-va-h">' + Icon('clipboard', '', 15) + '<span>Cumplido del manifiesto</span><span class="rn-num">' + esc(M.NUMMANIFIESTOCARGA) + '</span></div>' +
+      fila('Tipo', 'Normal', 'El viaje se hizo como dice el manifiesto') +
+      fila('Documentos', esc(dia(M.FECHAENTREGADOCUMENTOS).replace(/^./, z => z.toUpperCase())), 'El día que el conductor los entregó') +
+      fila('Retención', esc(Money.format(+M.RETENCIONFUENTEMANIFIESTO || 0)), Q.tercero(Q.unidad(v.unidad)) ? 'En la fuente: la del manifiesto' : 'Camión propio: sin flete') +
+      fila('Adicionales', '$ 0', 'Ni por horas de cargue o de descargue, ni al flete') +
+      fila('Descuentos', '$ 0', 'Ni descuento ni sobreanticipo') +
+      (M.OBSERVACIONES ? fila('Observaciones', esc(M.OBSERVACIONES)) : fila('Observaciones', 'Ninguna', '', 'rn-va-no')) + '</div>';
+    return '<div class="rn-va">' + rem + man + '</div>';
+  },
+  cumplirYa(el) {
+    const cm = el.closest('.modal-bd');
+    if (!cm || el.disabled || cm._rn !== 'cumplir') return;
+    el.disabled = true;
+    const m = cm._viaje, v = Rutas.viaje(cm._id);
+    Modal.cerrar(cm);
+    if (!v || !m || !m.isConnected) { Toast.show('Se cerró la ventana del cumplido: no se mandó nada.', 'warn'); return; }
+    this.cumplir(m, v, cm._x, cm._a, cm._solo);
+  },
+  /* Los pasos, en la ventana del cumplido: primero el de la remesa y, si quedó, el del manifiesto (el RNDC no recibe el del manifiesto sin
+     el de su remesa). Al final la ventana se abre otra vez con su estado */
+  async cumplir(m, v, x, a, soloMan) {
+    const caja = $('#ckPasos', m), d = this.doc(v), n = d.numero, de = p => (p === 'remesa' ? 'de la remesa ' : 'del manifiesto ') + n;
+    m._mandando = true;
+    this._enviando.add(v.id);
+    $$('[data-act="rnMandarCum"], [data-act="rnGuardarCum"]', m).forEach(b => { b.disabled = true; });
+    caja.innerHTML = '';
+    let fin = '';
+    Sincro.trabajos++;
+    try {
+      /* Lo que se escribió queda con el viaje antes de mandarlo: si algo falla, no se pierde */
+      d.cumplido = Object.assign({}, d.cumplido, { datos: x, f: this.ahora() });
+      for (const p of soloMan ? ['manifiesto'] : ['remesa', 'manifiesto']) {
+        const li = this.paso(caja, 'Mandando el cumplido ' + de(p) + '…');
+        const r = await this.cumplirParte(d, v, p, p === 'remesa' ? a.rem : a.man);
+        if (r.ok) {
+          this.pasoOk(li, (r.ya ? 'El cumplido ' + de(p) + ' ya estaba en el RNDC: Flota lo tomó' : 'Cumplido ' + de(p) + ' recibido') + ' · radicado ' + r.radicado);
+          fin = 'ok';
+          continue;
+        }
+        fin = r.como;
+        if (r.como === 'rechazo') this.pasoMal(li, 'El RNDC no recibió el cumplido ' + de(p) + ': «' + r.msg + '»' + (p === 'remesa' ? '. El del manifiesto no se mandó: va después.' : ''));
+        else if (r.como === 'duda') this.pasoMal(li, 'Se cortó mientras se mandaba el cumplido ' + de(p) + ': no se sabe si llegó. Use «Mandar otra vez».');
+        else this.pasoMal(li, 'No se mandó el cumplido ' + de(p) + ': ' + String(r.msg || '').replace(/\.$/, '') + '.');
+        break;
+      }
+    } finally {
+      Sincro.trabajos--;
+      this._enviando.delete(v.id);
+      m._mandando = false;
+      Sincro.tocar();
+      Router.pintar(true);
+      this.reabrirCum(m, v);
+      const pl = Rutas.placa(v.unidad);
+      if (fin === 'ok') Toast.show('Cumplidos del ' + esc(n) + ' en el RNDC (' + esc(pl) + ').');
+      else if (fin === 'rechazo') Toast.show('El RNDC no recibió todo el cumplido de ' + esc(pl) + ': revise la ventana.', 'warn');
+      else if (fin === 'duda') Toast.show('No se sabe si llegó al RNDC el cumplido de ' + esc(pl) + ': use «Mandar otra vez».', 'warn');
+    }
+  },
+  /* La ventana del cumplido otra vez, con su estado nuevo y con los pasos de lo que se hizo */
+  reabrirCum(m, v) {
+    if (!m || !m.isConnected) return;
+    const pasos = $('#ckPasos', m).innerHTML;
+    Modal.cerrar(m);
+    const m2 = this.abrirCumplido(v.id), c = m2 && $('#ckPasos', m2);
+    if (c && pasos) { c.innerHTML = pasos; c.hidden = false; }
+  },
+  /* Un cumplido (el de la remesa o el del manifiesto) por la función: antes queda «cumpliendo» en la nube (la función lo revisa, como el
+     número apartado al mandar). Lo que contestó queda en d, y d sube ya a la nube. Devuelve { ok, radicado, ya } o { ok: false, como, msg }:
+     «rechazo» (el RNDC no lo recibió), «duda» (se cortó: no se sabe si llegó) o «nada» (no salió) */
+  async cumplirParte(d, v, p, vars) {
+    const n = d.numero, cfg = this.cfg(), guardar = () => this.conSincro(() => this.subirFila(d)).catch(() => Sincro.tocar());
+    const c = d.cumplido = Object.assign({}, d.cumplido), antes = c[p] || null;
+    if ((c[p] || {}).estado !== 'cumpliendo') {
+      c[p] = { estado: 'cumpliendo', f: this.ahora() };
+      try { await this.conSincro(() => this.subirFila(d)); }
+      catch (e) {
+        if (antes) c[p] = antes; else delete c[p];
+        return { ok: false, como: 'nada', msg: 'no se pudo guardar en la nube (' + (e.red ? 'no hay conexión' : e.message || 'error') + ')' };
+      }
+    }
+    let j = null, e = null;
+    try { j = await this.pedir({ accion: 'cumplir', nit: this.dig(cfg.nit), numero: n, viaje: v.id, parte: p, variables: vars }); }
+    catch (z) { e = z; j = z.j || null; }
+    const k = e ? e.codigo : null, t = this.ahora(), de = (p === 'remesa' ? 'de la remesa ' : 'del manifiesto ') + n;
+    let r;
+    d.hist = d.hist || [];
+    if (!e && j && j.radicado) {
+      const rad = String(j.radicado);
+      c[p] = { estado: 'ok', radicado: rad, f: t };
+      c.f = t;
+      d.hist.push({ f: t, p: 'cumplido', parte: p, ok: true, rad, n, t: (j.ya ? 'El cumplido ' + de + ' ya estaba en el RNDC: Flota lo tomó' : 'Cumplido ' + de + ' recibido') + ' · radicado ' + rad });
+      r = { ok: true, radicado: rad, ya: Boolean(j.ya) };
+    } else if (k === 'rechazado') {
+      const msg = String((j && j.msg) || 'sin explicación').slice(0, 400);
+      c[p] = { estado: 'error', msg, f: t };
+      d.hist.push({ f: t, p: 'cumplido', parte: p, ok: false, msg, n, t: 'Cumplido ' + de + ' rechazado: «' + msg + '»' });
+      r = { ok: false, como: 'rechazo', msg };
+    } else if (!this.noSalio(k)) {
+      /* No se sabe si llegó: queda «cumpliendo»; al mandarlo otra vez, la función primero le pregunta al RNDC */
+      r = { ok: false, como: 'duda' };
+    } else {
+      if (antes) c[p] = antes; else delete c[p];
+      r = { ok: false, como: 'nada', codigo: k, msg: k === 'accion_invalida' ? 'falta publicar en Supabase la versión nueva de la función flota-rndc (la v3.3, la de los cumplidos)'
+        : this.errorTxt(e || { codigo: 'sin_radicado', j }) };
+    }
+    await guardar();
+    return r;
+  },
+  /* «Revisar en el RNDC» (en «Cumplidos»): le pregunta al RNDC (comparar: solo consultas) por los cumplidos de los viajes que en Flota siguen
+     por cumplir, desde el más viejo hasta hoy. Los que ya están allá (se hicieron en la página del RNDC) quedan como cumplidos. Lo que Flota
+     mandó, o se está mandando, no se toca */
+  MAX_REV: 115,
+  async revisarCum(el) {
+    if (el.disabled || this._comparando) return;
+    if (!this.puedeComparar()) { Toast.show('Revisar en el RNDC necesita el permiso de configurar.', 'warn'); return; }
+    const vs = Datos.viajes.filter(v => this.porCumplir(v) && this.doc(v).numero && !this._enviando.has(v.id));
+    if (!vs.length) { Toast.show('No hay viajes por cumplir.'); return; }
+    const primero = vs.map(v => v.fecha).sort()[0], desde = [Rutas.mas(primero, -3), Rutas.mas(hoyISO, -this.MAX_REV)].sort().pop();
+    const txt = el.innerHTML;
+    this._comparando = true;
+    el.disabled = true;
+    el.innerHTML = '<span class="spin"></span>Revisando…';
+    let j = null;
+    try { j = await this.pedir({ accion: 'comparar', nit: this.cfg().nit, desde, hasta: hoyISO, cumplidosHasta: hoyISO }); }
+    catch (e) { Toast.show(this.errorTxt(e), 'warn'); }
+    finally { this._comparando = false; el.disabled = false; el.innerHTML = txt; }
+    if (!j) return;
+    const P = j.procesos || {};
+    if (!['5', '6'].every(p => P[p] && P[p].ok)) { Toast.show('El RNDC no mandó los cumplidos. No se cambió nada: vuelva a intentarlo en un rato.', 'warn'); return; }
+    const por = new Map(this.registros(j).regs.map(g => [g.numero, g]));
+    let k = 0;
+    /* Los viajes se leen otra vez: mientras tanto pudo llegar algo de otro equipo */
+    Datos.viajes.filter(v => this.porCumplir(v) && !this._enviando.has(v.id)).forEach(v => {
+      const d = this.doc(v), g = d && por.get(String(d.numero));
+      if (g && (g.cumR || g.cumM) && this.ponerCumplidos(d, g)) k++;
+    });
+    if (k) { Sincro.tocar(); Router.pintar(true); }
+    Toast.show(k ? Rutas.pl(k, 'viaje ya estaba cumplido', 'viajes ya estaban cumplidos') + ' en la página del RNDC: ' + (k === 1 ? 'quedó como cumplido' : 'quedaron como cumplidos') + ' en Flota.'
+      : vs.length === 1 ? 'El viaje por cumplir no está cumplido en la página del RNDC.'
+      : 'Ninguno de los ' + Rutas.pl(vs.length, 'viaje', 'viajes') + ' por cumplir está cumplido en la página del RNDC.');
+  },
+  /* Los cumplidos que el RNDC tiene de d (g: con cumR y cumM) y Flota no: quedan como hechos en la página. Dice si cambió algo */
+  ponerCumplidos(d, g) {
+    const c = d.cumplido = Object.assign({}, d.cumplido), parte = x => ({ estado: 'ok', radicado: String(x.ingresoid || ''), f: this.fh(x.fechaing, x.fechaing) || '' });
+    let cambio = false;
+    [['remesa', g.cumR], ['manifiesto', g.cumM]].forEach(([p, x]) => {
+      if (!x || ['ok', 'cumpliendo'].includes((c[p] || {}).estado)) return;
+      c[p] = parte(x);
+      d.hist = (d.hist || []).concat({ f: c[p].f, p: 'cumplido', parte: p, ok: true, portal: true,
+        t: 'Cumplido ' + (p === 'remesa' ? 'de la remesa ' : 'del manifiesto ') + d.numero + ' hecho en la página del RNDC · radicado ' + c[p].radicado });
+      cambio = true;
+    });
+    if (!cambio) return false;
+    if (!this.cumDeFlota(d, 'remesa') && !this.cumDeFlota(d, 'manifiesto')) c.portal = true;
+    c.f = [(c.remesa || {}).f, (c.manifiesto || {}).f].filter(Boolean).sort().pop() || c.f || '';
+    return true;
+  },
+  /* Hasta cuándo hay para el cumplido (Resolución del RNDC de 2026): 5 días hábiles desde la entrega, que es la salida del descargue (sin
+     ella, la cita de descargue o, si no, el día del viaje). Después cuenta como atrasado */
+  plazoCum(v) {
+    const f = this.cumValores(v).hechoF || this.valores(v).cdF || v.fecha;
+    return /^\d{4}-\d{2}-\d{2}$/.test(f || '') ? Habiles.sumar(f, 5) : null;
+  },
+  atrasado(v) { const p = this.cumEstado(v) !== 'ok' && this.plazoCum(v); return Boolean(p) && hoyISO > p; },
+  /* Los atrasados frente a los manifiestos de los últimos 30 días: si pasan del 20 %, el RNDC no deja hacer manifiestos nuevos */
+  regla20() {
+    const desde = Rutas.mas(hoyISO, -30);
+    const man = (Datos.rndc || []).filter(d => !d.anulada && (d.manifiesto || {}).estado === 'ok' && String(d.manifiesto.f || d.fechaViaje || '').slice(0, 10) >= desde).length;
+    const atr = Datos.viajes.filter(v => this.estado(v) === 'ok' && this.atrasado(v)).length;
+    return { man, atr, pct: man ? Math.round(atr / man * 100) : 0 };
+  },
+  plazoHtml() {
+    const r = this.regla20();
+    if (!r.man) return '';
+    const cls = r.pct >= 20 ? 'bad' : r.pct >= 10 ? 'warn' : 'ok';
+    return '<div class="card rn-plazo rn-plazo-' + cls + ' mb16"><div class="rn-plazo-t">' + Icon(r.atr ? 'warn' : 'check', '', 15) +
+      '<b>' + (r.atr ? Rutas.pl(r.atr, 'cumplido atrasado', 'cumplidos atrasados') : 'Ningún cumplido atrasado') + '</b><span>' +
+      esc('Son el ' + r.pct + ' % de los ' + Rutas.pl(r.man, 'manifiesto', 'manifiestos') + ' de los últimos 30 días. El tope es 20 %.') + '</span></div>' +
+      '<div class="rn-plazo-b" title="' + attr(r.pct + ' % de 20 %') + '"><i style="width:' + Math.min(100, r.pct * 5) + '%"></i></div>' +
+      '<div class="rn-plazo-s">Un cumplido se atrasa cuando pasan 5 días hábiles desde que el camión descargó. Si los atrasados pasan del 20 % de los manifiestos ' +
+      'de los últimos 30 días, el RNDC no deja hacer manifiestos nuevos.</div></div>';
+  },
+  diaTxt(f) { return Rutas.diaSem(f).slice(0, 3).toLowerCase() + ' ' + Rutas.dia(f); },
 
   /* ---------------- Datos del RNDC: lo de la empresa y lo de cada ruta ---------------- */
   conexionHtml() {
@@ -36595,7 +36910,7 @@ const Rndc = {
           /* La parte de mandar todavía no está hecha: la casilla sale apagada hasta que esté, y la prende Juan el día que él decida */
           '<div class="rn-cfg-t rn-cfg-t2">' + Icon('send', '', 15) + '<b>Mandar al RNDC</b></div>' +
           '<label class="rn-app' + (this.MANDAR && puede ? '' : ' rn-app-no') + '"><input type="checkbox" id="rcMandar"' + (c.mandar && this.MANDAR ? ' checked' : '') + (this.MANDAR && puede ? '' : ' disabled') + '>Mandar las remesas, los manifiestos y los cumplidos desde Flota</label>' +
-          '<div class="rn-hint">' + (this.MANDAR ? c.mandar ? 'Prendido: cada viaje tiene «Mandar al RNDC», que manda la remesa y el manifiesto después de que usted los revisa. Los cumplidos, por ahora, se siguen haciendo en la página del RNDC.' : 'Apagado, Flota solo compara: usted los sigue haciendo en la página del RNDC y Flota le dice si habría mandado lo mismo. Se prende el día que usted decida dar el último paso.'
+          '<div class="rn-hint">' + (this.MANDAR ? c.mandar ? 'Prendido: cada viaje tiene «Mandar al RNDC», que manda la remesa y el manifiesto después de que usted los revisa, y en «Cumplidos» se cumplen cuando el viaje termina.' : 'Apagado, Flota solo compara: usted los sigue haciendo en la página del RNDC y Flota le dice si habría mandado lo mismo. Se prende el día que usted decida dar el último paso.'
             : 'Todavía no se puede: por ahora Flota solo compara. La parte de mandar se prepara aparte y se prende el día que usted decida, cuando la comparación salga igual en varios viajes.') + '</div></div>' +
         '<div class="rn-cfg-c"><div class="rn-cfg-t">' + Icon('list', '', 15) + '<b>Numeración</b></div>' +
           this.campo('Siguiente número', num('rcSig', c.siguiente, '', ' min="1" step="1" placeholder="Se pone al comparar"'), 'El de la próxima remesa y su manifiesto, que van con el mismo número') +
@@ -37754,6 +38069,8 @@ Object.assign(Acciones, {
   rnCumplir(el) { const id = el.dataset.v; Modal.cerrarTodo(); Rndc.abrirCumplido(id); },
   rnGuardarCum(el) { Rndc.guardarCum(el); },
   rnMandarCum(el) { Rndc.mandarCum(el); },
+  rnCumplirYa(el) { Rndc.cumplirYa(el); },
+  rnRevisarCum(el) { Rndc.revisarCum(el); },
   rcGuardar(el) { Rndc.guardarCfg(el); },
   rcProbar(el) { Rndc.probar(el); }
 });
