@@ -1913,6 +1913,10 @@ html[data-theme="dark"] .plano .alerta circle{stroke:var(--surface)}
   table.tbl.tbl-mant th,table.tbl.tbl-mant td{padding-left:8px;padding-right:8px}
 }
 .tbl-mant .m-pila{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+/* En el taller y esperando repuestos (Juan, 18/12/2026): «En taller» y «Terminar» como en las demás filas y, a su lado,
+   «Esperando repuestos» en dos renglones, para que la fila no crezca ni la tabla se ensanche */
+.tbl-mant .m-pila.m-esp{display:grid;grid-template-columns:auto auto;gap:6px;justify-content:start;align-items:start}
+.tbl-mant .m-esp > .m-espb{grid-column:2;grid-row:1 / span 2;align-self:center;white-space:normal;width:min-content;line-height:1.3;border-radius:8px;padding:4px 8px}
 /* El consecutivo (Juan, 03/12/2026: «bien pequeñito»), debajo de «Correctivo» o «Preventivo». Lo pone la base al guardar (ver Numeros) */
 .tbl-mant .m-num{margin-top:4px;font-size:10.5px;line-height:1.35;letter-spacing:-.01em;color:var(--text-3);white-space:nowrap}
 .tbl-mant .m-num:empty{display:none}
@@ -8473,7 +8477,7 @@ const ExcelMant = {
   EXCEL: 'Registro manual',
   ESTADOS: { programado: 'Programado', taller: 'En el taller', cerrado: 'Terminado' },
   /* [nombre, ancho, formato] */
-  COLS: [['N.º', 14], ['Origen', 26], ['Tipo', 12], ['Estado', 13], ['Vehículo', 20], ['Clase', 20], ['Entró', 11, 'fecha'], ['Hora de entrada', 9, 'hora'],
+  COLS: [['N.º', 14], ['Origen', 26], ['Tipo', 12], ['Estado', 31], ['Vehículo', 20], ['Clase', 20], ['Entró', 11, 'fecha'], ['Hora de entrada', 9, 'hora'],
     ['Salió', 11, 'fecha'], ['Días en el taller', 9, 'entero'], ['Km u horas', 11, 'miles'], ['Partes', 18], ['Componentes', 34], ['¿Qué pasó?', 46],
     ['¿Qué se hizo?', 46], ['Repuestos (qué se compró)', 40], ['Taller', 28], ['Valor del taller', 14, 'pesos'], ['OS', 13], ['Proveedor de repuestos', 28],
     ['Valor de repuestos', 14, 'pesos'], ['OC u OP', 13], ['Factura', 14], ['Valor total', 15, 'pesos'], ['Avances', 9, 'cuenta'], ['Fotos', 7, 'cuenta'], ['Nota', 46],
@@ -8530,7 +8534,7 @@ const ExcelMant = {
     const nota = [l.partido || !v.total ? '' : 'Taller y repuestos en un solo valor', prog ? 'Cita: ' + Programado.txt(Programado.de(m), true) : '',
       Cubre.excel(m), Periodicos.excel(m), Pendiente.de(m).map(k => Pendiente.NOMBRE[k]).join(', '),
       Compras.malas(m) ? 'Tiene una orden que ya no está en Facturación o es de otro vehículo' : ''];
-    return [m.numero || m.id, this.FLOTA, m.tipo === 'preventivo' ? 'Preventivo' : 'Correctivo', Fuera.de(m) ? 'En revisión (fuera del taller)' : this.ESTADOS[m.estado] || m.estado,
+    return [m.numero || m.id, this.FLOTA, m.tipo === 'preventivo' ? 'Preventivo' : 'Correctivo', Fuera.de(m) ? 'En revisión (fuera del taller)' : m.estado === 'taller' && m.espera ? 'En el taller, esperando repuestos' : this.ESTADOS[m.estado] || m.estado,
       u ? this.vehiculo(u) : '(sin vehículo)', u ? u.clase || '' : '', m.fecha, m.horaEntrada || (prog && m.programado ? m.programado.h : '') || '',
       m.estado === 'cerrado' ? m.salida || '' : '', this.diasFx(i), this.km(m.lectura),
       (m.partes || []).map(p => (u ? Plano.nombre(u, p) : p.n || p.k)).join(', '), Comp.de(m).join(', '), m.falla || '', m.trabajo || '', items.join('; '),
@@ -18082,11 +18086,13 @@ const TallerFila = {
         (m.fotos ? '<span class="chip" title="Fotos del taller">' + Icon('image', '', 12) + m.fotos + '</span>' : '') + '</div>' +
         '<button class="btn btn-sm" data-act="' + (prev ? 'pdfPreventivo' : 'pdfCorrectivo') + '" data-m="' + attr(m.id) + '" title="' +
           (prev ? 'El PDF del preventivo' : 'El PDF del arreglo, con sus fotos') + '">' + Icon('pdf', '', 12) + 'Ver PDF</button></div></td>' +
-      '<td><div class="m-pila">' + (progr ? UI.pill('violet', 'Programado') +
+      '<td><div class="m-pila' + (enTaller && !progr && !fz && m.espera ? ' m-esp' : '') + '">' + (progr ? UI.pill('violet', 'Programado') +
         '<button class="btn btn-sm" data-act="ingresoArreglo" data-m="' + attr(m.id) + '" title="El vehículo llegó al taller">' + Icon('check', '', 12) + 'Ingresó</button>'
         : enTaller ? (fz ? '<span title="' + attr(Fuera.txt(m) + '. El caso sigue abierto') + '">' + UI.pill('info', 'En revisión') + '</span>'
-          : m.espera ? UI.pill('warn', 'Esperando repuestos') : UI.pill('bad', 'En taller')) +
-        '<button class="btn btn-sm" data-act="terminarArreglo" data-m="' + attr(m.id) + '" title="La unidad salió del taller">' + Icon('check', '', 12) + 'Terminar</button>'
+          /* Esperando repuestos sigue en el taller (Juan, 18/12/2026: «únicamente el vehículo sale del taller cuando yo le doy clic en el botón salió del taller») */
+          : UI.pill('bad', 'En taller')) +
+        '<button class="btn btn-sm" data-act="terminarArreglo" data-m="' + attr(m.id) + '" title="La unidad salió del taller">' + Icon('check', '', 12) + 'Terminar</button>' +
+        (!fz && m.espera ? '<span class="pill p-amber m-espb" title="Sigue en el taller, esperando repuestos">Esperando repuestos</span>' : '')
         /* Cerrado, sin «Editar»: la fila lo abre (Juan, 05/11/2026: «está de más») */
         : UI.pill('nr', 'Cerrado')) + '</div></td></tr>';
   }
@@ -18312,7 +18318,7 @@ const TallerBusca = {
     const t = Q.provDe(m), r = m.repMismo ? null : Q.repDe(m), partes = u ? (m.partes || []).map(x => Plano.nombre(u, x)) : [];
     return [['Fecha', this.fechaTxt(m.fecha)], ['Vehículo', this.vehiculo(u), u ? [UI.placaTxt(u)] : []], ['Conductor', cd ? cd.nombre : ''],
       ['Número', m.numero || '', m.numero ? [m.numero] : []], ['Tipo', [prev ? 'Preventivo' : 'Correctivo'].concat(m.periodicos || []).join(' · ')],
-      ['Estado', m.estado === 'taller' ? (Fuera.de(m) ? 'En revisión, fuera del taller' : m.espera ? 'Esperando repuestos' : 'En el taller') : m.estado === 'programado' ? 'Programado' : 'Cerrado'],
+      ['Estado', m.estado === 'taller' ? (Fuera.de(m) ? 'En revisión, fuera del taller' : m.espera ? 'En el taller, esperando repuestos' : 'En el taller') : m.estado === 'programado' ? 'Programado' : 'Cerrado'],
       [prev ? 'Servicio' : 'Qué pasó', m.falla || ''], ['Se hizo', m.trabajo || ''], ['Lectura', m.lectura || ''], ['Partes', partes.join(', ')],
       ['Componentes', Comp.texto(Comp.de(m))], ['Llantas', Llantas.nombres(Llantas.deArreglo(m))],
       ['Novedad', (m.novedades || []).map(n => n.t).join(' · ')],
@@ -20435,8 +20441,10 @@ Object.assign(Ventanas, {
         /* Fuera del taller con el caso abierto (ver Fuera) */
         : fz ? UI.pill('info', 'En revisión') + '<span class="txt-3 fs12">fuera del taller desde el ' + esc(Fecha.num(fz.f)) + '</span>' +
           (r.espera ? UI.pill('warn', 'Esperando repuestos') : '')
-        : (r.espera ? UI.pill('warn', 'Esperando repuestos') : UI.pill('bad', 'En el taller')) +
-          '<span class="txt-3 fs12">' + (ultMov ? 'volvió el ' + esc(Fecha.num(ultMov.f)) : dias ? dias + (dias === 1 ? ' día' : ' días') : 'desde hoy') + '</span>') + '</div>' +
+        /* Esperando repuestos sigue en el taller (Juan, 18/12/2026) */
+        : UI.pill('bad', 'En el taller') +
+          '<span class="txt-3 fs12">' + (ultMov ? 'volvió el ' + esc(Fecha.num(ultMov.f)) : dias ? dias + (dias === 1 ? ' día' : ' días') : 'desde hoy') + '</span>' +
+          (r.espera ? UI.pill('warn', 'Esperando repuestos') : '')) + '</div>' +
       /* Los días adentro y afuera, si salió alguna vez con el caso abierto */
       Fuera.barra(r) +
       MantConductor.caso(r) +
