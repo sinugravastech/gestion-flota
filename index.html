@@ -35591,6 +35591,8 @@ const Rndc = {
   pill(p, d) {
     const a = p === 'remesa' ? 'a' : 'o', x = d ? d[p] || {} : {};
     if (!d) return UI.pill('nr', 'Sin hacer');
+    /* El manifiesto que no entró al RNDC, en un viaje al que se le anuló solo la remesa */
+    if (d.anulada && p === 'manifiesto' && !d.portal && !this.manEntro(d)) return '<span title="No entró al RNDC: se anuló solo la remesa">' + UI.pill('nr', 'No entró') + '</span>';
     if (d.anulada || x.estado === 'anulado') return UI.pill('nr', 'Anulad' + a);
     if (x.estado === 'anulando') return '<span title="Se cortó mientras se anulaba: no se sabe si quedó anulad' + a + '">' + UI.pill('warn', '¿Anulad' + a + '?') + '</span>';
     return x.estado === 'ok' ? UI.pill('ok', 'En el RNDC') : x.estado === 'error' ? UI.pill('bad', 'Rechazad' + a)
@@ -35794,7 +35796,9 @@ const Rndc = {
       const p = (d.remesa || {}).estado === 'error' ? 'remesa' : 'manifiesto';
       return '<div class="alert a-err mb12">' + Icon('warn') + '<div><b>El RNDC no recibió ' + (p === 'remesa' ? 'la remesa' : 'el manifiesto') + '.</b> Contestó: «' + esc(d[p].msg) + '»<br>' +
         (p === 'remesa' ? 'El manifiesto no se mandó: va después de la remesa. Corrija y use «Mandar otra vez».'
-          : 'La remesa sí quedó, con el radicado ' + esc(d.remesa.radicado) + ': al mandarlo otra vez solo va el manifiesto.') + '</div></div>';
+          : 'La remesa sí quedó, con el radicado ' + esc(d.remesa.radicado) + ': al mandarlo otra vez solo va el manifiesto.' +
+            (this.remesaSola(d) && !this.compara() ? ' Si lo que está mal es de la remesa (como la cantidad), use «Anular la remesa»: después se mandan las dos otra vez, con un número nuevo.' : '')) +
+        '</div></div>';
     }
     /* De la página del RNDC llegó solo una de las dos partes */
     if (e === 'guardada' && d.portal) {
@@ -35803,7 +35807,8 @@ const Rndc = {
         (tiene === 'remesa' ? 'el manifiesto' : 'la remesa') + '.</b> Si ya lo hizo en la página del RNDC, vuelva a comparar en un rato.');
     }
     if (e === 'guardada' && (d.remesa || {}).estado === 'ok') return this.alerta('a-info', 'info', '<b>La remesa ' + esc(d.numero) + ' está en el RNDC' +
-      (d.remesa.radicado ? ' (radicado ' + esc(d.remesa.radicado) + ')' : '') + '; el manifiesto todavía no.</b> Al mandarlo, solo va el manifiesto, con el mismo número.');
+      (d.remesa.radicado ? ' (radicado ' + esc(d.remesa.radicado) + ')' : '') + '; el manifiesto todavía no.</b> Al mandarlo, solo va el manifiesto, con el mismo número.' +
+      (this.remesaSola(d) && !this.compara() ? ' Si algo de la remesa está mal, use «Anular la remesa».' : ''));
     if (e === 'guardada' && d.mismoNumero && d.numero && !d.portal && (d.remesa || {}).estado !== 'ok') return this.alerta('a-info', 'info', '<b>La remesa ' +
       esc(d.numero) + ' no llegó al RNDC.</b> Al mandarla otra vez va con el mismo número: si para entonces ya aparece allá con estos datos, Flota la toma en vez de mandarla de nuevo.');
     if (e === 'guardada') return this.alerta('a-info', 'info', '<b>Guardada en Flota' + (d.f ? ' el ' + esc(this.cuando(d.f)) : '') + '.</b> Todavía no está en el RNDC.');
@@ -35811,6 +35816,9 @@ const Rndc = {
       const n = esc(d.numero), ma = (d.manifiesto || {}).estado, re = (d.remesa || {}).estado;
       if (this.enCurso(v, d)) return this.alerta('a-info', 'x', '<b>Se está anulando en el RNDC lo del número ' + n + '.</b> Espere a que termine' +
         (this._enviando.has(v.id) ? '.' : ': si se está anulando desde otro equipo, vuelva a abrir el viaje en un par de minutos.'));
+      /* Solo la remesa (el manifiesto no había entrado al RNDC), y se cortó mientras se anulaba */
+      if (!this.manEntro(d)) return this.alerta('a-warn', 'warn', '<b>No se sabe si la remesa ' + n + ' quedó anulada.</b> Se cortó mientras se anulaba (el manifiesto ' + n +
+        ' no había entrado al RNDC). Use «Anular otra vez»: si ya estaba anulada, Flota la toma.');
       if (ma === 'anulando') return this.alerta('a-warn', 'warn', '<b>No se sabe si el manifiesto ' + n + ' quedó anulado.</b> Se cortó mientras se anulaba. ' +
         'Use «Anular otra vez»: si ya estaba anulado, Flota lo toma. La remesa ' + n + ' sigue en el RNDC.');
       if (re === 'anulando') return this.alerta('a-warn', 'warn', '<b>El manifiesto ' + n + ' quedó anulado; no se sabe si la remesa ' + n + ' también.</b> ' +
@@ -35819,8 +35827,12 @@ const Rndc = {
       return this.alerta('a-warn', 'warn', '<b>El manifiesto ' + n + ' quedó anulado, pero la remesa ' + n + ' sigue en el RNDC.</b>' +
         (ult && ult.msg ? ' El RNDC contestó: «' + esc(String(ult.msg).replace(/[.\s]+$/, '')) + '».' : '') + ' Use «Anular la remesa». Si la anula en la página del RNDC, use ese mismo botón después: Flota la toma.');
     }
-    if (e === 'anulada') return this.alerta('a-warn', 'x', '<b>La remesa y el manifiesto ' + esc(d.numero) + ' se anularon el ' + esc(Rutas.cuando(d.anulada.f)) + '</b> (' +
-      esc(String(d.anulada.motivo || '').toLowerCase()) + '). Lo que se haga ahora sale con un número nuevo.');
+    if (e === 'anulada') {
+      const dos = this.manEntro(d) || d.portal;
+      return this.alerta('a-warn', 'x', '<b>' + (dos ? 'La remesa y el manifiesto ' + esc(d.numero) + ' se anularon' : 'La remesa ' + esc(d.numero) + ' se anuló') + ' el ' +
+        esc(Rutas.cuando(d.anulada.f)) + '</b> (' + esc(String(d.anulada.motivo || '').toLowerCase()) + (dos ? '' : '; el manifiesto no había entrado al RNDC') +
+        '). Lo que se haga ahora sale con un número nuevo.');
+    }
     return '';
   },
   abrir(id, pre) {
@@ -35934,7 +35946,7 @@ const Rndc = {
       ? anular + pdf + '<button type="button" class="btn" data-act="cerrarModal">Cerrar</button>' +
         '<button type="button" class="btn' + (ce === 'ok' ? '' : ' btn-primary') + '" data-act="rnCumplir" data-v="' + attr(v.id) + '">' + Icon('shieldOk', '', 14) +
           (ce === 'ok' ? 'Ver el cumplido' : 'Hacer el cumplido') + '</button>'
-      : '<span class="txt-3 fs12 mf-left" id="rnCambios" hidden>Hay cambios sin guardar</span>' +
+      : this.anularRemesaHtml(d, cmp) + '<span class="txt-3 fs12 mf-left" id="rnCambios" hidden>Hay cambios sin guardar</span>' +
         '<button type="button" class="btn" data-act="cerrarModal">Cancelar</button>' +
         '<button type="button" class="btn" data-act="rnGuardar" disabled' + (edita ? '' : ' title="Guardar necesita el permiso de editar"') + '>' + Icon('save', '', 14) + 'Guardar</button>' +
         '<button type="button" class="btn btn-primary" data-act="rnMandar">' + Icon('send', '', 14) + (e === 'error' ? 'Mandar otra vez' : 'Mandar al RNDC') + '</button>';
@@ -36596,20 +36608,36 @@ const Rndc = {
   },
   /* ---------------- Anular (9 y 32): primero el manifiesto, que nombra la remesa; después la remesa ---------------- */
   SIN_ANULAR: 'Anular necesita el permiso de configurar o el de anular en el RNDC.',
+  /* ¿El manifiesto entró al RNDC (o se está anulando allá)? Si no, al anular va solo la remesa (Juan, 17/12/2026: la 2454 entró con más
+     kilos de los que lleva el camión, el RNDC no recibió el manifiesto, y una remesa que no está en un manifiesto no se corrige: se
+     anula y se hacen las dos otra vez, con un número nuevo) */
+  manEntro(d) { return ['ok', 'anulando', 'anulado'].includes(((d || {}).manifiesto || {}).estado); },
+  /* La remesa está en el RNDC y el manifiesto no entró (lo rechazó, o no se alcanzó a mandar) */
+  remesaSola(d) {
+    return Boolean(d) && !d.anulada && !d.portal && (d.remesa || {}).estado === 'ok' && !this.manEntro(d) && (d.manifiesto || {}).estado !== 'enviando';
+  },
+  /* «Anular la remesa», abajo a la izquierda en la ventana del viaje */
+  anularRemesaHtml(d, cmp) {
+    if (cmp || !this.remesaSola(d)) return '';
+    const txt = Icon('x', '', 14) + 'Anular la remesa';
+    return this.puedeAnular()
+      ? '<button type="button" class="btn btn-ghost btn-del mf-left" data-act="rnAnular" title="El manifiesto no entró al RNDC: se anula solo la remesa, para hacer las dos otra vez con un número nuevo">' + txt + '</button>'
+      : '<span class="mf-left" title="' + attr(this.SIN_ANULAR) + '"><button type="button" class="btn btn-ghost btn-del" disabled>' + txt + '</button></span>';
+  },
   /* La ventana de anular (la de la maqueta aprobada). También para terminar una que quedó a medias («Anular otra vez») */
   anular(el) {
     const vm = el.closest('.modal-bd'), v = vm && Rutas.viaje(vm._id), d = v && this.doc(v), e = v ? this.estado(v) : '';
-    if (!d || !['ok', 'anulando'].includes(e) || el.disabled) return;
+    if (!d || !(['ok', 'anulando'].includes(e) || this.remesaSola(d)) || el.disabled) return;
     if (this.compara()) { Toast.show(this.APAGADO, 'warn'); return; }
     if (d.portal) { Toast.show('Lo hecho en la página del RNDC se anula allá.', 'warn'); return; }
     if (!this.puedeAnular()) { Toast.show(this.SIN_ANULAR, 'warn'); return; }
     if (this.algoCumplido(v)) { Toast.show('Ya tiene cumplido en el RNDC (o se está mandando): no se anula desde Flota.', 'warn'); return; }
     if (this.enCurso(v, d)) { Toast.show('Ese viaje se está mandando o anulando: espere a que termine.', 'warn'); return; }
-    const ya = (d.manifiesto || {}).estado === 'anulado', ant = d.anular || {}, n = d.numero;
+    const ya = (d.manifiesto || {}).estado === 'anulado', sola = !this.manEntro(d), ant = d.anular || {}, n = d.numero;
     const m = Modal.abrir({
-      titulo: ya ? 'Anular la remesa ' + n : 'Anular la remesa y el manifiesto ' + n, sub: esc(Rutas.placa(v.unidad) + ' · ' + Rutas.diaSem(v.fecha).toLowerCase() + ' ' + Rutas.dia(v.fecha)),
+      titulo: ya || sola ? 'Anular la remesa ' + n : 'Anular la remesa y el manifiesto ' + n, sub: esc(Rutas.placa(v.unidad) + ' · ' + Rutas.diaSem(v.fecha).toLowerCase() + ' ' + Rutas.dia(v.fecha)),
       ancho: 'm-hoja', sinFoco: true,
-      cuerpo: this.alerta('a-warn', 'warn', ya ? '<b>Se anula en el RNDC la remesa ' + esc(n) + '</b> (el manifiesto ' + esc(n) + ' ya quedó anulado). No se puede deshacer. El viaje queda para hacerle otros, con un número nuevo.'
+      cuerpo: this.alerta('a-warn', 'warn', ya || sola ? '<b>Se anula en el RNDC la remesa ' + esc(n) + '</b> (el manifiesto ' + esc(n) + (sola ? ' no entró al RNDC' : ' ya quedó anulado') + '). No se puede deshacer. El viaje queda para hacerle otros, con un número nuevo.'
           : '<b>Se anulan en el RNDC el manifiesto ' + esc(n) + ' y su remesa.</b> No se puede deshacer. El viaje queda para hacerle otros, con un número nuevo.') +
         '<div class="rn-pasos" id="anPasos" hidden></div>' +
         this.campo('Motivo', '<select class="inp" id="anMot"><option value="">Escoja el motivo</option>' + this.MOTIVOS.map(x => '<option' + (x[0] === ant.motivo ? ' selected' : '') + '>' +
@@ -36640,21 +36668,24 @@ const Rndc = {
     const caja = $('#anPasos', m), Mayus = t => t.replace(/^./, z => z.toUpperCase());
     caja.hidden = false;
     caja.innerHTML = '';
-    let fin = '', n = '';
+    let fin = '', n = '', sola = false;
     Sincro.trabajos++;
     this._enviando.add(v.id);
     try {
       await Sincro.ahora().catch(() => {});
       const d = this.doc(v), e = d ? this.estado(v) : '';
-      if (!d || !['ok', 'anulando'].includes(e) || d.portal || this.algoCumplido(v)) {
+      if (!d || !(['ok', 'anulando'].includes(e) || this.remesaSola(d)) || d.portal || this.algoCumplido(v)) {
         fin = 'nada';
         this.pasoMal(this.paso(caja, 'Revisando el viaje…'), 'Ese viaje cambió desde otro equipo: ya no está para anular. No se anuló nada.');
         return;
       }
       n = d.numero;
+      sola = !this.manEntro(d);
       d.anular = { motivo: mot[0], obs };
       for (const p of ['manifiesto', 'remesa']) {
         if ((d[p] || {}).estado === 'anulado') continue;
+        /* El manifiesto que no entró al RNDC no se anula: va solo la remesa */
+        if (p === 'manifiesto' && sola) continue;
         const de = (p === 'remesa' ? 'la remesa ' : 'el manifiesto ') + n, a = p === 'remesa' ? 'a' : 'o', li = this.paso(caja, 'Anulando ' + de + '…');
         const r = await this.anularParte(d, v, p, mot[1], obs);
         if (r.ok) {
@@ -36683,7 +36714,8 @@ const Rndc = {
       if (fin === 'ok') {
         Modal.cerrarTodo();
         Router.pintar(true);
-        Toast.show('<b>La remesa y el manifiesto ' + esc(n) + ' quedaron anulados.</b> El viaje está para hacerle otros, con un número nuevo.');
+        Toast.show(sola ? '<b>La remesa ' + esc(n) + ' quedó anulada.</b> El viaje está para hacerle otros, con un número nuevo.'
+          : '<b>La remesa y el manifiesto ' + esc(n) + ' quedaron anulados.</b> El viaje está para hacerle otros, con un número nuevo.');
       } else {
         const pasos = caja.innerHTML, vm = m._vm;
         Modal.cerrar(m);
