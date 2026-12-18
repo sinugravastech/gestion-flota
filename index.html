@@ -1807,6 +1807,46 @@ html.sb-mini .sb-salir{display:none}
 .demo.nube.guardando{background:var(--info-50);color:var(--info-700)}
 .demo.nube.pendiente{background:var(--warn-50);color:var(--warn-700)}
 .demo.nube .spin{width:11px;height:11px;border-width:1.6px}
+/* El semáforo del RNDC (RndcSemaforo), junto al aviso de la nube y solo en las páginas del RNDC: verde en línea, amarillo lento o a
+   medias, rojo (parpadea) si no responde y gris mientras revisa por primera vez o si no se pudo revisar. Al hacerle clic, el detalle */
+.rs-wrap{position:relative;display:inline-flex}
+.rs-wrap[hidden]{display:none}
+.demo.rnsem{border:0;font-family:inherit;cursor:pointer;gap:7px;background:var(--surface-3);color:var(--text-2)}
+.demo.rnsem:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.demo.rnsem small{font-size:11px;font-weight:600}
+.demo.rnsem .rs-c{display:none;font-weight:700}
+.demo.rnsem.rs-ok{background:var(--ok-50);color:var(--ok-700)}
+.demo.rnsem.rs-lento,.demo.rnsem.rs-medias{background:var(--warn-50);color:var(--warn-700)}
+.demo.rnsem.rs-caido{background:var(--dang-50);color:var(--dang-700)}
+.rs-dot{width:8px;height:8px;border-radius:50%;background:var(--ink-400);position:relative;flex:0 0 auto;display:inline-block;box-sizing:border-box}
+.rs-ok .rs-dot{background:var(--ok-500)}
+.rs-lento .rs-dot,.rs-medias .rs-dot{background:var(--warn-500)}
+.rs-medias .rs-dot{animation:rsLatir 1.8s ease-in-out infinite}
+.rs-caido .rs-dot{background:var(--dang-500);animation:rsLatir 1.1s ease-in-out infinite}
+.rs-ok .rs-dot::after,.rs-lento .rs-dot::after{content:'';position:absolute;inset:0;border-radius:50%;background:inherit;animation:rsPing 1.8s ease-out infinite}
+.rs-lento .rs-dot::after{animation-duration:3.6s}
+.rs-dot.rs-giro{width:10px;height:10px;background:transparent;border:2px solid currentColor;border-right-color:transparent;animation:rot .7s linear infinite}
+.rs-dot.rs-giro::after{display:none}
+@keyframes rsPing{0%{transform:scale(1);opacity:.6}100%{transform:scale(2.8);opacity:0}}
+@keyframes rsLatir{50%{opacity:.25}}
+@media (max-width:1100px){.demo.rnsem .rs-c{display:inline}.demo.rnsem small{display:none}}
+.rs-pop{position:absolute;top:calc(100% + 8px);right:0;width:330px;padding:8px;background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  box-shadow:0 14px 34px rgba(16,24,40,.16),0 2px 6px rgba(16,24,40,.06);z-index:45;font-size:13px;cursor:default;text-align:left;white-space:normal}
+.rs-tt{padding:6px 10px 4px;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text-3)}
+.rs-f{display:flex;align-items:center;gap:10px;padding:7px 10px}
+.rs-f + .rs-f{border-top:1px solid var(--border)}
+.rs-f .rs-dot,.rs-f .rs-dot::after{animation:none}
+.rs-f .rs-dot.rs-giro{color:var(--text-3);animation:rot .7s linear infinite}
+.rs-n{flex:1;min-width:0;font-weight:600;line-height:1.3}
+.rs-n small{display:block;font-weight:500;font-size:11.5px;color:var(--text-3)}
+.rs-v{font-size:12px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rs-f.rs-lento .rs-v{color:var(--warn-700)}
+.rs-f.rs-caido .rs-v{color:var(--dang-700)}
+.rs-pie{margin-top:4px;padding:8px 10px 2px;border-top:1px solid var(--border);font-size:12px;color:var(--text-2)}
+.rs-nota{padding:4px 10px 8px;font-size:11.5px;color:var(--text-3)}
+.rs-b{display:flex;justify-content:flex-end;padding:0 6px 4px}
+@media (max-width:600px){.rs-pop{position:fixed;left:8px;right:8px;width:auto;top:calc(var(--topbar-h) + 6px)}}
+@media (prefers-reduced-motion:reduce){.rs-dot,.rs-dot::after{animation:none!important}}
 
 @media print{
   @page{size:letter;margin:0}
@@ -2735,6 +2775,15 @@ table.tbl tbody tr.rn-dia:hover{background:none}
 .rn-app.rn-rem input{margin:0}
 .rn-app.rn-rem small{margin-left:6px;color:var(--text-3);font-size:11.5px}
 .rn-app.rn-rem:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+/* «Datos del RNDC» en pestañas (Juan, 18/12/2026): cada parte en la suya, con el punto de los cambios sin guardar o el número de lo que falta */
+.rd-parte[hidden]{display:none !important}
+.rd-m:empty{display:none}
+.rd-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-left:2px}
+.rd-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;max-width:1040px}
+.rd-angosto{max-width:640px}
+@media (max-width:760px){ .rd-2{grid-template-columns:minmax(0,1fr);gap:18px} }
+/* En el celular, las cinco pestañas a la vista: sin el dibujito y más juntas */
+@media (max-width:600px){ .rd-tabs{gap:0} .rd-tabs .tab{flex:1 0 auto;justify-content:center;padding:9px 6px} .rd-tabs .tab > svg{display:none} }
 /* «Alertas» en «Datos del RNDC» (Juan, 17/12/2026): cada una no deja mandar, solo avisa o está apagada; la de los kilos, con el máximo de cada camión */
 .ra-intro{font-size:12.5px;color:var(--text-2);line-height:1.5;margin:0 0 6px}
 .ra-al{padding:14px 0;border-top:1px solid var(--border)}
@@ -7338,6 +7387,8 @@ const Shell = {
           '<button class="menu-btn" data-act="menu" aria-label="Abrir el menú">' + Icon('menu', '', 16) + '</button>' +
           '<div class="tb-titulos" style="min-width:0"><div class="tb-title" id="tbTitle"></div><div class="tb-sub" id="tbSub"></div></div>' +
           '<div class="tb-spacer"></div>' +
+          '<div class="rs-wrap" id="rsWrap" hidden><button type="button" class="demo rnsem rs-nada" id="estadoRndc" data-act="rnSemaforo" ' +
+            'aria-haspopup="dialog" aria-expanded="false"></button></div>' +
           '<span class="demo nube" id="estadoNube" title="Todo quedó guardado en la nube y se ve igual desde cualquier equipo.">' +
             Icon('nube', '', 13) + '<span>Guardado en la nube</span></span>' +
           '<button class="btn btn-icon" data-act="tema" id="btnTema" title="Cambiar a tema claro u oscuro">' +
@@ -29700,6 +29751,8 @@ const Router = {
       cont.innerHTML = '<div class="alert a-err">' + Icon('warn') + '<div><b>Esta vista falló al dibujarse.</b> ' + esc(e.message) + '</div></div>';
     }
     Shell.nav(v === 'pronto' ? 'pronto/' + id : v === 'rndc' ? 'rndc/' + (id || 'remesas') : v === 'unidad' ? 'flota' : v === 'gastos' ? 'rutas' : v);
+    /* El semáforo del RNDC, arriba, solo en Remesas y manifiestos, Cumplidos y Datos del RNDC */
+    RndcSemaforo.ver(v === 'rndc');
     $('#sidebar').classList.remove('open');
     $('#scrim').classList.remove('on');
     window.scrollTo(0, mantener ? y : 0);
@@ -35384,7 +35437,8 @@ const Rndc = {
      con el código del error. «comparar» hace cuatro consultas seguidas: puede tardar */
   async pedir(cuerpo) {
     const t = await Nube.token();
-    const falla = (codigo, j) => Object.assign(new Error(codigo), { codigo, j });
+    /* Lo que salió también lo ve el semáforo de arriba (RndcSemaforo.vio) */
+    const falla = (codigo, j) => { RndcSemaforo.vio(cuerpo, false, codigo); return Object.assign(new Error(codigo), { codigo, j }); };
     if (!t) throw falla('no_autorizado');
     let r;
     try {
@@ -35394,7 +35448,7 @@ const Rndc = {
     } catch (e) { throw falla(e && e.name === 'TimeoutError' ? 'tarde' : 'red'); }
     let j = null;
     try { j = await r.json(); } catch (e) { /* no vino JSON */ }
-    if (r.ok && j && (j.ok === true || j.error === 'incompleto')) return j;
+    if (r.ok && j && (j.ok === true || j.error === 'incompleto')) { RndcSemaforo.vio(cuerpo, true); return j; }
     throw falla((j && j.error) || (r.status === 404 ? 'sin_funcion' : 'http_' + r.status), j);
   },
   ERRORES: {
@@ -37833,8 +37887,45 @@ const Rndc = {
         (x.msg ? ' ' + x.msg.charAt(0).toUpperCase() + x.msg.slice(1).replace(/\.?$/, '.') : '')) + '</div>' : '') +
       '<button type="button" class="btn btn-sm" data-act="rcProbar"' + (puede ? '' : ' disabled title="Probar la conexión necesita el permiso de configurar"') + '>' + Icon('refresh', '', 13) + 'Probar la conexión</button>';
   },
+  /* «Datos del RNDC» en pestañas (Juan, 18/12/2026: «que no sea simplemente una sola visual de una página con todos los ajustes hacia
+     abajo con scroll… no están segmentados»; de las maquetas escogió la A). Empresa, Envío y Terceros llevan sus campos (los de leerCfg)
+     y cada una su «Guardar», que guarda solo lo suyo; Rutas y Alertas, lo que ya tenían. Las pestañas que no se ven siguen en la página:
+     al cambiar de pestaña no se pinta otra vez ni se pierde lo escrito */
+  RD_PARTES: [
+    { k: 'empresa', t: 'Empresa', ic: 'briefcase', campos: ['nombre', 'nit', 'monitoreo', 'aceptacion', 'impNombre', 'impDir', 'impTel1', 'impTel2', 'impCiudad'] },
+    { k: 'envio', t: 'Envío', ic: 'send', campos: ['mandar', 'siguiente', 'app', 'sinRem'] },
+    { k: 'terceros', t: 'Terceros', ic: 'truck', campos: ['rete', 'ica', 'fopat', 'pagoMun', 'diasPago', 'cargue', 'descargue'] },
+    { k: 'rutas', t: 'Rutas', ic: 'ruta' },
+    { k: 'alertas', t: 'Alertas', ic: 'warn' }
+  ],
+  /* La pestaña que se ve (UIState.rndc.parte) */
+  rdAbierta() { const k = UIState.rndc.parte; return this.RD_PARTES.some(p => p.k === k) ? k : 'empresa'; },
+  /* Si una parte tiene algo distinto de lo guardado. x e ini: como los da leerCfg */
+  rdCambio(p, x, ini) { return p.campos.some(k => JSON.stringify(x[k]) !== JSON.stringify(ini[k])); },
+  /* Lo que le falta a cada parte, para el número amarillo de su pestaña (t: lo que dice al pasarle el ratón). x: lo de la empresa, como
+     está escrito */
+  rdFalta(k, x) {
+    const vacio = v => v == null || String(v).trim() === '', de = fs => ({ n: fs.length, t: fs.length ? this.falta(fs).replace(/^./, z => z.toUpperCase()) : '' });
+    if (k === 'empresa') return de([vacio(x.nombre) ? 'el nombre' : '', this.dig(x.nit) ? '' : 'el NIT', this.dig(x.monitoreo) ? '' : 'el NIT de monitoreo de flota'].filter(Boolean));
+    if (k === 'envio') {
+      const cx = this.cfg().conexion;
+      return cx && cx.ok ? { n: 0, t: '' } : { n: 1, t: cx ? 'La conexión con el RNDC no funcionó la última vez que se probó' : 'Falta probar la conexión con el RNDC' };
+    }
+    if (k === 'terceros') return de([vacio(x.rete) ? 'la retención en la fuente' : '', vacio(x.ica) ? 'el ICA' : '', vacio(x.fopat) ? 'el FOPAT' : '',
+      this.dane(x.pagoMun) ? '' : 'el lugar de pago del saldo', vacio(x.diasPago) ? 'el máximo de días para pagarlo' : ''].filter(Boolean));
+    if (k === 'rutas') {
+      const rs = Datos.rutas.filter(r => r.activa !== false), sin = rs.filter(r => this.estadoRuta(r) === 'sin').length, par = rs.filter(r => this.estadoRuta(r) === 'parcial').length;
+      const t = [sin ? Rutas.pl(sin, 'ruta sin datos', 'rutas sin datos') : '', par ? (par === 1 ? 'a 1 le falta algo' : 'a ' + par + ' les falta algo') : ''].filter(Boolean).join(' · ');
+      return { n: sin + par, t: t.replace(/^./, z => z.toUpperCase()) };
+    }
+    return { n: 0, t: '' };
+  },
+  /* Lo de cada pestaña: el punto si tiene cambios sin guardar; si no, cuántas cosas le faltan */
+  rdMarca(e, sg) {
+    return sg ? '<span class="rd-dot" title="Hay cambios sin guardar"></span>' : e.n ? '<span class="tb-count rc-tb" title="' + attr(e.t) + '">' + e.n + '</span>' : '';
+  },
   datosVista() {
-    const c = this.cfg(), s = UIState.rndc, er = r => this.estadoRuta(r), puede = this.puedeComparar(), ro = puede ? '' : ' disabled';
+    const c = this.cfg(), s = UIState.rndc, er = r => this.estadoRuta(r), puede = this.puedeComparar(), ro = puede ? '' : ' disabled', ab = this.rdAbierta();
     const rutas = Datos.rutas.filter(r => r.activa !== false), n = k => rutas.filter(r => er(r) === k).length;
     const FIL = { todas: () => true, faltan: r => ['sin', 'parcial'].includes(er(r)), listas: r => er(r) === 'ok', no: r => er(r) === 'no' };
     const ver = FIL[s.verRutas] ? s.verRutas : 'todas';
@@ -37845,64 +37936,122 @@ const Rndc = {
     const num = (id, v, suf, extra) => '<div class="rn-num-in"><input class="inp rn-h" type="number" id="' + id + '" value="' + attr(v == null ? '' : v) + '"' + (extra || '') + ro + '>' +
       (suf ? '<span class="txt-2">' + suf + '</span>' : '') + '</div>';
     const opc = k => this.PAGA.map(p => '<option' + (p === c[k] ? ' selected' : '') + '>' + p + '</option>').join('');
-    const empresa = '<div class="card mb16" id="rcCard"><div class="card-h"><h3>Lo de la empresa</h3>' + (puede ? '' : '<span class="ch-sub">Lo cambia quien puede configurar</span>') + '</div>' +
-      '<div class="card-b"><div id="rcAv"></div><div class="rn-cfg">' +
-        '<div class="rn-cfg-c"><div class="rn-cfg-t">' + Icon('briefcase', '', 15) + '<b>La empresa</b></div>' +
-          this.campo('Nombre', '<input class="inp" id="rcNom" autocomplete="off" value="' + attr(c.nombre) + '"' + ro + '>', 'Sale de titular en los manifiestos de los camiones propios') +
-          this.campo('NIT', '<input class="inp" id="rcNit" inputmode="numeric" autocomplete="off" value="' + attr(c.nit) + '"' + ro + '>', 'Con el dígito de verificación pegado al final, sin guion') +
-          this.campo('NIT de monitoreo de flota', '<input class="inp" id="rcMon" inputmode="numeric" autocomplete="off" value="' + attr(c.monitoreo || '') + '"' + ro +
-            ' placeholder="La empresa del GPS">', 'La empresa del GPS de los camiones propios: va en sus manifiestos. La de un tercero, en la pestaña «RNDC» de su camión') +
-          '<div id="rcMonV">' + (puede ? this.vistoHtml(this.visto(v => { const u = Q.unidad(v.unidad); return Boolean(u) && !Q.tercero(u); }, 'nitmonitoreoflota'), 'rcUsarMon', c.monitoreo) : '') + '</div>' +
-          /* La firma de aceptación electrónica de los manifiestos. Apagada (y si no está en Config.rndc), «NO», como han quedado siempre en
-             el RNDC; prendida, «SI» (Juan, 16/12/2026) */
-          '<label class="rn-app"><input type="checkbox" id="rcAcep"' + (c.aceptacion === true ? ' checked' : '') + ro + '>Firma de aceptación electrónica</label>' +
-          '<div class="rn-hint">Apagada, va «NO», como han quedado siempre los manifiestos de la empresa en el RNDC. Prendida, va «SI», y el titular tiene que aceptar cada manifiesto en la aplicación RNDC Transportador.</div>' +
-          '<div class="rn-con" id="rcCon">' + this.conexionHtml() + '</div>' +
-          /* La parte de mandar todavía no está hecha: la casilla sale apagada hasta que esté, y la prende Juan el día que él decida */
-          '<div class="rn-cfg-t rn-cfg-t2">' + Icon('send', '', 15) + '<b>Mandar al RNDC</b></div>' +
-          '<label class="rn-app' + (this.MANDAR && puede ? '' : ' rn-app-no') + '"><input type="checkbox" id="rcMandar"' + (c.mandar && this.MANDAR ? ' checked' : '') + (this.MANDAR && puede ? '' : ' disabled') + '>Mandar las remesas, los manifiestos y los cumplidos desde Flota</label>' +
-          '<div class="rn-hint">' + (this.MANDAR ? c.mandar ? 'Prendido: cada viaje tiene «Mandar al RNDC», que manda la remesa y el manifiesto después de que usted los revisa, y en «Cumplidos» se cumplen cuando el viaje termina.' : 'Apagado, Flota solo compara: usted los sigue haciendo en la página del RNDC y Flota le dice si habría mandado lo mismo. Se prende el día que usted decida dar el último paso.'
-            : 'Todavía no se puede: por ahora Flota solo compara. La parte de mandar se prepara aparte y se prende el día que usted decida, cuando la comparación salga igual en varios viajes.') + '</div></div>' +
-        '<div class="rn-cfg-c"><div class="rn-cfg-t">' + Icon('list', '', 15) + '<b>Numeración</b></div>' +
-          this.campo('Siguiente número', num('rcSig', c.siguiente, '', ' min="1" step="1" placeholder="Se pone al comparar"'), 'El de la próxima remesa y su manifiesto, que van con el mismo número') +
-          '<div class="rn-nota">' + Icon('info', '', 13) + '<span>' + (this.compara()
-            ? 'Mientras Flota solo compare, se pone solo cada vez que compara: el que sigue al último que encontró en el RNDC' +
-              (c.ultRndc ? ' (el ' + esc(c.ultRndc.numero) + ')' : '') + '. Así no se cruzan el día que empiece con Flota.'
-            : 'Sigue la serie de ahora. Mientras las haga en la página del RNDC, deje aquí el que sigue al último que hizo allá. ' +
-              'Desde el día que empiece con Flota, hágalas solo aquí, para que no se crucen.') + '</span></div>' +
-          /* Lo de la app de los conductores, apagado hasta que Juan lo prenda (11/12/2026: primero lo socializa y lo aprueba su jefe) */
-          '<div class="rn-cfg-t rn-cfg-t2">' + Icon('shieldOk', '', 15) + '<b>Cumplidos</b></div>' +
-          '<label class="rn-app"><input type="checkbox" id="rcApp"' + (c.app ? ' checked' : '') + ro + '>Llenar el cumplido con lo que marcan los conductores en su app</label>' +
-          '<div class="rn-hint">Las horas y el peso. Mientras esté apagado, el cumplido trae solo lo que se pone en Rutas desde la plataforma; lo demás se escribe a mano.</div>' +
-          /* Lo de arriba de la remesa que se baja en cada viaje (Juan, 16/12/2026): como sale en la que reimprime el RNDC */
-          '<div class="rn-cfg-t rn-cfg-t2">' + Icon('download', '', 15) + '<b>La remesa que se baja</b></div>' +
-          '<div class="rn-hint rn-hint0">Lo de arriba de la remesa, como sale en la que reimprime el RNDC. Lo demás lo trae el RNDC en cada viaje.</div>' +
-          this.campo('Nombre', '<input class="inp" id="rcImpNom" autocomplete="off" value="' + attr(c.impNombre) + '" placeholder="' + attr(c.nombre) + '"' + ro + '>') +
-          this.campo('Dirección', '<input class="inp" id="rcImpDir" autocomplete="off" value="' + attr(c.impDir) + '"' + ro + '>') +
-          '<div class="row">' + this.campo('Teléfono', '<input class="inp" id="rcImpTel1" inputmode="tel" autocomplete="off" value="' + attr(c.impTel1) + '"' + ro + '>') +
-            this.campo('Otro teléfono', '<input class="inp" id="rcImpTel2" inputmode="tel" autocomplete="off" value="' + attr(c.impTel2) + '"' + ro + '>') + '</div>' +
-          this.campo('Ciudad', '<input class="inp" id="rcImpCiu" list="rcMuns" autocomplete="off" value="' + attr(c.impCiudad) + '"' + ro + '>', '<span id="rcImpCiuH"></span>', 'mb0') + '</div>' +
-        '<div class="rn-cfg-c"><div class="rn-cfg-t">' + Icon('truck', '', 15) + '<b>Camiones de terceros</b></div>' +
-          '<div class="row rn-pct">' + this.campo('Retención en la fuente', num('rcRete', c.rete, '%', ' min="0" max="20" step="0.1"')) +
-            this.campo('ICA', num('rcIca', c.ica, '%', ' min="0" max="20" step="0.1"')) + this.campo('FOPAT', num('rcFopat', c.fopat, '%', ' min="0" max="20" step="0.1"')) + '</div>' +
-          '<div class="rn-hint rn-hint0">En el RNDC, el ICA va por mil: <span id="rcIcaMil">' + esc(String(Math.round(+c.ica * 100) / 10).replace('.', ',')) + '</span> por mil.</div>' +
-          '<div class="row">' + this.campo('Lugar de pago del saldo', '<input class="inp" id="rcPago" list="rcMuns" autocomplete="off" value="' + attr(c.pagoMun) + '"' + ro + '>', '<span id="rcPagoH"></span>') +
-            this.campo('Máximo de días para pagarlo', num('rcDias', c.diasPago, 'después del viaje', ' min="0" max="60" step="1"')) + '</div>' +
-          '<div class="row mb0">' + this.campo('Cargue pagado por', '<select class="inp" id="rcCp"' + ro + '>' + opc('cargue') + '</select>', '', 'mb0') +
-            this.campo('Descargue pagado por', '<select class="inp" id="rcDp"' + ro + '>' + opc('descargue') + '</select>', '', 'mb0') + '</div></div>' +
-      '</div>' + this.remolquesHtml(c, ro) + this.munsDl('rcMuns') + '</div>' +
-      '<div class="card-f"><div class="rn-pie"><span class="txt-3 fs12" id="rcCambios" hidden>Hay cambios sin guardar</span>' +
-        '<button type="button" class="btn btn-primary" data-act="rcGuardar" disabled>' + Icon('save', '', 14) + 'Guardar</button></div></div></div>';
+    /* Cada parte en su tarjeta, con sus avisos arriba y su «Guardar» abajo */
+    const parte = (k, cuerpo) => '<div class="card rd-parte" data-rd="' + k + '"' + (k === ab ? '' : ' hidden') + '><div class="card-h"><h3>' + esc(this.RD_PARTES.find(p => p.k === k).t) + '</h3>' +
+      (puede ? '' : '<span class="ch-sub">Lo cambia quien puede configurar</span>') + '</div><div class="card-b"><div data-rd-av="' + k + '"></div>' + cuerpo + '</div>' +
+      '<div class="card-f"><div class="rn-pie"><span class="txt-3 fs12" data-rd-cambios="' + k + '" hidden>Hay cambios sin guardar</span>' +
+        '<button type="button" class="btn btn-primary" data-act="rcGuardar" data-parte="' + k + '" disabled>' + Icon('save', '', 14) + 'Guardar</button></div></div></div>';
+    const empresa = parte('empresa', '<div class="rd-2">' +
+      '<div class="rn-cfg-c"><div class="rn-cfg-t">' + Icon('briefcase', '', 15) + '<b>La empresa</b></div>' +
+        this.campo('Nombre', '<input class="inp" id="rcNom" autocomplete="off" value="' + attr(c.nombre) + '"' + ro + '>', 'Sale de titular en los manifiestos de los camiones propios') +
+        this.campo('NIT', '<input class="inp" id="rcNit" inputmode="numeric" autocomplete="off" value="' + attr(c.nit) + '"' + ro + '>', 'Con el dígito de verificación pegado al final, sin guion') +
+        this.campo('NIT de monitoreo de flota', '<input class="inp" id="rcMon" inputmode="numeric" autocomplete="off" value="' + attr(c.monitoreo || '') + '"' + ro +
+          ' placeholder="La empresa del GPS">', 'La empresa del GPS de los camiones propios: va en sus manifiestos. La de un tercero, en la pestaña «RNDC» de su camión') +
+        '<div id="rcMonV">' + (puede ? this.vistoHtml(this.visto(v => { const u = Q.unidad(v.unidad); return Boolean(u) && !Q.tercero(u); }, 'nitmonitoreoflota'), 'rcUsarMon', c.monitoreo) : '') + '</div>' +
+        /* La firma de aceptación electrónica de los manifiestos. Apagada (y si no está en Config.rndc), «NO», como han quedado siempre en
+           el RNDC; prendida, «SI» (Juan, 16/12/2026) */
+        '<label class="rn-app"><input type="checkbox" id="rcAcep"' + (c.aceptacion === true ? ' checked' : '') + ro + '>Firma de aceptación electrónica</label>' +
+        '<div class="rn-hint">Apagada, va «NO», como han quedado siempre los manifiestos de la empresa en el RNDC. Prendida, va «SI», y el titular tiene que aceptar cada manifiesto en la aplicación RNDC Transportador.</div></div>' +
+      /* Lo de arriba de la remesa que se baja en cada viaje (Juan, 16/12/2026): como sale en la que reimprime el RNDC */
+      '<div class="rn-cfg-c"><div class="rn-cfg-t">' + Icon('download', '', 15) + '<b>La remesa que se baja</b></div>' +
+        '<div class="rn-hint rn-hint0">Lo de arriba de la remesa, como sale en la que reimprime el RNDC. Lo demás lo trae el RNDC en cada viaje.</div>' +
+        this.campo('Nombre', '<input class="inp" id="rcImpNom" autocomplete="off" value="' + attr(c.impNombre) + '" placeholder="' + attr(c.nombre) + '"' + ro + '>') +
+        this.campo('Dirección', '<input class="inp" id="rcImpDir" autocomplete="off" value="' + attr(c.impDir) + '"' + ro + '>') +
+        '<div class="row">' + this.campo('Teléfono', '<input class="inp" id="rcImpTel1" inputmode="tel" autocomplete="off" value="' + attr(c.impTel1) + '"' + ro + '>') +
+          this.campo('Otro teléfono', '<input class="inp" id="rcImpTel2" inputmode="tel" autocomplete="off" value="' + attr(c.impTel2) + '"' + ro + '>') + '</div>' +
+        this.campo('Ciudad', '<input class="inp" id="rcImpCiu" list="rcMuns" autocomplete="off" value="' + attr(c.impCiudad) + '"' + ro + '>', '<span id="rcImpCiuH"></span>', 'mb0') + '</div></div>');
+    const envio = parte('envio', '<div class="rd-2">' +
+      '<div class="rn-cfg-c"><div class="rn-con" id="rcCon">' + this.conexionHtml() + '</div>' +
+        /* La parte de mandar todavía no está hecha: la casilla sale apagada hasta que esté, y la prende Juan el día que él decida */
+        '<div class="rn-cfg-t rn-cfg-t2">' + Icon('send', '', 15) + '<b>Mandar al RNDC</b></div>' +
+        '<label class="rn-app' + (this.MANDAR && puede ? '' : ' rn-app-no') + '"><input type="checkbox" id="rcMandar"' + (c.mandar && this.MANDAR ? ' checked' : '') + (this.MANDAR && puede ? '' : ' disabled') + '>Mandar las remesas, los manifiestos y los cumplidos desde Flota</label>' +
+        '<div class="rn-hint">' + (this.MANDAR ? c.mandar ? 'Prendido: cada viaje tiene «Mandar al RNDC», que manda la remesa y el manifiesto después de que usted los revisa, y en «Cumplidos» se cumplen cuando el viaje termina.' : 'Apagado, Flota solo compara: usted los sigue haciendo en la página del RNDC y Flota le dice si habría mandado lo mismo. Se prende el día que usted decida dar el último paso.'
+          : 'Todavía no se puede: por ahora Flota solo compara. La parte de mandar se prepara aparte y se prende el día que usted decida, cuando la comparación salga igual en varios viajes.') + '</div></div>' +
+      '<div class="rn-cfg-c"><div class="rn-cfg-t">' + Icon('list', '', 15) + '<b>Numeración</b></div>' +
+        this.campo('Siguiente número', num('rcSig', c.siguiente, '', ' min="1" step="1" placeholder="Se pone al comparar"'), 'El de la próxima remesa y su manifiesto, que van con el mismo número') +
+        '<div class="rn-nota">' + Icon('info', '', 13) + '<span>' + (this.compara()
+          ? 'Mientras Flota solo compare, se pone solo cada vez que compara: el que sigue al último que encontró en el RNDC' +
+            (c.ultRndc ? ' (el ' + esc(c.ultRndc.numero) + ')' : '') + '. Así no se cruzan el día que empiece con Flota.'
+          : 'Sigue la serie de ahora. Mientras las haga en la página del RNDC, deje aquí el que sigue al último que hizo allá. ' +
+            'Desde el día que empiece con Flota, hágalas solo aquí, para que no se crucen.') + '</span></div>' +
+        /* Lo de la app de los conductores, apagado hasta que Juan lo prenda (11/12/2026: primero lo socializa y lo aprueba su jefe) */
+        '<div class="rn-cfg-t rn-cfg-t2">' + Icon('shieldOk', '', 15) + '<b>Cumplidos</b></div>' +
+        '<label class="rn-app"><input type="checkbox" id="rcApp"' + (c.app ? ' checked' : '') + ro + '>Llenar el cumplido con lo que marcan los conductores en su app</label>' +
+        '<div class="rn-hint">Las horas y el peso. Mientras esté apagado, el cumplido trae solo lo que se pone en Rutas desde la plataforma; lo demás se escribe a mano.</div></div></div>' +
+      this.remolquesHtml(c, ro));
+    const terceros = parte('terceros', '<div class="rd-angosto"><div class="rn-cfg-t">' + Icon('truck', '', 15) + '<b>Camiones de terceros</b></div>' +
+      '<div class="row rn-pct">' + this.campo('Retención en la fuente', num('rcRete', c.rete, '%', ' min="0" max="20" step="0.1"')) +
+        this.campo('ICA', num('rcIca', c.ica, '%', ' min="0" max="20" step="0.1"')) + this.campo('FOPAT', num('rcFopat', c.fopat, '%', ' min="0" max="20" step="0.1"')) + '</div>' +
+      '<div class="rn-hint rn-hint0">En el RNDC, el ICA va por mil: <span id="rcIcaMil">' + esc(String(Math.round(+c.ica * 100) / 10).replace('.', ',')) + '</span> por mil.</div>' +
+      '<div class="row">' + this.campo('Lugar de pago del saldo', '<input class="inp" id="rcPago" list="rcMuns" autocomplete="off" value="' + attr(c.pagoMun) + '"' + ro + '>', '<span id="rcPagoH"></span>') +
+        this.campo('Máximo de días para pagarlo', num('rcDias', c.diasPago, 'después del viaje', ' min="0" max="60" step="1"')) + '</div>' +
+      '<div class="row mb0">' + this.campo('Cargue pagado por', '<select class="inp" id="rcCp"' + ro + '>' + opc('cargue') + '</select>', '', 'mb0') +
+        this.campo('Descargue pagado por', '<select class="inp" id="rcDp"' + ro + '>' + opc('descargue') + '</select>', '', 'mb0') + '</div></div>');
     const segR = '<div class="seg">' + [['todas', 'Todas', rutas.length], ['faltan', 'Les falta algo', n('sin') + n('parcial')], ['listas', 'Listas', n('ok')], ['no', 'No llevan', n('no')]].map(x =>
       '<button type="button" data-act="rnVerRutas" data-v="' + x[0] + '" class="' + (ver === x[0] ? 'on' : '') + '">' + x[1] + '<span class="seg-n">' + x[2] + '</span></button>').join('') + '</div>';
     const tabla = !lista.length ? UI.empty('ruta', 'Nada con ese filtro', 'Escoja «Todas» para ver todas las rutas.')
       : '<div class="tbl-wrap"><table class="tbl rn-tbl"><thead><tr><th>Ruta</th><th class="rn-hc">Generador</th><th>Remitente → destinatario</th><th>Producto</th>' +
         '<th class="rn-hc">Horas pactadas</th><th>Terceros</th><th>Estado</th><th></th></tr></thead><tbody>' + lista.map(r => this.filaRuta(r, sem)).join('') + '</tbody></table></div>';
-    const cardRutas = '<div class="card"><div class="card-h"><h3>Lo de cada ruta</h3><span class="ch-sub">Se pone una vez y sirve para todos sus viajes</span><div class="ch-act">' + segR + '</div></div>' +
+    const cardRutas = '<div class="card rd-parte" data-rd="rutas"' + (ab === 'rutas' ? '' : ' hidden') + '><div class="card-h"><h3>Lo de cada ruta</h3><span class="ch-sub">Se pone una vez y sirve para todos sus viajes</span><div class="ch-act">' + segR + '</div></div>' +
       '<div class="card-b flush">' + tabla + '</div><div class="card-f"><div class="rn-ruta-n mb0">' + Icon('info', '', 12) +
       '<span>Las rutas se crean en Rutas, en la pestaña «Rutas». Aquí solo se ponen sus datos del RNDC.</span></div></div></div>';
-    return { titulo: 'Datos del RNDC', sub: 'RNDC', html: UI.head('Datos del RNDC', 'Lo que va igual en las remesas y los manifiestos: lo de la empresa y lo de cada ruta') + empresa + cardRutas + this.alertasHtml(c, puede),
+    const alertas = '<div class="rd-parte" data-rd="alertas"' + (ab === 'alertas' ? '' : ' hidden') + '>' + this.alertasHtml(c, puede) + '</div>';
+    const tabs = '<div class="tabs rd-tabs">' + this.RD_PARTES.map(p => '<div class="tab tab-ic' + (p.k === ab ? ' active' : '') + '" data-act="rdParte" data-v="' + p.k + '" data-rd-nav="' + p.k + '">' +
+      Icon(p.ic, '', 14) + p.t + '<span class="rd-m" data-rd-est="' + p.k + '">' + this.rdMarca(this.rdFalta(p.k, c), false) + '</span></div>').join('') + '</div>';
+    /* #rcCard: las tres partes con campos (leerCfg lee ahí los remolques) */
+    return { titulo: 'Datos del RNDC', sub: 'RNDC', html: UI.head('Datos del RNDC', 'Lo que va igual en las remesas y los manifiestos: lo de la empresa y lo de cada ruta') +
+      '<div id="rdVista">' + tabs + '<div id="rcCard">' + empresa + envio + terceros + this.munsDl('rcMuns') + '</div>' + cardRutas + alertas + '</div>',
       despues: () => this.datosDespues() };
+  },
+  /* Cambiar de pestaña sin pintar la página otra vez: lo escrito sin guardar en las otras se queda */
+  rdIr(k) {
+    if (!this.RD_PARTES.some(p => p.k === k)) return;
+    UIState.rndc.parte = k;
+    const v = $('#rdVista');
+    if (!v) return;
+    $$('[data-rd]', v).forEach(el => { el.hidden = el.dataset.rd !== k; });
+    $$('[data-rd-nav]', v).forEach(el => el.classList.toggle('active', el.dataset.rdNav === k));
+  },
+  /* Lo de cada pestaña mientras se escribe: el punto de «Hay cambios sin guardar» o cuántas cosas le faltan */
+  rdMarcar() {
+    const v = $('#rdVista'), card = $('#rcCard');
+    if (!v) return;
+    const ini = card && card._ini, x = ini ? this.leerCfg() : this.cfg();
+    this.RD_PARTES.forEach(p => {
+      const sg = p.campos ? Boolean(ini) && this.rdCambio(p, x, ini) : p.k === 'alertas' && Boolean(UIState.rndc.raBorrador);
+      const h = this.rdMarca(this.rdFalta(p.k, x), sg), el = $('[data-rd-est="' + p.k + '"]', v);
+      if (el && el.innerHTML !== h) el.innerHTML = h;
+    });
+  },
+  /* Lo escrito sin guardar en Empresa, Envío y Terceros, en UIState.rndc.rcBorrador (como las alertas en raBorrador), para no perderlo si
+     la página se pinta otra vez: el refresco, guardar una ruta, las alertas u otra parte. Por parte, y solo las casillas que se cambiaron,
+     como están escritas: las demás salen como están guardadas */
+  rcCasilla: i => i.id || (i.dataset.sinrem ? 'sinrem:' + i.dataset.sinrem : ''),
+  rcLeerBorrador(card) {
+    const b = {};
+    $$('[data-rd]', card).forEach(p => {
+      const o = {};
+      $$('input, select', p).forEach(i => {
+        const k = this.rcCasilla(i);
+        if (!k || i.disabled) return;
+        if (i.type === 'checkbox') { if (i.checked !== i.defaultChecked) o[k] = i.checked; return; }
+        const d = i.tagName === 'SELECT' ? ([...i.options].find(z => z.defaultSelected) || i.options[0] || {}).value : i.defaultValue;
+        if (i.value !== d) o[k] = i.value;
+      });
+      if (Object.keys(o).length) b[p.dataset.rd] = o;
+    });
+    return Object.keys(b).length ? b : null;
+  },
+  rcPonerBorrador(card) {
+    const b = UIState.rndc.rcBorrador || {};
+    Object.keys(b).forEach(k => {
+      const p = $('[data-rd="' + k + '"]', card), o = b[k] || {};
+      if (p) $$('input, select', p).forEach(i => {
+        const z = this.rcCasilla(i);
+        if (!z || i.disabled || !(z in o)) return;
+        if (i.type === 'checkbox') i.checked = Boolean(o[z]); else i.value = o[z];
+      });
+    });
   },
   filaRuta(r, sem) {
     const e = this.estadoRuta(r), d = r.rndc || {}, g = this.gen(d) || {}, rem = d.remitente || {}, des = d.destinatario || {}, p = d.producto || {}, nada = '<span class="txt-3">—</span>';
@@ -37937,7 +38086,7 @@ const Rndc = {
         (ya.has(u.id) ? ' checked' : '') + ro + '><span><b>' + esc(UI.placaTxt(u)) + '</b><small>con ' + esc(UI.placaTxt(Q.unidad(u.remolque))) + '</small></span></label>').join('') + '</div>'
         : '<div class="txt-3 fs12">Ningún camión tiene remolque en Flota.</div>') + '</div>';
   },
-  /* La tarjeta «Alertas», al final de «Datos del RNDC», con su propio «Guardar». Lo cambiado sin guardar queda en
+  /* La tarjeta «Alertas», en su pestaña de «Datos del RNDC», con su propio «Guardar». Lo cambiado sin guardar queda en
      UIState.rndc.raBorrador, para no perderlo si la página se pinta otra vez */
   alertasHtml(c, puede) {
     const al = UIState.rndc.raBorrador || c.alertas || {}, ro = puede ? '' : ' disabled', mx = (al.kilos || {}).max || {}, sr = new Set(c.sinRem || []);
@@ -37961,7 +38110,7 @@ const Rndc = {
         this.MODOS.map(o => '<button type="button" data-act="raModo" data-v="' + o[0] + '" class="' + (o[0] === modo ? 'on' : '') + '"' + ro + '>' + o[1] + '</button>').join('') +
         '</div></div>' + (a.k === 'kilos' ? kilos : '') + '</div>';
     };
-    return '<div class="card mt16" id="raCard"><div class="card-h"><h3>Alertas</h3>' + (puede ? '' : '<span class="ch-sub">Las cambia quien puede configurar</span>') + '</div>' +
+    return '<div class="card" id="raCard"><div class="card-h"><h3>Alertas</h3>' + (puede ? '' : '<span class="ch-sub">Las cambia quien puede configurar</span>') + '</div>' +
       '<div class="card-b"><p class="ra-intro">Lo que Flota revisa antes de mandar la remesa y el manifiesto. En cada alerta se escoge qué hace: ' +
         '<b>No deja mandar</b> apaga «Mandar al RNDC» hasta que se corrija (lo escrito sí se puede guardar), <b>Solo avisa</b> la muestra en amarillo antes de mandar ' +
         'y <b>Apagada</b> no la revisa. Cuando aparezca otro caso, aquí se agrega otra alerta.</p><div id="raAv"></div>' + this.ALERTAS.map(fila).join('') + '</div>' +
@@ -38015,6 +38164,7 @@ const Rndc = {
       });
       $('#raAv', card).innerHTML = a.length ? '<div class="alert a-warn mb12">' + Icon('warn') + '<div><b>Revise:</b><ul class="rn-ul">' + a.map(z => '<li>' + esc(z) + '</li>').join('') +
         '</ul>Si está bien así, puede guardarlo igual.</div></div>' : '';
+      this.rdMarcar();
     };
     card.addEventListener('input', ev => { if (ev.target.matches('[data-kmax]')) Rutas.kgFormatear(ev.target); revisar(); });
     card._revisar = revisar;
@@ -38033,7 +38183,7 @@ const Rndc = {
     Config.rndc = Object.assign({}, Config.rndc, { alertas: x });
     UIState.rndc.raBorrador = null;
     Sincro.tocar();
-    /* Sin pintar la página otra vez: lo que esté sin guardar en «Lo de la empresa» se queda */
+    /* Sin pintar la página otra vez: lo que esté sin guardar en las otras pestañas se queda */
     if (card) { card._ini = JSON.stringify(x); card._revisar(); }
     Toast.show('Alertas guardadas.');
   },
@@ -38049,41 +38199,59 @@ const Rndc = {
     this.alertasDespues();
     const card = $('#rcCard');
     if (!card) return;
-    const ini = JSON.stringify(this.leerCfg()), usados = this.numeros(), cmp = this.compara(), ult = Math.max(+((this.cfg().ultRndc || {}).numero || 0), ...usados), puede = this.puedeComparar();
+    const usados = this.numeros(), cmp = this.compara(), ult = Math.max(+((this.cfg().ultRndc || {}).numero || 0), ...usados), puede = this.puedeComparar();
+    /* Lo guardado, como sale pintado (con eso se compara cada parte); después, lo que estaba escrito sin guardar */
+    const ini = this.leerCfg();
+    this.rcPonerBorrador(card);
     const revisar = () => {
-      const x = this.leerCfg(), cambio = JSON.stringify(x) !== ini, a = [], dn = this.dane(x.pagoMun);
-      $('[data-act="rcGuardar"]', card).disabled = !cambio || !puede;
-      $('#rcCambios', card).hidden = !cambio;
+      const x = this.leerCfg(), a = { empresa: [], envio: [], terceros: [] }, dn = this.dane(x.pagoMun);
+      /* Cada parte con su «Guardar»: se prende solo con cambios en sus campos */
+      this.RD_PARTES.filter(p => p.campos).forEach(p => {
+        const cambio = this.rdCambio(p, x, ini);
+        $('[data-act="rcGuardar"][data-parte="' + p.k + '"]', card).disabled = !cambio || !puede;
+        $('[data-rd-cambios="' + p.k + '"]', card).hidden = !cambio;
+      });
+      UIState.rndc.rcBorrador = this.rcLeerBorrador(card);
       $('#rcPagoH', card).innerHTML = !x.pagoMun ? 'Donde se le paga el saldo al tercero' : dn ? 'Código DANE ' + dn : '<span class="rn-falta">Escójalo de la lista</span>';
       const dc = this.dane(x.impCiudad);
       $('#rcImpCiuH', card).innerHTML = !x.impCiudad ? 'Escójala de la lista de municipios' : dc ? 'En la remesa: ' + esc(RemesaPdf.munTxt(this.munTxt(dc))) : '<span class="rn-falta">Escójala de la lista</span>';
       $('#rcIcaMil', card).textContent = x.ica == null ? '—' : String(Math.round(+x.ica * 100) / 10).replace('.', ',');
       const mal = x.siguiente != null && (usados.has(x.siguiente) || x.siguiente <= ult);
-      if (!x.nit) a.push('Sin el NIT de la empresa, Flota no le puede preguntar al RNDC.');
-      else if (x.nit.length !== 10) a.push('El RNDC pide el NIT con el dígito de verificación pegado al final: son 10 números.');
-      if (x.siguiente != null && usados.has(x.siguiente)) a.push('La ' + x.siguiente + (cmp ? ' ya está en el RNDC' : ' ya salió de Flota') + ': el RNDC no recibe dos veces el mismo número.');
-      else if (mal) a.push('El siguiente número no es mayor que la última ' + (cmp ? 'que está en el RNDC' : 'que salió de Flota') + ' (la ' + ult + ').');
-      if (x.pagoMun && !dn) a.push('El lugar de pago del saldo no está en la lista de municipios.');
-      if (x.impCiudad && !dc) a.push('La ciudad de la remesa no está en la lista de municipios: sale como está escrita.');
-      if (x.mandar && !x.monitoreo) a.push('Para mandar al RNDC falta el NIT de monitoreo de flota de los camiones propios.');
-      if (x.monitoreo && !/^\d{9,10}$/.test(x.monitoreo)) a.push('El NIT de monitoreo va con 9 o 10 números: el de la empresa del GPS, como sale en los manifiestos.');
+      /* Cada aviso, en la parte de su campo. El del NIT de monitoreo para mandar, en las dos: se prende en Envío y se escribe en Empresa */
+      if (!x.nit) a.empresa.push('Sin el NIT de la empresa, Flota no le puede preguntar al RNDC.');
+      else if (x.nit.length !== 10) a.empresa.push('El RNDC pide el NIT con el dígito de verificación pegado al final: son 10 números.');
+      if (x.siguiente != null && usados.has(x.siguiente)) a.envio.push('La ' + x.siguiente + (cmp ? ' ya está en el RNDC' : ' ya salió de Flota') + ': el RNDC no recibe dos veces el mismo número.');
+      else if (mal) a.envio.push('El siguiente número no es mayor que la última ' + (cmp ? 'que está en el RNDC' : 'que salió de Flota') + ' (la ' + ult + ').');
+      if (x.pagoMun && !dn) a.terceros.push('El lugar de pago del saldo no está en la lista de municipios.');
+      if (x.impCiudad && !dc) a.empresa.push('La ciudad de la remesa no está en la lista de municipios: sale como está escrita.');
+      if (x.mandar && !x.monitoreo) ['envio', 'empresa'].forEach(k => a[k].push('Para mandar al RNDC falta el NIT de monitoreo de flota de los camiones propios.'));
+      if (x.monitoreo && !/^\d{9,10}$/.test(x.monitoreo)) a.empresa.push('El NIT de monitoreo va con 9 o 10 números: el de la empresa del GPS, como sale en los manifiestos.');
       $('#rcSig', card).classList.toggle('rn-mal', mal);
-      $('#rcAv', card).innerHTML = a.length ? '<div class="alert a-warn mb16">' + Icon('warn') + '<div><b>Revise:</b><ul class="rn-ul">' + a.map(z => '<li>' + esc(z) + '</li>').join('') +
-        '</ul>Si está bien así, puede guardarlo igual.</div></div>' : '';
+      Object.keys(a).forEach(k => {
+        $('[data-rd-av="' + k + '"]', card).innerHTML = a[k].length ? '<div class="alert a-warn mb16">' + Icon('warn') + '<div><b>Revise:</b><ul class="rn-ul">' + a[k].map(z => '<li>' + esc(z) + '</li>').join('') +
+          '</ul>Si está bien así, puede guardarlo igual.</div></div>' : '';
+      });
+      this.rdMarcar();
     };
     card.addEventListener('input', revisar);
     card.addEventListener('change', revisar);
+    card._ini = ini;
     revisar();
   },
+  /* «Guardar» de una parte: solo sus campos. Lo que siga sin guardar en las otras queda en el borrador y vuelve a salir al pintar */
   guardarCfg(el) {
     if (el.disabled) return;
     if (!this.puedeComparar()) { Toast.show('Esto lo cambia quien puede configurar.', 'warn'); return; }
-    const x = this.leerCfg(), dn = this.dane(x.pagoMun);
+    const p = this.RD_PARTES.find(z => z.k === el.dataset.parte && z.campos), card = $('#rcCard');
+    if (!p || !card) return;
+    const x = this.leerCfg(), o = {}, b = this.rcLeerBorrador(card) || {};
+    p.campos.forEach(k => { o[k] = x[k]; });
     /* Con el nombre como sale en la lista, aunque se haya escrito solo el municipio o su código */
-    if (dn) x.pagoMun = this.munTxt(dn);
-    const dc = this.dane(x.impCiudad);
-    if (dc) x.impCiudad = this.munTxt(dc);
-    Config.rndc = Object.assign({}, Config.rndc, x, { pagoCod: dn });
+    if ('pagoMun' in o) { const dn = this.dane(o.pagoMun); if (dn) o.pagoMun = this.munTxt(dn); o.pagoCod = dn; }
+    if ('impCiudad' in o) { const dc = this.dane(o.impCiudad); if (dc) o.impCiudad = this.munTxt(dc); }
+    Config.rndc = Object.assign({}, Config.rndc, o);
+    delete b[p.k];
+    UIState.rndc.rcBorrador = Object.keys(b).length ? b : null;
     Sincro.tocar();
     this.recotejar();
     Router.pintar(true);
@@ -38115,6 +38283,7 @@ const Rndc = {
     Sincro.tocar();
     const box = $('#rcCon');
     if (box) box.innerHTML = this.conexionHtml();
+    this.rdMarcar();
   },
 
   /* ---------------- La ventana de los datos del RNDC de una ruta ---------------- */
@@ -39473,13 +39642,222 @@ const Rndc = {
     return true;
   }
 };
-UIState.rndc = { semana: null, ver: 'todos', verRutas: 'todas', verCum: 'pend' };
+
+/* El semáforo del RNDC (Juan, 18/12/2026: «algo en la parte superior que nos indique el estado actual de la página del RNDC… si está
+   caído o si está funcionando. Algo muy visual»; de tres propuestas escogió «el semáforo»).
+   · Una píldora arriba, junto a «Guardado en la nube», solo en las tres páginas del RNDC (Remesas y manifiestos, Cumplidos y Datos del
+     RNDC) y solo a quien puede hablar con el RNDC (el permiso de configurar).
+   · Le pregunta a la función flota-rndc por «alcance» con «semaforo» (v3.3.2): toca la puerta de los tres servidores de verdad, sin
+     usuario ni clave y sin mandar nada, y dice cuáles contestaron y en cuánto: plc (las consultas), rndcws2 (las remesas y los
+     manifiestos) y rndcws (los cumplidos y las anulaciones). En la función tiene su propio turno, aparte de las 4 por minuto de las
+     consultas. Una función anterior toca también la del de pruebas y la de https (se esperan 12 s) y gasta un turno de las consultas:
+     con ella se revisa cada 5 minutos.
+   · Con la v3.3.2, cada minuto mientras se esté en una de las tres páginas (Juan, 18/12/2026: «Cada minuto»); si nadie toca nada en
+     15 minutos, cada 5, y al volver se revisa enseguida si lo último es de hace más de un minuto. Al entrar, también. Con la pestaña
+     escondida, no. Si la función contesta «muy_seguido», queda lo de antes y se prueba otra vez en un minuto.
+   · Las revisiones de cada minuto no hacen girar el punto (solo cambia si cambia lo que se ve). Gira la primera, la de «Revisar
+     ahora», la de al entrar y la que pide una falla.
+   · Si algo de verdad (una consulta, un envío) no logra hablar con el RNDC, o lo logra con el semáforo en rojo, a medias o sin revisar,
+     se revisa enseguida (vio, desde Rndc.pedir).
+   · Al hacerle clic: los tres servidores con su tiempo, cuándo se revisó y «Revisar ahora». Que contesten no quiere decir que reciban
+     todo: eso lo dice el envío */
+const RndcSemaforo = {
+  /* Cada cuánto se revisa: CADA con la función v3.3.2 y alguien usando Flota; DESPACIO con una función anterior o si nadie toca nada en
+     QUIETO. Al entrar, lo de hace menos de FRESCO no se revisa otra vez. LENTO: desde cuántos ms un servidor va lento */
+  CADA: 60000, DESPACIO: 300000, QUIETO: 900000, FRESCO: 60000, LENTO: 4000,
+  SRV: [
+    { k: 'consultas', t: 'Consultas', s: 'plc' },
+    { k: 'expedir', t: 'Remesas y manifiestos', s: 'rndcws2' },
+    { k: 'resto', t: 'Cumplidos y anulaciones', s: 'rndcws' }
+  ],
+  /* x: la última revisión, { t, srv: { consultas: { ok, ms, motivo }, … } } o { t, error, codigo }. desde: desde cuándo ninguno
+     contesta. prox: cuándo toca la siguiente. rapido: la función atendió «semaforo» (v3.3.2). uso: cuándo se tocó Flota por última
+     vez. callado: la revisión que va no hace girar el punto. urge: la siguiente sí (al entrar o por una falla) */
+  x: null, desde: null, prox: 0, revisando: false, activo: false, abierto: false, reloj: 0, rapido: false, uso: 0, callado: false, urge: false,
+  hora(t) { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); },
+  hace(t) { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? 'hace un momento' : m < 60 ? 'hace ' + m + ' min' : 'hace ' + Math.floor(m / 60) + ' h'; },
+  seg: ms => (Math.max(+ms || 0, 100) / 1000).toFixed(1).replace('.', ',') + ' s',
+  /* ok, lento, medias (alguno no contesta), caido (ninguno), error (no se pudo revisar); sin revisión todavía, rev o nada */
+  estado() {
+    const x = this.x;
+    if (!x) return this.revisando ? 'rev' : 'nada';
+    if (x.error) return 'error';
+    const s = this.SRV.map(z => x.srv[z.k]), n = s.filter(z => z.ok).length;
+    return !n ? 'caido' : n < s.length ? 'medias' : this.lento() > this.LENTO ? 'lento' : 'ok';
+  },
+  /* El tiempo del más lento */
+  lento() { const x = this.x; return x && x.srv ? Math.max(...this.SRV.map(z => x.srv[z.k].ms)) : 0; },
+  fallan() { const x = this.x; return x && x.srv ? this.SRV.filter(z => !x.srv[z.k].ok) : []; },
+  quieto() { return Date.now() - this.uso > this.QUIETO; },
+  cada() { return this.rapido && !this.quieto() ? this.CADA : this.DESPACIO; },
+  /* Al pintar cada vista (Router.pintar): on, si es una página del RNDC */
+  ver(on) {
+    on = Boolean(on) && Rndc.puedeComparar();
+    const w = $('#rsWrap');
+    if (w && w.hidden === on) w.hidden = !on;
+    if (!on) {
+      if (this.activo) { this.activo = false; this.cerrar(); clearInterval(this.reloj); this.reloj = 0; }
+      return;
+    }
+    if (!this.activo) {
+      this.activo = true;
+      this.uso = Date.now();
+      this.reloj = setInterval(() => this.tick(), 5000);
+      if (!this._vista) { this._vista = true; document.addEventListener('visibilitychange', () => { if (!document.hidden && this.activo) this.tick(); }); }
+      /* Si alguien toca Flota después de un rato quieto, se revisa enseguida (si lo último es de hace más de FRESCO) */
+      if (!this._usoOn) {
+        this._usoOn = true;
+        const usar = () => {
+          const quieto = this.quieto();
+          this.uso = Date.now();
+          if (quieto && this.activo && this.x) { this.prox = Math.min(this.prox, this.x.t + this.FRESCO); this.tick(); }
+        };
+        ['pointerdown', 'keydown', 'wheel', 'mousemove', 'touchstart'].forEach(t => document.addEventListener(t, usar, { capture: true, passive: true }));
+      }
+      if (!this.x || Date.now() - this.x.t >= this.FRESCO) { this.prox = 0; this.urge = true; }
+    }
+    this.tick();
+  },
+  tick() {
+    if (!this.activo) return;
+    /* Si nadie toca nada, lo que tocaba cada minuto pasa a DESPACIO (lo que pidió una falla o la entrada, no) */
+    if (!this.urge && this.x && this.quieto()) this.prox = Math.max(this.prox, this.x.t + this.DESPACIO);
+    if (!document.hidden && !this.revisando && Date.now() >= this.prox) this.revisar();
+    else this.pintar();
+  },
+  async revisar(aMano) {
+    /* «Revisar ahora» con una de cada minuto en camino: que se vea que está revisando */
+    if (this.revisando) { if (aMano && this.callado) { this.callado = false; this.pintar(); } return; }
+    const antes = this.estado();
+    /* Las de cada minuto, sin girar el punto: gira la primera, la de «Revisar ahora», la de al entrar y la que pidió una falla */
+    this.callado = !aMano && !this.urge && Boolean(this.x) && !this.x.error;
+    this.urge = false;
+    this.revisando = true;
+    this.pintar();
+    let x = null;
+    try {
+      const j = await Rndc.pedir({ accion: 'alcance', semaforo: true }), srv = {}, xs = Array.isArray(j.servidores) ? j.servidores : [];
+      this.rapido = j.semaforo === true;
+      this.SRV.forEach(z => {
+        const s = xs.find(y => y && y.cual === z.k) || {};
+        srv[z.k] = { ok: Boolean(s.servicio), ms: Math.max(0, +s.ms || 0),
+          motivo: s.servicio ? '' : String(s.error || (s.contesta ? 'Contestó, pero no con el servicio' : 'No contestó')) };
+      });
+      x = { t: Date.now(), srv };
+    } catch (e) {
+      if (e && e.codigo === 'muy_seguido') { if (aMano) Toast.show(Rndc.errorTxt(e), 'warn'); }
+      else x = { t: Date.now(), error: Rndc.errorTxt(e).replace(/\.$/, ''), codigo: (e && e.codigo) || '' };
+    }
+    this.revisando = false;
+    this.callado = false;
+    if (x) {
+      this.x = x;
+      const e = this.estado();
+      if (e === 'caido') { if (antes !== 'caido' || !this.desde) this.desde = x.t; }
+      else if (e !== 'error') this.desde = null;
+    }
+    this.prox = Date.now() + (x && !x.error ? this.cada() : 60000);
+    this.pintar();
+  },
+  /* Lo que pasó al hablar con el RNDC de verdad (desde Rndc.pedir): si no contestó, o si contestó con el semáforo en rojo, a medias o
+     sin revisar, se revisa enseguida (pero no más de una vez cada 20 s) */
+  vio(cuerpo, ok, codigo) {
+    try {
+      if (!cuerpo || cuerpo.accion === 'alcance') return;
+      if (ok ? !['caido', 'medias', 'error'].includes(this.estado()) : codigo !== 'rndc_no_contesta' && codigo !== 'tarde') return;
+      this.prox = Math.min(this.prox, Math.max(Date.now() + 1500, (this.x ? this.x.t : 0) + 20000));
+      this.urge = true;
+      if (this.activo) setTimeout(() => this.tick(), this.prox - Date.now() + 100);
+    } catch (er) { /* el semáforo nunca estorba lo de verdad */ }
+  },
+  titulo(e) {
+    const x = this.x;
+    if (e === 'rev') return 'Revisando si el RNDC contesta…';
+    if (e === 'nada') return 'Todavía no se ha revisado el RNDC.';
+    if (e === 'error') return 'No se pudo revisar el RNDC: ' + x.error + '.';
+    const cu = ' Revisado a las ' + this.hora(x.t) + '.';
+    if (e === 'ok') return 'El RNDC contestó en sus tres servidores (el más lento, en ' + this.seg(this.lento()) + ').' + cu;
+    if (e === 'lento') return 'El RNDC contestó, pero despacio: uno de sus servidores tardó ' + this.seg(this.lento()) + '.' + cu;
+    if (e === 'medias') return 'Sin respuesta: ' + this.fallan().map(z => z.s + ' (' + z.t.toLowerCase() + ')').join(', ') + '.' + cu;
+    return 'Ninguno de los tres servidores del RNDC contesta' + (this.desde ? ' desde las ' + this.hora(this.desde) : '') + '.' + cu;
+  },
+  pintar() {
+    const b = $('#estadoRndc');
+    if (!b) return;
+    const e = this.estado(), rev = this.revisando && !this.callado, no = this.fallan().length;
+    const txt = { rev: 'Revisando el RNDC…', nada: 'RNDC', ok: 'RNDC en línea', lento: 'RNDC lento', medias: 'RNDC a medias', caido: 'RNDC no responde', error: 'RNDC sin revisar' }[e];
+    const mas = rev && e !== 'rev' ? 'revisando…' : e === 'ok' || e === 'lento' ? this.seg(this.lento())
+      : e === 'medias' ? no + ' de 3 no ' + (no === 1 ? 'contesta' : 'contestan') : e === 'caido' && this.desde ? 'desde ' + this.hora(this.desde) : '';
+    /* Solo si cambió: pintar otra vez lo mismo vuelve a empezar el pulso del punto */
+    const h = '<i class="rs-dot' + (rev ? ' rs-giro' : '') + '"></i><b class="rs-c">RNDC</b><span>' + esc(txt) + '</span>' + (mas ? '<small>' + esc(mas) + '</small>' : '');
+    if (b._h !== h) { b.innerHTML = h; b._h = h; }
+    const cls = 'demo rnsem rs-' + e, tt = this.titulo(e) + ' Clic para ver el detalle.';
+    if (b.className !== cls) b.className = cls;
+    if (b.title !== tt) b.title = tt;
+    /* La ventanita, solo si cambió: así el reloj no cambia el botón debajo del mouse */
+    const p = this.abierto && $('#rsPop');
+    if (p) { const ph = this.popHtml(); if (p._h !== ph) { p.innerHTML = ph; p._h = ph; } }
+  },
+  popHtml() {
+    const x = this.x, e = this.estado(), rev = this.revisando && !this.callado;
+    const fila = z => {
+      const s = x && x.srv ? x.srv[z.k] : null, k = !s ? (rev ? 'rev' : 'nada') : !s.ok ? 'caido' : s.ms > this.LENTO ? 'lento' : 'ok';
+      return '<div class="rs-f rs-' + k + '"><i class="rs-dot' + (k === 'rev' ? ' rs-giro' : '') + '"></i><div class="rs-n">' + esc(z.t) +
+        '<small>' + esc(z.s + (s && !s.ok && s.motivo ? ' · ' + s.motivo : '')) + '</small></div>' +
+        '<span class="rs-v">' + (!s ? (rev ? '…' : '—') : s.ok ? this.seg(s.ms) : 'No contesta') + '</span></div>';
+    };
+    const pie = e === 'error' ? 'No se pudo revisar: ' + x.error + '.'
+      : !x ? (rev ? 'Revisando…' : 'Todavía no se ha revisado.')
+      : (e === 'caido' && this.desde ? 'Ninguno contesta desde las ' + this.hora(this.desde) + ' (' + this.hace(this.desde) + ').'
+        : 'Revisado a las ' + this.hora(x.t) + ' (' + this.hace(x.t) + ').') +
+        (rev ? ' Revisando otra vez…' : this.activo && this.prox > Date.now() ? ' Otra vez a las ' + this.hora(this.prox) + '.' : '');
+    return '<div class="rs-tt">Los servidores del RNDC</div>' + this.SRV.map(fila).join('') +
+      '<div class="rs-pie">' + esc(pie) + '</div>' +
+      '<div class="rs-nota">Flota le pregunta a cada servidor si contesta, sin usuario ni clave y sin mandar nada. Que conteste no quiere decir que reciba todo.</div>' +
+      '<div class="rs-b"><button type="button" class="btn btn-sm" data-act="rnSemRevisar"' + (rev ? ' disabled' : '') + '>' +
+        (rev ? '<span class="spin"></span>Revisando…' : Icon('refresh', '', 13) + 'Revisar ahora') + '</button></div>';
+  },
+  alternar() { if (this.abierto) this.cerrar(); else this.abrir(); },
+  abrir() {
+    const w = $('#rsWrap'), b = $('#estadoRndc');
+    if (!w || w.hidden || !b) return;
+    this.cerrar();
+    w.insertAdjacentHTML('beforeend', '<div class="rs-pop" id="rsPop" role="dialog" aria-label="Los servidores del RNDC"></div>');
+    this.abierto = true;
+    const pp = $('#rsPop');
+    pp._h = this.popHtml();
+    pp.innerHTML = pp._h;
+    b.setAttribute('aria-expanded', 'true');
+    /* Se cierra al hacer clic afuera o con Esc */
+    this._fuera = ev => { if (!ev.target.closest('#rsWrap')) this.cerrar(); };
+    this._esc = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); this.cerrar(); const bb = $('#estadoRndc'); if (bb) bb.focus(); } };
+    setTimeout(() => {
+      if (!this.abierto) return;
+      document.addEventListener('mousedown', this._fuera);
+      document.addEventListener('keydown', this._esc, true);
+    });
+  },
+  cerrar() {
+    const p = $('#rsPop');
+    if (p) p.remove();
+    this.abierto = false;
+    const b = $('#estadoRndc');
+    if (b) b.setAttribute('aria-expanded', 'false');
+    if (this._fuera) document.removeEventListener('mousedown', this._fuera);
+    if (this._esc) document.removeEventListener('keydown', this._esc, true);
+    this._fuera = this._esc = null;
+  }
+};
+UIState.rndc = { semana: null, ver: 'todos', verRutas: 'todas', verCum: 'pend', parte: 'empresa' };
 Vistas.rndc = id => Rndc.vista(id);
 Vistas.tab_rndc = u => Rndc.tabFicha(u);
 Object.assign(Acciones, {
   rnSemana(el) { const n = +el.dataset.v; UIState.rndc.semana = n ? Rutas.mas(Rndc.semana(), 7 * n) : null; Router.pintar(true); },
   rnVer(el) { UIState.rndc.ver = el.dataset.v; Router.pintar(true); },
   rnVerRutas(el) { UIState.rndc.verRutas = el.dataset.v; Router.pintar(true); },
+  rdParte(el) { Rndc.rdIr(el.dataset.v); },
+  rnSemaforo() { RndcSemaforo.alternar(); },
+  rnSemRevisar() { RndcSemaforo.revisar(true); },
   rnVerCum(el) { UIState.rndc.verCum = el.dataset.v; Router.pintar(true); },
   rnAbrir(el) { Rndc.abrir(el.dataset.v); },
   rnComparar(el) { Rndc.compararSemana(el); },
