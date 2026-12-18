@@ -2745,6 +2745,46 @@ table.tbl tbody tr.rn-dia:hover{background:none}
 .rn-pct > .field:first-child{flex:1.7 1 150px}
 .rn-hint{font-size:11.5px;color:var(--text-3);line-height:1.45;margin-top:6px}
 .rn-hint.rn-hint0{margin:-8px 0 12px}
+/* Tarifas de terceros por ruta (Juan, 17/12/2026): en la ventana de la ruta y debajo del flete del viaje */
+.tt-blo + .tt-blo{margin-top:10px}
+.tt-fila{display:flex;align-items:flex-start;gap:14px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}
+.tt-esp > .tt-fila{background:var(--surface-2)}
+.tt-fila-i{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.tt-et{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
+.tt-v{font-size:17px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.25}
+.tt-v span{font-size:12px;font-weight:600;color:var(--text-2)}
+.tt-v.tt-v0{font-size:14px;color:var(--text-2)}
+.tt-fila-i > small{font-size:11.5px;color:var(--text-3)}
+.tt-fila-i > small.tt-prox{display:inline-flex;align-items:center;gap:4px;color:var(--info-700);font-weight:600}
+.tt-fila-b{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:0 0 auto}
+.tt-placas{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tt-hist{display:flex;align-items:flex-start;gap:5px;font-size:11.5px;color:var(--text-3);line-height:1.45;margin:6px 2px 0}
+.tt-hist > svg{flex:0 0 auto;margin-top:2px}
+.tt-av-b{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.tt-nueva{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.tt-nota{font-size:11.5px;color:var(--text-3)}
+.tt-p{font-size:12.5px;color:var(--text-2);line-height:1.5;margin:0 0 14px}
+.tt-in{max-width:120px}
+.tt-todos{margin-top:8px;font-size:12.5px}
+.tt-duenos{display:flex;flex-direction:column;gap:8px}
+.tt-dueno{border:1px solid var(--border);border-radius:var(--radius);padding:9px 12px;background:var(--surface)}
+.tt-dueno-h{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;flex-wrap:wrap}
+.tt-dueno-h input,.tt-cam input{width:15px;height:15px;margin:0;accent-color:var(--accent);cursor:pointer;flex:0 0 auto}
+.tt-dueno-h small{font-size:11.5px;color:var(--text-3);margin-left:auto}
+.tt-cams{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0 0 23px}
+.tt-cam{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-3);cursor:pointer}
+.tt-cam.tt-cam-no{cursor:not-allowed}
+.tt-cam.tt-cam-no .placa{opacity:.45}
+.tt-cam input:disabled{cursor:not-allowed}
+.tt-cambian{border:1px dashed var(--border-strong);border-radius:var(--radius);padding:10px 12px;font-size:12.5px}
+.tt-cambian ul{list-style:none;margin:8px 0 0;padding:0}
+.tt-cambian li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--border)}
+.tt-cambian li .tt-cd{flex:1 1 auto;color:var(--text-2)}
+.tt-cambian li b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tt-cambian-n{font-size:11.5px;color:var(--text-3);margin-top:8px;line-height:1.45}
+.tt-mano{display:inline-flex;align-items:center;gap:3px;font-weight:700;color:var(--warn-700)}
+.tt-usar{background:none;border:0;padding:0;font:inherit;font-weight:650;color:var(--accent);cursor:pointer;text-decoration:underline}
+#rnFlT > svg{vertical-align:-1px;color:var(--ok-700)}
 .rn-con .rn-hint{margin:0 0 8px}
 .rn-rd{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-weight:600}
 .rn-rd > svg{color:var(--text-3)}
@@ -2878,6 +2918,10 @@ table.tbl.rn-ctbl tr.rn-c-sub{display:none}
   .rn-sec-d{margin-left:0;width:100%}
   .rn-campos > .field.rn-f2{padding-top:0}
   .rn-hist time{flex-basis:96px}
+  .tt-fila{flex-direction:column;gap:10px}
+  .tt-fila-b{justify-content:flex-start}
+  .tt-cams{margin-left:0}
+  .tt-dueno-h small{margin-left:0;flex-basis:100%}
 }
 .rt-dia{margin-bottom:14px;border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;background:var(--surface)}
 .rt-dia-h{display:flex;align-items:center;gap:10px;padding:7px 10px 7px 14px;background:var(--surface-2);border-bottom:1px solid var(--border)}
@@ -35690,7 +35734,7 @@ const Rndc = {
     /* El titular y la cédula del conductor de un tercero salen siempre de la pestaña «RNDC» del camión, aunque el viaje ya se haya
        guardado (Juan, 14/12/2026: «lo que confirme yo ahí es lo que va a tomar») */
     const cam = this.delCamion(u);
-    if (g && !yaEsta) return Object.assign({}, g, cam);
+    if (g && !yaEsta) return this.ttPoner(v, Object.assign({}, g, cam));
     const r = this.ruta(v), dr = this.deRuta(r) || {}, t = (u && u.tercero) || null, cfg = this.cfg(), h = v.hora || '06:00';
     const pc = dr.pactoC != null ? dr.pactoC : 6, pd = dr.pactoD != null ? dr.pactoD : 2, fin = this.sumar(v.fecha, h, pc + (dr.horasViaje != null ? dr.horasViaje : 3));
     const pr = this.peso(v), kg = pr != null ? Rutas.kg(pr) : v.ton != null ? Math.round(v.ton * 1000) : r && r.ton != null ? Math.round(r.ton * 1000) : null;
@@ -35698,7 +35742,7 @@ const Rndc = {
       cargue: cfg.cargue, descargue: cfg.descargue, destino: null, conRem: true };
     Object.assign(x, cam);
     if (g) ['flete', 'anticipo'].forEach(k => { if (g[k] != null && g[k] !== '') x[k] = g[k]; });
-    return x;
+    return this.ttPoner(v, x);
   },
   /* Cada valor con su campo, para volver a ponerlo (al abrir otra vez la ventana con lo que ya se había escrito) */
   CAMPOS: [['kg', '#rnKg'], ['ccF', '#rnCcF'], ['ccH', '#rnCcH'], ['cdF', '#rnCdF'], ['cdH', '#rnCdH'], ['pc', '#rnPc'], ['pd', '#rnPd'], ['flete', '#rnFl'],
@@ -35709,6 +35753,8 @@ const Rndc = {
     [['ccF', '#rnCcF'], ['ccH', '#rnCcH'], ['cdF', '#rnCdF'], ['cdH', '#rnCdH'], ['pagoF', '#rnPf'], ['cargue', '#rnCp'], ['descargue', '#rnDp']].forEach(([k, s]) => { if (el(s)) x[k] = val(s); });
     [['pc', '#rnPc'], ['pd', '#rnPd']].forEach(([k, s]) => { if (el(s)) x[k] = val(s) === '' ? null : +val(s); });
     if (el('#rnFl')) x.flete = Money.leer(val('#rnFl'));
+    /* fleteT: el flete es el de la tarifa de la ruta (si no, se escribió a mano) */
+    if (el('#rnFl')) { const tf = this.ttViaje(Rutas.viaje(m._id), x.kg); x.fleteT = Boolean(tf && tf.total != null && x.flete === tf.total); }
     if (el('#rnAn')) x.anticipo = Money.leer(val('#rnAn')) || 0;
     if (el('#rnDest')) x.destino = val('#rnDest') === '' ? null : +val('#rnDest');
     if (el('#rnConRem')) x.conRem = el('#rnConRem').checked;
@@ -35913,14 +35959,14 @@ const Rndc = {
         ? '<div class="rn-ruta-n rn-cam-n">' + Icon('info', '', 12) + '<span>El titular y la cédula del conductor salen de la pestaña «RNDC» del camión: si cambiaron, se corrigen allá.</span>' +
             '<button type="button" class="btn btn-ghost btn-sm" data-act="rnFicha" data-u="' + attr(u.id) + '">' + Icon('truck', '', 12) + 'Datos del camión</button></div>' +
           '<div class="rn-pago"><div class="rn-pago-i">' +
-            '<div class="row">' + this.campo('Flete pactado', '<input class="inp" id="rnFl" data-pesos inputmode="numeric" autocomplete="off" placeholder="Ej.: 2.080.000" value="' + attr(Money.campo(x.flete)) + '"' + dis + '>') +
+            '<div class="row">' + this.campo('Flete pactado', '<input class="inp" id="rnFl" data-pesos inputmode="numeric" autocomplete="off" placeholder="Ej.: 2.080.000" value="' + attr(Money.campo(x.flete)) + '"' + dis + '>', '<span id="rnFlT"></span>') +
               this.campo('Anticipo', '<input class="inp" id="rnAn" data-pesos inputmode="numeric" autocomplete="off" value="' + attr(Money.campo(x.anticipo)) + '"' + dis + '>') + '</div>' +
             '<div class="row">' + this.campo('Lugar de pago del saldo', '<div class="inp inp-fijo"><span>' + esc(cfg.pagoMun || '—') + '</span>' + Icon('lock', '', 13) + '</div>') +
               this.campo('Fecha de pago del saldo', '<input class="inp" type="date" id="rnPf" value="' + attr(x.pagoF || '') + '"' + dis + '>') + '</div>' +
             '<div class="row mb0">' + this.campo('Cargue pagado por', '<select class="inp" id="rnCp"' + dis + '>' + opc('cargue') + '</select>', '', 'mb0') +
               this.campo('Descargue pagado por', '<select class="inp" id="rnDp"' + dis + '>' + opc('descargue') + '</select>', '', 'mb0') + '</div></div>' +
             '<div class="rn-cuenta" id="rnCuenta"></div></div>' +
-          '<div class="hint">Por ahora el flete se escribe en cada manifiesto. Estos valores no se suman a los gastos de Flota.</div>'
+          '<div class="hint">El flete sale de la tarifa para terceros de la ruta («Datos del RNDC»): si este viaje es distinto, escríbalo. Estos valores no se suman a los gastos de Flota.</div>'
         : '<div class="alert a-info mb0">' + Icon('info') + '<div><b>Camión propio:</b> el flete, las retenciones y el anticipo van en cero, como siempre.</div></div>') + '</div>';
 
     const ce = quieto ? this.cumEstado(v) : '', edita = this.puedeEditar();
@@ -35965,6 +36011,7 @@ const Rndc = {
     m._cambios = () => {
       const a = JSON.parse(ini), b = this.leer(m), o = {};
       Object.keys(b).forEach(k => { if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) o[k] = b[k]; });
+      if ('flete' in o) o.fleteT = b.fleteT;
       return Object.keys(o).length ? o : null;
     };
     if (pre && !quieto) this.CAMPOS.forEach(([k, s]) => {
@@ -35973,11 +36020,18 @@ const Rndc = {
       el.value = k === 'kg' ? (pre.kg != null ? Rutas.miles(pre.kg) : '') : k === 'flete' || k === 'anticipo' ? Money.campo(pre[k]) : pre[k] == null ? '' : pre[k];
     });
     if (pre && !quieto && 'conRem' in pre && $('#rnConRem', m)) $('#rnConRem', m).checked = pre.conRem !== false;
+    /* El flete de un tercero con la tarifa de la ruta (Juan, 17/12/2026): sigue a la cantidad mientras no se escriba otro */
+    if (!quieto && $('#rnFl', m)) {
+      const y0 = this.leer(m), t0 = this.ttViaje(v, y0.kg);
+      m._ttAuto = pre && 'flete' in pre ? pre.flete == null || pre.fleteT === true : x.flete == null || x.fleteT === true;
+      if (m._ttAuto && t0 && t0.total != null) $('#rnFl', m).value = Money.campo(t0.total);
+    }
     const revisar = () => {
       const y = this.leer(m), cambio = JSON.stringify(y) !== ini;
       const g = $('[data-act="rnGuardar"]', m), t = $('#rnCambios', m);
       if (g && !m._mandando) g.disabled = !cambio || !edita;
       if (t) t.hidden = !cambio;
+      this.ttPintarFlete(m, v, y);
       this.pintarCuenta(m, y);
       if (quieto) return;
       const f = this.faltan(v, y), b = $('[data-act="rnMandar"]', m), a = this.avisos(v, y);
@@ -35991,7 +36045,8 @@ const Rndc = {
     m.addEventListener('input', ev => {
       const el = ev.target;
       if (el.matches('[data-pesos]')) Money.escribir(el);
-      if (el.id === 'rnKg') Rutas.kgFormatear(el);
+      if (el.id === 'rnKg') { Rutas.kgFormatear(el); if (!quieto) this.ttKg(m, v); }
+      if (el.id === 'rnFl') this.ttFl(m, v);
       revisar();
     });
     m.addEventListener('change', ev => {
@@ -37326,7 +37381,7 @@ const Rndc = {
       '<button type="button" data-act="rnVerRutas" data-v="' + x[0] + '" class="' + (ver === x[0] ? 'on' : '') + '">' + x[1] + '<span class="seg-n">' + x[2] + '</span></button>').join('') + '</div>';
     const tabla = !lista.length ? UI.empty('ruta', 'Nada con ese filtro', 'Escoja «Todas» para ver todas las rutas.')
       : '<div class="tbl-wrap"><table class="tbl rn-tbl"><thead><tr><th>Ruta</th><th class="rn-hc">Generador</th><th>Remitente → destinatario</th><th>Producto</th>' +
-        '<th class="rn-hc">Horas pactadas</th><th>Estado</th><th></th></tr></thead><tbody>' + lista.map(r => this.filaRuta(r, sem)).join('') + '</tbody></table></div>';
+        '<th class="rn-hc">Horas pactadas</th><th>Terceros</th><th>Estado</th><th></th></tr></thead><tbody>' + lista.map(r => this.filaRuta(r, sem)).join('') + '</tbody></table></div>';
     const cardRutas = '<div class="card"><div class="card-h"><h3>Lo de cada ruta</h3><span class="ch-sub">Se pone una vez y sirve para todos sus viajes</span><div class="ch-act">' + segR + '</div></div>' +
       '<div class="card-b flush">' + tabla + '</div><div class="card-f"><div class="rn-ruta-n mb0">' + Icon('info', '', 12) +
       '<span>Las rutas se crean en Rutas, en la pestaña «Rutas». Aquí solo se ponen sus datos del RNDC.</span></div></div></div>';
@@ -37344,12 +37399,13 @@ const Rndc = {
     return '<tr class="row-click" data-act="rnRuta" data-v="' + attr(r.id) + '">' +
       '<td><div class="rn-ruta">' + Rutas.punto(r.tipo) + '<span>' + esc(Rutas.nombre(r)) + '</span></div><div class="rn-sub">' + esc([r.tipo, r.cliente].filter(Boolean).join(' · ')) + '</div>' +
         (sem.has(r.id) && (e === 'sin' || e === 'parcial') ? '<div class="rn-sub rn-falta">' + Icon('warn', '', 11) + 'Tiene viajes esta semana</div>' : '') + '</td>' +
-      (e === 'no' ? '<td colspan="4" class="txt-3">Sus viajes no llevan remesa ni manifiesto</td>'
+      (e === 'no' ? '<td colspan="5" class="txt-3">Sus viajes no llevan remesa ni manifiesto</td>'
         : '<td class="rn-hc">' + (g.nombre ? esc(g.nombre) : nada) + '</td>' +
           '<td>' + (rem.nombre || des.nombre ? '<div class="rn-rd"><span>' + esc(rem.nombre || '—') + '</span>' + Icon('chevR', '', 12) + '<span>' + esc(des.nombre || '—') + '</span></div>' +
             '<div class="rn-sub">' + esc((rem.mun || '—') + ' → ' + (des.mun || '—')) + '</div>' + mas : nada) + '</td>' +
           '<td>' + (p.nombre ? esc(p.nombre) + '<div class="rn-sub">' + esc([p.cod, this.empTxt(p.empaque)].filter(Boolean).join(' · ')) + '</div>' : nada) + '</td>' +
-          '<td class="rn-hc nowrap">' + (d.pactoC != null && d.pactoD != null ? esc(String(d.pactoC).replace('.', ',') + ' h y ' + String(d.pactoD).replace('.', ',') + ' h') + '<div class="rn-sub">Cargue y descargue</div>' : nada) + '</td>') +
+          '<td class="rn-hc nowrap">' + (d.pactoC != null && d.pactoD != null ? esc(String(d.pactoC).replace('.', ',') + ' h y ' + String(d.pactoD).replace('.', ',') + ' h') + '<div class="rn-sub">Cargue y descargue</div>' : nada) + '</td>' +
+          '<td>' + this.ttCelda(r) + '</td>') +
       '<td>' + est + '</td>' +
       '<td class="tr"><button type="button" class="btn btn-sm ' + b[1] + '" data-act="rnRuta" data-v="' + attr(r.id) + '">' + Icon(b[2], '', 12) + b[0] + '</button></td></tr>';
   },
@@ -37605,6 +37661,7 @@ const Rndc = {
         '<div class="rn-sec">' + this.secH('ruta', 'La vía', 'Solo algunos recorridos la llevan en el manifiesto') +
           '<div class="row mb0">' + this.campo('Código de la vía', '<input class="inp" id="rrVia" autocomplete="off" maxlength="10" value="' + attr(d.via || '') + '" placeholder="Si no lleva, vacío">',
             'El CODVIA del RNDC', 'mb0') + '<div class="field mb0 rn-f2">' + this.vistoHtml(this.visto(v => v.ruta === r.id, 'codvia'), 'rrUsarVia', d.via) + '</div></div></div>' +
+        this.ttSecHtml(r) +
         '</div>' +
         '<datalist id="rrPartes">' + [...partes.keys()].sort().map(x => '<option value="' + attr(x) + '">').join('') + '</datalist>' +
         '<datalist id="rrProds">' + [...prods.keys()].sort().map(x => '<option value="' + attr(x) + '">').join('') + '</datalist>' + this.munsDl('rrMuns'),
@@ -37980,6 +38037,7 @@ const Rndc = {
     r.rndc = x;
     Sincro.tocar();
     this.recotejar();
+    m._ttCambio = false;
     Modal.cerrar(m);
     /* Si debajo está la ventana de un viaje de esta ruta, se abre otra vez con los datos nuevos y con lo que ya se había escrito */
     const vm = $$('#modals .modal-bd').reverse().find(b => b._rn === 'viaje'), vv = vm && Rutas.viaje(vm._id);
@@ -37987,6 +38045,416 @@ const Rndc = {
     Router.pintar(true);
     const f = this.faltanRuta(r);
     Toast.show('Datos del RNDC guardados: <b>' + esc(Rutas.nombre(r)) + '</b>.' + (x.lleva && f.length ? ' Todavía ' + esc(this.falta(f)) + '.' : ''), x.lleva && f.length ? 'warn' : '');
+  },
+  /* ---------------- Tarifas de terceros por ruta (Juan, 17/12/2026) ----------------
+     El flete del manifiesto de un tercero son los kilos de la remesa por la tarifa de su ruta: una general y otras («especiales») para
+     camiones puntuales, que se escogen por su dueño (el titular de su pestaña «RNDC»). Viven en la ruta (r.terTarifas, en su «extra»),
+     en una lista a la que solo se le agrega: cada cambio es otra fila con su «desde» (corregir es poner otra con el mismo día; en un
+     empate gana la última). Cuenta el día del viaje (el que cargó). Lo acordado con el panel el 17/12/2026: las tarifas viven solo en
+     Flota, la 47 las lee con una función de solo lectura y le paga al tercero con el flete del manifiesto mandado; la tarifa solo
+     propone el flete. Nada de esto va a los gastos de Flota */
+  TT_SIN: 'Las tarifas las cambia quien puede configurar.',
+  puedeTarifas: () => Cuenta.admin || !Cuenta.rol || Cuenta.acciones.includes('configurar'),
+  /* Las filas de las tarifas, sin las notas («que siga con la general»: t = 'no') */
+  ttLista: r => (r && Array.isArray(r.terTarifas) ? r.terTarifas.filter(x => x && x.t !== 'no') : []),
+  _ttNf: new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 }),
+  ttTxt(n) { return '$ ' + this._ttNf.format(+n); },
+  /* «75», «72,5», «1.250» → número; vacío o cero → null */
+  ttNum(s) {
+    let t = String(s == null ? '' : s).trim().replace(/[^\d.,]/g, '');
+    if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+    else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+    const n = t === '' ? NaN : +t;
+    return isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
+  },
+  ttDia(f) { return Rutas.dia(f) + ' ' + f.slice(0, 4); },
+  /* La fila de cada tarifa que rige ese día: la de «desde» más nuevo hasta ese día; en un empate, la última */
+  ttVigentes(r, f) {
+    const m = new Map();
+    this.ttLista(r).forEach(x => { const d = x.desde || '', g = x.g || '', p = m.get(g); if (d <= f && (!p || d >= (p.desde || ''))) m.set(g, x); });
+    return m;
+  },
+  /* La de un camión en la ruta ese día: primero la especial que lo tiene, si no cambió de dueño desde que se puso; si no, la general */
+  /* Los días en que el camión cambió de dueño (el titular de la pestaña «RNDC»), del primero al último */
+  ttCambios(u) {
+    const t = (u && u.tercero) || {};
+    return [...new Set(Array.isArray(t.docCambios) ? t.docCambios : [])].filter(Boolean).sort();
+  },
+  ttDe(r, u, f) {
+    if (!r || !u || !f) return null;
+    const vig = this.ttVigentes(r, f), cs = this.ttCambios(u);
+    for (const [g, x] of vig) {
+      if (!g || x.valor == null || !(x.u || []).includes(u.id)) continue;
+      if (cs.some(c => f >= c && (x.desde || '') < c)) continue;
+      return { valor: +x.valor, g, x, esp: true };
+    }
+    const x = vig.get('');
+    return x && x.valor != null ? { valor: +x.valor, g: '', x, esp: false } : null;
+  },
+  /* La del viaje de un tercero con los kilos de la remesa: total = kilos × tarifa, al peso */
+  ttViaje(v, kg) {
+    const u = v && Q.unidad(v.unidad);
+    if (!Q.tercero(u)) return null;
+    const t = this.ttDe(this.ruta(v), u, v.fecha);
+    return t ? Object.assign(t, { kg: kg || null, total: kg ? Math.round(kg * t.valor) : null }) : null;
+  },
+  ttCuentaTxt(t) { return Rutas.miles(t.kg) + ' kg × ' + this.ttTxt(t.valor) + ' = ' + Money.format(t.total); },
+  /* Un viaje que todavía se puede mandar: lo que está en el RNDC no cambia nunca con la tarifa */
+  ttAbierto(v) { return !['ok', 'duda', 'anulando'].includes(this.estado(v)); },
+  /* Lo que propone la ventana del viaje: el flete con la tarifa, si no se escribió a mano. Lo guardado antes de las tarifas, con su
+     flete, cuenta como escrito a mano */
+  ttPoner(v, x) {
+    if (!this.ttAbierto(v)) return x;
+    const t = this.ttViaje(v, x.kg), mano = x.flete != null && x.flete !== '' && x.fleteT !== true;
+    if (t && t.total != null && !mano) x.flete = t.total;
+    x.fleteT = Boolean(t && t.total != null && x.flete === t.total);
+    return x;
+  },
+  /* La cuenta debajo del flete, en la ventana del viaje */
+  ttPintarFlete(m, v, y) {
+    const el = $('#rnFlT', m);
+    if (!el) return;
+    if (!this.ttAbierto(v)) { el.innerHTML = ''; return; }
+    const t = this.ttViaje(v, y.kg), u = Q.unidad(v.unidad);
+    if (!t) { el.innerHTML = 'La ruta no tiene tarifa para terceros: el flete se escribe aquí.'; return; }
+    const de = t.esp ? 'tarifa especial de ' + esc(this.ttDueno(u).nombre) : 'tarifa general de la ruta';
+    if (t.total == null) { el.innerHTML = 'Con la cantidad, sale de la ' + de + ': ' + esc(this.ttTxt(t.valor)) + ' por kilo.'; return; }
+    el.innerHTML = y.flete === t.total ? Icon('check', '', 11) + ' ' + esc(this.ttCuentaTxt(t)) + ' · ' + de
+      : '<span class="tt-mano">' + Icon('lapiz', '', 11) + 'Escrito a mano.</span> Con la ' + de + ' serían ' + esc(Money.format(t.total)) + ' (' +
+        esc(Rutas.miles(t.kg) + ' kg × ' + this.ttTxt(t.valor)) + '). <button type="button" class="tt-usar" data-act="rnUsarTarifa">Usar la tarifa</button>';
+  },
+  /* Cambió la cantidad: si el flete va con la tarifa, se saca otra vez */
+  ttKg(m, v) {
+    const fl = $('#rnFl', m);
+    if (!fl || fl.disabled || !m._ttAuto) return;
+    const t = this.ttViaje(v, this.leer(m).kg);
+    if (t && t.total != null) fl.value = Money.campo(t.total);
+  },
+  /* Se escribió el flete: va con la tarifa mientras sea el de la tarifa */
+  ttFl(m, v) {
+    const y = this.leer(m), t = this.ttViaje(v, y.kg);
+    m._ttAuto = y.flete == null || Boolean(t && t.total === y.flete);
+  },
+  ttUsar(el) {
+    const m = el.closest('.modal-bd'), v = m && Rutas.viaje(m._id), fl = m && $('#rnFl', m);
+    if (!v || !fl || fl.disabled) return;
+    const t = this.ttViaje(v, this.leer(m).kg);
+    if (!t || t.total == null) return;
+    fl.value = Money.campo(t.total);
+    fl.dispatchEvent(new Event('input', { bubbles: true }));
+  },
+  /* Los camiones de terceros y sus dueños: el titular de la pestaña «RNDC» de cada uno (con el nombre del RNDC, si se buscó). Las
+     tarifas guardan solo los camiones, sin ningún documento */
+  ttCamionesTer: () => Datos.unidades.filter(u => Q.tercero(u) && u.tipo !== 'remolque'),
+  ttDueno(u) {
+    const tit = this.titularDe(u), z = tit.id ? this.nomTit(u, tit) : null;
+    return { k: tit.id || 'u:' + u.id, sin: !tit.id, nombre: (z && z.n) || String((u.tercero || {}).quien || '').trim() || 'El dueño del ' + UI.placaTxt(u),
+      doc: tit.id ? this.docTxt(tit.tipo, tit.id) : 'Sin NIT ni cédula en su pestaña «RNDC»' };
+  },
+  ttDuenos() {
+    const m = new Map();
+    this.ttCamionesTer().forEach(u => { const o = this.ttDueno(u); if (!m.has(o.k)) m.set(o.k, Object.assign(o, { us: [] })); m.get(o.k).us.push(u); });
+    return [...m.values()].sort((a, b) => a.sin - b.sin || a.nombre.localeCompare(b.nombre, 'es'));
+  },
+  ttQuien(us) { return this.lista([...new Set(us.filter(Boolean).map(u => this.ttDueno(u).nombre))]); },
+  /* Los camiones de una fila que no han cambiado de dueño desde que se pusieron en ella */
+  ttSiguen(x) {
+    const us = ((x && x.u) || []).map(id => Q.unidad(id)).filter(Boolean), s = us.filter(u => !this.ttCambios(u).some(c => c > (x.desde || '')));
+    return s.length ? s : us;
+  },
+  ttQuienDe(x) { return this.ttQuien(this.ttSiguen(x)); },
+  ttPlacas(ids) { return this.lista((ids || []).map(id => Q.unidad(id)).filter(Boolean).map(u => UI.placaTxt(u))); },
+  /* Las especiales de la ruta: la fila de hoy, la próxima (si empieza o cambia más adelante), la que se muestra y la última */
+  ttGrupos(r) {
+    const xs = this.ttLista(r), hoy = this.ttVigentes(r, hoyISO), gs = [...new Set(xs.map(x => x.g).filter(Boolean))];
+    return gs.map(g => {
+      const ys = xs.filter(x => x.g === g), vig = hoy.get(g) || null;
+      const prox = ys.filter(x => (x.desde || '') > hoyISO).sort((a, b) => a.desde.localeCompare(b.desde))[0] || null;
+      const ver = vig && vig.valor != null ? vig : prox && prox.valor != null ? prox : null;
+      return { g, ys, vig, prox, ver, ult: ys.reduce((a, x) => (!a || (x.desde || '') >= (a.desde || '') ? x : a), null) };
+    });
+  },
+  /* Los camiones que están en otra especial de la ruta ese día o después: uno va en una sola a la vez. El que cambió de dueño después
+     de que se puso en la que rige ese día ya no va en ella desde el cambio */
+  ttOcupados(r, g, desde) {
+    const m = new Map(), d0 = desde || '', vig = this.ttVigentes(r, d0);
+    this.ttLista(r).filter(x => x.g && x.g !== g && x.valor != null && ((x.desde || '') > d0 || vig.get(x.g) === x)).forEach(x => {
+      const quien = this.ttQuienDe(x), rige = vig.get(x.g) === x;
+      (x.u || []).forEach(id => {
+        if (rige && this.ttCambios(Q.unidad(id)).some(c => c > (x.desde || '') && c <= d0)) return;
+        if (!m.has(id)) m.set(id, quien);
+      });
+    });
+    return m;
+  },
+  /* En la lista de rutas: la general de hoy y cuántas especiales */
+  ttCelda(r) {
+    const vig = this.ttVigentes(r, hoyISO), gen = vig.get(''), n = [...vig].filter(([g, x]) => g && x.valor != null).length;
+    const esp = n ? (n === 1 ? '1 especial' : n + ' especiales') : '';
+    if (!gen || gen.valor == null) return n ? '<span class="txt-3">Sin general</span><div class="rn-sub">' + esp + '</div>' : '<span class="txt-3">—</span>';
+    return '<span class="nowrap">' + esc(this.ttTxt(gen.valor)) + ' / kg</span>' + (n ? '<div class="rn-sub">y ' + esp + '</div>' : '');
+  },
+  ttSecHtml(r) {
+    return '<div class="rn-sec" id="ttSec">' + this.secH('pesos', 'Tarifas para terceros', 'Por kilo. Con esto Flota llena el flete del manifiesto de los camiones de terceros') +
+      '<div id="ttCuerpo">' + this.ttHtml(r) + '</div></div>';
+  },
+  /* «Valores que ha tenido: al comienzo, $ 68 · desde el 1 dic 2026, $ 72» (de cada día, la que quedó) */
+  ttHistHtml(ys, conCam) {
+    const por = new Map();
+    ys.forEach(x => por.set(x.desde || '', x));
+    const zs = [...por.values()].sort((a, b) => (a.desde || '').localeCompare(b.desde || ''));
+    if (zs.length < 2) return '';
+    return '<div class="tt-hist">Valores que ha tenido: ' + esc(zs.map(x => (x.desde ? 'desde el ' + this.ttDia(x.desde) : 'al comienzo') + ', ' +
+      (x.valor == null ? 'terminó' : this.ttTxt(x.valor) + (conCam ? ' (' + this.ttPlacas(x.u) + ')' : ''))).join(' · ')) + '.</div>';
+  },
+  ttHtml(r) {
+    const puede = this.puedeTarifas(), dis = puede ? '' : ' disabled title="' + attr(this.TT_SIN) + '"';
+    const xs = this.ttLista(r), gen = this.ttVigentes(r, hoyISO).get('') || null, genXs = xs.filter(x => !x.g);
+    const genProx = genXs.filter(x => (x.desde || '') > hoyISO).sort((a, b) => a.desde.localeCompare(b.desde))[0] || null;
+    const val = x => (x && x.valor != null ? '<b class="tt-v">' + esc(this.ttTxt(x.valor)) + '<span> por kilo</span></b>' : '<b class="tt-v tt-v0">Sin tarifa</b>');
+    const prox = x => (x ? '<small class="tt-prox">' + Icon('calendar', '', 11) + esc('Desde el ' + this.ttDia(x.desde) + ': ' +
+      (x.valor != null ? this.ttTxt(x.valor) + ' por kilo' : 'sin tarifa')) + '</small>' : '');
+    const boton = (act, g, ic, t, cls) => '<button type="button" class="btn btn-sm' + (cls || '') + '" data-act="' + act + '" data-g="' + attr(g) + '"' + dis + '>' +
+      Icon(ic, '', 12) + t + '</button>';
+    const genH = '<div class="tt-blo"><div class="tt-fila"><div class="tt-fila-i"><span class="tt-et">Para todos los terceros</span>' + val(gen) +
+        '<small>' + esc(gen && gen.valor != null ? gen.desde ? 'Desde el ' + this.ttDia(gen.desde) : 'Para todos los viajes' : 'El flete se escribe a mano en cada manifiesto') + '</small>' +
+        prox(genProx) + '</div>' +
+      '<div class="tt-fila-b">' + boton('ttCambiar', '', gen ? 'lapiz' : 'plus', gen ? 'Cambiar' : 'Poner la tarifa', gen ? '' : ' btn-primary') + '</div></div>' +
+      this.ttHistHtml(genXs, false) + '</div>';
+    const gs = this.ttGrupos(r), act = gs.filter(z => z.ver), fin = gs.filter(z => !z.ver);
+    const espH = act.map(z => {
+      const empieza = z.ver !== z.vig;
+      return '<div class="tt-blo tt-esp"><div class="tt-fila"><div class="tt-fila-i"><span class="tt-et">Especial · ' + esc(this.ttQuienDe(z.ver)) + '</span>' + val(z.ver) +
+          '<small>' + esc(empieza ? 'Empieza el ' + this.ttDia(z.ver.desde) : z.ver.desde ? 'Desde el ' + this.ttDia(z.ver.desde) : 'Para todos los viajes') + '</small>' +
+          (empieza ? '' : prox(z.prox)) + '<div class="tt-placas">' + (z.ver.u || []).map(id => Q.unidad(id)).filter(Boolean).map(u => UI.placa(u)).join('') + '</div></div>' +
+        '<div class="tt-fila-b">' + boton('ttCambiar', z.g, 'lapiz', 'Cambiar tarifa') + boton('ttCamiones', z.g, 'truck', 'Camiones') +
+          boton('ttTerminar', z.g, 'x', 'Terminar', ' btn-ghost') + '</div></div>' +
+        this.ttAvisos(r, z, dis) + this.ttHistHtml(z.ys, true) + '</div>';
+    }).join('');
+    const finH = fin.length ? '<div class="tt-hist">' + Icon('clock', '', 11) + '<span>Terminaron: ' + esc(fin.map(z => {
+      const w = z.ys.filter(x => x.valor != null).sort((a, b) => (a.desde || '').localeCompare(b.desde || '')).pop();
+      return w ? this.ttQuienDe(w) + ', ' + this.ttTxt(w.valor) + ' por kilo, hasta el ' + this.ttDia(Rutas.mas(z.ult.desde, -1)) : '';
+    }).filter(Boolean).join(' · ')) + '.</span></div>' : '';
+    const hay = this.ttCamionesTer().length;
+    return genH + espH + finH +
+      '<div class="tt-nueva">' + (hay ? boton('ttNueva', '', 'plus', 'Tarifa especial') +
+        '<span class="tt-nota">Para camiones de terceros con otro precio en esta ruta. Se escogen por su dueño.</span>' : '<span class="tt-nota">No hay camiones de terceros en Flota.</span>') + '</div>' +
+      (puede ? '' : '<div class="tt-nota mt8">' + esc(this.TT_SIN) + '</div>');
+  },
+  /* Lo que Flota pregunta en una especial: un camión que cambió de dueño después de que se puso (desde ese día lleva la general), y
+     otro camión del mismo dueño que no está en ninguna especial de la ruta */
+  ttAvisos(r, z, dis) {
+    const x = z.vig;
+    if (!x || x.valor == null) return '';
+    const us = (x.u || []).map(id => Q.unidad(id)).filter(Boolean), out = [];
+    const b = (act, t, extra, cls) => '<button type="button" class="btn btn-sm' + (cls || '') + '" data-act="' + act + '" data-g="' + attr(z.g) + '"' + extra + dis + '>' + t + '</button>';
+    const otras = this.ttOcupados(r, z.g, hoyISO);
+    us.forEach(u => {
+      const c = this.ttCambios(u).find(c => c > (x.desde || '')) || '';
+      if (!c) return;
+      const de = ' data-u="' + attr(u.id) + '" data-f="' + attr(c) + '"';
+      /* Ya se puso en la especial de su dueño nuevo: solo falta quitarlo de esta */
+      if (otras.has(u.id)) {
+        out.push(this.alerta('a-info', 'info', '<b>El ' + esc(UI.placaTxt(u)) + ' cambió de dueño el ' + esc(this.ttDia(c)) + '</b> y ya está en la tarifa especial de ' +
+          esc(otras.get(u.id)) + (/\.$/.test(otras.get(u.id)) ? '' : '.') + '<div class="tt-av-b">' + b(us.length === 1 ? 'ttTerminar' : 'ttCamiones', 'Quitarlo de esta', de + ' data-q="sacar"') + '</div>', 'mt8 mb0'));
+        return;
+      }
+      /* El dueño nuevo: el nombre del RNDC si se buscó con su NIT o cédula; si no, el número (el nombre escrito en Flota puede ser el
+         del dueño anterior) */
+      const tit = this.titularDe(u), zn = tit.id ? this.nomTit(u, tit) : null;
+      const ahora = zn && zn.n ? 'ahora es de ' + zn.n : tit.id ? 'ahora su titular es ' + this.docTxt(tit.tipo, tit.id) : 'ahora no tiene titular en su pestaña «RNDC»';
+      out.push(this.alerta('a-warn', 'warn', '<b>El ' + esc(UI.placaTxt(u)) + ' cambió de dueño el ' + esc(this.ttDia(c)) + '</b> (' + esc(ahora) +
+        '): desde ese día lleva la tarifa general. ¿Sigue en esta tarifa?<div class="tt-av-b">' + b('ttCamiones', 'Sí, dejarlo', de + ' data-q="dejar"') +
+        b(us.length === 1 ? 'ttTerminar' : 'ttCamiones', 'No, sacarlo', de + ' data-q="sacar"', ' btn-ghost') + '</div>', 'mt8 mb0'));
+    });
+    /* Otro camión del mismo dueño: solo con los camiones que siguen con el dueño de cuando se pusieron (si todos cambiaron, no se
+       pregunta) y sin los que ya están en esta */
+    const siguen = us.filter(u => !this.ttCambios(u).some(c => c > (x.desde || '')));
+    const ks = new Set(siguen.map(u => this.ttDueno(u)).filter(o => !o.sin).map(o => o.k)), ocup = this.ttOcupados(r, '', hoyISO);
+    const no = new Set((r.terTarifas || []).filter(y => y && y.t === 'no' && y.g === z.g).map(y => y.u));
+    this.ttCamionesTer().filter(u => ks.has(this.ttDueno(u).k) && !(x.u || []).includes(u.id) && !ocup.has(u.id) && !no.has(u.id)).forEach(u => {
+      out.push(this.alerta('a-info', 'info', '<b>El ' + esc(UI.placaTxt(u)) + ' también es de ' + esc(this.ttDueno(u).nombre) + '</b> y lleva la tarifa general. ¿Lo agrega a esta?' +
+        '<div class="tt-av-b">' + b('ttCamiones', 'Agregarlo', ' data-u="' + attr(u.id) + '" data-q="agregar"') +
+        b('ttNoVa', 'Que siga con la general', ' data-u="' + attr(u.id) + '"', ' btn-ghost') + '</div>', 'mt8 mb0'));
+    });
+    return out.join('');
+  },
+  /* Los camiones de terceros por dueño, para escoger los de una especial. Los que están en otra desde ese día no se pueden escoger */
+  ttPickerHtml(r, g, sel, desde) {
+    const ocup = this.ttOcupados(r, g, desde), ds = this.ttDuenos();
+    if (!ds.length) return '<div class="tt-nota">No hay camiones de terceros en Flota.</div>';
+    return '<div class="tt-duenos">' + ds.map(o => {
+      const n = o.us.length;
+      return '<div class="tt-dueno"><label class="tt-dueno-h"><input type="checkbox" data-d="' + attr(o.k) + '"' + (o.us.every(u => ocup.has(u.id)) ? ' disabled' : '') + '>' +
+          '<b>' + esc(o.nombre) + '</b><small>' + esc(o.doc + ' · ' + (n === 1 ? '1 camión' : n + ' camiones')) + '</small></label>' +
+        '<div class="tt-cams">' + o.us.map(u => {
+          const z = ocup.get(u.id);
+          return '<label class="tt-cam' + (z ? ' tt-cam-no' : '') + '"><input type="checkbox" value="' + attr(u.id) + '"' + (sel.has(u.id) && !z ? ' checked' : '') +
+            (z ? ' disabled' : '') + '>' + UI.placa(u) + (z ? '<span>En la de ' + esc(z) + '</span>' : '') + '</label>';
+        }).join('') + '</div></div>';
+    }).join('') + '</div>';
+  },
+  /* Lo que cambia con una fila nueva: los viajes de terceros de la ruta desde ese día cuya tarifa cambia. Los guardados sin mandar con
+     el flete de la tarifa cambian; los que están en el RNDC y los escritos a mano, no; los que no tienen remesa la toman al abrirlos */
+  ttCambian(r, nueva) {
+    const r2 = Object.assign({}, r, { terTarifas: (r.terTarifas || []).concat([nueva]) }), ds = [], no = { mandados: 0, mano: 0, nuevos: 0 };
+    Datos.viajes.filter(v => v.ruta === r.id && v.estado !== 'no' && (nueva.desde || '') <= (v.fecha || ''))
+      .sort((a, b) => (a.fecha + (a.hora || '')).localeCompare(b.fecha + (b.hora || ''))).forEach(v => {
+        const u = Q.unidad(v.unidad);
+        if (!Q.tercero(u)) return;
+        const a = this.ttDe(r, u, v.fecha), b = this.ttDe(r2, u, v.fecha);
+        if ((a ? a.valor : null) === (b ? b.valor : null)) return;
+        const d = this.doc(v);
+        if (!this.ttAbierto(v) || (d && d.portal)) { no.mandados++; return; }
+        const g = d && !d.anulada ? d.datos : null;
+        if (!g) { no.nuevos++; return; }
+        if (g.flete != null && g.flete !== '' && g.fleteT !== true) { no.mano++; return; }
+        ds.push({ v, u, d, kg: g.kg, fa: g.flete != null && g.flete !== '' ? +g.flete : null, fb: b && g.kg ? Math.round(g.kg * b.valor) : null });
+      });
+    return { ds, no };
+  },
+  ttCambianHtml(r, nueva) {
+    const { ds, no } = this.ttCambian(r, nueva), n = (k, uno, varios) => (k ? (k === 1 ? uno : k + ' ' + varios) : '');
+    const li = ds.map(z => '<li>' + UI.placa(z.u) + '<span class="tt-cd">' + esc(this.diaTxt(z.v.fecha) + (z.kg ? ' · ' + Rutas.miles(z.kg) + ' kg' : '')) + '</span><b>' +
+      esc((z.fa != null ? Money.format(z.fa) : 'Sin flete') + ' → ' + (z.fb != null ? Money.format(z.fb) : 'se queda igual')) + '</b></li>').join('');
+    const quedan = [n(no.mandados, 'uno que ya está en el RNDC', 'que ya están en el RNDC'), n(no.mano, 'uno con el flete escrito a mano', 'con el flete escrito a mano')].filter(Boolean);
+    return '<div class="tt-cambian">' + (ds.length ? '<b>' + (ds.length === 1 ? 'Cambia un viaje guardado sin mandar' : 'Cambian ' + ds.length + ' viajes guardados sin mandar') +
+        ':</b><ul>' + li + '</ul>' : '<b>No cambia ningún viaje guardado sin mandar.</b>') +
+      '<div class="tt-cambian-n">' + (quedan.length ? 'No cambian: ' + esc(this.lista(quedan)) + '. ' : '') +
+      (no.nuevos ? esc(no.nuevos === 1 ? 'Uno que todavía no tiene remesa la toma al abrirlo.' : no.nuevos + ' que todavía no tienen remesa la toman al abrirlos.') : '') +
+      (!quedan.length && !no.nuevos ? 'Los que ya están en el RNDC no cambian nunca.' : '') + '</div></div>';
+  },
+  /* Las ventanitas de las tarifas, sobre la ventana de la ruta: «Cambiar» (la general o una especial), «Tarifa especial», «Camiones» y
+     «Terminar». Cada una agrega una fila con su «desde» y muestra antes los viajes que cambian */
+  ttAbrir(el, tipo) {
+    const rm = el.closest('.modal-bd'), r = rm && Rutas.ruta(rm._id);
+    if (!r) return;
+    if (!this.puedeTarifas()) { Toast.show(this.TT_SIN, 'warn'); return; }
+    const g = tipo === 'nueva' ? 'e' + Date.now().toString(36) : el.dataset.g || '', q = el.dataset.q || '', uq = el.dataset.u || '';
+    const ys = this.ttLista(r).filter(x => (x.g || '') === g), hoy = this.ttVigentes(r, hoyISO);
+    /* La primera general puede servir también para los viajes de antes sin mandar; una especial empieza un día, para no cruzarse con
+       otra que haya tenido el mismo camión */
+    const primera = !ys.length && !g;
+    const base0 = hoy.get(g) || ys.filter(x => x.valor != null).slice(-1)[0] || null, gen0 = hoy.get('') || null;
+    const conCam = tipo === 'nueva' || tipo === 'camiones', conValor = tipo === 'nueva' || tipo === 'cambiar';
+    const sel = new Set(tipo === 'camiones' && base0 ? base0.u || [] : []);
+    if (uq) { if (q === 'sacar') sel.delete(uq); else sel.add(uq); }
+    const quien = g && base0 ? this.ttQuienDe(base0) : '', genTxt = gen0 && gen0.valor != null ? this.ttTxt(gen0.valor) + ' por kilo' : '';
+    const desde0 = el.dataset.f || hoyISO, valor0 = tipo === 'cambiar' && base0 && base0.valor != null ? base0.valor : null, uqTxt = uq && Q.unidad(uq) ? UI.placaTxt(Q.unidad(uq)) : '';
+    const titulo = tipo === 'nueva' ? 'Tarifa especial' : tipo === 'camiones' ? 'Camiones de la tarifa especial' : tipo === 'terminar' ? 'Terminar la tarifa especial'
+      : g ? 'Cambiar la tarifa especial' : gen0 ? 'Cambiar la tarifa general' : 'Tarifa general para terceros';
+    const intro = tipo === 'nueva' ? 'Para los camiones de terceros que tienen otro precio en esta ruta. Los demás siguen con la general' + (genTxt ? ' (' + genTxt + ')' : '') + '.'
+      : tipo === 'terminar' ? 'Desde ese día, ' + (q === 'sacar' && uqTxt ? 'el ' + uqTxt + ' lleva' : 'sus camiones llevan') +
+        (genTxt ? ' la tarifa general (' + genTxt + ')' : ' el flete escrito a mano en cada manifiesto, porque la ruta no tiene tarifa general') + '. Los viajes de antes se quedan con esta.'
+      : q === 'dejar' ? 'El ' + uqTxt + ' cambió de dueño el ' + this.ttDia(desde0) + '. Si lo deja, desde ese día sigue con esta tarifa.'
+      : q === 'sacar' ? 'El ' + uqTxt + ' cambió de dueño el ' + this.ttDia(desde0) + '. Si lo saca, desde ese día lleva la general.'
+      : q === 'agregar' ? 'El ' + uqTxt + ' ya quedó marcado. Escoja desde cuándo lleva esta tarifa.'
+      : !g && !gen0 ? 'La que llevan todos los camiones de terceros en esta ruta, menos los que tengan una especial.' : '';
+    const cuerpo = (intro ? '<p class="tt-p">' + esc(intro) + '</p>' : '') +
+      (conCam ? '<div class="field"><label>Camiones</label><div id="tfPick">' + this.ttPickerHtml(r, g, sel, primera ? '' : desde0) + '</div>' +
+        '<div class="hint mt4">Por dueño: el titular de la pestaña «RNDC» de cada camión. Un camión va en una sola tarifa especial a la vez.</div></div>' : '') +
+      '<div class="row">' +
+        (conValor ? this.campo('Tarifa por kilo', '<div class="rn-num-in"><input class="inp tt-in" id="tfV" inputmode="decimal" autocomplete="off" value="' +
+          attr(valor0 != null ? String(valor0).replace('.', ',') : '') + '" placeholder="Ej.: 75"><span class="txt-2">pesos</span></div>', '<span id="tfEj"></span>') : '') +
+        this.campo('¿Desde cuándo?', '<input class="inp" type="date" id="tfD" value="' + attr(desde0) + '"' + (primera ? ' disabled' : '') + '>' +
+          (primera ? '<label class="rn-app tt-todos"><input type="checkbox" id="tfTodos" checked>Para todos los viajes sin mandar</label>' : ''), '<span id="tfDh"></span>') + '</div>' +
+      '<div id="tfCambian"></div>';
+    const pie = '<span class="txt-3 fs12 mf-left" id="tfFalta"></span><button type="button" class="btn" data-act="cerrarModal">Cancelar</button>' +
+      '<button type="button" class="btn ' + (tipo === 'terminar' ? 'btn-danger' : 'btn-primary') + '" data-act="ttGuardar" disabled>' + Icon(tipo === 'terminar' ? 'x' : 'save', '', 14) +
+      (tipo === 'terminar' ? 'Terminar la tarifa' : tipo === 'camiones' ? 'Guardar los camiones' : 'Guardar la tarifa') + '</button>';
+    const m = Modal.abrir({ titulo, sub: esc(Rutas.nombre(r)) + (quien ? ' · ' + esc(quien) : ''), ancho: conCam ? 'wide' : '', cuerpo, pie, sinFoco: true });
+    const leer = () => {
+      const t = $('#tfTodos', m), desde = t && t.checked ? '' : $('#tfD', m).value, base = this.ttVigentes(r, desde).get(g) || base0, x = { g, desde };
+      const us = () => $$('#tfPick input[value]:checked', m).map(i => i.value);
+      if (tipo === 'terminar') x.valor = null;
+      else if (tipo === 'camiones') { x.valor = base ? base.valor : null; x.u = us(); }
+      else {
+        x.valor = this.ttNum($('#tfV', m).value);
+        if (tipo === 'nueva') x.u = us();
+        else if (g) x.u = ((base || {}).u || []).slice();
+      }
+      return { x, base, t: t && t.checked };
+    };
+    const falta = ({ x, base, t }) => {
+      if (!t && !x.desde) return 'Escoja desde cuándo';
+      /* Solo un día que exista: la lectura de la 47 (SQL 055) convierte el «desde» en fecha y uno como el 30 de febrero la dañaría
+         (nota del panel, 17/12/2026). El calendario del navegador ya no deja escribirlo; esto es por si el navegador no lo trae */
+      if (x.desde && !(/^\d{4}-\d{2}-\d{2}$/.test(x.desde) && Fecha.iso(new Date(+x.desde.slice(0, 4), +x.desde.slice(5, 7) - 1, +x.desde.slice(8, 10))) === x.desde))
+        return 'Escoja un día que exista';
+      if (tipo === 'terminar') return base && base.valor != null ? '' : 'Esta tarifa ya no rige ese día';
+      if (x.valor == null) return tipo === 'camiones' ? 'Esta tarifa no rige ese día' : 'Escriba la tarifa por kilo';
+      if (x.u && !x.u.length) return tipo === 'camiones' ? 'Para quitarlos todos, use «Terminar»' : 'Escoja los camiones';
+      if (tipo === 'cambiar' && base && base.valor === x.valor) return 'Es la que tiene ese día';
+      if (tipo === 'camiones' && q !== 'dejar' && base && JSON.stringify((base.u || []).slice().sort()) === JSON.stringify(x.u.slice().sort())) return 'Son los mismos camiones';
+      return '';
+    };
+    m._tt = { rid: r.id, tipo, leer: () => { const z = leer(); return falta(z) ? null : z.x; } };
+    const revisar = () => {
+      const z = leer(), f = falta(z);
+      $('[data-act="ttGuardar"]', m).disabled = Boolean(f);
+      $('#tfFalta', m).textContent = f;
+      if ($('#tfEj', m)) $('#tfEj', m).textContent = z.x.valor != null ? 'Por ejemplo, 32.000 kg × ' + this.ttTxt(z.x.valor) + ' = ' + Money.format(Math.round(32000 * z.x.valor)) : 'Por cada kilo de la remesa';
+      $('#tfDh', m).textContent = z.t ? 'También la toman los viajes de antes que todavía no se han mandado.'
+        : 'Cuenta el día del viaje (el que cargó): los de antes se quedan con la que tenían. Para corregir una, escoja el mismo día de la que corrige.';
+      $('#tfCambian', m).innerHTML = f ? '' : this.ttCambianHtml(r, z.x);
+      $$('.tt-dueno', m).forEach(d => {
+        const cs = $$('input[value]:not(:disabled)', d), h = $('input[data-d]', d), n = cs.filter(c => c.checked).length;
+        if (h) { h.checked = cs.length > 0 && n === cs.length; h.indeterminate = n > 0 && n < cs.length; }
+      });
+    };
+    m.addEventListener('input', revisar);
+    m.addEventListener('change', ev => {
+      const t = ev.target;
+      if (t.dataset.d != null) $$('input[value]:not(:disabled)', t.closest('.tt-dueno')).forEach(c => { c.checked = t.checked; });
+      if (t.id === 'tfTodos') $('#tfD', m).disabled = t.checked;
+      /* Otro día: los que están en otra especial pueden ser otros */
+      if ((t.id === 'tfD' || t.id === 'tfTodos') && $('#tfPick', m)) {
+        const s = new Set($$('#tfPick input[value]:checked', m).map(i => i.value));
+        $('#tfPick', m).innerHTML = this.ttPickerHtml(r, g, s, leer().x.desde);
+      }
+      revisar();
+    });
+    revisar();
+  },
+  ttGuardar(el) {
+    const m = el.closest('.modal-bd'), r = m && m._tt && Rutas.ruta(m._tt.rid);
+    if (!r || el.disabled) return;
+    if (!this.puedeTarifas()) { Toast.show(this.TT_SIN, 'warn'); return; }
+    const x = m._tt.leer(), tipo = m._tt.tipo;
+    if (!x) return;
+    x.en = new Date().toISOString();
+    const { ds } = this.ttCambian(r, x);
+    r.terTarifas = (Array.isArray(r.terTarifas) ? r.terTarifas : []).concat([x]);
+    /* Los guardados sin mandar que iban con la tarifa quedan con el flete nuevo; si ya no hay tarifa, con el que tenían, como escrito */
+    ds.forEach(z => { if (z.fb != null) Object.assign(z.d.datos, { flete: z.fb, fleteT: true }); else z.d.datos.fleteT = false; });
+    Sincro.tocar();
+    Modal.cerrar(m);
+    const rm = $$('#modals .modal-bd').find(b => b._id === r.id && $('#ttCuerpo', b));
+    if (rm) {
+      $('#ttCuerpo', rm).innerHTML = this.ttHtml(r);
+      /* Al cerrar la ventana de la ruta, la del viaje que esté debajo se abre otra vez con la tarifa nueva */
+      rm._ttCambio = true;
+      if (!rm._alCerrar) rm._alCerrar = () => { if (rm._ttCambio) this.ttRefrescarViaje(r.id); };
+    }
+    Router.pintar(true);
+    const cuando = x.desde ? 'desde el ' + this.ttDia(x.desde) : 'para todos los viajes sin mandar';
+    Toast.show((tipo === 'terminar' ? 'Tarifa especial terminada ' + esc(cuando) : tipo === 'camiones' ? 'Camiones guardados ' + esc(cuando)
+      : 'Tarifa guardada: <b>' + esc(this.ttTxt(x.valor)) + ' por kilo</b> ' + esc(cuando)) +
+      (ds.length ? '. Cambió el flete de ' + (ds.length === 1 ? 'un viaje guardado' : ds.length + ' viajes guardados') + '.' : '.'));
+  },
+  ttRefrescarViaje(rid) {
+    const vm = $$('#modals .modal-bd').reverse().find(b => b._rn === 'viaje'), vv = vm && Rutas.viaje(vm._id);
+    if (vv && vv.ruta === rid) { const pre = vm._cambios(); Modal.cerrar(vm); this.abrir(vv.id, pre); }
+  },
+  /* «Que siga con la general»: el otro camión del mismo dueño no se vuelve a preguntar en esa especial */
+  ttNoVa(el) {
+    const rm = el.closest('.modal-bd'), r = rm && Rutas.ruta(rm._id), u = Q.unidad(el.dataset.u);
+    if (!r || !u) return;
+    if (!this.puedeTarifas()) { Toast.show(this.TT_SIN, 'warn'); return; }
+    r.terTarifas = (Array.isArray(r.terTarifas) ? r.terTarifas : []).concat([{ t: 'no', g: el.dataset.g, u: u.id, en: new Date().toISOString() }]);
+    Sincro.tocar();
+    $('#ttCuerpo', rm).innerHTML = this.ttHtml(r);
+    Toast.show('El <b>' + esc(UI.placaTxt(u)) + '</b> sigue con la tarifa general.');
   },
   /* ---------------- Bajar el manifiesto (Juan, 15/12/2026) ---------------- */
   /* Juan, 15/12/2026: «¿No podemos nosotros reimprimir desde nuestro programa de flota sin yo tener que ir allá al apartado de RNDC?». El
@@ -38342,8 +38810,12 @@ const Rndc = {
     const d = this.dig($('#rnTitF', m).value), o = $('#rnTitT button.on', m), tipo = o ? o.dataset.v : '';
     if (d && !/^\d{5,15}$/.test(d)) { Toast.show('El NIT o la cédula va con 5 a 15 números.', 'warn'); return; }
     if (d && !tipo) { Toast.show('Escoja si es cédula o NIT.', 'warn'); return; }
-    if (d) Object.assign(u.tercero, { doc: d, docTipo: tipo });
-    else { delete u.tercero.doc; delete u.tercero.docTipo; }
+    /* Tarifas de terceros (17/12/2026): si el camión cambió de dueño, el día del cambio. Desde ese día deja la tarifa especial del
+       dueño anterior y Flota le pregunta a Juan. Si se borra y después se escribe otro, también cuenta */
+    const antes = this.dig(u.tercero.doc) || this.dig(u.tercero.docAntes);
+    if (d) { Object.assign(u.tercero, { doc: d, docTipo: tipo }); delete u.tercero.docAntes; }
+    else { if (this.dig(u.tercero.doc)) u.tercero.docAntes = this.dig(u.tercero.doc); delete u.tercero.doc; delete u.tercero.docTipo; }
+    if (antes && d && d !== antes) u.tercero.docCambios = [...new Set((Array.isArray(u.tercero.docCambios) ? u.tercero.docCambios : []).concat(hoyISO))];
     Sincro.tocar();
     this.recotejar();
     Modal.cerrar(m);
@@ -38418,6 +38890,14 @@ Object.assign(Acciones, {
   rnTitular(el) { Rndc.ventanaTitular(Q.unidad(el.dataset.u)); },
   rnGuardarTitular(el) { Rndc.guardarTitular(el); },
   rnGuardarRuta(el) { Rndc.guardarRuta(el); },
+  /* Tarifas de terceros por ruta (Juan, 17/12/2026) */
+  ttCambiar(el) { Rndc.ttAbrir(el, 'cambiar'); },
+  ttNueva(el) { Rndc.ttAbrir(el, 'nueva'); },
+  ttCamiones(el) { Rndc.ttAbrir(el, 'camiones'); },
+  ttTerminar(el) { Rndc.ttAbrir(el, 'terminar'); },
+  ttGuardar(el) { Rndc.ttGuardar(el); },
+  ttNoVa(el) { Rndc.ttNoVa(el); },
+  rnUsarTarifa(el) { Rndc.ttUsar(el); },
   rnLlenarRuta(el) { Rndc.llenarRuta(el); },
   /* Un camión con varios viajes el mismo día (Juan, 15/12/2026) */
   rnCambiarViajes(el) { Rndc.cambiarViajes(el); },
