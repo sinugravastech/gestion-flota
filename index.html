@@ -2731,6 +2731,37 @@ table.tbl tbody tr.rn-dia:hover{background:none}
 .rn-app.rn-rem input{margin:0}
 .rn-app.rn-rem small{margin-left:6px;color:var(--text-3);font-size:11.5px}
 .rn-app.rn-rem:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+/* «Alertas» en «Datos del RNDC» (Juan, 17/12/2026): cada una no deja mandar, solo avisa o está apagada; la de los kilos, con el máximo de cada camión */
+.ra-intro{font-size:12.5px;color:var(--text-2);line-height:1.5;margin:0 0 6px}
+.ra-al{padding:14px 0;border-top:1px solid var(--border)}
+.ra-intro + #raAv + .ra-al,.ra-intro + .ra-al{border-top:none}
+.ra-al:last-child{padding-bottom:2px}
+.ra-top{display:flex;align-items:flex-start;gap:12px}
+.ra-ic{flex:0 0 auto;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.ra-tx{flex:1 1 auto;min-width:0}
+.ra-tx b{display:block;font-size:13.5px}
+.ra-tx small{display:block;font-size:12px;color:var(--text-2);line-height:1.45;margin-top:2px}
+.ra-top .seg{flex:0 0 auto}
+.ra-top .seg button:disabled{cursor:not-allowed}
+.ra-al.ra-no .ra-ic{background:var(--surface-3);color:var(--text-3)}
+.ra-al.ra-no .ra-tx b{color:var(--text-3)}
+.ra-kilos{margin:12px 0 0 42px}
+.ra-al.ra-no .ra-kilos{opacity:.55}
+.ra-cuenta{font-size:12px;color:var(--text-2);margin-bottom:10px}
+.ra-gr{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);margin:14px 0 8px}
+.ra-cuenta + .ra-gr{margin-top:0}
+.ra-cams{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.ra-cam{border:1px solid var(--border);border-radius:var(--radius);padding:9px 11px;min-width:0}
+.ra-cam.ra-sin{border-style:dashed}
+.ra-pl{display:flex;align-items:baseline;gap:6px;margin-bottom:7px;min-width:0}
+.ra-pl b{font-size:13px;white-space:nowrap}
+.ra-pl small{font-size:11.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ra-fila{display:flex;align-items:center;gap:8px}
+.ra-fila + .ra-fila{margin-top:6px}
+.ra-fila > span:first-child{flex:1 1 auto;font-size:12px;color:var(--text-2)}
+.ra-fila .inp{flex:0 0 110px;width:110px;height:32px;text-align:right}
+.ra-fila > span:last-child{font-size:12px;color:var(--text-3)}
+.inp.rn-bloq{border-color:var(--dang-500);box-shadow:0 0 0 3px rgba(200,55,45,.14)}
 .rn-con{border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;background:var(--surface-2)}
 .rn-con-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .rn-con-h > svg{color:var(--accent)}
@@ -2908,6 +2939,12 @@ table.tbl.rn-ctbl tr.rn-c-sub{display:none}
   table.tbl.rn-ctbl tr.rn-c-sub b{font-weight:650;color:var(--text)}
   table.tbl.rn-ctbl tr.rn-c-sub .btn{margin:6px 0 0;display:flex;width:max-content}
   .rn-cfg,.rn-horas{grid-template-columns:minmax(0,1fr)}
+  .ra-top{flex-wrap:wrap}
+  .ra-ic{display:none}
+  .ra-top .seg{flex:1 1 100%;display:flex}
+  .ra-top .seg button{flex:1;justify-content:center;padding:0 6px}
+  .ra-kilos{margin-left:0}
+  .ra-cams{grid-template-columns:minmax(0,1fr)}
   .rn-gen{flex-direction:column;align-items:flex-start;gap:8px}
   .rn-ped .row > .field,.rn-ped .row > .field.rn-fcod,.rn-ped .row > .field.rn-fmun{flex:1 1 100%}
   table.tbl .rn-hc{display:none}
@@ -35785,25 +35822,74 @@ const Rndc = {
     return f;
   },
   /* Lo que Flota ya sabe y puede hacer que el RNDC lo rechace: se avisa y se deja mandar */
-  avisos(v, x, sinConductor) {
-    const u = Q.unidad(v.unidad), c = Rutas.conductor(v), a = [];
+  /* Los avisos en amarillo (las alertas en «Solo avisa») y lo que no deja mandar (las alertas en «No deja mandar»): ver ALERTAS */
+  avisos(v, x, sinConductor) { return this.alertasDe(v, x, sinConductor).filter(z => z.modo === 'avisa').map(z => z.txt); },
+  bloqueos(v, x) { return this.alertasDe(v, x).filter(z => z.modo === 'bloquea'); },
+  /* Lo que encuentran las alertas: [{ k, modo, txt }]. Las apagadas no salen */
+  alertasDe(v, x, sinConductor) {
+    const u = Q.unidad(v.unidad), c = Rutas.conductor(v), a = [], al = this.cfg().alertas || {};
+    const pon = (k, txt) => { const modo = this.modoAlerta(k, al); if (modo !== 'no') a.push({ k, modo, txt }); };
+    const kk = this.kilosPasa(v, x);
+    if (kk) pon('kilos', kk.txt);
     if (u) ['soat', 'tecno'].forEach(t => {
       const doc = (u.docs || {})[t];
       if (!doc || !doc.archivo) return;
       const e = Est.doc(doc, t);
-      if (e.k === 'bad') a.push((t === 'soat' ? 'El SOAT de ' : 'La tecnomecánica de ') + UI.placaTxt(u) + (t === 'soat' ? ' está vencido' : ' está vencida') +
+      if (e.k === 'bad') pon(t, (t === 'soat' ? 'El SOAT de ' : 'La tecnomecánica de ') + UI.placaTxt(u) + (t === 'soat' ? ' está vencido' : ' está vencida') +
         ' (' + e.det.toLowerCase() + '). El RNDC revisa el RUNT y puede rechazar el manifiesto.');
     });
     const lic = c && !c.escrito ? (c.docs || {}).licencia : null;
-    if (lic && lic.archivo) { const e = Est.doc(lic, 'licencia'); if (e.k === 'bad') a.push('La licencia de ' + c.nombre + ' está vencida (' + e.det.toLowerCase() + ').'); }
+    if (lic && lic.archivo) { const e = Est.doc(lic, 'licencia'); if (e.k === 'bad') pon('licencia', 'La licencia de ' + c.nombre + ' está vencida (' + e.det.toLowerCase() + ').'); }
     const fin = this.citaCorta(x);
-    if (fin) a.push('La cita de descargue queda antes de que termine el tiempo pactado para cargar (' + this.horaTxt(fin.h) + (fin.f !== x.ccF ? ' del ' + Rutas.dia(fin.f) : '') + ').');
+    if (fin) pon('cita', 'La cita de descargue queda antes de que termine el tiempo pactado para cargar (' + this.horaTxt(fin.h) + (fin.f !== x.ccF ? ' del ' + Rutas.dia(fin.f) : '') + ').');
     const oc = this.compara() || sinConductor ? null : this.otroConductor(v);
-    if (oc) a.push('En Rutas este viaje lo maneja ' + oc.viaje + ', pero en la pestaña «RNDC» del camión el conductor es ' + oc.ficha + ': al RNDC va el de la pestaña.');
+    if (oc) pon('conductor', 'En Rutas este viaje lo maneja ' + oc.viaje + ', pero en la pestaña «RNDC» del camión el conductor es ' + oc.ficha + ': al RNDC va el de la pestaña.');
     /* La descripción corta del producto: hasta 60 caracteres (guía de remesa V4, 4.4). Se avisa, sin cortarla */
     const pn = String(((this.drMandar(v, x) || {}).producto || {}).nombre || '').trim();
-    if (pn.length > 60) a.push('La descripción del producto tiene ' + pn.length + ' caracteres y el RNDC acepta hasta 60: acórtela en los datos de la ruta.');
+    if (pn.length > 60) pon('producto', 'La descripción del producto tiene ' + pn.length + ' caracteres y el RNDC acepta hasta 60: acórtela en los datos de la ruta.');
     return a;
+  },
+  /* ---- Las alertas de «Datos del RNDC» → «Alertas» (Juan, 17/12/2026, después de la 2454: «a medida que pasa el tiempo vamos
+     creando más alertas»). Cada una: «No deja mandar» (apaga «Mandar al RNDC» hasta que se corrija; lo escrito sí se guarda),
+     «Solo avisa» (en amarillo, como antes) o «Apagada». Una alerta nueva se agrega aquí, y lo que revisa, en alertasDe ---- */
+  ALERTAS: [
+    { k: 'kilos', ic: 'medidor', modo: 'bloquea', t: 'Kilos máximos por camión',
+      d: 'Si la cantidad de la remesa pasa lo que el camión puede llevar en el RNDC. El RNDC toma los kilos de la remesa y no recibe el manifiesto, como pasó con la 2454.' },
+    { k: 'soat', ic: 'shield', modo: 'avisa', t: 'SOAT vencido', d: 'El del camión, según su hoja de vida. El RNDC revisa el RUNT y puede rechazar el manifiesto.' },
+    { k: 'tecno', ic: 'tool', modo: 'avisa', t: 'Tecnomecánica vencida', d: 'La del camión, según su hoja de vida. El RNDC revisa el RUNT y puede rechazar el manifiesto.' },
+    { k: 'licencia', ic: 'idcard', modo: 'avisa', t: 'Licencia del conductor vencida', d: 'La del conductor del viaje, según sus documentos en Flota.' },
+    { k: 'cita', ic: 'clock', modo: 'avisa', t: 'Cita de descargue antes de terminar el cargue', d: 'Si la cita de descargue queda antes de que se acaben las horas pactadas para cargar.' },
+    { k: 'conductor', ic: 'user', modo: 'avisa', t: 'Otro conductor en Rutas', d: 'Si en Rutas el viaje lo maneja uno y en la pestaña «RNDC» del camión está otro. Al RNDC va el de la pestaña.' },
+    { k: 'producto', ic: 'caja', modo: 'avisa', t: 'Descripción del producto de más de 60 caracteres', d: 'El RNDC acepta hasta 60. Se acorta en los datos de la ruta.' }
+  ],
+  MODOS: [['bloquea', 'No deja mandar'], ['avisa', 'Solo avisa'], ['no', 'Apagada']],
+  modoAlerta(k, al) {
+    const a = this.ALERTAS.find(z => z.k === k), m = ((al || this.cfg().alertas || {})[k] || {}).modo;
+    return this.MODOS.some(z => z[0] === m) ? m : a ? a.modo : 'avisa';
+  },
+  /* El máximo del camión en el RNDC, en kg (sinR: va sin su remolque, de los que a veces salen sin él). null: sin máximo, no se revisa */
+  kgMax(u, sinR, al) {
+    const e = (((al || this.cfg().alertas || {}).kilos || {}).max || {})[u.id] || {}, n = sinR ? e.sin : e.kg;
+    return n > 0 ? n : null;
+  },
+  /* Si los kilos pasan el máximo del camión: { kg, max, solo, txt }; si no, null. Si la remesa ya está en el RNDC (va solo el manifiesto),
+     cuentan los kilos con que se mandó, no los de la casilla */
+  kilosPasa(v, x) {
+    const u = Q.unidad(v.unidad);
+    if (!u || u.tipo !== 'carga') return null;
+    const d = this.doc(v), dv = d && !d.anulada ? d : null, solo = Boolean(dv && dv.numero && (dv.remesa || {}).estado === 'ok');
+    const kg = solo ? ((dv.remesa || {}).kg != null ? dv.remesa.kg : (dv.datos || {}).kg) : x.kg;
+    const rem = Q.unidad(u.remolque), sinR = Boolean(rem) && (this.cfg().sinRem || []).includes(u.id) && x.conRem === false, max = this.kgMax(u, sinR);
+    if (!max || kg == null || !(kg > max)) return null;
+    const cam = UI.placaTxt(u) + (rem ? (sinR ? ' sin su remolque' : ' con su remolque') : '');
+    return { kg, max, solo, txt: solo
+      ? 'La remesa ' + dv.numero + ' ya está en el RNDC con ' + Rutas.miles(kg) + ' kg, y en el RNDC ' + cam + ' puede llevar hasta ' + Rutas.miles(max) +
+        ' kg: el manifiesto no va a pasar. Use «Anular la remesa» y mándelas otra vez con los kilos correctos.'
+      : 'En el RNDC, ' + cam + ' puede llevar hasta ' + Rutas.miles(max) + ' kg, y la cantidad dice ' + Rutas.miles(kg) + ' kg. Con más, el RNDC no recibe el manifiesto.' };
+  },
+  bloqueosHtml(bl) {
+    return bl.length ? this.alerta('a-err', 'warn', '<b>No se deja mandar al RNDC:</b><ul class="rn-ul">' + bl.map(z => '<li>' + esc(z.txt) + '</li>').join('') + '</ul>' +
+      'Así está en «Datos del RNDC» → «Alertas». Puede guardar lo que lleva y mandarlo cuando lo corrija.') : '';
   },
   /* Si la cita de descargue queda antes de que termine el cargue pactado: cuándo termina; si no, null */
   citaCorta(x) {
@@ -36000,7 +36086,7 @@ const Rndc = {
     const m = Modal.abrir({
       titulo: 'Remesa y manifiesto · ' + Rutas.placa(v.unidad) + ' · ' + Rutas.diaSem(v.fecha).toLowerCase() + ' ' + Rutas.dia(v.fecha),
       sub: esc(r ? this.nombreRuta(r) : 'Sin ruta'), ancho: 'wide m-hoja', sinFoco: true,
-      cuerpo: this.estadoHtml(d, e, v) + this.compHtml(v) + '<div class="rn-pasos" id="rnPasos" hidden></div><div id="rnFaltan"></div><div id="rnAvisos"></div>' + secViaje + secRemesa + secMan + this.histHtml(v),
+      cuerpo: this.estadoHtml(d, e, v) + this.compHtml(v) + '<div class="rn-pasos" id="rnPasos" hidden></div><div id="rnBloq"></div><div id="rnFaltan"></div><div id="rnAvisos"></div>' + secViaje + secRemesa + secMan + this.histHtml(v),
       pie
     });
     m._id = v.id;
@@ -36034,8 +36120,15 @@ const Rndc = {
       this.ttPintarFlete(m, v, y);
       this.pintarCuenta(m, y);
       if (quieto) return;
-      const f = this.faltan(v, y), b = $('[data-act="rnMandar"]', m), a = this.avisos(v, y);
-      if (b && !m._mandando) { b.disabled = f.length > 0 || cmp; b.title = cmp ? this.APAGADO : f.length ? 'Para mandarlo ' + this.falta(f) : ''; }
+      const f = this.faltan(v, y), b = $('[data-act="rnMandar"]', m), a = this.avisos(v, y), bl = cmp ? [] : this.bloqueos(v, y);
+      if (b && !m._mandando) {
+        b.disabled = f.length > 0 || cmp || bl.length > 0;
+        b.title = cmp ? this.APAGADO : f.length ? 'Para mandarlo ' + this.falta(f) : bl.length ? 'No se deja mandar: ' + bl.map(z => z.txt).join(' ') : '';
+      }
+      /* Las alertas que no dejan mandar, en rojo; los kilos de más, marcados en su casilla */
+      $('#rnBloq', m).innerHTML = this.bloqueosHtml(bl);
+      const kk = cmp ? null : this.kilosPasa(v, y), km = kk && !kk.solo ? this.modoAlerta('kilos') : 'no', kgEl = $('#rnKg', m);
+      if (kgEl) { kgEl.classList.toggle('rn-bloq', km === 'bloquea'); kgEl.classList.toggle('rn-mal', km === 'avisa'); }
       $('#rnFaltan', m).innerHTML = f.length ? this.alerta('a-warn', 'info', '<b>Para mandarlo al RNDC ' + esc(this.falta(f)) + '.</b> Puede guardar lo que lleva y seguir después.') : '';
       /* La cita que no cuadra, marcada en su campo */
       const corta = Boolean(this.citaCorta(y));
@@ -36246,13 +36339,15 @@ const Rndc = {
     if (this.enCurso(v, this.doc(v))) { Toast.show('Ese viaje se está mandando: espere a que termine.', 'warn'); return; }
     const x = this.leer(m), f = this.faltan(v, x);
     if (f.length) { Toast.show('Para mandarlo ' + esc(this.falta(f)) + '.', 'warn'); return; }
+    const bl = this.bloqueos(v, x);
+    if (bl.length) { Toast.show('No se deja mandar: ' + esc(bl[0].txt), 'warn'); return; }
     const d = this.doc(v), dv = d && !d.anulada ? d : null, soloMan = Boolean(dv && dv.numero && (dv.remesa || {}).estado === 'ok');
     /* Después de un corte que al consultar no estaba en el RNDC, va con el mismo número, y el manifiesto con su misma fecha de expedición
        (el panel, 15/12/2026): si llegó y todavía no se veía, la función lo encuentra y lo toma, en vez de hacer otro */
     const mismo = !soloMan && Boolean(dv && dv.numero && dv.mismoNumero && !dv.portal);
     const n = soloMan || mismo ? dv.numero : String(Math.max(this.siguiente(), Math.floor(+el.dataset.n || 0)));
     const a = this.armar(v, x, n, soloMan && dv.fe ? dv.fe : this.expedicion(x));
-    const r = this.ruta(v), oc = this.otroConductor(v), av = this.avisos(v, x, true);
+    const r = this.ruta(v), oc = this.modoAlerta('conductor') === 'no' ? null : this.otroConductor(v), av = this.avisos(v, x, true);
     const ocHtml = !oc ? '' : '<div class="alert a-warn mb12">' + Icon('user') + '<div class="f1"><b>¿Quién maneja este viaje?</b> En Rutas dice <b>' + esc(oc.viaje) +
       '</b>, pero en la pestaña «RNDC» del camión el conductor es <b>' + esc(oc.ficha) + '</b>. Al RNDC va el de la pestaña, con la C.C. ' + esc(this.idTxt(x.cedula)) +
       '. Si lo manejó otro, cámbielo allá antes de mandarlo.</div><button type="button" class="btn btn-sm" data-act="rnFicha" data-u="' + attr(v.unidad) + '">' +
@@ -36547,7 +36642,7 @@ const Rndc = {
     let r;
     if (!e && j && j.radicado) {
       const rad = String(j.radicado);
-      d[p] = { estado: 'ok', radicado: rad, f: t };
+      d[p] = Object.assign({ estado: 'ok', radicado: rad, f: t }, p === 'remesa' && (d.datos || {}).kg != null ? { kg: d.datos.kg } : {});
       d.hist.push(Object.assign({ f: t, p, ok: true, rad, n }, j.ya ? { t: P + n + ' ya estaba en el RNDC: Flota ' + (p === 'remesa' ? 'la' : 'lo') + ' tomó · radicado ' + rad } : {}));
       if (p === 'remesa') { Config.rndc = Object.assign({}, Config.rndc, { siguiente: Math.max(+cfg.siguiente || 0, +n + 1) }); delete d.mismoNumero; }
       r = { ok: true, radicado: rad, ya: Boolean(j.ya) };
@@ -37385,7 +37480,7 @@ const Rndc = {
     const cardRutas = '<div class="card"><div class="card-h"><h3>Lo de cada ruta</h3><span class="ch-sub">Se pone una vez y sirve para todos sus viajes</span><div class="ch-act">' + segR + '</div></div>' +
       '<div class="card-b flush">' + tabla + '</div><div class="card-f"><div class="rn-ruta-n mb0">' + Icon('info', '', 12) +
       '<span>Las rutas se crean en Rutas, en la pestaña «Rutas». Aquí solo se ponen sus datos del RNDC.</span></div></div></div>';
-    return { titulo: 'Datos del RNDC', sub: 'RNDC', html: UI.head('Datos del RNDC', 'Lo que va igual en las remesas y los manifiestos: lo de la empresa y lo de cada ruta') + empresa + cardRutas,
+    return { titulo: 'Datos del RNDC', sub: 'RNDC', html: UI.head('Datos del RNDC', 'Lo que va igual en las remesas y los manifiestos: lo de la empresa y lo de cada ruta') + empresa + cardRutas + this.alertasHtml(c, puede),
       despues: () => this.datosDespues() };
   },
   filaRuta(r, sem) {
@@ -37421,6 +37516,106 @@ const Rndc = {
         (ya.has(u.id) ? ' checked' : '') + ro + '><span><b>' + esc(UI.placaTxt(u)) + '</b><small>con ' + esc(UI.placaTxt(Q.unidad(u.remolque))) + '</small></span></label>').join('') + '</div>'
         : '<div class="txt-3 fs12">Ningún camión tiene remolque en Flota.</div>') + '</div>';
   },
+  /* La tarjeta «Alertas», al final de «Datos del RNDC», con su propio «Guardar». Lo cambiado sin guardar queda en
+     UIState.rndc.raBorrador, para no perderlo si la página se pinta otra vez */
+  alertasHtml(c, puede) {
+    const al = UIState.rndc.raBorrador || c.alertas || {}, ro = puede ? '' : ' disabled', mx = (al.kilos || {}).max || {}, sr = new Set(c.sinRem || []);
+    const cams = Datos.unidades.filter(u => u.tipo === 'carga').sort((a, b) => UI.placaTxt(a).localeCompare(UI.placaTxt(b)));
+    const inp = (u, t, n) => '<input class="inp" inputmode="numeric" autocomplete="off" data-kmax="' + attr(u.id) + '" data-t="' + t + '" value="' +
+      attr(n > 0 ? Rutas.miles(n) : '') + '" placeholder="Sin máximo"' + ro + '>';
+    const cam = u => {
+      const e = mx[u.id] || {}, rem = Q.unidad(u.remolque), dos = Boolean(rem) && sr.has(u.id);
+      return '<div class="ra-cam"><div class="ra-pl"><b>' + esc(UI.placaTxt(u)) + '</b>' + (rem ? '<small>con ' + esc(UI.placaTxt(rem)) + '</small>' : '') + '</div>' +
+        '<div class="ra-fila"><span>' + (dos ? 'Con el remolque' : 'Máximo') + '</span>' + inp(u, 'kg', e.kg) + '<span>kg</span></div>' +
+        (dos ? '<div class="ra-fila"><span>Sin el remolque</span>' + inp(u, 'sin', e.sin) + '<span>kg</span></div>' : '') + '</div>';
+    };
+    const grupo = (t, xs) => xs.length ? '<div class="ra-gr">' + t + '</div><div class="ra-cams">' + xs.map(cam).join('') + '</div>' : '';
+    const kilos = '<div class="ra-kilos"><div class="ra-cuenta" id="raCuenta"></div>' + (cams.length
+      ? grupo('Camiones propios', cams.filter(u => !Q.tercero(u))) + grupo('De terceros', cams.filter(u => Q.tercero(u)))
+      : '<div class="txt-3 fs12">No hay camiones en Flota.</div>') + '</div>';
+    const fila = a => {
+      const modo = this.modoAlerta(a.k, al);
+      return '<div class="ra-al" data-al="' + a.k + '"><div class="ra-top"><div class="ra-ic">' + Icon(a.ic, '', 16) + '</div>' +
+        '<div class="ra-tx"><b>' + esc(a.t) + '</b><small>' + esc(a.d) + '</small></div><div class="seg">' +
+        this.MODOS.map(o => '<button type="button" data-act="raModo" data-v="' + o[0] + '" class="' + (o[0] === modo ? 'on' : '') + '"' + ro + '>' + o[1] + '</button>').join('') +
+        '</div></div>' + (a.k === 'kilos' ? kilos : '') + '</div>';
+    };
+    return '<div class="card mt16" id="raCard"><div class="card-h"><h3>Alertas</h3>' + (puede ? '' : '<span class="ch-sub">Las cambia quien puede configurar</span>') + '</div>' +
+      '<div class="card-b"><p class="ra-intro">Lo que Flota revisa antes de mandar la remesa y el manifiesto. En cada alerta se escoge qué hace: ' +
+        '<b>No deja mandar</b> apaga «Mandar al RNDC» hasta que se corrija (lo escrito sí se puede guardar), <b>Solo avisa</b> la muestra en amarillo antes de mandar ' +
+        'y <b>Apagada</b> no la revisa. Cuando aparezca otro caso, aquí se agrega otra alerta.</p><div id="raAv"></div>' + this.ALERTAS.map(fila).join('') + '</div>' +
+      '<div class="card-f"><div class="rn-pie"><span class="txt-3 fs12" id="raCambios" hidden>Hay cambios sin guardar</span>' +
+        '<button type="button" class="btn btn-primary" data-act="raGuardar" disabled>' + Icon('save', '', 14) + 'Guardar</button></div></div></div>';
+  },
+  /* Las alertas como se guardan: el modo de cada una y los máximos que hay (solo de camiones que siguen en Flota; «sin», solo de los que
+     a veces salen sin su remolque) */
+  normAlertas(al) {
+    const o = {}, mx = ((al || {}).kilos || {}).max || {}, max = {}, sr = new Set(this.cfg().sinRem || []);
+    this.ALERTAS.forEach(a => { o[a.k] = { modo: this.modoAlerta(a.k, al || {}) }; });
+    Object.keys(mx).sort().forEach(id => {
+      const u = Q.unidad(id), e = mx[id] || {}, z = {};
+      if (!u || u.tipo !== 'carga') return;
+      if (e.kg > 0) z.kg = Math.round(+e.kg);
+      if (e.sin > 0 && sr.has(id) && Q.unidad(u.remolque)) z.sin = Math.round(+e.sin);
+      if (z.kg || z.sin) max[id] = z;
+    });
+    o.kilos.max = max;
+    return o;
+  },
+  leerAlertas() {
+    const card = $('#raCard'), o = {}, max = {};
+    this.ALERTAS.forEach(a => { const b = card && $('.ra-al[data-al="' + a.k + '"] .seg button.on', card); o[a.k] = { modo: b ? b.dataset.v : a.modo }; });
+    if (card) $$('[data-kmax]', card).forEach(i => { const n = +i.value.replace(/\D/g, '') || 0; if (n > 0) (max[i.dataset.kmax] = max[i.dataset.kmax] || {})[i.dataset.t] = n; });
+    o.kilos.max = max;
+    return o;
+  },
+  alertasDespues() {
+    const card = $('#raCard');
+    if (!card) return;
+    const puede = this.puedeComparar();
+    card._ini = JSON.stringify(this.normAlertas(this.cfg().alertas || {}));
+    const revisar = () => {
+      const x = this.normAlertas(this.leerAlertas()), cambio = JSON.stringify(x) !== card._ini, a = [];
+      UIState.rndc.raBorrador = cambio ? x : null;
+      $('[data-act="raGuardar"]', card).disabled = !cambio || !puede;
+      $('#raCambios', card).hidden = !cambio;
+      $$('.ra-al', card).forEach(el => el.classList.toggle('ra-no', (x[el.dataset.al] || {}).modo === 'no'));
+      const cams = $$('.ra-cam', card), con = cams.filter(el => $$('input', el).some(i => +i.value.replace(/\D/g, '') > 0));
+      cams.forEach(el => el.classList.toggle('ra-sin', !con.includes(el)));
+      const cu = $('#raCuenta', card);
+      if (cu) cu.innerHTML = cams.length ? '<b>' + con.length + ' de ' + cams.length + '</b> camiones con máximo.' + (con.length < cams.length ? ' Los que no tienen no se revisan.' : '') : '';
+      Object.keys(x.kilos.max).forEach(id => {
+        const e = x.kilos.max[id], pl = UI.placaTxt(Q.unidad(id));
+        [['kg', ''], ['sin', ' sin el remolque']].forEach(([k, s]) => {
+          if (e[k] && e[k] < 5000) a.push('El máximo de ' + pl + s + ' (' + Rutas.miles(e[k]) + ' kg) parece muy poco.');
+          if (e[k] > 60000) a.push('El máximo de ' + pl + s + ' (' + Rutas.miles(e[k]) + ' kg) parece mucho.');
+        });
+        if (e.kg && e.sin > e.kg) a.push(pl + ' tiene más kilos sin el remolque (' + Rutas.miles(e.sin) + ') que con él (' + Rutas.miles(e.kg) + ').');
+      });
+      $('#raAv', card).innerHTML = a.length ? '<div class="alert a-warn mb12">' + Icon('warn') + '<div><b>Revise:</b><ul class="rn-ul">' + a.map(z => '<li>' + esc(z) + '</li>').join('') +
+        '</ul>Si está bien así, puede guardarlo igual.</div></div>' : '';
+    };
+    card.addEventListener('input', ev => { if (ev.target.matches('[data-kmax]')) Rutas.kgFormatear(ev.target); revisar(); });
+    card._revisar = revisar;
+    revisar();
+  },
+  alertaModo(el) {
+    if (el.disabled) return;
+    $$('button', el.parentNode).forEach(b => b.classList.toggle('on', b === el));
+    const card = $('#raCard');
+    if (card && card._revisar) card._revisar();
+  },
+  guardarAlertas(el) {
+    if (el.disabled) return;
+    if (!this.puedeComparar()) { Toast.show('Esto lo cambia quien puede configurar.', 'warn'); return; }
+    const card = $('#raCard'), x = this.normAlertas(this.leerAlertas());
+    Config.rndc = Object.assign({}, Config.rndc, { alertas: x });
+    UIState.rndc.raBorrador = null;
+    Sincro.tocar();
+    /* Sin pintar la página otra vez: lo que esté sin guardar en «Lo de la empresa» se queda */
+    if (card) { card._ini = JSON.stringify(x); card._revisar(); }
+    Toast.show('Alertas guardadas.');
+  },
   leerCfg() {
     const v = s => { const el = $(s); return el ? el.value.trim() : ''; }, n = s => (v(s) === '' ? null : +v(s).replace(',', '.'));
     return { nombre: v('#rcNom'), nit: v('#rcNit').replace(/\D/g, ''), siguiente: n('#rcSig'), rete: n('#rcRete'), ica: n('#rcIca'), fopat: n('#rcFopat'),
@@ -37430,6 +37625,7 @@ const Rndc = {
       sinRem: $$('#rcCard [data-sinrem]').filter(x => x.checked).map(x => x.dataset.sinrem) };
   },
   datosDespues() {
+    this.alertasDespues();
     const card = $('#rcCard');
     if (!card) return;
     const ini = JSON.stringify(this.leerCfg()), usados = this.numeros(), cmp = this.compara(), ult = Math.max(+((this.cfg().ultRndc || {}).numero || 0), ...usados), puede = this.puedeComparar();
@@ -38932,6 +39128,8 @@ Object.assign(Acciones, {
   rnCumplirYa(el) { Rndc.cumplirYa(el); },
   rnRevisarCum(el) { Rndc.revisarCum(el); },
   rcGuardar(el) { Rndc.guardarCfg(el); },
+  raGuardar(el) { Rndc.guardarAlertas(el); },
+  raModo(el) { Rndc.alertaModo(el); },
   rcProbar(el) { Rndc.probar(el); }
 });
 Vistas.tab_venc = u => Venc.tabFicha(u);
