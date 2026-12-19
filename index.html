@@ -975,6 +975,16 @@ html[data-theme="dark"] .tbl-busca mark{background:rgba(250,204,21,.32);color:va
 .heat.mes th.num,.heat.mes td.num{padding-left:2px;padding-right:2px}
 .heat.mes .hm{padding:3px 2px;font-size:10.5px}
 .heat tfoot td{font-weight:700;border-top:1px solid var(--border-strong)}
+/* «Fechas» en el GPS (Juan, 18/12/2026): Desde, Hasta y «Ver» en la barra; en «Km por día» del área, los meses
+   arriba de los días y, si son más de 31, el vehículo fijo al correr la tabla; en la ficha, las barras más juntas */
+.gps-fechas{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gps-fechas label{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-2)}
+.gps-fechas .inp{width:auto}
+.heat th.gps-mes{padding:6px 8px;border-left:1px solid var(--border)}
+.heat.largo .fijo{position:sticky;left:0;z-index:1;background:var(--surface);box-shadow:1px 0 0 var(--border)}
+.heat.largo th.fijo,.heat.largo tfoot .fijo,.heat.largo tbody tr:hover .fijo{background:var(--surface-2)}
+.cols.apretado,.cols-x.apretado{gap:2px}
+.cols-x.apretado span{display:flex;justify-content:center;white-space:nowrap;font-size:10.5px}
 .rojo{color:var(--dang-700);font-weight:700}
 .sem{display:grid;gap:12px}
 .sem-d{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:start}
@@ -7445,10 +7455,11 @@ const UIState = {
   unidadId: null, tab: 'info', act: 'todos',
   /* El área Catálogo: la lista escogida, lo que se busca y si se está agregando */
   catalogo: { lista: 'clases.carga', q: '', agregando: false },
-  /* El área GPS y su pestaña en la ficha: semana o mes, y desde cuándo. El
+  /* El área GPS y su pestaña en la ficha: semana, mes o fechas (de fDesde a fHasta, las dos entran; Juan,
+     18/12/2026), y desde cuándo. El
      mapa (ver MapaGPS): la pestaña, los vehículos marcados (abre sin ninguno:
      Juan los va marcando uno por uno, 02/11/2026) y lo que se ve */
-  gps: { modo: 'semana', desde: null, tab: 'vivo', mapa: { ids: [], capas: { viajes: true, paradas: false, excesos: false } } },
+  gps: { modo: 'semana', desde: null, fDesde: null, fHasta: null, tab: 'vivo', mapa: { ids: [], capas: { viajes: true, paradas: false, excesos: false } } },
   /* El área Llantas: el tipo de vehículo, la llanta escogida y el período */
   llantas: { tipo: 'todos', u: null, pos: null, periodo: '12' },
   /* El área Rutas: la pestaña, la semana que se ve (su lunes; null es la de
@@ -9743,8 +9754,43 @@ const GPS = {
     return out;
   },
   actual() {
-    const st = UIState.gps, ps = this.periodos(st.modo);
+    const st = UIState.gps;
+    if (st.modo === 'fechas') { const [a, b] = this.fechas(); return this.rango(a, b); }
+    const ps = this.periodos(st.modo);
     return (st.desde && ps.find(x => x.desdeIso === st.desde)) || ps[0] || this.periodo(st.modo, hoyISO);
+  },
+  /* «Fechas» (Juan, 18/12/2026: «de una fecha a otra»): no van antes del primer día con datos del GPS ni después de hoy */
+  limites() {
+    return { min: this.archivos.length ? this.dia(Math.min.apply(null, this.archivos.map(x => x.desde))) : '', max: hoyISO };
+  },
+  /* Las fechas escogidas, al derecho y dentro de los límites; si no hay, la semana que va */
+  fechas() {
+    const st = UIState.gps, L = this.limites(), ok = x => /^\d{4}-\d{2}-\d{2}$/.test(x || '');
+    let a = st.fDesde, b = st.fHasta;
+    if (!ok(a) || !ok(b)) { a = this.periodo('semana', hoyISO).desdeIso; b = hoyISO; }
+    if (a > b) [a, b] = [b, a];
+    const dentro = x => (L.min && x < L.min ? L.min : x > L.max ? L.max : x);
+    return [dentro(a), dentro(b)];
+  },
+  /* De una fecha a otra (las dos entran), como los períodos de periodo() */
+  rango(a, b) {
+    const dias = [], z = Date.parse(b + 'T00:00:00Z');
+    for (let x = Date.parse(a + 'T00:00:00Z'); x <= z; x += 864e5) dias.push(new Date(x).toISOString().slice(0, 10));
+    const ib = new Date(z + 864e5).toISOString().slice(0, 10);
+    return { modo: 'fechas', desdeIso: a, hastaIso: ib, desde: this.medianoche(a), hasta: this.medianoche(ib), dias, nombre: this.entre(a, b) };
+  },
+  /* «Del 1 nov al 15 dic», con el año si no es este o si son de dos años */
+  entre(a, b) {
+    const anio = a.slice(0, 4) !== b.slice(0, 4) || b.slice(0, 4) !== hoyISO.slice(0, 4);
+    const f = x => +x.slice(8) + ' ' + this.MS[+x.slice(5, 7) - 1] + (anio ? ' ' + x.slice(0, 4) : '');
+    return 'Del ' + f(a) + (a === b ? '' : ' al ' + f(b));
+  },
+  /* «Sin recorridos en semana del…» o «Sin recorridos del 1 nov al 15 dic» */
+  de(per, prep) { return (per.modo === 'fechas' ? '' : prep + ' ') + per.nombre.toLowerCase(); },
+  /* Lo traído de unas fechas que ya no se ven (al cambiarlas con «Ver»), para no llenar la memoria */
+  soltar(per) {
+    const k = per.desde + '|' + per.hasta + '|';
+    Array.from(this._cache.keys()).forEach(x => { if (x.startsWith(k)) this._cache.delete(x); });
   },
 
   /* ---------------- Lo que se calcula ---------------- */
@@ -9867,6 +9913,67 @@ const GPS = {
 document.addEventListener('change', e => {
   if (e.target && e.target.id === 'gpsPer') { UIState.gps.desde = e.target.value; Router.pintar(true); }
 });
+/* «Fechas»: con Enter en una de las dos se ve lo de esas fechas, y «Ver» se pone azul mientras haya un cambio sin ver */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target && /^gps(Desde|Hasta)$/.test(e.target.id)) { e.preventDefault(); Acciones.gpsFechas(); }
+});
+document.addEventListener('input', e => {
+  if (!e.target || !/^gps(Desde|Hasta)$/.test(e.target.id)) return;
+  const b = $('#gpsVer'), d = $('#gpsDesde'), h = $('#gpsHasta'), [x, y] = GPS.fechas();
+  if (b && d && h) b.classList.toggle('btn-primary', d.value !== x || h.value !== y);
+});
+/* «Descargar en Excel» en la pestaña GPS de un vehículo (Juan, 18/12/2026): lo que se ve (la semana, el mes o las
+   fechas), un día por fila y el total. Son los km del GPS: los del aceite y los mantenimientos salen del
+   preoperacional (Juan no quiere depender del GPS para eso) */
+const GpsExcel = {
+  DIAS: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
+  /* Arriba, la placa, las fechas y de dónde salen; luego un día por fila (hasta hoy) y el total. La velocidad máxima
+     de cada día es la del tramo andando más rápido que lo tocó: un viaje que pasa la medianoche cuenta en los dos días
+     (en el resumen va solo en el día en que arrancó, y el día siguiente quedaba en 0 con kilómetros). Solo los que
+     arrancan en estas fechas, como en el resumen: así el máximo es el mismo de la ficha */
+  libro(u, per, R, tr) {
+    const ds = R.dias[u.id] || {}, dias = per.dias.filter(d => d <= hoyISO), maq = u.tipo === 'maquinaria', vel = {};
+    tr.forEach(t => {
+      if (t.tipo !== 'drive' || !t.vmax || t.a < per.desde || t.a >= per.hasta) return;
+      for (let x = t.a; x < Math.min(Math.max(t.b, t.a + 1), per.hasta); x = GPS.medianoche(GPS.dia(x)) + 86400) {
+        const d = GPS.dia(x);
+        if (t.vmax > (vel[d] || 0)) vel[d] = t.vmax;
+      }
+    });
+    const f = iso => iso.slice(8) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4), a = dias[0], b = dias[dias.length - 1];
+    const cab = t => t.map(v => ({ v, e: { fuente: 'cab', relleno: true, borde: 'abajo' } }));
+    const tot = (v, j) => ({ v, e: { fuente: 'cab', borde: 'arriba', f: j } });
+    const n0 = 7, rango = c => c + n0 + ':' + c + (n0 + dias.length - 1);
+    const filas = [
+      [{ v: 'Kilómetros del GPS', e: { fuente: 'titulo' } }],
+      [{ v: 'Vehículo', e: { fuente: 'cab' } }, { v: UI.placaTxt(u) + (u.alias ? ' · ' + u.alias : '') }],
+      [{ v: 'Fechas', e: { fuente: 'cab' } }, { v: (a === b ? 'El ' + f(a) : 'Del ' + f(a) + ' al ' + f(b)) + ' · ' + dias.length + (dias.length === 1 ? ' día' : ' días') }],
+      [{ v: 'Son los km que marca el GPS. Los del aceite y los mantenimientos salen del preoperacional.', e: { fuente: 'gris' } }],
+      [],
+      cab(['Fecha', 'Día', 'Km', 'Horas andando', maq ? 'Trabajando quieta' : 'Ralentí', 'Velocidad máxima (km/h)'])
+    ].concat(dias.map(d => {
+      const o = ds[d] || {};
+      return [{ v: d, e: { f: 'fecha' } }, { v: this.DIAS[new Date(d + 'T12:00:00Z').getUTCDay()] }, { v: Math.round((o.km || 0) * 100) / 100, e: { f: 'dec1' } },
+        { v: (o.mov || 0) / 86400, e: { f: 'duracion' } }, { v: (o.ral || 0) / 86400, e: { f: 'duracion' } }, { v: vel[d] || 0, e: { f: 'entero' } }];
+    }));
+    filas.push([tot('Total'), tot(''), tot({ fx: 'SUM(' + rango('C') + ')' }, 'dec1'), tot({ fx: 'SUM(' + rango('D') + ')' }, 'duracion'),
+      tot({ fx: 'SUM(' + rango('E') + ')' }, 'duracion'), tot({ fx: 'MAX(' + rango('F') + ')' }, 'entero')]);
+    const p = String(u.placa || '').replace(/[\\/:*?"<>|]/g, '-'), g = x => f(x).replace(/\//g, '-');
+    return { hojas: [{ nombre: 'Km por día', anchos: [13, 12, 11, 16, 17, 24], filas, activa: true }], titulo: 'Km del GPS · ' + UI.placaTxt(u),
+      nombre: 'Km del GPS - ' + p + ' - ' + g(a) + (a === b ? '' : ' al ' + g(b)) + '.xlsx', n: dias.length };
+  },
+  bajar(uid) {
+    const u = Q.unidad(uid), per = GPS.actual(), tr = u ? GPS.tramos(per.desde, per.hasta, u.id) : null;
+    if (!tr || tr.error || !per.dias.some(d => d <= hoyISO)) { Toast.show('Todavía no han llegado los recorridos de esas fechas.', 'warn'); return; }
+    try {
+      const l = this.libro(u, per, GPS.resumen(tr, per), tr);
+      Xlsx.bajar(Xlsx.armar(l.hojas, l.titulo), l.nombre);
+      Toast.show('Excel descargado: <b>' + esc(UI.placaTxt(u)) + '</b>, ' + l.n + (l.n === 1 ? ' día' : ' días') + '.');
+    } catch (e) {
+      Toast.show('No se pudo armar el Excel: ' + esc(e.message), 'err');
+    }
+  }
+};
 
 /* ==========================================================================
    El mapa de rutas del GPS (Juan, 02/11/2026), como la maqueta que aprobó:
@@ -10151,7 +10258,7 @@ const MapaGPS = {
     });
     m.verViajes = capas.viajes !== false;
     /* Se encuadra al abrir y al cambiar las fechas (o el camión de la ficha); si no, queda donde estaba */
-    const encuadre = m.clave + '|' + d.per.modo + '|' + d.per.desdeIso + (d.u ? '|' + d.u.id : '');
+    const encuadre = m.clave + '|' + d.per.modo + '|' + d.per.desdeIso + (d.per.modo === 'fechas' ? '|' + d.per.hastaIso : '') + (d.u ? '|' + d.u.id : '');
     if (m.encuadre !== encuadre) { m.encuadre = encuadre; this.encuadrar(m); }
     this.trazar(m);
   },
@@ -19641,12 +19748,13 @@ Object.assign(Vistas, {
       'Se pueden cargar varios archivos a la vez (por ejemplo, las quincenas de un mes): lo que ya estaba no se repite.') };
     const per = GPS.actual(), tr = GPS.tramos(per.desde, per.hasta);
     const barra = this.gpsTabs() + this.gpsBarra(per);
-    if (!tr) return { titulo, sub, html: head + barra + '<div class="card">' + UI.empty('pin', 'Trayendo los recorridos de ' + per.nombre.toLowerCase() + '…', '') + '</div>' };
+    if (!tr) return { titulo, sub, html: head + barra + '<div class="card">' + UI.empty('pin', 'Trayendo los recorridos ' + GPS.de(per, 'de') + '…',
+      per.modo === 'fechas' && per.dias.length > 31 ? 'Son ' + per.dias.length + ' días de toda la flota: puede tardar un poco.' : '') + '</div>' };
     if (tr.error) return { titulo, sub, html: head + barra + '<div class="alert a-warn">' + Icon('warn') + '<div><b>No llegaron los recorridos.</b> ' + esc(tr.error) +
       ' <span class="link" data-act="gpsReintentar">Intentar otra vez</span></div></div>' };
     const R = GPS.resumen(tr, per), cfg = Config.gps, lim = +cfg.limite || 80, precio = GPS.precio();
-    if (!R.unidades.length) return { titulo, sub, html: head + barra + '<div class="card">' + UI.empty('pin', 'Sin recorridos en ' + per.nombre.toLowerCase(),
-      'Escoja otra semana o mes, o cargue los archivos del GPS de esas fechas.') + '</div>' + this.gpsArchivos() };
+    if (!R.unidades.length) return { titulo, sub, html: head + barra + '<div class="card">' + UI.empty('pin', 'Sin recorridos ' + GPS.de(per, 'en'),
+      (per.modo === 'fechas' ? 'Escoja otras fechas' : 'Escoja otra semana o mes') + ', o cargue los archivos del GPS de esas fechas.') + '</div>' + this.gpsArchivos() };
     /* La pestaña «Mapa» (ver MapaGPS) */
     if (UIState.gps.tab === 'mapa') return { titulo, sub, html: head + barra + MapaGPS.area(tr, per, R) };
     /* En las máquinas (cargador, retro) el motor encendido sin moverse es
@@ -19687,12 +19795,20 @@ Object.assign(Vistas, {
     const maxDia = Math.max.apply(null, [1].concat(R.unidades.map(s => Math.max.apply(null, [0].concat(per.dias.map(d => (R.dias[s.u.id][d] || {}).km || 0))))));
     const celda = k => { if (!k || k < 1) return '<td class="num txt-3">—</td>'; const a = 0.08 + 0.62 * k / maxDia;
       return '<td class="num"><span class="hm' + (a > 0.45 ? ' claro' : '') + '" style="--a:' + a.toFixed(2) + '">' + n(k) + '</span></td>'; };
-    const cab = d => esc(per.modo === 'mes' ? String(+d.slice(8)) : GPS.DS[new Date(d + 'T12:00:00Z').getUTCDay()] + ' ' + (+d.slice(8)));
-    const heat = '<div class="tbl-wrap"><table class="tbl heat' + (per.modo === 'mes' ? ' mes' : '') + '"><thead><tr><th>Vehículo</th>' + per.dias.map(d => '<th class="num">' + cab(d) + '</th>').join('') +
-        '<th class="num">Total</th></tr></thead><tbody>' +
-      R.unidades.map(s => '<tr class="row-click" data-act="irUnidad" data-u="' + attr(s.u.id) + '" data-tab="gps"><td class="nowrap">' + UI.placa(s.u) + '</td>' +
+    /* «Fechas» de más de 8 días, como el mes, con los meses arriba de los días; de más de 31, el vehículo queda
+       fijo al correr la tabla a los lados */
+    const fz = per.modo === 'fechas', chico = per.modo === 'mes' || (fz && per.dias.length > 8), fijo = fz ? ' class="fijo"' : '';
+    const cab = d => esc(chico ? String(+d.slice(8)) : GPS.DS[new Date(d + 'T12:00:00Z').getUTCDay()] + ' ' + (+d.slice(8)));
+    const meses = [], anio = fz && (per.dias[0].slice(0, 4) !== per.dias[per.dias.length - 1].slice(0, 4) || per.dias[0].slice(0, 4) !== hoyISO.slice(0, 4));
+    if (fz && chico) per.dias.forEach(d => { const g = meses[meses.length - 1]; if (g && g.k === d.slice(0, 7)) g.n++; else meses.push({ k: d.slice(0, 7), n: 1 }); });
+    const thMeses = meses.length ? '<th rowspan="2" class="fijo">Vehículo</th>' + meses.map(g => '<th class="gps-mes" colspan="' + g.n + '">' +
+        esc(GPS.MS[+g.k.slice(5) - 1] + (anio ? ' ' + g.k.slice(0, 4) : '')) + '</th>').join('') + '<th class="num" rowspan="2">Total</th></tr><tr>' : '';
+    const heat = '<div class="tbl-wrap"><table class="tbl heat' + (chico ? ' mes' : '') + (fz && per.dias.length > 31 ? ' largo' : '') + '"><thead><tr>' +
+        (thMeses || '<th' + fijo + '>Vehículo</th>') + per.dias.map(d => '<th class="num">' + cab(d) + '</th>').join('') +
+        (thMeses ? '' : '<th class="num">Total</th>') + '</tr></thead><tbody>' +
+      R.unidades.map(s => '<tr class="row-click" data-act="irUnidad" data-u="' + attr(s.u.id) + '" data-tab="gps"><td class="nowrap' + (fz ? ' fijo' : '') + '">' + UI.placa(s.u) + '</td>' +
         per.dias.map(d => celda((R.dias[s.u.id][d] || {}).km)).join('') + '<td class="num"><b>' + n(s.km) + '</b></td></tr>').join('') +
-      '</tbody><tfoot><tr><td>Flota</td>' + per.dias.map(d => '<td class="num">' + n(R.unidades.reduce((t, s) => t + ((R.dias[s.u.id][d] || {}).km || 0), 0)) + '</td>').join('') +
+      '</tbody><tfoot><tr><td' + fijo + '>Flota</td>' + per.dias.map(d => '<td class="num">' + n(R.unidades.reduce((t, s) => t + ((R.dias[s.u.id][d] || {}).km || 0), 0)) + '</td>').join('') +
         '<td class="num">' + n(T.km) + '</td></tr></tfoot></table></div>';
     const porVeh = '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Vehículo</th><th class="num">Km</th><th class="num">Andando</th><th class="num">Ralentí</th>' +
         '<th class="num">Vel. máx.</th><th class="num">Más de ' + lim + '</th><th class="num">Días quieto</th></tr></thead><tbody>' +
@@ -19732,14 +19848,19 @@ Object.assign(Vistas, {
     return '<div class="tabs">' + [['vivo', 'En vivo'], ['resumen', 'Resumen'], ['mapa', 'Mapa']].map(([k, t]) => '<div class="tab' + (UIState.gps.tab === k ? ' active' : '') +
       '" data-act="gpsTab" data-v="' + k + '">' + t + '</div>').join('') + Mapas.cupoHtml() + '</div>';
   },
-  /* La semana o el mes, y hasta cuándo hay datos */
-  gpsBarra(per) {
-    const st = UIState.gps, ps = GPS.periodos(st.modo), ult = GPS.archivos.length ? Math.max.apply(null, GPS.archivos.map(x => x.hasta)) : 0;
-    return '<div class="toolbar"><div class="seg">' + [['semana', 'Semana'], ['mes', 'Mes']].map(([k, t]) =>
+  /* La semana, el mes o unas fechas (Juan, 18/12/2026: «de una fecha a otra»), y hasta cuándo hay datos. «mas»: lo
+     de la derecha (en la ficha, el Excel) */
+  gpsBarra(per, mas) {
+    const st = UIState.gps, fz = st.modo === 'fechas', ps = fz ? [] : GPS.periodos(st.modo), ult = GPS.archivos.length ? Math.max.apply(null, GPS.archivos.map(x => x.hasta)) : 0;
+    const L = GPS.limites(), lim = (L.min ? ' min="' + attr(L.min) + '"' : '') + ' max="' + attr(L.max) + '"';
+    return '<div class="toolbar"><div class="seg">' + [['semana', 'Semana'], ['mes', 'Mes'], ['fechas', 'Fechas']].map(([k, t]) =>
         '<button class="' + (st.modo === k ? 'on' : '') + '" data-act="gpsModo" data-v="' + k + '">' + t + '</button>').join('') + '</div>' +
+      (fz ? '<div class="gps-fechas"><label>Desde<input class="inp" type="date" id="gpsDesde" value="' + attr(per.desdeIso) + '"' + lim + '></label>' +
+          '<label>Hasta<input class="inp" type="date" id="gpsHasta" value="' + attr(per.dias[per.dias.length - 1]) + '"' + lim + '></label>' +
+          '<button class="btn" id="gpsVer" data-act="gpsFechas" title="Ver lo de esas fechas (o Enter)">Ver</button></div>' : '') +
       (ps.length ? '<select class="inp" id="gpsPer" style="width:auto">' + ps.map(p => '<option value="' + p.desdeIso + '"' + (p.desdeIso === per.desdeIso ? ' selected' : '') + '>' +
         esc(p.nombre) + '</option>').join('') + '</select>' : '') +
-      (ult ? '<span class="txt-3 fs12">Datos hasta el ' + esc(GPS.cuando(ult)) + '</span>' : '') + '</div>';
+      (ult ? '<span class="txt-3 fs12">Datos hasta el ' + esc(GPS.cuando(ult)) + '</span>' : '') + (mas ? '<span class="tb-sp"></span>' + mas : '') + '</div>';
   },
   /* Los viajes de entrega: el aceite a Santa Marta y la almendra a Tequendama.
      El regreso es el que puede ir vacío (eso lo dice la matriz de producido);
@@ -19783,7 +19904,8 @@ Object.assign(Vistas, {
         '<td class="tr"><button class="btn btn-sm btn-ghost btn-icon" data-act="quitarArchivoGps" data-a="' + attr(a.archivo) + '" title="Quitar lo de este archivo" aria-label="Quitar">' +
           Icon('trash', '', 14) + '</button></td></tr>').join('') + '</tbody></table></div>' : UI.empty('file', 'Ninguno', ''), { flush: true, act: l.length ? EliminarMes.boton('gps') : '' });
   },
-  /* La ficha de un vehículo: sus recorridos de la semana o el mes */
+  /* La ficha de un vehículo: sus recorridos de la semana, el mes o unas fechas, y el Excel con los km de cada día
+     (Juan, 18/12/2026) */
   tab_gps(u) {
     if (GPS.estado === 'nada' || GPS.estado === 'trayendo') { GPS.traerArchivos(); return UI.card('GPS', UI.empty('pin', 'Trayendo los recorridos…', '')); }
     if (GPS.estado === 'falta') return '<div class="alert a-warn">' + Icon('warn') + '<div><b>Todavía no hay recorridos.</b> Falta correr en Supabase el SQL 028.</div></div>';
@@ -19792,14 +19914,23 @@ Object.assign(Vistas, {
     if (!tr) return barra + UI.card('GPS', UI.empty('pin', 'Trayendo los recorridos…', ''));
     if (tr.error) return barra + '<div class="alert a-warn">' + Icon('warn') + '<div><b>No llegaron los recorridos.</b> ' + esc(tr.error) + '</div></div>';
     const R = GPS.resumen(tr, per), s = R.unidades[0], lim = +Config.gps.limite || 80;
-    if (!s) return barra + UI.card('GPS', UI.empty('pin', 'Sin recorridos en ' + per.nombre.toLowerCase(), 'Escoja otra semana o mes.'));
+    if (!s) return barra + UI.card('GPS', UI.empty('pin', 'Sin recorridos ' + GPS.de(per, 'en'), per.modo === 'fechas' ? 'Escoja otras fechas.' : 'Escoja otra semana o mes.'));
     const n = v => esc(Math.round(v).toLocaleString('es-CO')), ds = R.dias[u.id], precio = GPS.precio();
     const pRal = s.mov + s.ral ? Math.round(s.ral / (s.mov + s.ral) * 100) : 0, ralGal = s.ral / 3600 * (+Config.gps.ralentiGal || 0);
     const topeDia = Math.max.apply(null, [1].concat(per.dias.map(d => (ds[d] || {}).km || 0)));
-    const cols = '<div class="cols">' + per.dias.map(d => { const k = (ds[d] || {}).km || 0;
-        return '<div class="col" title="' + attr(GPS.diaCorto(d) + ': ' + Math.round(k) + ' km') + '">' + (k >= 1 && per.modo !== 'mes' ? '<span>' + n(k) + '</span>' : '') +
+    /* «Fechas» de más de 8 días, como el mes: el número del día, sin los km encima; las barras más juntas y, si son
+       muchas, solo algunos días marcados (el 1, con su mes si son de varios) */
+    const nd = per.dias.length, fz = per.modo === 'fechas' && nd > 8, chico = per.modo === 'mes' || fz, varios = per.dias[0].slice(0, 7) !== per.dias[nd - 1].slice(0, 7);
+    const marca = d => {
+      const dd = +d.slice(8);
+      if (!fz) return chico ? String(dd) : GPS.DS[new Date(d + 'T12:00:00Z').getUTCDay()] + ' ' + dd;
+      const ve = nd <= 16 || (nd <= 31 ? dd === 1 || (dd % 5 === 0 && dd < 30) : nd <= 62 ? [1, 10, 20].includes(dd) : [1, 15].includes(dd));
+      return ve ? dd + (dd === 1 && varios ? ' ' + GPS.MS[+d.slice(5, 7) - 1] : '') : '';
+    };
+    const cols = '<div class="cols' + (fz ? ' apretado' : '') + '">' + per.dias.map(d => { const k = (ds[d] || {}).km || 0;
+        return '<div class="col" title="' + attr(GPS.diaCorto(d) + ': ' + Math.round(k) + ' km') + '">' + (k >= 1 && !chico ? '<span>' + n(k) + '</span>' : '') +
           (k >= 1 ? '<i style="height:' + Math.max(2, Math.round(k / topeDia * 100)) + '%"></i>' : '') + '</div>'; }).join('') + '</div>' +
-      '<div class="cols-x">' + per.dias.map(d => '<span>' + esc(per.modo === 'mes' ? String(+d.slice(8)) : GPS.DS[new Date(d + 'T12:00:00Z').getUTCDay()] + ' ' + (+d.slice(8))) + '</span>').join('') + '</div>';
+      '<div class="cols-x' + (fz ? ' apretado' : '') + '">' + per.dias.map(d => '<span>' + esc(marca(d)) + '</span>').join('') + '</div>';
     const exs = R.excesos;
     const tablaEx = exs.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Cuándo</th><th class="num">Velocidad</th><th class="num">Km del tramo</th><th>Cerca de</th></tr></thead><tbody>' +
         exs.slice(0, 8).map(x => '<tr><td class="nowrap">' + esc(GPS.cuando(x.a)) + '</td><td class="num rojo">' + x.vmax + ' km/h</td><td class="num">' +
@@ -19810,16 +19941,18 @@ Object.assign(Vistas, {
     const ps = R.paradas.filter(p => p.enPer);
     const semana = '<div class="sem">' + per.dias.filter(d => d <= hoyISO || ps.some(p => GPS.dia(p.a) === d)).map(d => {
       const delDia = ps.filter(p => GPS.dia(p.a) === d), k = (ds[d] || {}).km || 0;
-      if (per.modo === 'mes' && !delDia.length && k < 1) return '';
+      if (chico && !delDia.length && k < 1) return '';
       return '<div class="sem-d"><b>' + esc(GPS.diaCorto(d)) + '<span>' + (k >= 1 ? n(k) + ' km' : 'Sin moverse') + '</span></b>' +
         (delDia.length ? '<div class="sem-ps">' + delDia.map(p => { const t = p.l ? p.l.tipo : '';
           return '<div class="sem-p' + (clase[t] || '') + '"><b>' + (t === 'Tanqueo' ? Icon('fuel', '', 12) + ' ' : '') + esc(GPS.hhmm(p.a) + ' · ' + GPS.nombreDe(p)) + '</b>' +
             '<span class="m">' + esc(GPS.hm(p.dur) + (p.ral > 600 ? ', motor encendido ' + GPS.hm(p.ral) : '') + (p.km >= 1 ? ' · llegó tras ' + Math.round(p.km).toLocaleString('es-CO') + ' km' : '')) +
             '</span></div>'; }).join('') + '</div>' : '<div class="sem-vacio">' + (k >= 1 ? 'Solo paradas cortas.' : 'Quieto todo el día.') + '</div>') + '</div>';
     }).join('') + '</div>';
-    return barra +
+    const xl = '<button class="btn" data-act="gpsExcel" data-u="' + attr(u.id) + '" title="Los km del GPS de cada día de estas fechas, en un Excel">' +
+      Icon('download', '', 14) + '<span><span class="ph-xl">Descargar en </span>Excel</span></button>';
+    return this.gpsBarra(per, xl) +
       '<div class="grid g4 mb16">' +
-        UI.kpi({ label: per.modo === 'mes' ? 'Km del mes' : 'Km de la semana', icono: 'truck', valor: n(s.km) + ' <small>km</small>',
+        UI.kpi({ label: per.modo === 'mes' ? 'Km del mes' : per.modo === 'fechas' ? 'Km ' + per.nombre.toLowerCase() : 'Km de la semana', icono: 'truck', valor: n(s.km) + ' <small>km</small>',
           meta: per.dias.filter(d => d <= hoyISO).length - s.quietos + ' días con movimiento' }) +
         UI.kpi({ label: 'Horas andando', icono: 'clock', color: 'var(--info-500)', valor: esc(GPS.horas(s.mov)).replace(' h', ' <small>h</small>'),
           meta: 'Y ' + esc(GPS.horas(s.ral)) + (u.tipo === 'maquinaria' ? ' trabajando quieta' : ' de ralentí') }) +
@@ -19834,7 +19967,7 @@ Object.assign(Vistas, {
         UI.card('Por encima de ' + lim + ' km/h', tablaEx, { flush: true, sub: exs.length > 8 ? 'Los 8 más rápidos de ' + exs.length : '' }) + '</div>' +
       (u.tipo === 'carga' ? MapaGPS.ficha(u, R, per) : '') +
       this.gpsViajes(R, precio, true) +
-      UI.card(per.modo === 'mes' ? 'Su mes, día por día' : 'Su semana, día por día', semana,
+      UI.card(per.modo === 'mes' ? 'Su mes, día por día' : per.modo === 'fechas' ? 'Día por día' : 'Su semana, día por día', semana,
         { sub: 'Paradas de ' + (+Config.gps.paradaMin || 45) + ' min o más, y desde 10 min en los lugares con nombre · verde: entrega · morado: planta · azul: base' });
   },
 
@@ -23147,13 +23280,35 @@ Object.assign(Acciones, {
     if (UIState.gps.tab === 'vivo') UIState.gps.tab = 'resumen';
     if (Router.actual().vista === 'gps') Router.pintar(true); else Router.ir('gps');
   },
-  /* Semana o mes: se queda en las mismas fechas */
+  /* Semana, mes o fechas: se queda en las mismas fechas. «Fechas» (Juan, 18/12/2026) empieza con las de la semana o
+     el mes que se veía, hasta hoy como mucho */
   gpsModo(el) {
-    const v = el.dataset.v, actual = GPS.actual();
-    UIState.gps.modo = v;
-    UIState.gps.desde = GPS.periodo(v, actual.desdeIso).desdeIso;
+    const v = el.dataset.v, actual = GPS.actual(), st = UIState.gps;
+    st.modo = v;
+    if (v === 'fechas') { st.fDesde = actual.desdeIso; st.fHasta = actual.dias[actual.dias.length - 1]; [st.fDesde, st.fHasta] = GPS.fechas(); }
+    else st.desde = GPS.periodo(v, actual.desdeIso).desdeIso;
     Router.pintar(true);
   },
+  /* «Ver» de «Fechas»: si quedaron al revés, se voltean; no van antes del primer día con datos del GPS ni después
+     de hoy. Se avisa, sin detener nada */
+  gpsFechas() {
+    const st = UIState.gps, d = $('#gpsDesde'), h = $('#gpsHasta');
+    if (!d || !h) return;
+    let a = d.value, b = h.value;
+    if (!a || !b) { Toast.show('Escoja las dos fechas, «Desde» y «Hasta».', 'warn'); return; }
+    const avisos = [], antes = GPS.actual();
+    if (a > b) { [a, b] = [b, a]; avisos.push('Se voltearon las fechas: «Desde» iba después de «Hasta».'); }
+    st.fDesde = a; st.fHasta = b;
+    [st.fDesde, st.fHasta] = GPS.fechas();
+    if (st.fDesde !== a) avisos.push('El GPS tiene datos desde el ' + esc(GPS.diaCorto(st.fDesde)) + ': empieza ahí.');
+    if (b > hoyISO) avisos.push('Llega hasta hoy.');
+    const per = GPS.actual();
+    if (per.desde !== antes.desde || per.hasta !== antes.hasta) GPS.soltar(antes);
+    if (avisos.length) Toast.show(avisos.join(' '), 'warn');
+    Router.pintar(true);
+  },
+  /* «Descargar en Excel» de la pestaña GPS de un vehículo (ver GpsExcel) */
+  gpsExcel(el) { GpsExcel.bajar(el.dataset.u); },
   gpsReintentar() { GPS.olvidar(); Router.pintar(true); },
   /* El mapa (ver MapaGPS) */
   gpsTab(el) { UIState.gps.tab = el.dataset.v; Router.pintar(true); },
