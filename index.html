@@ -313,6 +313,10 @@ html:has(#modals > .modal-bd){overflow:hidden;padding-right:var(--barra,0px)}
 .modal{background:var(--surface);border-radius:var(--radius-lg);box-shadow:var(--sh-3);width:100%;
   max-width:560px;animation:pop .16s cubic-bezier(.2,.8,.3,1);margin:auto 0;border:1px solid var(--border)}
 .modal.wide{max-width:860px}.modal.xwide{max-width:1040px}
+/* Una ventana que reemplaza a otra en el mismo momento (ver Modal.reemplazo): el fondo y la caja no vuelven a aparecer; si es
+   otra ventana, solo su contenido aparece suave */
+.modal-bd.modal-re,.modal-re > .modal{animation:none}
+.modal-re:not(.modal-igual) > .modal > *{animation:fade .18s ease}
 /* Una orden de Facturación vista en Flota (ver Compras) */
 .oc-datos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:6px}
 .oc-dato{border:1px solid var(--border);border-radius:var(--radius);padding:9px 11px;background:var(--surface)}
@@ -2743,6 +2747,10 @@ table.tbl tbody tr.rn-dia:hover{background:none}
 .rn-dato > span{display:block;font-size:11px;font-weight:600;color:var(--text-3);margin-bottom:2px}
 .rn-dato > b{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:600;overflow-wrap:anywhere}
 .rn-dato > small{display:block;font-size:11.5px;color:var(--text-3);margin-top:1px}
+/* El peso real, aquí mismo (ver Rndc.prDato) */
+.rn-dato.rn-pr > b{font-weight:500;color:var(--text-2)}
+.rn-pr-ok{display:inline-flex;align-items:center;gap:3px;color:var(--ok-700)}
+.rn-pr-av{color:var(--warn-700);cursor:help}
 .rn-flujo{display:grid;grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr);gap:8px;margin-bottom:14px}
 .rn-parte{border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;background:var(--surface-2);min-width:0}
 .rn-parte > span{display:block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);margin-bottom:4px}
@@ -7774,7 +7782,12 @@ const Espacio = {
 const Modal = {
   abrir(o) {
     const bd = document.createElement('div');
-    bd.className = 'modal-bd';
+    /* Una ventana que reemplaza a otra en el mismo momento (Juan, 19/12/2026: «como si me tomaran una fotografía»): el fondo
+       oscuro no vuelve a aparecer. Si es otra ventana, solo su contenido aparece suave; si es la misma (el mismo título, como al
+       cambiar el destino de la remesa), queda donde iba y con el cursor donde estaba (ver recordar) */
+    const re = this.reemplazo(), igual = Boolean(re && re.titulo && re.titulo === o.titulo);
+    bd.className = 'modal-bd' + (re ? ' modal-re' + (igual ? ' modal-igual' : '') : '');
+    bd._titulo = o.titulo;
     bd.innerHTML = '<div class="modal ' + (o.ancho || '') + '" role="dialog" aria-modal="true">' +
       '<div class="modal-h"><div class="f1"><h3>' + esc(o.titulo) + '</h3>' + (o.sub ? '<div class="mh-sub">' + o.sub + '</div>' : '') + '</div>' +
       '<button class="btn btn-ghost btn-icon btn-sm" data-act="cerrarModal" aria-label="Cerrar">' + Icon('x', '', 15) + '</button></div>' +
@@ -7784,17 +7797,36 @@ const Modal = {
        ventana abierta */
     if (!this.abierto()) document.documentElement.style.setProperty('--barra', (innerWidth - document.documentElement.clientWidth) + 'px');
     $('#modals').appendChild(bd);
+    if (igual) {
+      const b = bd.querySelector('.modal-b'), f = re.foco ? bd.querySelector('#' + CSS.escape(re.foco)) : null;
+      bd.scrollTop = re.top;
+      if (b) b.scrollTop = re.topB;
+      if (f) f.focus({ preventScroll: true });
+      return bd;
+    }
     const primero = bd.querySelector('.modal-b input:not([type=file]):not([type=hidden]):not([type=date]), .modal-b select, .modal-b textarea');
     if (primero && !o.sinFoco) setTimeout(() => primero.focus(), 40);
     return bd;
   },
   cerrar(el) {
     const bd = el && el.closest ? el.closest('.modal-bd') : $$('#modals .modal-bd').pop();
-    if (bd) bd.remove();
+    if (bd) { this.recordar(bd); bd.remove(); }
     /* Lo que una ventana avisa al cerrarse (ver HacerOrden.alCerrarPrev) */
     if (bd && bd._alCerrar) bd._alCerrar();
   },
-  cerrarTodo() { $$('#modals .modal-bd').forEach(b => b.remove()); },
+  cerrarTodo() { const l = $$('#modals .modal-bd'); if (l.length) this.recordar(l[l.length - 1]); l.forEach(b => b.remove()); },
+  /* La ventana que se acaba de cerrar, mientras la pantalla todavía no se ha pintado sin ella: si en ese momento se abre otra, la
+     reemplaza (ver abrir) */
+  recordar(bd) {
+    const b = bd.querySelector('.modal-b'), a = document.activeElement;
+    const r = this._re = { t: performance.now(), titulo: bd._titulo, top: bd.scrollTop, topB: b ? b.scrollTop : 0, foco: a && a.id && bd.contains(a) ? a.id : '' };
+    requestAnimationFrame(() => { if (this._re === r) this._re = null; });
+  },
+  reemplazo() {
+    const r = this._re;
+    this._re = null;
+    return r && performance.now() - r.t < 1000 ? r : null;
+  },
   abierto() { return $$('#modals .modal-bd').length > 0; }
 };
 
@@ -37253,7 +37285,8 @@ const Rndc = {
       cargue: 'Destinatario', descargue: 'Destinatario', siguiente: null, conexion: null, app: false, mandar: false, sinRem: [], monitoreo: '', aceptacion: false,
       impNombre: '', impDir: '', impTel1: '', impTel2: '', impCiudad: '' }, Config.rndc || {});
   },
-  /* El peso de báscula de Rutas para la remesa y el cumplido: el que puso el conductor en su app (v.pc), solo si está prendido */
+  /* El peso de báscula de Rutas para el cumplido (la remesa no: ver valores): el que puso el conductor en su app (v.pc), solo si está
+     prendido */
   peso(v) { return v.pesoReal != null && (!v.pc || this.cfg().app) ? v.pesoReal : null; },
   pesoApp: v => v.pesoReal != null && Boolean(v.pc),
   /* Los números que ya están en Flota, también los anulados */
@@ -37564,7 +37597,7 @@ const Rndc = {
     ['anticipo', 'Anticipo', 'manifiesto', 'cada'], ['pagoMun', 'Lugar de pago del saldo', 'manifiesto', 'datos'],
     ['pagoF', 'Fecha de pago del saldo', 'manifiesto', 'datos'], ['cargue', 'Cargue pagado por', 'manifiesto', 'datos'],
     ['descargue', 'Descargue pagado por', 'manifiesto', 'datos']],
-  DONDE: { kg: 'Se escribe en cada viaje. Flota propone la de la báscula o, si todavía no está, la programada en Rutas, que es solo un estimado',
+  DONDE: { kg: 'Se escribe en cada viaje. Flota propone la programada en Rutas, que es solo un estimado. El peso real de la báscula es aparte y no la cambia',
     sinRem: 'Se escribe en cada viaje: este camión a veces sale sin su remolque (así está marcado en «Datos del RNDC»)', ruta: 'En los datos del RNDC de la ruta',
     cita: 'Se escribe en cada viaje. Flota propone una con la hora prevista en Rutas y los tiempos de la ruta', rutas: 'En el viaje, en Rutas',
     camion: 'En la ficha del camión, pestaña «RNDC»', cada: 'Se escribe en cada viaje', datos: 'En «Datos del RNDC»' },
@@ -38178,6 +38211,63 @@ const Rndc = {
     return '<div class="rn-sec-h">' + Icon(ic, '', 16) + '<b>' + t + '</b>' + (s ? '<span class="rn-sec-s">' + s + '</span>' : '') + (der ? '<div class="rn-sec-d">' + der + '</div>' : '') + '</div>';
   },
   dato(t, b, s) { return '<div class="rn-dato"><span>' + esc(t) + '</span><b>' + b + '</b>' + (s ? '<small>' + s + '</small>' : '') + '</div>'; },
+  /* El peso real en la ventana de la remesa y el manifiesto (Juan, 19/12/2026): el mismo de «Poner pesos reales», de Rutas, del
+     informe y de Viajes, en kilos. NO es la cantidad de la remesa, lo que va al RNDC, y nunca la cambia (Juan: «no es el peso con el
+     que se tiene que ir la remesa y el manifiesto»). Se guarda al salir de la casilla o con Enter, aunque la remesa ya esté en el RNDC */
+  prDato(v) {
+    const ed = this.puedeEditar();
+    return '<div class="rn-dato rn-pr"><span><label for="rnPr">Peso real (báscula)</label></span><b>' +
+      '<input class="inp inp-sm rn-kg" id="rnPr" inputmode="numeric" autocomplete="off" maxlength="11" placeholder="kg" aria-describedby="rnPrN" value="' +
+        attr(Rutas.kgEsc(v.pesoReal)) + '"' + (ed ? '' : ' disabled title="Necesita el permiso de editar"') + '>kg</b>' +
+      '<small id="rnPrN">' + this.prTxt(v) + '</small></div>';
+  },
+  prTxt(v) {
+    return this.pesoApp(v) ? 'Lo puso el conductor' + (this.peso(v) == null ? ' · no se usa todavía' : '') : 'Queda en Rutas y en Viajes. No cambia la remesa';
+  },
+  /* La nota de la casilla: «Guardado» un momento y, por debajo de 1.000 kg, «¿Seguro? Son kilos» (sin bloquear, como en Rutas) */
+  prPintar(m, guardado) {
+    const i = $('#rnPr', m), n = $('#rnPrN', m), v = Rutas.viaje(m._id);
+    if (!i || !n || !v) return;
+    const k = Rutas.kgLeer(i.value), poco = k != null && k < 1;
+    i.classList.toggle('rn-kg-poco', poco);
+    clearTimeout(m._prT);
+    n.innerHTML = poco ? '<span class="rn-pr-av" title="Si eran toneladas, escríbalas en kilos (31 t son 31.000 kg).">¿Seguro? Son kilos</span>'
+      : guardado ? '<span class="rn-pr-ok">' + Icon('check', '', 11) + 'Guardado</span>' : this.prTxt(v);
+    if (guardado && !poco) m._prT = setTimeout(() => this.prPintar(m), 2500);
+  },
+  pesoVentana(m) {
+    const i = $('#rnPr', m), v = i && Rutas.viaje(m._id);
+    if (!v || i.disabled || !this.puedeEditar()) return;
+    const k = Rutas.kgLeer(i.value);
+    if (this.kgDe(k) === this.kgDe(v.pesoReal)) return;
+    Rutas.ultimo = { antes: [JSON.parse(JSON.stringify(v))] };
+    /* El peso que puso el conductor, cambiado aquí: ya es de usted (como en Rutas) */
+    delete v.pc;
+    if (k == null) delete v.pesoReal; else v.pesoReal = k;
+    /* Si estaba en el borrador de «Poner pesos reales», queda el que se guardó aquí */
+    const b = UIState.rndc.pesosB;
+    if (b && Object.prototype.hasOwnProperty.call(b, v.id)) { const c = Object.assign({}, b); delete c[v.id]; UIState.rndc.pesosB = c; }
+    Router.pintar(true);
+    Toast.show((k == null ? 'Peso real quitado' : 'Peso real guardado: ' + Rutas.kgTxt(k)) + '. <span class="link" data-act="rtDeshacer">Deshacer</span>');
+    this.prRefrescar(m, true);
+  },
+  /* Después de cambiar el peso real (aquí o con «Deshacer»): la casilla con el guardado y los avisos de la ventana otra vez. La
+     cantidad de la remesa no se toca */
+  prRefrescar(m, guardado) {
+    const v = Rutas.viaje(m._id), i = $('#rnPr', m);
+    if (!v) return;
+    if (i && document.activeElement !== i) i.value = Rutas.kgEsc(v.pesoReal);
+    if (m._revisar) m._revisar();
+    this.prPintar(m, guardado);
+  },
+  /* Los kilos programados: los del viaje o, si no, los de la ruta */
+  kgProg(v) { const r = this.ruta(v); return v.ton != null ? Math.round(v.ton * 1000) : r && r.ton != null ? Math.round(r.ton * 1000) : null; },
+  /* Debajo de la cantidad de la remesa: si es la programada en Rutas o, si se escribió otra, cuál era la programada */
+  kgNota(v, kg) {
+    const p = this.kgProg(v);
+    if (p == null) return '';
+    return kg === p ? 'La programada en Rutas' : 'La programada es ' + Rutas.miles(p) + ' kg';
+  },
   alerta(cls, ic, html, mb) { return '<div class="alert ' + cls + ' ' + (mb || 'mb12') + '">' + Icon(ic) + '<div class="f1">' + html + '</div></div>'; },
   avisosHtml(a, titulo, fin) {
     return a.length ? '<div class="alert a-warn mb12">' + Icon('warn') + '<div><b>' + titulo + '</b><ul class="rn-ul">' + a.map(z => '<li>' + esc(z) + '</li>').join('') + '</ul>' + fin + '</div></div>' : '';
@@ -38321,7 +38411,9 @@ const Rndc = {
     if (g && !yaEsta) return this.ttPoner(v, Object.assign({}, g, cam));
     const r = this.ruta(v), dr = this.deRuta(r) || {}, t = (u && u.tercero) || null, cfg = this.cfg(), h = v.hora || '06:00';
     const pc = dr.pactoC != null ? dr.pactoC : 6, pd = dr.pactoD != null ? dr.pactoD : 2, fin = this.sumar(v.fecha, h, pc + (dr.horasViaje != null ? dr.horasViaje : 3));
-    const pr = this.peso(v), kg = pr != null ? Rutas.kg(pr) : v.ton != null ? Math.round(v.ton * 1000) : r && r.ton != null ? Math.round(r.ton * 1000) : null;
+    /* La cantidad arranca con la programada en Rutas: el peso real de la báscula es aparte y no la cambia (Juan, 19/12/2026: «El peso
+       real que yo pongo en esa ventana… no es el peso con el que se tiene que ir la remesa y el manifiesto»; escogió la programada) */
+    const kg = this.kgProg(v);
     const x = { kg, ccF: v.fecha, ccH: h, cdF: fin.f, cdH: fin.h, pc, pd, flete: t ? null : 0, anticipo: 0, pagoF: Rutas.mas(v.fecha, +cfg.diasPago || 0),
       cargue: cfg.cargue, descargue: cfg.descargue, destino: null, conRem: true };
     Object.assign(x, cam);
@@ -38546,7 +38638,8 @@ const Rndc = {
           c ? (c.escrito ? (x.cedula ? 'CC ' + esc(this.idTxt(x.cedula)) + ' · del tercero' : '<span class="rn-falta">Sin cédula en el camión</span>')
             : c.cedula ? 'CC ' + esc(this.idTxt(c.cedula)) : '<span class="rn-falta">Sin cédula en Conductores</span>') : '') +
         this.dato('Sale', esc(Rutas.diaSem(v.fecha) + ' ' + Rutas.dia(v.fecha)), esc(this.horaTxt(v.hora))) +
-        this.dato('Peso', esc(this.peso(v) != null ? Rutas.kgTxt(v.pesoReal) : v.ton != null ? Rutas.tonTxt(v.ton) : '—'), this.peso(v) != null ? 'En báscula' : 'Programado') +
+        /* El programado de Rutas y, al lado, el peso real para escribirlo aquí mismo (Juan, 19/12/2026; ver prDato) */
+        this.dato('Peso programado', esc(this.kgProg(v) != null ? Rutas.miles(this.kgProg(v)) + ' kg' : '—'), 'De Rutas, un estimado') + this.prDato(v) +
         this.dato('En Rutas', esc((Rutas.ESTADOS[v.estado] || ['—'])[0]), '') + '</div></div>';
 
     const parcial = r && this.estadoRuta(r) === 'parcial';
@@ -38573,7 +38666,7 @@ const Rndc = {
             '<button type="button" class="btn btn-ghost btn-sm" data-act="rnRuta" data-v="' + attr(r.id) + '">' + Icon('lapiz', '', 12) + 'Datos de la ruta</button></div>') +
       '<div class="row rn-campos">' +
         this.campo('Cantidad (kg)', '<input class="inp" id="rnKg" inputmode="numeric" autocomplete="off" value="' + attr(x.kg != null ? Rutas.miles(x.kg) : '') + '"' + dis + '>',
-          this.peso(v) != null ? 'La de la báscula' : 'La programada en Rutas') +
+          '<span id="rnKgN">' + this.kgNota(v, x.kg) + '</span>') +
         this.campo('Cita de cargue', fh('rnCcF', 'rnCcH')) + this.campo('Cita de descargue', fh('rnCdF', 'rnCdH')) + '</div>' +
       '<div class="row rn-campos mb0">' +
         this.campo('Horas para cargar', '<input class="inp rn-h" type="number" min="0" max="72" step="0.5" id="rnPc" value="' + attr(x.pc == null ? '' : x.pc) + '"' + dis + '>', 'Pactadas con el generador') +
@@ -38659,13 +38752,15 @@ const Rndc = {
       m._ttAuto = pre && 'flete' in pre ? pre.flete == null || pre.fleteT === true : x.flete == null || x.fleteT === true;
       if (m._ttAuto && t0 && t0.total != null) $('#rnFl', m).value = Money.campo(t0.total);
     }
-    const revisar = () => {
+    const revisar = m._revisar = () => {
       const y = this.leer(m), cambio = JSON.stringify(y) !== ini;
       const g = $('[data-act="rnGuardar"]', m), t = $('#rnCambios', m);
       if (g && !m._mandando) g.disabled = !cambio || !edita;
       if (t) t.hidden = !cambio;
       this.ttPintarFlete(m, v, y);
       this.pintarCuenta(m, y);
+      const kn = $('#rnKgN', m);
+      if (kn) kn.textContent = this.kgNota(Rutas.viaje(m._id) || v, y.kg);
       if (quieto) return;
       const f = this.faltan(v, y), b = $('[data-act="rnMandar"]', m), a = this.avisos(v, y), bl = cmp ? [] : this.bloqueos(v, y);
       if (b && !m._mandando) {
@@ -38686,10 +38781,16 @@ const Rndc = {
       const el = ev.target;
       if (el.matches('[data-pesos]')) Money.escribir(el);
       if (el.id === 'rnKg') { Rutas.kgFormatear(el); if (!quieto) this.ttKg(m, v); }
+      if (el.id === 'rnPr') { Rutas.kgFormatear(el); this.prPintar(m); }
       if (el.id === 'rnFl') this.ttFl(m, v);
       revisar();
     });
+    /* El peso real: Enter lo guarda sin salir de la casilla */
+    m.addEventListener('keydown', ev => {
+      if (ev.key === 'Enter' && ev.target.id === 'rnPr') { ev.preventDefault(); this.pesoVentana(m); revisar(); }
+    });
     m.addEventListener('change', ev => {
+      if (ev.target.id === 'rnPr') this.pesoVentana(m);
       /* Otro destino: la ventana se abre otra vez con ese destino y con lo que ya se había escrito */
       if (ev.target.id === 'rnDest') {
         const p2 = m._cambios() || {};
@@ -42169,9 +42270,10 @@ Object.assign(Rndc, {
   },
   /* «Poner pesos reales» y, prendido, «Guardar pesos» (se prende solo si hay cambios, con cuántos) */
   pesosBotones() {
-    const on = Boolean(UIState.rndc.pesos), n = this.pesosCambios().length;
+    const on = Boolean(UIState.rndc.pesos), n = this.pesosCambios().length, ed = this.puedeEditar();
     return '<button type="button" class="btn' + (on ? ' rn-pon' : '') + '" data-act="rnPesos" aria-pressed="' + on + '" title="' +
-        (on ? 'Volver a la lista sin casillas' : 'La columna Peso queda como casillas para escribir el peso de báscula') + '">' + Icon('medidor', '', 14) + 'Poner pesos reales' +
+        (on ? 'Volver a la lista sin casillas' : ed ? 'La columna Peso queda como casillas para escribir el peso de báscula' : 'Poner pesos reales necesita el permiso de editar') + '"' +
+        (on || ed ? '' : ' disabled') + '>' + Icon('medidor', '', 14) + 'Poner pesos reales' +
         (!on && n ? '<span class="rd-dot" title="Hay pesos sin guardar"></span>' : '') + '</button>' +
       (on ? '<button type="button" class="btn btn-primary" data-act="rnPesosGuardar" id="rnPesosG"' + (n ? '' : ' disabled') + '>' + Icon('save', '', 14) + 'Guardar pesos' +
         '<span class="seg-n" id="rnPesosN"' + (n ? '' : ' hidden') + '>' + (n || '') + '</span></button>' : '');
@@ -42227,12 +42329,14 @@ Object.assign(Rndc, {
   },
   pesosAlternar() {
     const s = UIState.rndc, n = this.pesosCambios().length;
+    if (!s.pesos && !this.puedeEditar()) { Toast.show('Poner pesos reales necesita el permiso de editar.', 'warn'); return; }
     s.pesos = !s.pesos;
     Router.pintar(true);
     if (!s.pesos && n) Toast.show('Quedan ' + Rutas.pl(n, 'peso', 'pesos') + ' sin guardar: vuelven a salir al prender «Poner pesos reales».', 'warn');
   },
   pesosGuardar(el) {
     if (el && el.disabled) return;
+    if (!this.puedeEditar()) { Toast.show('Guardar pesos necesita el permiso de editar.', 'warn'); return; }
     const b = UIState.rndc.pesosB || {}, vs = this.pesosCambios();
     UIState.rndc.pesosB = null;
     if (!vs.length) { Router.pintar(true); return; }
@@ -42247,6 +42351,15 @@ Object.assign(Rndc, {
     Toast.show((vs.length === 1 ? 'Peso real guardado' : vs.length + ' pesos reales guardados') + '. <span class="link" data-act="rtDeshacer">Deshacer</span>');
   }
 });
+/* «Deshacer» con la ventana de la remesa abierta: su casilla del peso real vuelve con el de antes (ver Rndc.prRefrescar) */
+(() => {
+  const d = Rutas.deshacer;
+  Rutas.deshacer = function () {
+    const m = $$('#modals .modal-bd').reverse().find(b => b._rn === 'viaje');
+    d.apply(this, arguments);
+    if (m && m.isConnected) Rndc.prRefrescar(m);
+  };
+})();
 Object.assign(Acciones, {
   rnPesos() { Rndc.pesosAlternar(); },
   rnPesosGuardar(el) { Rndc.pesosGuardar(el); },
