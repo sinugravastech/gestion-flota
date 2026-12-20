@@ -254,6 +254,14 @@ table.tbl tfoot td{padding:9px 12px;border-top:2px solid var(--border-strong);fo
 /* La marca de los vehículos de un tercero */
 .pill.p-ter{background:var(--info-50);color:var(--info-700)}
 .who-t .ter,.rt-u .rt-ter{color:var(--info-700);font-weight:650}
+/* Los de JDPR (ver Q.empresa) y sus órdenes (ver Compras.marca) */
+.who-t .emp-jd{color:var(--ok-700);font-weight:650}
+.pill.p-jd{background:var(--ok-50);color:var(--ok-700)}
+.uc-l1 .p-jd{margin-left:auto}
+.oc-jd{display:inline-block;margin-left:6px;padding:0 5px;border-radius:4px;background:var(--ok-50);color:var(--ok-700);font-size:10.5px;font-weight:650;
+  line-height:1.6;letter-spacing:.02em;vertical-align:1px;white-space:nowrap}
+.oc-otras,.oc-otras-u{background:none;border:0;padding:0;font-family:inherit}
+.oc-otras{display:block;margin:8px 12px 10px;font-size:12px}
 .uc-l1 .p-ter{margin-left:auto}
 .pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:10.5px;
   font-weight:700;letter-spacing:.03em;white-space:nowrap;line-height:1.6}
@@ -2907,6 +2915,11 @@ table.tbl tbody tr.rn-dia:hover{background:none}
 .rn-pesos-av svg{flex:0 0 auto;margin-top:2px}
 table.tbl.rn-pesos .rn-pc{display:table-cell}
 table.tbl.rn-pesos td.rn-pc{padding-top:6px;padding-bottom:6px;cursor:default}
+/* La columna Peso: el peso real arriba y el programado de Rutas abajo, sin quitarlo (ver Rndc.pesoCelda) */
+.rn-pc-r{font-weight:600;white-space:nowrap}
+.rn-pc-ok{color:var(--ok-500)}
+.rn-pc-p{font-size:11.5px;color:var(--text-3);white-space:nowrap;margin-top:1px}
+.rn-pc-sin{color:var(--text-3);white-space:nowrap}
 .rn-kg{width:108px;text-align:right;font-variant-numeric:tabular-nums}
 .rn-kg.rn-kg-poco{border-color:var(--warn-500)}
 .rn-kg-av{font-size:10.5px;color:var(--warn-700);margin-top:3px;white-space:nowrap;text-align:right;cursor:help}
@@ -6071,6 +6084,19 @@ const Q = {
      «Tercero», pero no cuentan en mantenimiento, combustible, gasto ni cambios de aceite */
   tercero: u => Boolean(u && u.tercero),
   terceroTxt: u => (u && u.tercero ? 'De un tercero' + (u.tercero.quien ? ': ' + u.tercero.quien : '') + (u.tercero.contacto ? ' · ' + u.tercero.contacto : '') : ''),
+  /* La empresa del vehículo en Facturación (Juan, 20/12/2026: «que el programa de flota logre identificar… si fue de JPR o de
+     Sinugrava»): SINUGRAVAS o JDPR, las dos que hay allá (el 207 de Facturación). Se escoge en una lista, sin escribir («ahí sí no va
+     a haber margen de error»). Si no se ha escogido, sale del propietario de la hoja de vida: si dice Posada Restrepo, es de JDPR; los
+     que están en leasing, a nombre del banco, quedan en SINUGRAVAS. Con ella, al relacionar salen las órdenes de esa empresa (ver
+     Compras.escoger) y «Hacer la orden» la hace allá (ver HacerOrden.crear) */
+  EMPRESAS: ['SINUGRAVAS', 'JDPR'],
+  empresa: u => {
+    const e = u && u.empresa;
+    if (e === 'SINUGRAVAS' || e === 'JDPR') return e;
+    return /\bposada\s+restrepo\b/.test(sinTildes(((u && u.ficha) || {})['Propietario'])) ? 'JDPR' : 'SINUGRAVAS';
+  },
+  /* Los de JDPR llevan la marca junto a su nombre; los de SINUGRAVAS, que son casi todos, no */
+  jdpr: u => Boolean(u && !u.tercero && Q.empresa(u) === 'JDPR'),
   /* Si se eliminó, se busca en el archivo para que el historial conserve su nombre */
   conductor: id => Datos.conductores.find(c => c.id === id) || ((Datos.archivo || {}).conductores || []).find(c => c.id === id),
   /* Una sola regla para el conductor de un remolque (Juan, 02/11/2026): es el
@@ -6320,10 +6346,12 @@ const UI = {
   /* junto: lo que va al lado de la placa (en Taller SINUGRAVAS, con quién entró, ver MantRemolque) */
   unidadCelda(u, extra, junto) {
     return '<div class="who">' + this.thumb(u) + '<div class="who-t"><b class="mono">' + esc(this.placaTxt(u)) + (junto || '') + '</b><span>' +
-      esc(u.clase + ' · ' + this.nombre(u)) + (Q.tercero(u) ? ' · <b class="ter" title="' + attr(Q.terceroTxt(u)) + '">Tercero</b>' : '') + '</span>' + (extra || '') + '</div></div>';
+      esc(u.clase + ' · ' + this.nombre(u)) + (Q.tercero(u) ? ' · <b class="ter" title="' + attr(Q.terceroTxt(u)) + '">Tercero</b>' : '') +
+      (Q.jdpr(u) ? ' · <b class="emp-jd" title="De JDPR (Juan David Posada Restrepo): sus órdenes son las de JDPR en Facturación">JDPR</b>' : '') + '</span>' + (extra || '') + '</div></div>';
   },
   /* La marca de los vehículos de un tercero */
   pillTercero(u) { return Q.tercero(u) ? '<span class="pill p-ter" title="' + attr(Q.terceroTxt(u)) + '">' + Icon('briefcase', '', 11) + 'Tercero</span>' : ''; },
+  pillJdpr(u) { return Q.jdpr(u) ? '<span class="pill p-jd" title="De JDPR (Juan David Posada Restrepo): sus órdenes son las de JDPR en Facturación">JDPR</span>' : ''; },
   iniciales(n) { const p = String(n || '').split(/\s+/).filter(Boolean); return ((p[0] || '').charAt(0) + (p[1] || '').charAt(0)).toUpperCase(); },
   corto(c) { return c ? (c.corto || c.nombre.split(/\s+/).slice(0, 2).join(' ')) : 'Sin asignar'; },
   persona(c) {
@@ -6461,7 +6489,7 @@ const UI = {
     const c = Compras.deArreglo(m), aviso = ' title="Mientras tanto el arreglo cuenta su propio valor"';
     if (!c.ids.length) return '';
     if (!c.fiable) return '<span class="chip">' + Icon('cart', '', tam) + 'Con orden de Facturación</span>';
-    return c.esta.map(o => '<span class="chip" data-act="verCompra" data-o="' + attr(o.orden_id) + '" title="Ver la orden">' + Icon('cart', '', tam) + esc(o.codigo) +
+    return c.esta.map(o => '<span class="chip" data-act="verCompra" data-o="' + attr(o.orden_id) + '" title="Ver la orden">' + Icon('cart', '', tam) + esc(o.codigo) + Compras.marca(o) +
         (o.es_gasto ? '' : ' · ' + esc(((Compras.ESTADOS[o.estado] || [])[1] || o.estado).toLowerCase())) + '</span>').join('') +
       c.ajenas.map(o => '<span class="chip tx-warn"' + aviso + '>' + Icon('warn', '', tam) + esc(o.codigo) + ' ahora es de otro vehículo</span>').join('') +
       (c.faltan ? '<span class="chip tx-warn"' + aviso + '>' + Icon('warn', '', tam) +
@@ -6489,7 +6517,7 @@ const UI = {
       '<th>Concepto</th><th>Proveedor</th><th>Estado</th><th class="num">Valor</th><th></th></tr></thead><tbody>' +
       li.map(o => {
         const u = conUnidad && Q.unidad(o.flota_id), r = Compras.resumen(o), ar = Compras.arregloDe(o);
-        return '<tr class="row-click" data-act="verCompra" data-o="' + attr(o.orden_id) + '"><td class="mono nowrap">' + esc(o.codigo) +
+        return '<tr class="row-click" data-act="verCompra" data-o="' + attr(o.orden_id) + '"><td class="mono nowrap">' + esc(o.codigo) + Compras.marca(o) +
           (ar ? ' <span class="txt-3" title="' + attr('Va con el arreglo del ' + Fecha.corta(ar.fecha) + ': ' + (ar.trabajo || 'sin descripción')) + '">' + Icon('tool', '', 12) + '</span>' : '') + '</td>' +
           '<td class="nowrap">' + esc(Fecha.corta(o.fecha)) + '</td>' +
           (conUnidad ? '<td class="nowrap">' + (u ? '<span class="mono">' + esc(this.placaTxt(u)) + '</span> <span class="txt-3">' + esc(u.clase || TIPOS[u.tipo].nombre) + '</span>'
@@ -8455,7 +8483,9 @@ const Compras = {
          imagen tal como llega (Flota no la arma), cuándo se subió y cuándo
          cambió la orden. «conHoja»: Facturación ya comparte las hojas */
       hoja: /^orden\/[^/]+\/hoja-[0-9a-z]+\.(webp|jpg)$/.test(txt(o.hoja)) ? txt(o.hoja) : null,
-      hoja_actualizada: txt(o.hoja_actualizada) || null, actualizado: txt(o.actualizado) || null, conHoja: 'hoja' in o
+      hoja_actualizada: txt(o.hoja_actualizada) || null, actualizado: txt(o.actualizado) || null, conHoja: 'hoja' in o,
+      /* La empresa (el 221 de Facturación, 20/12/2026): sin ella, SINUGRAVAS, como antes. «conEmpresa»: Facturación ya la manda */
+      empresa: txt(o.empresa).toUpperCase() === 'JDPR' ? 'JDPR' : 'SINUGRAVAS', conEmpresa: 'empresa' in o
     };
   },
   /* El consecutivo es uno solo para OC, OS y OP («OS-401-26»): las del mismo
@@ -8465,6 +8495,14 @@ const Compras = {
     return this.lista.slice().sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '') || this.consecutivo(b) - this.consecutivo(a) || b.codigo.localeCompare(a.codigo));
   },
   de(u) { return this.todas().filter(o => o.flota_id === u.id); },
+  /* Las de JDPR (el 221 de Facturación, 20/12/2026): Juan las relaciona con los vehículos de JDPR, «exactamente lo mismo» que con los
+     de SINUGRAVAS. El número se puede repetir entre las dos empresas, por eso las de JDPR llevan su marca junto al código */
+  conEmpresa() { return this.lista.some(o => o.conEmpresa); },
+  marca(o) { return o && o.empresa === 'JDPR' ? '<span class="oc-jd" title="De JDPR (Juan David Posada Restrepo) en Facturación">JDPR</span>' : ''; },
+  codTxt(o) { return o.codigo + (o.empresa === 'JDPR' ? ' (JDPR)' : ''); },
+  /* Las de un vehículo que se ven sin tocar nada son las de su empresa (ver Q.empresa); las de la otra, con «Ver también» */
+  otra: u => (Q.empresa(u) === 'JDPR' ? 'SINUGRAVAS' : 'JDPR'),
+  suyas(u, l) { const e = Q.empresa(u); return l.filter(o => o.empresa === e); },
   /* Para el Dashboard: lo que ya cuenta como gasto, con su fecha y su vehículo */
   gastos() { return this.lista.filter(o => o.es_gasto && o.fecha).map(o => ({ fecha: o.fecha, unidad: o.flota_id, valor: o.valor })); },
   suma: l => l.reduce((s, o) => s + o.valor, 0),
@@ -8579,20 +8617,27 @@ const Compras = {
          porque a veces puede que yo genere muchas órdenes»). Las que ya están en
          otro mantenimiento salen en gris, con cuál es, para ver de una las
          libres. Se pueden marcar igual: al guardar pasan a este (ver ponerOrdenes) */
-      const li = this.de(u).filter(o => !tipos || tipos.includes(o.tipo)), arriba = caja.scrollTop;
-      caja.innerHTML = li.length ? li.map(o => {
+      /* Las de la empresa del vehículo y las ya marcadas, aunque sean de la otra. Las demás de la otra, con «Ver también» (Juan,
+         20/12/2026: «que me busque solamente por defecto… las que se relacionan con JDPR»; en los de SINUGRAVAS, solo las de SINUGRAVAS) */
+      const emp = Q.empresa(u), delV = this.de(u).filter(o => !tipos || tipos.includes(o.tipo)), arriba = caja.scrollTop;
+      const otras = delV.filter(o => o.empresa !== emp && !marcadas.includes(o.orden_id));
+      const li = caja._otras ? delV : delV.filter(o => o.empresa === emp || marcadas.includes(o.orden_id));
+      caja.innerHTML = (li.length ? li.map(o => {
         /* Con «op» (la garantía, ver Venc.ordenesOp): dónde más está, sin que al marcarla salga de allá */
         const otro = op ? null : this.arregloDe(o, r), f = otro ? Fecha.num(otro.fecha) : '';
         const ya = op ? op.ya(o) : !otro ? '' : 'Ya está en ' + (otro.numero ? otro.numero + ' · ' + f : (otro.tipo === 'preventivo' ? 'el preventivo del ' : 'el arreglo del ') + f);
         const pasa = op ? op.pasa : 'Al guardar, pasa a este.';
         return '<label class="oc-op' + (ya ? ' ya' : '') + '"' + (ya ? ' title="' + attr(ya + '. ' + (op ? op.titulo : 'Si la marca aquí, al guardar pasa a este.')) + '"' : '') + '>' +
           '<input type="checkbox" value="' + attr(o.orden_id) + '"' + (marcadas.includes(o.orden_id) ? ' checked' : '') + '>' +
-          '<span class="t"><span><b class="mono">' + esc(o.codigo) + '</b> · ' + esc(o.fecha ? Fecha.num(o.fecha) : 'sin fecha') + ' · ' + esc(o.proveedor || this.resumen(o)) + '</span>' +
+          '<span class="t"><span><b class="mono">' + esc(o.codigo) + '</b>' + this.marca(o) + ' · ' + esc(o.fecha ? Fecha.num(o.fecha) : 'sin fecha') + ' · ' + esc(o.proveedor || this.resumen(o)) + '</span>' +
           (ya ? '<span class="ya-n"><span class="ya-tag">' + esc(ya) + '</span>' + (pasa ? '<span class="ya-pasa">' + esc(pasa) + '</span>' : '') + '</span>' : '') + '</span>' +
           '<span class="v">' + esc(Money.format(o.valor)) + '</span>' + this.pill(o) +
           '<button type="button" class="btn btn-sm btn-ghost btn-icon oc-ver" data-act="verOrden" data-o="' + attr(o.orden_id) + '" title="Ver la orden: lo que dice en Facturación" aria-label="Ver la orden">' +
             Icon('eye', '', 14) + '</button></label>';
-      }).join('') : '<div class="oc-vacia">' + esc(vacia || 'Este vehículo no tiene órdenes en Facturación.') + '</div>';
+      }).join('') : '<div class="oc-vacia">' + esc(vacia || (otras.length || emp === 'JDPR' ? 'Este vehículo no tiene órdenes de ' + emp + ' en Facturación.'
+        : 'Este vehículo no tiene órdenes en Facturación.')) + '</div>') +
+        (otras.length || caja._otras && delV.some(o => o.empresa !== emp) ? '<button type="button" class="link oc-otras" data-act="ocOtras">' +
+          (caja._otras ? 'Ocultar las de ' + this.otra(u) : 'Ver también las de ' + this.otra(u) + ' (' + otras.length + ')') + '</button>' : '');
       /* Al ponerse al día no se pierde por dónde iba */
       caja.scrollTop = arriba;
     };
@@ -16090,7 +16135,7 @@ const TallerRep = {
     return { t, r, total: t.valor + r.valor, espera: t.espera + r.espera };
   },
   codigos(x, tipos) {
-    const l = (x.ordenes || []).map(id => Compras.porId(id)).filter(o => o && (!tipos || tipos.includes(o.tipo))).map(o => o.codigo);
+    const l = (x.ordenes || []).map(id => Compras.porId(id)).filter(o => o && (!tipos || tipos.includes(o.tipo))).map(o => Compras.codTxt(o));
     return l.length ? l.join(', ') : this.ordenesDe(x).dudosas ? 'Enlazada en Facturación' : '';
   },
   /* En el PDF: cada uno con su valor y su orden, y el total; si es el mismo, un valor y sus órdenes */
@@ -18255,7 +18300,7 @@ const Vistas = {
       UI.head('Flota', Datos.unidades.length + ' unidades · ' + (f.sel ? 'haga clic en las que quiera seleccionar' : 'haga clic en una para ver toda su información'),
         Ubicacion.selFlota(f) + '<div class="fbusca">' + Icon('search', '', 14) + '<input id="fQ" placeholder="Placa, marca o clase…" value="' + attr(f.q) + '" autocomplete="off">' +
           '<select id="fEstado" title="Filtrar por el estado de los documentos">' + estados.map(e => '<option value="' + e[0] + '"' + (f.estado === e[0] ? ' selected' : '') + '>' + e[1] + '</option>').join('') + '</select>' +
-          (Datos.unidades.some(Q.tercero) ? '<select id="fProp" title="De SINUGRAVAS o de terceros">' + [['todas', 'Propias y de terceros'], ['propias', 'De SINUGRAVAS'], ['terceros', 'De terceros']]
+          (Datos.unidades.some(Q.tercero) ? '<select id="fProp" title="Propias o de terceros">' + [['todas', 'Propias y de terceros'], ['propias', 'Propias'], ['terceros', 'De terceros']]
             .map(o => '<option value="' + o[0] + '"' + ((f.prop || 'todas') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>' : '') + '</div>' +
         '<div class="seg seg-ic">' +
           '<button class="' + (f.modo === 'fotos' ? 'on' : '') + '" data-act="modoFlota" data-v="fotos" title="Ver en fotos" aria-label="Ver en fotos">' + Icon('grid', '', 15) + '</button>' +
@@ -18311,7 +18356,7 @@ const Vistas = {
       '<div class="uc-ph">' + UI.foto(u, true) + (sel ? '<span class="uc-ck">' + UI.ck(on, 13) + '</span>' : '') +
         '<span class="uc-tag">' + Icon(Apartado.icono(u), '', 12) + esc(u.clase) + '</span>' +
         (e.k !== 'nr' ? '<span class="uc-est">' + UI.pill(e.k, e.txt) + '</span>' : '') + Ubicacion.tag(u) + '</div>' +
-      '<div class="uc-b"><div class="uc-l1">' + UI.placa(u) + '<span class="uc-anio">' + esc(u.modelo || '') + '</span>' + UI.pillTercero(u) + '</div>' +
+      '<div class="uc-b"><div class="uc-l1">' + UI.placa(u) + '<span class="uc-anio">' + esc(u.modelo || '') + '</span>' + UI.pillTercero(u) + UI.pillJdpr(u) + '</div>' +
         '<div class="uc-mm">' + esc(UI.nombre(u)) + '</div>' +
         '<div class="uc-docs">' + this.chipsDocs(u) + '</div></div>' +
       /* Un equipo no tiene conductor: dice cómo se mide (19/12/2026) */
@@ -18382,7 +18427,7 @@ const Vistas = {
     /* Si lo más nuevo es del registro manual (o no hay nada en Flota), ese */
     Historico.pedir();
     const hx = Historico.de(u)[0], ultX = hx && hx.fecha && (!ult || hx.fecha > ult.fecha) ? hx : null;
-    const compras = Compras.de(u);
+    const compras = Compras.suyas(u, Compras.de(u));
     const req = Config.req[u.tipo] || [];
     const alertas = req.filter(t => Est.doc(u.docs[t], t).k !== 'ok').length;
     const fact = (ic, l, v, s, k) => '<div class="fact"><small>' + Icon(ic, '', 11) + esc(l) + '</small>' +
@@ -18423,7 +18468,7 @@ const Vistas = {
             '<b>' + esc(DocFoto.nombre(u)) + '</b><span>' + (tieneDoc ? 'Suéltela para cambiarla' : 'Suéltela aquí') + '</span></div>') + '</div></div>' +
         '<div class="uh-b">' +
           '<div class="uh-top">' + UI.placa(u, 'xl') + '<span class="pill p-gray np">' + Icon(Apartado.icono(u), '', 12) + esc(Apartado.nombre(u)) + '</span>' +
-            Ubicacion.pill(u) + UI.pillTercero(u) + (e.k !== 'nr' ? UI.pill(e.k, e.txt) : '') + '</div>' +
+            Ubicacion.pill(u) + UI.pillTercero(u) + UI.pillJdpr(u) + (e.k !== 'nr' ? UI.pill(e.k, e.txt) : '') + '</div>' +
           '<div><div class="uh-h">' + esc(UI.nombre(u)) + (u.modelo ? ' · ' + esc(u.modelo) : '') + '</div>' +
             '<div class="uh-sub">' + esc([u.clase, u.color, Q.terceroTxt(u)].filter(Boolean).join(' · ')) + '</div></div>' +
           '<div class="facts">' +
@@ -18624,7 +18669,9 @@ const Vistas = {
   /* Las órdenes de Facturación de esta unidad (ver Compras): se hacen allá */
   tab_oc(u) {
     Historico.pedir();
-    const li = Compras.de(u), xs = Historico.de(u);
+    /* Las de su empresa; las de la otra, con «Ver también» (20/12/2026, ver Compras.escoger) */
+    const todasU = Compras.de(u), otrasU = todasU.filter(o => o.empresa !== Q.empresa(u)), verOtras = Boolean((UIState.ocOtrasU || {})[u.id]);
+    const li = verOtras ? todasU : Compras.suyas(u, todasU), xs = Historico.de(u);
     if (!li.length && !xs.length && Compras.estado !== 'listo') return Compras.aviso();
     /* Las tarjetas, del mes que se escoja, como en Taller SINUGRAVAS (Juan, 07/11/2026: «que por defecto siempre esté el mes actual…
        pero que se puedan cambiar»). Lo gastado suma el registro manual de ese mes y dice cuánto va en el año. «Esperando cotización»
@@ -18658,7 +18705,9 @@ const Vistas = {
       '</div>' : '';
     return Compras.aviso() + kpis + UI.card('Compras de esta unidad', li.length || xs.length ? UI.tablaCompras(li, false, Historico.filasCompras(xs))
       : UI.empty('cart', 'Sin compras', 'Las órdenes que se hagan en Facturación para este vehículo aparecen aquí.'),
-      { flush: true, sub: 'Vienen de Facturación' + (xs.length ? ' · debajo, el ' + Historico.ETIQUETA.toLowerCase() : '') });
+      { flush: true, sub: 'Vienen de Facturación' + (xs.length ? ' · debajo, el ' + Historico.ETIQUETA.toLowerCase() : ''),
+        act: otrasU.length ? '<button type="button" class="link fs12 oc-otras-u" data-act="ocOtrasU" data-u="' + attr(u.id) + '">' +
+          (verOtras ? 'Ocultar las de ' + Compras.otra(u) : 'Ver también las de ' + Compras.otra(u) + ' (' + otrasU.length + ')') + '</button>' : '' });
   },
   /* El combustible de esta unidad: sus tanqueos de Distracom (ver Tanqueos) */
   tab_comb(u) {
@@ -19120,7 +19169,7 @@ const Ventanas = {
   },
   /* Nueva unidad: primero el tipo, y los campos se ajustan a él */
   unidad() {
-    let ap = Apartado.lista()[0], tipo = ap.tipo, prop = 'propio', medida = 'horas', ubic = '';
+    let ap = Apartado.lista()[0], tipo = ap.tipo, prop = 'propio', medida = 'horas', ubic = '', emp = 'SINUGRAVAS';
     const m = Modal.abrir({
       titulo: 'Nueva unidad', sub: 'Vehículo de carga o liviano, máquina, equipo, remolque o canoa', ancho: 'wide', sinFoco: true,
       cuerpo: '<div id="nuCuerpo"></div>',
@@ -19151,8 +19200,12 @@ const Ventanas = {
           Ubicacion.campo('nuUbic', ubic) +
         '</div>' +
         /* De SINUGRAVAS o de un tercero que les presta el servicio (Juan, 07/11/2026) */
-        '<div class="field"><label>Propiedad</label><div class="seg" id="nuProp">' + [['propio', 'De SINUGRAVAS'], ['tercero', 'De un tercero']]
+        '<div class="field"><label>Propiedad</label><div class="seg" id="nuProp">' + [['propio', 'Propio'], ['tercero', 'De un tercero']]
           .map(o => '<button type="button" data-v="' + o[0] + '"' + (o[0] === prop ? ' class="on"' : '') + '>' + o[1] + '</button>').join('') + '</div></div>' +
+        /* La empresa en Facturación (20/12/2026, ver Q.empresa) */
+        '<div class="field" id="nuEmpC"' + (prop === 'tercero' ? ' hidden' : '') + '><label>Empresa</label><select class="inp" id="nuEmp">' +
+          Q.EMPRESAS.map(e => '<option' + (e === emp ? ' selected' : '') + '>' + e + '</option>').join('') + '</select>' +
+          '<div class="hint">La de sus órdenes en Facturación</div></div>' +
         '<div class="grid g2" id="nuTer" style="gap:0 14px"' + (prop === 'tercero' ? '' : ' hidden') + '>' +
           campo('nuTerQuien', '¿Quién presta el servicio?', '', 'Empresa o persona') + campo('nuTerTel', 'Contacto (opcional)', ' inputmode="tel"', 'Teléfono') +
           /* Su conductor, escrito (Juan, 10/11/2026): no está en RH. El remolque lleva el del camión */
@@ -19171,10 +19224,13 @@ const Ventanas = {
         prop = b.dataset.v;
         $$('#nuProp button', m).forEach(x => x.classList.toggle('on', x === b));
         $('#nuTer', m).hidden = prop !== 'tercero';
+        if ($('#nuEmpC', m)) $('#nuEmpC', m).hidden = prop === 'tercero';
         /* De un tercero, el conductor se escribe abajo; la lista de RH es para los de SINUGRAVAS */
         if ($('#nuCondC', m)) $('#nuCondC', m).hidden = prop === 'tercero';
         if (prop === 'tercero') $('#nuTerQuien', m).focus();
       }));
+      const ne = $('#nuEmp', m);
+      if (ne) ne.addEventListener('change', () => { emp = ne.value; });
       /* La foto se comprime al crear la unidad (ver Guardadas.poner) */
       Dz.bind('nuDz', files => Archivos.original(files[0]).then(f => {
         if (!f) return;
@@ -19185,6 +19241,7 @@ const Ventanas = {
     m._tipo = () => tipo;
     m._ap = () => ap.id;
     m._prop = () => prop;
+    m._emp = () => emp;
     m._medida = () => medida;
     pintar();
     setTimeout(() => { const p = $('#nuPlaca', m); if (p) p.focus(); }, 40);
@@ -19281,8 +19338,12 @@ const Ventanas = {
       titulo: 'Editar información · ' + UI.placaTxt(u), sub: esc(Apartado.nombre(u)), ancho: 'wide',
       /* De SINUGRAVAS o de un tercero (Juan, 07/11/2026) */
       cuerpo: '<div class="ed-sec"><div class="ed-h">Propiedad</div><div class="ed-grid">' +
-          '<div class="field"><label>De quién es</label><div class="seg" id="edProp">' + [['propio', 'De SINUGRAVAS'], ['tercero', 'De un tercero']]
+          '<div class="field"><label>De quién es</label><div class="seg" id="edProp">' + [['propio', 'Propio'], ['tercero', 'De un tercero']]
             .map(o => '<button type="button" data-v="' + o[0] + '"' + ((u.tercero ? 'tercero' : 'propio') === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>').join('') + '</div></div>' +
+          /* La empresa en Facturación (20/12/2026, ver Q.empresa): se escoge, no se escribe. Como el conductor de la lista, solo en los propios */
+          '<div class="field ed-prop"' + (u.tercero ? ' hidden' : '') + '><label>Empresa</label><select class="inp" id="edEmp">' +
+            Q.EMPRESAS.map(e => '<option' + (e === Q.empresa(u) ? ' selected' : '') + '>' + e + '</option>').join('') + '</select>' +
+            '<div class="hint">La de sus órdenes en Facturación</div></div>' +
           Apartado.campo(u) + Ubicacion.campo('edUbic', u.ubicacion) +
           '<div class="field ed-ter"' + (u.tercero ? '' : ' hidden') + '><label>¿Quién presta el servicio?</label><input class="inp" id="edTerQuien" value="' +
             attr((u.tercero || {}).quien || '') + '" placeholder="Empresa o persona"></div>' +
@@ -19596,7 +19657,7 @@ const Acciones = {
     /* El cambio de conductor queda en la actividad, igual que desde la ficha.
        Los demás datos no: la actividad es la historia de la unidad, no de lo
        que se edita. */
-    const placaAntes = u.placa;
+    const placaAntes = u.placa, empAntes = Q.empresa(u);
     /* De un tercero, el conductor es el escrito (ver Q.escritoDe); el de la lista solo cuenta si es de SINUGRAVAS */
     const pb0 = $('#edProp button.on', m), terNuevo = pb0 ? pb0.dataset.v === 'tercero' : Q.tercero(u), condAntes = u.tipo === 'remolque' ? null : Q.conductorDe(u);
     let cambios = 0, detCond = '';
@@ -19634,6 +19695,9 @@ const Acciones = {
     }
     /* La ubicación (19/12/2026) */
     if (ub !== undefined && ub !== (u.ubicacion || '')) { Ubicacion.poner(u, ub); cambios++; }
+    /* La empresa (20/12/2026): solo si se cambió en la lista. Así, la que no se ha escogido sigue saliendo del propietario */
+    const emS = $('#edEmp', m);
+    if (emS && !terNuevo && Q.EMPRESAS.includes(emS.value) && emS.value !== empAntes) { u.empresa = emS.value; cambios++; }
     /* Otro apartado que funcione igual (ver Apartado): el tipo no cambia */
     const apS = $('#edAp', m);
     if (apS && apS.value !== Apartado.de(u).id && Apartado.deTipo(u.tipo).some(a => a.id === apS.value)) { u.apartado = apS.value; cambios++; }
@@ -19907,6 +19971,8 @@ const Acciones = {
     /* Su apartado (ver Apartado): guardado, para que no cambie aunque se reordenen */
     u.apartado = m._ap();
     if (ub) Ubicacion.poner(u, ub);
+    /* Solo la de JDPR queda escrita: sin escoger, sale del propietario (ver Q.empresa) */
+    if (m._prop() !== 'tercero' && m._emp() === 'JDPR') u.empresa = 'JDPR';
     if (m._prop() === 'tercero') u.tercero = Object.assign({ quien: v('nuTerQuien'), contacto: v('nuTerTel') }, v('nuTerCond') ? { conductor: v('nuTerCond').replace(/\s+/g, ' ') } : {},
       v('nuTerCed').replace(/\D/g, '') ? { cedula: v('nuTerCed').replace(/\D/g, '') } : {});
     Datos.unidades.push(u);
@@ -21227,7 +21293,9 @@ Object.assign(Vistas, {
      hacen en Flota: se hacen en Facturación (Juan, 29/10/2026) */
   compras() {
     const f = ['ESPERANDO', 'CONTABILIDAD', 'PAGADA'].includes(UIState.oc) ? UIState.oc : 'todas';
-    const todas = Compras.todas(), de = e => todas.filter(o => o.estado === e), y = String(HOY.getFullYear());
+    /* Las de JDPR (20/12/2026): por defecto, las de SINUGRAVAS. Si hay de JDPR, arriba se escoge */
+    const conJd = Compras.lista.some(o => o.empresa === 'JDPR'), emp = conJd && ['JDPR', 'todas'].includes(UIState.ocEmp) ? UIState.ocEmp : 'SINUGRAVAS';
+    const todas = Compras.todas().filter(o => emp === 'todas' || o.empresa === emp), de = e => todas.filter(o => o.estado === e), y = String(HOY.getFullYear());
     const mes = Fecha.iso(HOY).slice(0, 7), gasto = todas.filter(o => o.es_gasto && o.fecha);
     const delMes = gasto.filter(o => o.fecha.startsWith(mes)), delAnio = gasto.filter(o => o.fecha.startsWith(y)), espera = de('ESPERANDO');
     const lista = todas.filter(o => f === 'todas' || o.estado === f), vehiculos = new Set(todas.map(o => o.flota_id)).size;
@@ -21246,7 +21314,9 @@ Object.assign(Vistas, {
           UI.kpi({ label: 'Órdenes', valor: todas.length, icono: 'file', color: 'var(--ink-400)', meta: 'De ' + vehiculos + (vehiculos === 1 ? ' vehículo' : ' vehículos') }) +
         '</div>' +
         '<div class="toolbar"><div class="seg">' + segs.map(s => '<button class="' + (f === s[0] ? 'on' : '') + '" data-act="filtroOC" data-v="' + s[0] + '">' + s[1] +
-          '<span class="seg-n">' + s[2] + '</span></button>').join('') + '</div></div>' +
+          '<span class="seg-n">' + s[2] + '</span></button>').join('') + '</div>' +
+          (conJd ? '<div class="seg">' + [['SINUGRAVAS', 'SINUGRAVAS'], ['JDPR', 'JDPR'], ['todas', 'Las dos']].map(s => '<button class="' + (emp === s[0] ? 'on' : '') +
+            '" data-act="ocEmp" data-v="' + s[0] + '">' + s[1] + '</button>').join('') + '</div>' : '') + '</div>' +
         '<div class="card">' + (lista.length ? UI.tablaCompras(lista, true)
           : todas.length ? UI.empty('cart', 'Nada que mostrar', 'No hay órdenes con ese filtro.')
           : UI.empty('cart', 'Sin órdenes todavía', 'Las órdenes que se hagan en Facturación para los vehículos de Flota aparecen aquí.')) +
@@ -22183,7 +22253,7 @@ Object.assign(Ventanas, {
     const doc = '<div class="dp-head"><div class="dp-hc"><h1>' + esc(tipo) + '</h1><div class="dp-meta">' + esc(o.concepto || 'Sin concepto') + '</div></div>' +
         '<div class="dp-num"><div>N.º<b>' + esc(o.codigo || '—') + '</b></div><div>Fecha<b>' + esc(o.fecha ? Fecha.num(o.fecha) : '—') + '</b></div></div></div>' +
       Formatos.sec('Proveedor', Formatos.campos([['Proveedor', o.proveedor || '—'], ['NIT', o.nit || '—'],
-        ['Vehículo', u ? [UI.placaTxt(u), u.clase].filter(Boolean).join(' · ') : '—'], ['Estado', est]])) +
+        ['Vehículo', u ? [UI.placaTxt(u), u.clase].filter(Boolean).join(' · ') : '—'], ['Estado', est]].concat(o.empresa === 'JDPR' ? [['Empresa', 'JDPR · Juan David Posada Restrepo']] : []))) +
       '<table class="dp-tbl"><thead><tr><th class="c">Ítem</th><th>Descripción</th><th class="c">Cantidad</th><th class="c">Unidad</th><th class="n">Valor unitario</th>' +
         (conDto ? '<th class="c">% Desc.</th>' : '') + '<th class="n">Valor total</th></tr></thead><tbody>' +
         (it.length ? it.map((i, k) => '<tr><td class="c">' + (k + 1) + '</td><td>' + esc(i.descripcion || '—') + '</td><td class="c">' +
@@ -22855,7 +22925,7 @@ Object.assign(Ventanas, {
       dato('Periódico', Periodicos.casoTxt(r)) +
       dato('Taller', prov !== '—' ? esc(prov) + Cubre.porGarantia(r) + RepTaller.caso(r) : '') +
       /* El que no se paga desde Flota (ver Cubre): en vez de las órdenes y el valor, cómo se pagó */
-      (Cubre.de(r) ? Cubre.caso(r, c) : '<div class="cs-d"><span class="l">Órdenes de Facturación</span>' + (c.esta.length ? c.esta.map(o => '<div class="cs-oc"><b class="mono">' + esc(o.codigo) + '</b>' +
+      (Cubre.de(r) ? Cubre.caso(r, c) : '<div class="cs-d"><span class="l">Órdenes de Facturación</span>' + (c.esta.length ? c.esta.map(o => '<div class="cs-oc"><b class="mono">' + esc(o.codigo) + '</b>' + Compras.marca(o) +
           '<span class="txt-3">' + (o.tipo === 'SERVICIO' ? 'Taller' : 'Repuestos') + '</span><span class="v">' + esc(Money.format(o.valor)) + '</span>' +
           '<button type="button" class="btn btn-sm btn-ghost btn-icon" data-act="verOrden" data-o="' + attr(o.orden_id) + '" title="Ver la orden" aria-label="Ver la orden">' +
           Icon('eye', '', 14) + '</button>' +
@@ -24685,6 +24755,10 @@ Object.assign(Acciones, {
   peZona(el) { PlanoCfg.irA(el.dataset.p); },
   periodoDash(el) { UIState.dash = el.dataset.v; Router.pintar(true); },
   filtroInsp(el) { UIState.insp = el.dataset.v; Router.pintar(true); },
+  /* «Ver también las de JDPR» (o las de SINUGRAVAS): en la lista para relacionar, en la pestaña Compras y la empresa en Órdenes de compra */
+  ocOtras(el) { const c = el.parentElement; if (c && c._pintar) { c._otras = !c._otras; c._pintar(); } },
+  ocOtrasU(el) { UIState.ocOtrasU = UIState.ocOtrasU || {}; UIState.ocOtrasU[el.dataset.u] = !UIState.ocOtrasU[el.dataset.u]; Router.pintar(true); },
+  ocEmp(el) { UIState.ocEmp = el.dataset.v; Router.pintar(true); },
   filtroOC(el) {
     UIState.oc = el.dataset.v;
     if (Router.actual().vista === 'compras') Router.pintar(true); else Router.ir('compras');
@@ -25067,9 +25141,9 @@ Object.assign(Acciones, {
     const r = Datos.mantenimientos.find(x => x.id === sel.value) || null;
     Compras.enlazar(o.orden_id, r && r.id);
     Modal.cerrar(m);
-    Toast.show(r ? 'La orden <b>' + esc(o.codigo) + '</b> quedó con el arreglo del ' + esc(Fecha.corta(r.fecha)) + '.<br>' +
+    Toast.show(r ? 'La orden <b>' + esc(Compras.codTxt(o)) + '</b> quedó con el arreglo del ' + esc(Fecha.corta(r.fecha)) + '.<br>' +
         (o.es_gasto ? 'Desde ahora cuenta la orden y no el valor del arreglo.' : 'Cuando pase a contabilidad, contará la orden y no el valor del arreglo.')
-      : 'La orden <b>' + esc(o.codigo) + '</b> ya no va con ningún arreglo.');
+      : 'La orden <b>' + esc(Compras.codTxt(o)) + '</b> ya no va con ningún arreglo.');
     Router.pintar(true);
   },
   /* Un arreglo con una orden que ya no está en Facturación (se anuló o dejó
@@ -36275,13 +36349,19 @@ const HacerOrden = {
     SERVICIO: { sigla: 'OS', chip: 'De servicio (el taller)' },
     COMPRA: { sigla: 'OC', chip: 'De compra (repuestos)' }
   },
+  /* En JDPR no hay órdenes de compra: la de repuestos es una orden de pedido, OP (Facturación, 20/12/2026). u: el vehículo */
+  sigla(t, u) { return t === 'COMPRA' && Q.empresa(u) === 'JDPR' ? 'OP' : this.TIPOS[t].sigla; },
+  chip(t, u) { return t === 'COMPRA' && Q.empresa(u) === 'JDPR' ? 'De pedido (repuestos)' : this.TIPOS[t].chip; },
+  /* Las de JDPR se mandan solo si Facturación ya las hace (su 221: sus órdenes llegan con «empresa»). Antes saldrían de SINUGRAVAS */
+  sinJdpr(u) { return Q.empresa(u) === 'JDPR' && !Compras.conEmpresa(); },
+  AVISO_JDPR: 'Este vehículo es de JDPR, y Facturación todavía no hace desde Flota las órdenes de JDPR. Hágala en Facturación.',
   /* En el bloque «Órdenes de Facturación» del caso */
   botones(r, c) {
     /* También en el preventivo, que ahora tiene su caso (ver Prev) */
     if (!r) return '';
     const conOS = Boolean(c && c.esta.some(o => o.tipo === 'SERVICIO'));
     return '<div class="hor-b">' + Object.keys(this.TIPOS).map((t, i) => '<button type="button" class="btn btn-sm' + (!i && !conOS ? ' btn-primary' : '') +
-      '" data-act="hacerOrden" data-m="' + attr(r.id) + '" data-t="' + t + '">' + Icon('plus', '', 13) + 'Hacer la ' + this.TIPOS[t].sigla + '</button>').join('') +
+      '" data-act="hacerOrden" data-m="' + attr(r.id) + '" data-t="' + t + '">' + Icon('plus', '', 13) + 'Hacer la ' + this.sigla(t, Q.unidad(r.unidad)) + '</button>').join('') +
       OrdenesDos.boton(r) + '</div>';
   },
   /* En la ventana del preventivo (Juan, 24/11/2026: «cuando escojo el taller del proveedor, no se me abre para yo poder crear la orden de
@@ -36330,7 +36410,7 @@ const HacerOrden = {
   hechaPrev(m, r, u, res, llego) {
     const f = r.form, sigue = Boolean(f && document.body.contains(f));
     if (document.body.contains(m)) Modal.cerrar(m);
-    const o = Compras.porId(res.orden_id), cod = (o && o.codigo) || res.codigo || 'la orden';
+    const o = Compras.porId(res.orden_id), cod = ((o && o.codigo) || res.codigo || 'la orden') + (res.empresa === 'JDPR' ? ' (JDPR)' : '');
     if (sigue) {
       (f._hechas = f._hechas || []).push({ id: res.orden_id, cod, placa: UI.placaTxt(u) });
       /* En la lista de su lado: la OS con el taller y la OC con los repuestos (ver TallerRep) */
@@ -36417,7 +36497,7 @@ const HacerOrden = {
     if (!u) return;
     const que = this.que(r);
     const m = Modal.abrir({
-      titulo: 'Hacer la orden en Facturación', sub: esc([r.numero || (r.form ? 'Preventivo' : ''), UI.placaTxt(u), u.clase].filter(Boolean).join(' · ')), sinFoco: true, ancho: 'm-hoja',
+      titulo: 'Hacer la orden en Facturación', sub: esc([r.numero || (r.form ? 'Preventivo' : ''), UI.placaTxt(u), u.clase, Q.jdpr(u) ? 'JDPR' : ''].filter(Boolean).join(' · ')), sinFoco: true, ancho: 'm-hoja',
       cuerpo: '<div class="field"><label>¿Qué orden?</label><div class="hor-tipo" id="hoT">' + Object.keys(this.TIPOS).map(k =>
           '<button type="button" class="zchip" data-v="' + k + '" aria-pressed="false"></button>').join('') + '</div></div>' +
         '<div class="field"><label>Proveedor</label><select class="inp" id="hoP"><option value="">Escoja el proveedor</option>' +
@@ -36457,7 +36537,11 @@ const HacerOrden = {
         (tot > 0 ? ' Total de la orden: ' + Money.format(tot) + '.' : '') +
         (d.items.length && !d.items.some(i => i.valor_unitario > 0) ? (r.form ? ' Sin valor, el del preventivo sale cuando la orden tenga sus valores.'
           : ' Sin valor, el caso queda «por completar» hasta que la orden tenga sus valores.') : '');
-      $('[data-act="hacerOrdenSi"]', m).disabled = Boolean(m._creando) || !d.x || !d.items.length;
+      /* Un vehículo de JDPR, mientras Facturación no las haga (ver sinJdpr) */
+      const av = $('#hoAviso', m), sj = this.sinJdpr(u);
+      if (sj && !av.dataset.jd) { av.innerHTML = '<div class="alert a-warn mt12">' + Icon('warn') + '<div>' + esc(this.AVISO_JDPR) + '</div></div>'; av.dataset.jd = '1'; }
+      else if (!sj && av.dataset.jd) { av.innerHTML = ''; delete av.dataset.jd; }
+      $('[data-act="hacerOrdenSi"]', m).disabled = Boolean(m._creando) || !d.x || !d.items.length || sj;
     };
     const tipo = k => {
       m._tipo = k;
@@ -36465,10 +36549,10 @@ const HacerOrden = {
         const on = b.dataset.v === k;
         b.classList.toggle('on', on);
         b.setAttribute('aria-pressed', String(on));
-        b.innerHTML = (on ? Icon('check', '', 11) : '') + this.TIPOS[b.dataset.v].chip;
+        b.innerHTML = (on ? Icon('check', '', 11) : '') + this.chip(b.dataset.v, u);
       });
       if (!m._tocado) ponerProv(this.propuesto(r, k));
-      $('#hoBt', m).textContent = 'Crear la ' + this.TIPOS[k].sigla + ' en Facturación';
+      $('#hoBt', m).textContent = 'Crear la ' + this.sigla(k, u) + (Q.empresa(u) === 'JDPR' ? ' de JDPR' : '') + ' en Facturación';
       revisar();
     };
     $$('#hoT .zchip', m).forEach(b => b.addEventListener('click', () => { if (!m._creando) tipo(b.dataset.v); }));
@@ -36522,10 +36606,16 @@ const HacerOrden = {
     /* iva_incluido: los valores ya traen el IVA (SQL 217 de Facturación) */
     const p = { llave, tipo: d.tipo, flota_id: u.id, proveedor_id: d.x.id, items: d.items, arreglo: r.numero || (r.form ? 'Preventivo del ' + Fecha.num(r.fecha) : ''), iva_incluido: true };
     if (d.nota) p.nota = d.nota;
+    /* La empresa del vehículo (20/12/2026): en JDPR, Facturación la hace con su consecutivo y su membrete, y la de repuestos sale OP */
+    if (Q.empresa(u) === 'JDPR') {
+      if (!Compras.conEmpresa()) throw errorNube(this.AVISO_JDPR, { codigo: 'P0001' });
+      p.empresa = 'JDPR';
+    }
     const res = await Nube.pedir('rpc/facturacion_crear_orden_desde_flota', { method: 'POST', publico: true, body: JSON.stringify({ p }) });
     const o = Array.isArray(res) ? res[0] : res;
     if (!o || typeof o !== 'object' || !o.orden_id) throw errorNube('Facturación no devolvió la orden.');
-    return { orden_id: String(o.orden_id), codigo: String(o.codigo || o.numero || ''), ya_estaba: o.ya_estaba === true, iva_incluido: o.iva_incluido === true };
+    return { orden_id: String(o.orden_id), codigo: String(o.codigo || o.numero || ''), ya_estaba: o.ya_estaba === true, iva_incluido: o.iva_incluido === true,
+      empresa: String(o.empresa || 'SINUGRAVAS').toUpperCase() };
   },
   /* Los avisos de Facturación vienen escritos para mostrarlos tal cual */
   error(e) {
@@ -36704,7 +36794,7 @@ const OrdenesDos = {
       const on = b.dataset.v === k;
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
-      b.innerHTML = (on ? Icon('check', '', 11) : '') + HacerOrden.TIPOS[b.dataset.v].chip;
+      b.innerHTML = (on ? Icon('check', '', 11) : '') + HacerOrden.chip(b.dataset.v, q.x.u);
     });
     if (!q.tocado) this.ponerProv(m, i, this.propuesto(m, i));
     this.seguir(m, i);
@@ -36743,7 +36833,7 @@ const OrdenesDos = {
     const ds = m._od.map(q => this.leer(m, q.i)), ts = ds.map(d => this.total(d)), falta = m._od.filter(q => !q.res);
     m._od.forEach(q => {
       $('.od-pn', q.sec).textContent = q.res ? '' : this.pista(m, q.i);
-      $('.od-tot', q.sec).innerHTML = ts[q.i] > 0 ? 'Total de la ' + HacerOrden.TIPOS[q.tipo].sigla + ': <b>' + esc(Money.format(ts[q.i])) + '</b>'
+      $('.od-tot', q.sec).innerHTML = ts[q.i] > 0 ? 'Total de la ' + HacerOrden.sigla(q.tipo, q.x.u) + ': <b>' + esc(Money.format(ts[q.i])) + '</b>'
         : ds[q.i].items.length ? (m._prev ? 'Sin valor, el preventivo sale cuando la orden tenga sus valores.' : 'Sin valor, el caso queda «por completar» hasta que la orden tenga sus valores.') : '';
     });
     $('#odSuma', m).innerHTML = 'Los valores van con el IVA incluido: Facturación lo saca de ahí.' + (ts[0] > 0 && ts[1] > 0 ? ' Entre las dos: <b>' + esc(Money.format(ts[0] + ts[1])) + '</b>.' : '');
@@ -36777,7 +36867,7 @@ const OrdenesDos = {
         return;
       }
       q.d = ds[q.i];
-      q.cod = q.res.codigo || 'la orden';
+      q.cod = (q.res.codigo || 'la orden') + (q.res.empresa === 'JDPR' ? ' (JDPR)' : '');
       q.valor = this.total(q.d);
       /* Apenas se crea, queda con su ingreso (en el preventivo, marcada): si la otra falla y se cierra la ventana, esta no queda suelta */
       this.guardarUna(m, q);
@@ -36827,7 +36917,7 @@ const OrdenesDos = {
     const hs = m._od.filter(q => q.res);
     let ok = true;
     for (const q of hs) if (!Compras.porId(q.res.orden_id)) ok = (await HacerOrden.traerCon(q.res.orden_id).catch(() => false)) && ok;
-    hs.forEach(q => { const o = Compras.porId(q.res.orden_id); if (o) { q.cod = o.codigo || q.cod; q.valor = o.valor; } });
+    hs.forEach(q => { const o = Compras.porId(q.res.orden_id); if (o) { q.cod = o.codigo ? Compras.codTxt(o) : q.cod; q.valor = o.valor; } });
     this.alTraer(m);
     return ok;
   },
@@ -36851,7 +36941,7 @@ const OrdenesDos = {
     if (!h.length || !fa.length) return;
     const del = q => (q.i ? 'del remolque ' : 'del camión ') + '<b>' + esc(UI.placaTxt(q.x.u)) + '</b>';
     Toast.show('Quedó solo la <b>' + esc(h[0].cod) + '</b>, la ' + del(h[0]) + (m._prev ? ', marcada en el preventivo: se relaciona al guardarlo.' : ', relacionada con su ingreso.') +
-      ' La ' + del(fa[0]) + ' no se hizo: puede hacerla en su ' + (m._prev ? 'preventivo' : 'caso') + ', con «Hacer la ' + HacerOrden.TIPOS[fa[0].tipo].sigla + '».', 'warn');
+      ' La ' + del(fa[0]) + ' no se hizo: puede hacerla en su ' + (m._prev ? 'preventivo' : 'caso') + ', con «Hacer la ' + HacerOrden.sigla(fa[0].tipo, fa[0].x.u) + '».', 'warn');
   },
   /* Al guardar el preventivo nuevo: las del remolque, a su preventivo. Lo que se dice en el aviso */
   alGuardarPrev(f, x) {
@@ -36906,7 +36996,7 @@ Object.assign(Acciones, {
     if (!d.x || !d.items.length) return;
     m._creando = true;
     el.disabled = true;
-    const bt = $('#hoBt', m), antes = bt.textContent, sig = HacerOrden.TIPOS[d.tipo].sigla;
+    const bt = $('#hoBt', m), antes = bt.textContent, sig = HacerOrden.sigla(d.tipo, u);
     bt.textContent = 'Creando la ' + sig + '…';
     $('#hoAviso', m).innerHTML = '';
     let res;
@@ -36924,7 +37014,7 @@ Object.assign(Acciones, {
     HacerOrden.relacionar(r, res.orden_id, d);
     if (document.body.contains(m)) Modal.cerrar(m);
     if (m._caso && document.body.contains(m._caso) && m._caso._pintarCaso) m._caso._pintarCaso();
-    const o = Compras.porId(res.orden_id), cod = (o && o.codigo) || res.codigo || 'la orden';
+    const o = Compras.porId(res.orden_id), cod = ((o && o.codigo) || res.codigo || 'la orden') + (res.empresa === 'JDPR' ? ' (JDPR)' : '');
     /* «ya_estaba»: la primera vez alcanzó a crearse y la respuesta no llegó; con la misma llave, Facturación devolvió esa misma */
     Toast.show('Quedó la <b>' + esc(cod) + '</b> en Facturación' + (r.numero ? ', relacionada con <b>' + esc(r.numero) + '</b>.' : ' y relacionada.') +
       (res.ya_estaba ? '<br>Se fue la señal, pero no salió repetida: es la misma.' : '') +
@@ -38262,6 +38352,15 @@ const Rndc = {
   },
   /* Los kilos programados: los del viaje o, si no, los de la ruta */
   kgProg(v) { const r = this.ruta(v); return v.ton != null ? Math.round(v.ton * 1000) : r && r.ton != null ? Math.round(r.ton * 1000) : null; },
+  /* La columna Peso de la lista (Juan, 19/12/2026: que el programado «se corriera a un lado» y el protagonismo lo lleve el peso real;
+     escogió la A): arriba el peso real en negrilla y abajo, pequeño y gris, el programado de Rutas. Sin peso real, el programado en
+     gris con «Programado» abajo. Los dos en kilos, para compararlos */
+  pesoCelda(v) {
+    const p = this.kgProg(v);
+    if (v.pesoReal != null) return '<div class="rn-pc-r"><span class="rn-pc-ok">✓</span> ' + esc(Rutas.kgTxt(v.pesoReal)) + '</div>' +
+      (p != null ? '<div class="rn-pc-p">Progr. ' + esc(Rutas.miles(p)) + '</div>' : '');
+    return p != null ? '<div class="rn-pc-sin">' + esc(Rutas.miles(p)) + ' kg</div><div class="rn-pc-p">Programado</div>' : '';
+  },
   /* Debajo de la cantidad de la remesa: si es la programada en Rutas o, si se escribió otra, cuál era la programada */
   kgNota(v, kg) {
     const p = this.kgProg(v);
@@ -38393,7 +38492,7 @@ const Rndc = {
       '<td><div class="rn-ruta">' + Rutas.punto(r && r.tipo) + '<span>' + esc(r ? Rutas.nombre(r) : 'Sin ruta') + '</span></div>' +
         (this.deRuta(r) ? '<div class="rn-sub">' + esc([r.tipo, r.cliente].filter(Boolean).join(' · ')) + '</div>'
           : '<div class="rn-sub rn-falta">' + Icon('warn', '', 11) + 'Faltan los datos de la ruta</div>') + '</td>' +
-      (UIState.rndc.pesos ? '<td class="num rn-hc rn-pc" data-act="rnPesoAqui">' + this.pesoCasilla(v) + '</td>' : '<td class="num rn-hc rn-pc">' + esc(Rutas.pesoTxt(v)) + '</td>') +
+      (UIState.rndc.pesos ? '<td class="num rn-hc rn-pc" data-act="rnPesoAqui">' + this.pesoCasilla(v) + '</td>' : '<td class="num rn-hc rn-pc">' + this.pesoCelda(v) + '</td>') +
       '<td class="rn-num">' + (d && d.numero ? (d.anulada ? '<s class="txt-3" title="Anulada">' + esc(d.numero) + '</s>' : esc(d.numero)) : '<span class="txt-3">—</span>') + '</td>' +
       '<td>' + this.parte('remesa', d) + '</td><td>' + this.parte('manifiesto', d) + '</td>' + (l ? '<td>' + this.chip(v, l) + '</td>' : '') +
       '<td class="tr"><button type="button" class="btn btn-sm ' + b[1] + '" data-act="rnAbrir" data-v="' + attr(v.id) + '">' + b[0] + '</button></td></tr>';
