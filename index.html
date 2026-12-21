@@ -257,6 +257,16 @@ table.tbl tfoot td{padding:9px 12px;border-top:2px solid var(--border-strong);fo
 /* Los de JDPR (ver Q.empresa) y sus órdenes (ver Compras.marca) */
 .who-t .emp-jd{color:var(--ok-700);font-weight:650}
 .pill.p-jd{background:var(--ok-50);color:var(--ok-700)}
+.uc-fac{display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 7px;border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:.03em;
+  white-space:nowrap;flex:0 0 auto;line-height:1}
+.uc-fac svg{flex:0 0 auto}
+.uc-fac.sg{background:var(--info-50);color:var(--info-700)}
+.uc-fac.jd{background:var(--ok-50);color:var(--ok-700)}
+.uc-fac.no{background:transparent;border:1px dashed currentColor;height:17px;padding:0 6px}
+.uc-l1 .uc-fac{margin-left:auto}
+.uc-l1 .p-ter + .uc-fac{margin-left:0}
+.uh-top .uc-fac{height:22px;padding:0 9px;font-size:11.5px}
+.cs-emp{display:flex;align-items:center;gap:7px;font-size:12.5px;margin:3px 0 7px}
 .uc-l1 .p-jd{margin-left:auto}
 .oc-jd{display:inline-block;margin-left:6px;padding:0 5px;border-radius:4px;background:var(--ok-50);color:var(--ok-700);font-size:10.5px;font-weight:650;
   line-height:1.6;letter-spacing:.02em;vertical-align:1px;white-space:nowrap}
@@ -4906,6 +4916,7 @@ const Icon = (() => {
     menos: '<path d="M5 12h14"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>',
     externo: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/>',
+    enlace: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
     pesos: '<path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
     gota: '<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>',
     ruta: '<circle cx="6" cy="19" r="3"/><circle cx="18" cy="5" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/>',
@@ -6091,12 +6102,18 @@ const Q = {
      Compras.escoger) y «Hacer la orden» la hace allá (ver HacerOrden.crear) */
   EMPRESAS: ['SINUGRAVAS', 'JDPR'],
   empresa: u => {
-    const e = u && u.empresa;
-    if (e === 'SINUGRAVAS' || e === 'JDPR') return e;
-    return /\bposada\s+restrepo\b/.test(sinTildes(((u && u.ficha) || {})['Propietario'])) ? 'JDPR' : 'SINUGRAVAS';
+    if (!u) return 'SINUGRAVAS';
+    /* Desde el 20/12/2026, también el enlace en Facturación (ver Enlaces). Primero la escogida en la lista: los enlaces de SINUGRAVAS
+       muchas veces se hicieron solos (el 209 de Facturación), los de JDPR los hace Juan. Sin escoger, la del único enlace activo; si
+       está enlazado en las dos o en ninguna, la del propietario. Un tercero no tiene lista: la del enlace o SINUGRAVAS */
+    if (!u.tercero && (u.empresa === 'SINUGRAVAS' || u.empresa === 'JDPR')) return u.empresa;
+    const en = Enlaces.empresa(u);
+    if (en) return en;
+    if (u.tercero) return 'SINUGRAVAS';
+    return /\bposada\s+restrepo\b/.test(sinTildes((u.ficha || {})['Propietario'])) ? 'JDPR' : 'SINUGRAVAS';
   },
   /* Los de JDPR llevan la marca junto a su nombre; los de SINUGRAVAS, que son casi todos, no */
-  jdpr: u => Boolean(u && !u.tercero && Q.empresa(u) === 'JDPR'),
+  jdpr: u => Boolean(u && Q.empresa(u) === 'JDPR'),
   /* Si se eliminó, se busca en el archivo para que el historial conserve su nombre */
   conductor: id => Datos.conductores.find(c => c.id === id) || ((Datos.archivo || {}).conductores || []).find(c => c.id === id),
   /* Una sola regla para el conductor de un remolque (Juan, 02/11/2026): es el
@@ -6351,7 +6368,9 @@ const UI = {
   },
   /* La marca de los vehículos de un tercero */
   pillTercero(u) { return Q.tercero(u) ? '<span class="pill p-ter" title="' + attr(Q.terceroTxt(u)) + '">' + Icon('briefcase', '', 11) + 'Tercero</span>' : ''; },
-  pillJdpr(u) { return Q.jdpr(u) ? '<span class="pill p-jd" title="De JDPR (Juan David Posada Restrepo): sus órdenes son las de JDPR en Facturación">JDPR</span>' : ''; },
+  /* La empresa y el enlace con Facturación, en las tarjetas de Flota y en la ficha (ver Enlaces.chip). Desde el 20/12/2026, en lugar
+     de la píldora «JDPR» (Juan: «si es de sinugravas, esa ficha no sale… mejor también que salga») */
+  enlace(u) { return Enlaces.chip(u); },
   iniciales(n) { const p = String(n || '').split(/\s+/).filter(Boolean); return ((p[0] || '').charAt(0) + (p[1] || '').charAt(0)).toUpperCase(); },
   corto(c) { return c ? (c.corto || c.nombre.split(/\s+/).slice(0, 2).join(' ')) : 'Sin asignar'; },
   persona(c) {
@@ -8426,6 +8445,61 @@ const Buscador = {
    órdenes sea gasto; desde ahí cuentan las órdenes, así nunca se cuentan las
    dos cosas. Si la orden se anula, deja de llegar o pasa a otro vehículo, el
    arreglo vuelve a contar su valor y queda marcado. */
+/* Los enlaces con Facturación (Juan, 20/12/2026: «saber que solamente viendo la visual de la ficha… está relacionada… en
+   facturación»): con qué equipo de Facturación está enlazada cada unidad («Unidad de Flota», allá) y en qué empresa. Los da
+   facturacion_enlaces_flota(), del 222 de Facturación, y se piden junto con las órdenes (ver Compras.traer). Una unidad puede
+   estar enlazada en las dos empresas. Mientras esa función no responda, «listo» sigue en false: la etiqueta sale sin el eslabón y
+   la empresa se decide como antes (ver Q.empresa) */
+const Enlaces = {
+  listo: false,
+  mapa: {},
+  _trayendo: null,
+  SIGLAS: { SINUGRAVAS: 'SG', JDPR: 'JD' },
+  traer() {
+    if (this._trayendo) return this._trayendo;
+    this._trayendo = Nube.pedir('rpc/facturacion_enlaces_flota', { method: 'POST', publico: true, body: '{}' })
+      .then(r => {
+        const m = {};
+        (Array.isArray(r) ? r : []).forEach(x => {
+          const id = x && x.flota_id != null ? String(x.flota_id) : '';
+          if (!id) return;
+          (m[id] = m[id] || []).push({ empresa: String(x.empresa || '').toUpperCase() === 'JDPR' ? 'JDPR' : 'SINUGRAVAS',
+            nombre: String(x.nombre || ''), activo: x.activo !== false });
+        });
+        Object.values(m).forEach(l => l.sort((a, b) => Q.EMPRESAS.indexOf(a.empresa) - Q.EMPRESAS.indexOf(b.empresa)));
+        const cambio = !this.listo || estable(m) !== estable(this.mapa);
+        this.mapa = m;
+        this.listo = true;
+        return cambio;
+      })
+      /* Si todavía no está la función o no respondió, sigue lo de antes */
+      .catch(() => false)
+      .finally(() => { this._trayendo = null; });
+    return this._trayendo;
+  },
+  de(u) { return (u && this.listo && this.mapa[u.id]) || []; },
+  /* La empresa que dice el enlace: la del único activo. Activo en las dos, o en ninguna, no decide */
+  empresa(u) {
+    const l = [...new Set(this.de(u).filter(x => x.activo).map(x => x.empresa))];
+    return l.length === 1 ? l[0] : null;
+  },
+  letrero(u) {
+    const l = this.de(u);
+    return l.length ? 'enlazado en Facturación: ' + l.map(x => x.empresa + (x.nombre ? ' · ' + x.nombre : '') + (x.activo ? '' : ' (dado de baja)')).join('; ')
+      : 'todavía sin enlazar en Facturación (allá, en Equipos, con «Unidad de Flota»)';
+  },
+  /* La etiqueta pequeñita: la empresa del vehículo, «SG» en azul o «JD» en verde, con el eslabón si está enlazado en esa empresa;
+     si no, punteada. Un tercero, solo si está enlazado. Mientras no se sepa de los enlaces, la empresa sin eslabón */
+  chip(u) {
+    if (!u) return '';
+    const e = Q.empresa(u), aqui = this.de(u).some(x => x.empresa === e);
+    if (u.tercero && !aqui) return '';
+    const t = (e === 'JDPR' ? 'De JDPR (Juan David Posada Restrepo)' : 'De SINUGRAVAS') + (this.listo ? ', ' + this.letrero(u) : '');
+    return '<span class="uc-fac ' + (e === 'JDPR' ? 'jd' : 'sg') + (this.listo && !aqui ? ' no' : '') + '" title="' + attr(t) + '">' +
+      (aqui ? Icon('enlace', '', 11) : '') + this.SIGLAS[e] + '</span>';
+  }
+};
+
 const Compras = {
   lista: [],
   /* nada (no se han pedido) · trayendo · listo · error */
@@ -8433,7 +8507,7 @@ const Compras = {
   /* En Facturación cambian sin que Flota se entere: si pasó más de un minuto,
      se vuelven a pedir */
   FRESCO: 60000,
-  VISTAS: ['inicio', 'compras', 'unidad', 'mantenimientos', 'llantas'],
+  VISTAS: ['inicio', 'compras', 'unidad', 'mantenimientos', 'llantas', 'flota'],
   /* Con los nombres de Facturación */
   ESTADOS: { ESPERANDO: ['warn', 'Esperando cotización'], CONTABILIDAD: ['info', 'En contabilidad'], PAGADA: ['ok', 'Pagada'] },
   TIPOS: { COMPRA: 'Orden de compra', SERVICIO: 'Orden de servicio', PEDIDO: 'Orden de pedido' },
@@ -8444,6 +8518,8 @@ const Compras = {
     if (!Nube.sesion()) return Promise.resolve(false);
     if (!forzar && this.estado !== 'nada' && this.estado !== 'trayendo' && Date.now() - this._cuando < this.FRESCO) return Promise.resolve(false);
     if (this.estado === 'nada') this.estado = 'trayendo';
+    /* Con los enlaces de cada unidad (ver Enlaces), al mismo tiempo */
+    const enl = Enlaces.traer();
     this._trayendo = Nube.pedir('rpc/facturacion_costos_flota', { method: 'POST', publico: true, body: '{}' })
       .then(r => {
         const nueva = (Array.isArray(r) ? r : []).map(o => this.limpia(o)).filter(Boolean);
@@ -8459,6 +8535,7 @@ const Compras = {
         this.estado = this.lista.length ? 'listo' : e && e.sesion ? 'nada' : 'error';
         return antes !== this.estado && this.estado !== 'nada';
       })
+      .then(c => enl.then(e => Boolean(c || e)))
       .finally(() => { this._cuando = Date.now(); this._trayendo = null; });
     return this._trayendo;
   },
@@ -18356,7 +18433,7 @@ const Vistas = {
       '<div class="uc-ph">' + UI.foto(u, true) + (sel ? '<span class="uc-ck">' + UI.ck(on, 13) + '</span>' : '') +
         '<span class="uc-tag">' + Icon(Apartado.icono(u), '', 12) + esc(u.clase) + '</span>' +
         (e.k !== 'nr' ? '<span class="uc-est">' + UI.pill(e.k, e.txt) + '</span>' : '') + Ubicacion.tag(u) + '</div>' +
-      '<div class="uc-b"><div class="uc-l1">' + UI.placa(u) + '<span class="uc-anio">' + esc(u.modelo || '') + '</span>' + UI.pillTercero(u) + UI.pillJdpr(u) + '</div>' +
+      '<div class="uc-b"><div class="uc-l1">' + UI.placa(u) + '<span class="uc-anio">' + esc(u.modelo || '') + '</span>' + UI.pillTercero(u) + UI.enlace(u) + '</div>' +
         '<div class="uc-mm">' + esc(UI.nombre(u)) + '</div>' +
         '<div class="uc-docs">' + this.chipsDocs(u) + '</div></div>' +
       /* Un equipo no tiene conductor: dice cómo se mide (19/12/2026) */
@@ -18468,7 +18545,7 @@ const Vistas = {
             '<b>' + esc(DocFoto.nombre(u)) + '</b><span>' + (tieneDoc ? 'Suéltela para cambiarla' : 'Suéltela aquí') + '</span></div>') + '</div></div>' +
         '<div class="uh-b">' +
           '<div class="uh-top">' + UI.placa(u, 'xl') + '<span class="pill p-gray np">' + Icon(Apartado.icono(u), '', 12) + esc(Apartado.nombre(u)) + '</span>' +
-            Ubicacion.pill(u) + UI.pillTercero(u) + UI.pillJdpr(u) + (e.k !== 'nr' ? UI.pill(e.k, e.txt) : '') + '</div>' +
+            Ubicacion.pill(u) + UI.pillTercero(u) + UI.enlace(u) + (e.k !== 'nr' ? UI.pill(e.k, e.txt) : '') + '</div>' +
           '<div><div class="uh-h">' + esc(UI.nombre(u)) + (u.modelo ? ' · ' + esc(u.modelo) : '') + '</div>' +
             '<div class="uh-sub">' + esc([u.clase, u.color, Q.terceroTxt(u)].filter(Boolean).join(' · ')) + '</div></div>' +
           '<div class="facts">' +
@@ -19343,7 +19420,8 @@ const Ventanas = {
           /* La empresa en Facturación (20/12/2026, ver Q.empresa): se escoge, no se escribe. Como el conductor de la lista, solo en los propios */
           '<div class="field ed-prop"' + (u.tercero ? ' hidden' : '') + '><label>Empresa</label><select class="inp" id="edEmp">' +
             Q.EMPRESAS.map(e => '<option' + (e === Q.empresa(u) ? ' selected' : '') + '>' + e + '</option>').join('') + '</select>' +
-            '<div class="hint">La de sus órdenes en Facturación</div></div>' +
+            '<div class="hint">' + (u.tercero || u.empresa === 'SINUGRAVAS' || u.empresa === 'JDPR' || !Enlaces.empresa(u) ? 'La de sus órdenes en Facturación'
+              : 'Sale del enlace en Facturación; si la cambia aquí, manda la de aquí') + '</div></div>' +
           Apartado.campo(u) + Ubicacion.campo('edUbic', u.ubicacion) +
           '<div class="field ed-ter"' + (u.tercero ? '' : ' hidden') + '><label>¿Quién presta el servicio?</label><input class="inp" id="edTerQuien" value="' +
             attr((u.tercero || {}).quien || '') + '" placeholder="Empresa o persona"></div>' +
@@ -22925,7 +23003,7 @@ Object.assign(Ventanas, {
       dato('Periódico', Periodicos.casoTxt(r)) +
       dato('Taller', prov !== '—' ? esc(prov) + Cubre.porGarantia(r) + RepTaller.caso(r) : '') +
       /* El que no se paga desde Flota (ver Cubre): en vez de las órdenes y el valor, cómo se pagó */
-      (Cubre.de(r) ? Cubre.caso(r, c) : '<div class="cs-d"><span class="l">Órdenes de Facturación</span>' + (c.esta.length ? c.esta.map(o => '<div class="cs-oc"><b class="mono">' + esc(o.codigo) + '</b>' + Compras.marca(o) +
+      (Cubre.de(r) ? Cubre.caso(r, c) : '<div class="cs-d"><span class="l">Órdenes de Facturación</span>' + HacerOrden.lineaEmp(Q.unidad(r.unidad)) + (c.esta.length ? c.esta.map(o => '<div class="cs-oc"><b class="mono">' + esc(o.codigo) + '</b>' + Compras.marca(o) +
           '<span class="txt-3">' + (o.tipo === 'SERVICIO' ? 'Taller' : 'Repuestos') + '</span><span class="v">' + esc(Money.format(o.valor)) + '</span>' +
           '<button type="button" class="btn btn-sm btn-ghost btn-icon" data-act="verOrden" data-o="' + attr(o.orden_id) + '" title="Ver la orden" aria-label="Ver la orden">' +
           Icon('eye', '', 14) + '</button>' +
@@ -36355,6 +36433,13 @@ const HacerOrden = {
   /* Las de JDPR se mandan solo si Facturación ya las hace (su 221: sus órdenes llegan con «empresa»). Antes saldrían de SINUGRAVAS */
   sinJdpr(u) { return Q.empresa(u) === 'JDPR' && !Compras.conEmpresa(); },
   AVISO_JDPR: 'Este vehículo es de JDPR, y Facturación todavía no hace desde Flota las órdenes de JDPR. Hágala en Facturación.',
+  /* En el caso, debajo de «Órdenes de Facturación», y en la ventana de la orden (Juan, 20/12/2026: «algún indicativo de que se está
+     creando en el centro de costo de Juan David Posada Restrepo o JDPR. Y si… es un camión… sinugravas»): dónde se crean */
+  lineaEmp(u) {
+    if (!u) return '';
+    const e = Q.empresa(u);
+    return '<div class="cs-emp">' + Enlaces.chip(u) + '<span>Se crean en <b>' + e + '</b>' + (e === 'JDPR' ? ' · Juan David Posada Restrepo' : '') + '</span></div>';
+  },
   /* En el bloque «Órdenes de Facturación» del caso */
   botones(r, c) {
     /* También en el preventivo, que ahora tiene su caso (ver Prev) */
@@ -36497,8 +36582,9 @@ const HacerOrden = {
     if (!u) return;
     const que = this.que(r);
     const m = Modal.abrir({
-      titulo: 'Hacer la orden en Facturación', sub: esc([r.numero || (r.form ? 'Preventivo' : ''), UI.placaTxt(u), u.clase, Q.jdpr(u) ? 'JDPR' : ''].filter(Boolean).join(' · ')), sinFoco: true, ancho: 'm-hoja',
-      cuerpo: '<div class="field"><label>¿Qué orden?</label><div class="hor-tipo" id="hoT">' + Object.keys(this.TIPOS).map(k =>
+      titulo: 'Hacer la orden en Facturación', sub: esc([r.numero || (r.form ? 'Preventivo' : ''), UI.placaTxt(u), u.clase].filter(Boolean).join(' · ')), sinFoco: true, ancho: 'm-hoja',
+      cuerpo: '<div id="hoEmp">' + this.lineaEmp(u) + '</div>' +
+        '<div class="field"><label>¿Qué orden?</label><div class="hor-tipo" id="hoT">' + Object.keys(this.TIPOS).map(k =>
           '<button type="button" class="zchip" data-v="' + k + '" aria-pressed="false"></button>').join('') + '</div></div>' +
         '<div class="field"><label>Proveedor</label><select class="inp" id="hoP"><option value="">Escoja el proveedor</option>' +
           ProvFact.opciones(this.propuesto(r, t)) + ProvFact.opcionNuevo() + '</select><div class="hint" id="hoPn"></div></div>' +
@@ -36552,7 +36638,8 @@ const HacerOrden = {
         b.innerHTML = (on ? Icon('check', '', 11) : '') + this.chip(b.dataset.v, u);
       });
       if (!m._tocado) ponerProv(this.propuesto(r, k));
-      $('#hoBt', m).textContent = 'Crear la ' + this.sigla(k, u) + (Q.empresa(u) === 'JDPR' ? ' de JDPR' : '') + ' en Facturación';
+      $('#hoEmp', m).innerHTML = this.lineaEmp(u);
+      $('#hoBt', m).textContent = 'Crear la ' + this.sigla(k, u) + ' de ' + Q.empresa(u) + ' en Facturación';
       revisar();
     };
     $$('#hoT .zchip', m).forEach(b => b.addEventListener('click', () => { if (!m._creando) tipo(b.dataset.v); }));
@@ -36568,6 +36655,8 @@ const HacerOrden = {
     });
     $('#hoN', m).addEventListener('input', revisar);
     tipo(t);
+    /* Si los enlaces no habían llegado, la empresa se revisa cuando lleguen (ver Q.empresa) */
+    if (!Enlaces.listo) Enlaces.traer().then(() => { if (document.body.contains(m) && !m._creando) tipo(m._tipo); });
     /* Si la lista de Facturación no había llegado, se pone cuando llegue, con el propuesto */
     ProvFact.traer().then(() => {
       if (!document.body.contains(m)) return;
