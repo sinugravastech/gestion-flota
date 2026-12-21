@@ -2948,7 +2948,13 @@ table.tbl tbody tr.rn-dia:hover{background:none}
 .vj-x-pie{margin-top:14px;font-size:11.5px;color:var(--text-3)}
 .hx-d.vj-x-ancho{grid-column:1/-1}
 .vj-x-raro{color:var(--warn-700);font-weight:600}
-@media (max-width:760px){ .vj-sem{min-width:0} }
+/* En el celular: la semana llena lo que queda entre las flechas, que no se mueven, y si no cabe en una línea va en dos, siempre del
+   mismo alto. Antes no se recortaba y la barra se salía de la pantalla */
+@media (max-width:760px){
+  .vj-tool .rt-sem{flex:1 1 100%;min-width:0}
+  .vj-sem-w{flex:1 1 0;min-width:0}
+  .vj-sem{min-width:0;width:100%;height:36px;white-space:normal;line-height:1.2;font-size:12.5px;text-align:center}
+}
 /* «Poner pesos reales» en Remesas y manifiestos: prendido, la columna Peso se ve también en el celular */
 .btn.rn-pon{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--border));background:color-mix(in srgb,var(--accent) 9%,var(--surface))}
 .rn-pesos-av{display:flex;align-items:flex-start;gap:6px;font-size:12px;color:var(--text-3);margin:-4px 0 12px}
@@ -38555,19 +38561,22 @@ const Rndc = {
     const ver = FIL[s.ver] ? s.ver : 'todos', vs = todos.filter(FIL[ver]);
     const head = UI.head('Remesas y manifiestos', cmp ? 'Cada viaje de Rutas con su remesa y su manifiesto. Por ahora se hacen en la página del RNDC, y Flota los compara con lo que habría mandado'
       : 'Cada viaje de Rutas con su remesa y su manifiesto. Se mandan al RNDC desde aquí, sin entrar a su página');
-    const kpis = '<div class="grid g4 mb16">' +
-      UI.kpi({ label: 'Por hacer', valor: hacer, icono: 'file', color: 'var(--warn-500)', vcolor: hacer ? 'var(--warn-500)' : '', act: 'rnVer', v: 'hacer',
+    /* Las tarjetas bajitas de Viajes (Juan, 21/12/2026: que no se muevan al cambiar de semana): siempre del mismo alto, con el detalle
+       en una línea, recortado con «…» si no cabe y entero al pasar el mouse. Antes eran UI.kpi y crecían con el detalle */
+    const kpis = '<div class="vjk-g">' +
+      Viajes.tarjeta({ label: 'Por hacer', valor: hacer, icono: 'file', color: 'var(--warn-500)', vcolor: hacer ? 'var(--warn-500)' : '', act: 'rnVer', v: 'hacer',
         meta: cmp ? (!kc ? (hacer ? 'Sin comparar todavía' : 'Todos están en el RNDC') : hacer ? 'No están completos en el RNDC' : 'Todos están en el RNDC')
           : hacer ? [n('sin') ? n('sin') + ' sin hacer' : '', n('guardada') ? Rutas.pl(n('guardada'), 'guardada', 'guardadas') + ' sin mandar' : '',
           n('anulada') ? Rutas.pl(n('anulada'), 'anulada', 'anuladas') + ' por rehacer' : ''].filter(Boolean).join(' · ') : 'Nada pendiente esta semana' }) +
-      UI.kpi({ label: 'En el RNDC', valor: n('ok'), icono: 'check', color: 'var(--ok-500)', act: 'rnVer', v: 'ok',
+      Viajes.tarjeta({ label: 'En el RNDC', valor: n('ok'), icono: 'check', color: 'var(--ok-500)', act: 'rnVer', v: 'ok',
         meta: cmp ? 'Hechos en la página del RNDC, con sus radicados' : 'Con el radicado de la remesa y el del manifiesto' }) +
-      (cmp ? UI.kpi({ label: 'Con diferencias', valor: kc ? nDif : '—', icono: 'search', color: 'var(--warn-500)', vcolor: nDif ? 'var(--warn-500)' : '', act: 'rnVer', v: 'dif',
+      (cmp ? Viajes.tarjeta({ label: 'Con diferencias', valor: kc ? nDif : '—', icono: 'search', color: 'var(--warn-500)', vcolor: nDif ? 'var(--warn-500)' : '', act: 'rnVer', v: 'dif',
           meta: !kc ? 'Sin comparar todavía' : nDif ? 'Flota habría mandado algo distinto' : 'Ninguno' })
-        : UI.kpi({ label: 'Con error', valor: n('error'), icono: 'warn', color: 'var(--dang-500)', vcolor: n('error') ? 'var(--dang-500)' : '', act: 'rnVer', v: 'error',
+        : Viajes.tarjeta({ label: 'Con error', valor: n('error'), icono: 'warn', color: 'var(--dang-500)', vcolor: n('error') ? 'var(--dang-500)' : '', act: 'rnVer', v: 'error',
           meta: n('error') ? 'El RNDC no los recibió: revisar y mandar otra vez' : 'Ninguno' })) +
-      UI.kpi({ label: 'Por cumplir', valor: porCumplir, icono: 'shieldOk', color: 'var(--info-500)', ir: 'rndc/cumplidos', meta: 'En el RNDC, todavía sin el cumplido' }) + '</div>';
-    /* Las rutas de la semana que todavía no tienen los datos del RNDC */
+      Viajes.tarjeta({ label: 'Por cumplir', valor: porCumplir, icono: 'shieldOk', color: 'var(--info-500)', ir: 'rndc/cumplidos', meta: 'En el RNDC, todavía sin el cumplido' }) + '</div>';
+    /* Las rutas de la semana que todavía no tienen los datos del RNDC. El aviso va debajo de la barra de la semana: así la barra no se
+       corre cuando una semana lo tiene y otra no */
     const sinDatos = [...new Set(todos.filter(v => !this.deRuta(this.ruta(v))).map(v => v.ruta))].map(x => Rutas.ruta(x)).filter(Boolean);
     /* «Ponerlos» abre primero una que se pueda llenar con lo del RNDC */
     sinDatos.sort((x, y) => Boolean(this.remesaDeRuta(y.id)) - Boolean(this.remesaDeRuta(x.id)));
@@ -38575,10 +38584,15 @@ const Rndc = {
         (sinDatos.length === 1 ? 'A una ruta de esta semana le faltan' : 'A ' + sinDatos.length + ' rutas de esta semana les faltan') + ' los datos del RNDC:</b> ' +
         esc(this.lista(sinDatos.map(r => this.nombreRuta(r)))) + '. El generador, el remitente, el destinatario y el producto se ponen una vez en la ruta y sirven para todos sus viajes.</div>' +
         '<button type="button" class="btn btn-sm" data-act="rnRuta" data-v="' + attr(sinDatos[0].id) + '">' + Icon('lapiz', '', 13) + 'Ponerlos</button></div>' : '';
-    const tool = '<div class="toolbar rt-tool"><div class="rt-sem"><button type="button" class="btn btn-sm btn-icon" data-act="rnSemana" data-v="-1" title="Semana anterior" ' +
-        'aria-label="Semana anterior">' + Icon('back', '', 14) + '</button><b>' + esc('Semana ' + Rutas.semanaTxt(l)) + '</b><button type="button" class="btn btn-sm btn-icon" ' +
+    /* La semana como en Viajes (Juan, 21/12/2026: «que las flechas ya queden fijas»): el nombre va en un ancho fijo y cambia por dentro,
+       con el calendario para ir a cualquier semana (la del día que se escoja). «Esta semana» guarda su puesto aunque no se vea */
+    const tool = '<div class="toolbar rt-tool vj-tool"><div class="rt-sem"><button type="button" class="btn btn-sm btn-icon" data-act="rnSemana" data-v="-1" title="Semana anterior" ' +
+        'aria-label="Semana anterior">' + Icon('back', '', 14) + '</button><span class="vj-sem-w"><button type="button" class="vj-sem" data-act="rnCal" ' +
+        'title="' + attr('Semana ' + Rutas.semanaTxt(l) + ' · Escoger otra semana en el calendario') + '">' + Icon('calendar', '', 13) + '<span>' + esc(Viajes.semTxt(l)) + '</span></button>' +
+        '<input type="date" id="rnFecha" class="vj-cal" value="' + attr(l) + '" tabindex="-1" aria-hidden="true"></span><button type="button" class="btn btn-sm btn-icon" ' +
         'data-act="rnSemana" data-v="1" title="Semana siguiente" aria-label="Semana siguiente">' + Icon('chevR', '', 14) + '</button>' +
-        (enHoy ? '' : '<button type="button" class="btn btn-sm" data-act="rnSemana" data-v="0">Esta semana</button>') + '</div><span class="tb-spacer"></span>' +
+        '<button type="button" class="btn btn-sm' + (enHoy ? ' vj-hoy-no" tabindex="-1" aria-hidden="true"' : '"') + ' data-act="rnSemana" data-v="0">Esta semana</button></div>' +
+        '<span class="tb-spacer"></span>' +
       '<div class="seg">' + [['todos', 'Todos', todos.length], ['hacer', 'Por hacer', hacer], ['ok', 'En el RNDC', n('ok')],
         cmp ? ['dif', 'Con diferencias', nDif] : ['error', 'Con error', n('error')]].map(x =>
         '<button type="button" data-act="rnVer" data-v="' + x[0] + '" class="' + (ver === x[0] ? 'on' : '') + '">' + x[1] + '<span class="seg-n">' + x[2] + '</span></button>').join('') + '</div>' +
@@ -38594,7 +38608,7 @@ const Rndc = {
           return '<tr class="rn-dia' + (f === hoyISO ? ' rn-hoy' : '') + '"><td colspan="' + (cmp ? 10 : 9) + '">' + esc(Rutas.largo(f)) + (f === hoyISO ? ' · hoy' : '') +
             '<span>' + Rutas.pl(xs.length, 'viaje', 'viajes') + '</span></td></tr>' + xs.map(v => this.fila(v, cmp ? l : null)).join('');
         }).join('') + '</tbody></table></div></div>';
-    return { titulo: 'Remesas y manifiestos', sub: 'RNDC', html: head + kpis + (cmp ? this.compCard(l, todos) : '') + aviso + tool + this.pesosAviso(vs) + tabla,
+    return { titulo: 'Remesas y manifiestos', sub: 'RNDC', html: head + kpis + (cmp ? this.compCard(l, todos) : '') + tool + aviso + this.pesosAviso(vs) + tabla,
       despues: s.pesos ? () => this.pesosDespues() : null };
   },
   /* l: la semana, cuando por ahora solo se compara (sale la columna «Comparado») */
@@ -42244,6 +42258,13 @@ Vistas.rndc = id => Rndc.vista(id);
 Vistas.tab_rndc = u => Rndc.tabFicha(u);
 Object.assign(Acciones, {
   rnSemana(el) { const n = +el.dataset.v; UIState.rndc.semana = n ? Rutas.mas(Rndc.semana(), 7 * n) : null; Router.pintar(true); },
+  /* El calendario de la semana, como el de Viajes (vjCal): con el foco en su casilla, el refresco no pinta mientras está abierto */
+  rnCal() {
+    const i = $('#rnFecha');
+    if (!i) return;
+    i.focus({ preventScroll: true });
+    try { i.showPicker(); } catch (e) { i.click(); }
+  },
   rnVer(el) { UIState.rndc.ver = el.dataset.v; Router.pintar(true); },
   rnVerRutas(el) { UIState.rndc.verRutas = el.dataset.v; Router.pintar(true); },
   rdParte(el) { Rndc.rdIr(el.dataset.v); },
@@ -42379,7 +42400,7 @@ const Viajes = {
       (cruza || d.slice(0, 4) !== hoyISO.slice(0, 4) ? ' de ' + d.slice(0, 4) : '');
   },
   tarjeta(o) {
-    const click = o.act ? ' data-act="' + attr(o.act) + '" data-v="' + attr(o.v) + '"' : '';
+    const click = o.ir ? ' data-ir="' + attr(o.ir) + '"' : o.act ? ' data-act="' + attr(o.act) + '" data-v="' + attr(o.v) + '"' : '';
     return '<div class="vjk' + (click ? ' clickable' : '') + '" style="--k:' + (o.color || 'var(--brand-500)') + '" title="' + attr(o.label + ': ' + o.meta) + '"' + click + '>' +
       '<div class="vjk-1"><span class="vjk-l">' + Icon(o.icono, '', 13) + '<span>' + esc(o.label) + '</span></span><span class="vjk-v"' +
       (o.vcolor ? ' style="color:' + o.vcolor + '"' : '') + '>' + o.valor + '</span></div><div class="vjk-m">' + esc(o.meta) + '</div></div>';
@@ -42801,6 +42822,14 @@ document.addEventListener('change', e => {
   if (!i || i.id !== 'vjFecha' || !/^\d{4}-\d{2}-\d{2}$/.test(i.value)) return;
   const l = Rutas.lunes(i.value);
   UIState.viajes.semana = l === Rutas.lunes(hoyISO) ? null : l;
+  Router.pintar(true);
+});
+/* El día que se escoge en el calendario de Remesas y manifiestos: se va a su semana */
+document.addEventListener('change', e => {
+  const i = e.target;
+  if (!i || i.id !== 'rnFecha' || !/^\d{4}-\d{2}-\d{2}$/.test(i.value)) return;
+  const l = Rutas.lunes(i.value);
+  UIState.rndc.semana = l === Rutas.lunes(hoyISO) ? null : l;
   Router.pintar(true);
 });
 Vistas.logistica = () => Viajes.vista();
