@@ -2919,6 +2919,36 @@ table.tbl tbody tr.rn-dia:hover{background:none}
 .vj-ok{color:var(--ok-700)}
 .vj-falta{color:var(--warn-700)}
 .vj-prog{font-size:11px;color:var(--text-3);margin-top:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* Las tarjetas de Viajes, bajitas y siempre de 54 px (Juan, 20/12/2026: que la semana y los filtros no se muevan; ver Viajes.tarjeta) */
+.vjk-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.vjk{position:relative;height:54px;box-sizing:border-box;padding:8px 12px 0 14px;min-width:0;overflow:hidden;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--sh-1)}
+.vjk::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--k)}
+.vjk.clickable{cursor:pointer;transition:border-color var(--t-fast),box-shadow var(--t-fast)}
+.vjk.clickable:hover{border-color:var(--border-strong);box-shadow:var(--sh-2)}
+.vjk-1{display:flex;align-items:center;gap:8px;height:20px;min-width:0}
+.vjk-l{display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;font-weight:600;color:var(--text-2)}
+.vjk-l svg{flex:0 0 auto;color:var(--k)}
+.vjk-l span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vjk-v{margin-left:auto;font-size:16.5px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vjk-v .vj-u{font-size:11px;margin-left:3px}
+.vjk-m{margin-top:3px;font-size:11.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:1000px){ .vjk-g{grid-template-columns:repeat(2,minmax(0,1fr))} }
+/* La semana, de ancho fijo y con el calendario; «Esta semana» guarda su puesto aunque no se vea */
+.vj-sem-w{position:relative;display:inline-flex}
+.vj-sem{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:344px;height:30px;padding:0 8px;border:0;
+  border-radius:var(--radius-sm);background:none;color:inherit;font:inherit;font-size:13.5px;font-weight:700;white-space:nowrap;cursor:pointer;
+  transition:background var(--t-fast)}
+.vj-sem:hover{background:var(--surface-3)}
+.vj-sem svg{flex:0 0 auto;color:var(--text-3)}
+.vj-cal{position:absolute;left:0;bottom:0;width:100%;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
+.vj-tool .vj-hoy-no{visibility:hidden}
+.vj-tool .seg-n{display:inline-block;min-width:2ch;text-align:center}
+/* Los viajes del Excel de transporte: solo para consultar (ver ViajesExcel) */
+.vj-x-pie{margin-top:14px;font-size:11.5px;color:var(--text-3)}
+.hx-d.vj-x-ancho{grid-column:1/-1}
+.vj-x-raro{color:var(--warn-700);font-weight:600}
+@media (max-width:760px){ .vj-sem{min-width:0} }
 /* «Poner pesos reales» en Remesas y manifiestos: prendido, la columna Peso se ve también en el celular */
 .btn.rn-pon{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--border));background:color-mix(in srgb,var(--accent) 9%,var(--surface))}
 .rn-pesos-av{display:flex;align-items:flex-start;gap:6px;font-size:12px;color:var(--text-3);margin:-4px 0 12px}
@@ -42336,47 +42366,83 @@ const Viajes = {
     return max && kg > max ? 'El peso real, ' + Rutas.miles(kg) + ' kg, pasa los ' + Rutas.miles(max) + ' kg que ' + UI.placaTxt(u) +
       (rem ? (sinR ? ' sin su remolque' : ' con su remolque') : '') + ' puede llevar en el RNDC' : null;
   },
+  /* Las tarjetas de arriba (Juan, 20/12/2026: «mucho más pequeñas y más optimizadas», y que la semana y los filtros no se muevan):
+     siempre del mismo alto, con el título y el número en una línea y el detalle en otra, recortado con «…» si no cabe (entero al pasar
+     el mouse). Antes eran UI.kpi: el detalle largo de «Para revisar» las hacía más altas y corría todo lo de abajo */
+  /* El nombre de la semana en la barra, el de Rutas. Si no cabe en su ancho fijo (más de 44 letras: las de otro año, que llevan el año),
+     con los meses cortos: «Semana del 29 dic. de 2025 al 4 ene. de 2026». Entero, al pasar el mouse */
+  semTxt(l) {
+    const t = 'Semana ' + Rutas.semanaTxt(l);
+    if (t.length <= 44) return t;
+    const d = Rutas.mas(l, 6), cruza = l.slice(0, 4) !== d.slice(0, 4), m = f => Fecha.parse(f).toLocaleDateString('es-CO', { month: 'short' }).replace(/\.$/, '') + '.';
+    return 'Semana del ' + +l.slice(8) + ' ' + m(l) + (cruza ? ' de ' + l.slice(0, 4) : '') + ' al ' + +d.slice(8) + ' ' + m(d) +
+      (cruza || d.slice(0, 4) !== hoyISO.slice(0, 4) ? ' de ' + d.slice(0, 4) : '');
+  },
+  tarjeta(o) {
+    const click = o.act ? ' data-act="' + attr(o.act) + '" data-v="' + attr(o.v) + '"' : '';
+    return '<div class="vjk' + (click ? ' clickable' : '') + '" style="--k:' + (o.color || 'var(--brand-500)') + '" title="' + attr(o.label + ': ' + o.meta) + '"' + click + '>' +
+      '<div class="vjk-1"><span class="vjk-l">' + Icon(o.icono, '', 13) + '<span>' + esc(o.label) + '</span></span><span class="vjk-v"' +
+      (o.vcolor ? ' style="color:' + o.vcolor + '"' : '') + '>' + o.valor + '</span></div><div class="vjk-m">' + esc(o.meta) + '</div></div>';
+  },
   vista() {
     const titulo = 'Viajes', sub = 'Viajes y logística', head = UI.head('Viajes', 'Cada viaje de la semana con sus documentos y su peso real');
     if (Sincro.sinRutas) {
       return { titulo, sub, html: head + '<div class="alert a-warn">' + Icon('warn') + '<div><b>Todavía no se puede:</b> falta correr en Supabase el SQL 029, el de las rutas y los viajes.</div></div>' };
     }
     const s = UIState.viajes, l = this.semana(), todos = this.deSemana(l), rev = new Map(todos.map(v => [v.id, this.revisar(v)]));
+    /* Los viajes de antes de Flota, del Excel de transporte (ver ViajesExcel): solo para consultar, con su ventana */
+    ViajesExcel.pedir();
+    const ex = ViajesExcel.deSemana(l), exTer = ex.filter(x => x.tercero).length;
     const ter = todos.filter(v => this.tercero(v)).length, cuantos = k => todos.filter(v => rev.get(v.id).some(x => x.k === k)).length;
     const nRev = todos.filter(v => rev.get(v.id).length).length, conPeso = todos.filter(v => v.pesoReal != null), kg = conPeso.reduce((n, v) => n + Rutas.kg(v.pesoReal), 0);
     const llevan = todos.filter(v => Rndc.lleva(v)), noLleva = todos.length - llevan.length, conDocs = llevan.filter(v => Rndc.estado(v) === 'ok').length;
     const enHoy = l <= hoyISO && hoyISO <= Rutas.mas(l, 6), np = cuantos('peso'), nr = cuantos('rndc'), nk = cuantos('kilos');
     const FIL = { todos: () => true, propios: v => !this.tercero(v), terceros: v => this.tercero(v), revisar: v => rev.get(v.id).length > 0 };
-    const ver = FIL[s.ver] ? s.ver : 'todos', vs = todos.filter(FIL[ver]);
+    /* Los del Excel son propios o de terceros como dice el Excel, y no tienen nada que revisar */
+    const FILX = { todos: () => true, propios: x => !x.tercero, terceros: x => x.tercero, revisar: () => false };
+    const ver = FIL[s.ver] ? s.ver : 'todos', vs = todos.filter(FIL[ver]), vex = ex.filter(FILX[ver]);
     const resumen = [np ? (np === 1 ? 'falta un peso' : 'faltan ' + np + ' pesos') : '', nr ? nr + ' con el RNDC pendiente' : '',
       nk ? Rutas.pl(nk, 'pasa los kilos máximos', 'pasan los kilos máximos') : ''].filter(Boolean).join(' · ');
-    const kpis = '<div class="grid g4 mb16">' +
-      UI.kpi({ label: 'Viajes', valor: todos.length, icono: 'caja', act: 'vjVer', v: 'todos', meta: Rutas.pl(todos.length - ter, 'propio', 'propios') + ' · ' + Rutas.pl(ter, 'tercero', 'terceros') }) +
-      UI.kpi({ label: 'Peso real', valor: Rutas.miles(kg) + '<small class="vj-u">kg</small>', icono: 'medidor', color: 'var(--ok-500)', meta: conPeso.length + ' de ' + todos.length + ' con peso' }) +
-      UI.kpi({ label: 'Remesa y manifiesto', valor: conDocs + ' de ' + llevan.length, icono: 'file', color: 'var(--info-500)',
+    /* Las tarjetas bajitas (ver tarjeta). En una semana que solo tiene viajes del Excel, las cuentas son las del Excel */
+    const kpis = !todos.length && ex.length ? ViajesExcel.tarjetas(ex) : '<div class="vjk-g">' +
+      this.tarjeta({ label: 'Viajes', valor: todos.length, icono: 'caja', act: 'vjVer', v: 'todos', meta: Rutas.pl(todos.length - ter, 'propio', 'propios') + ' · ' + Rutas.pl(ter, 'tercero', 'terceros') }) +
+      this.tarjeta({ label: 'Peso real', valor: Rutas.miles(kg) + '<small class="vj-u">kg</small>', icono: 'medidor', color: 'var(--ok-500)', meta: conPeso.length + ' de ' + todos.length + ' con peso' }) +
+      this.tarjeta({ label: 'Remesa y manifiesto', valor: conDocs + ' de ' + llevan.length, icono: 'file', color: 'var(--info-500)',
         meta: noLleva ? Rutas.pl(noLleva, 'no lleva', 'no llevan') : 'Todos llevan' }) +
-      UI.kpi({ label: 'Para revisar', valor: nRev, icono: 'warn', color: 'var(--warn-500)', vcolor: nRev ? 'var(--warn-500)' : '', act: 'vjVer', v: 'revisar',
+      this.tarjeta({ label: 'Para revisar', valor: nRev, icono: 'warn', color: 'var(--warn-500)', vcolor: nRev ? 'var(--warn-500)' : '', act: 'vjVer', v: 'revisar',
         meta: resumen ? resumen.charAt(0).toUpperCase() + resumen.slice(1) : 'Nada pendiente' }) + '</div>';
-    const tool = '<div class="toolbar rt-tool"><div class="rt-sem"><button type="button" class="btn btn-sm btn-icon" data-act="vjSemana" data-v="-1" title="Semana anterior" ' +
-        'aria-label="Semana anterior">' + Icon('back', '', 14) + '</button><b>' + esc('Semana ' + Rutas.semanaTxt(l)) + '</b><button type="button" class="btn btn-sm btn-icon" ' +
+    /* La semana, de ancho fijo, con el calendario para ir a cualquier semana (la del día que se escoja). «Esta semana» guarda su puesto
+       aunque no se vea: así las flechas, los filtros y el Excel no se corren de una semana a otra */
+    const tool = '<div class="toolbar rt-tool vj-tool"><div class="rt-sem"><button type="button" class="btn btn-sm btn-icon" data-act="vjSemana" data-v="-1" title="Semana anterior" ' +
+        'aria-label="Semana anterior">' + Icon('back', '', 14) + '</button><span class="vj-sem-w"><button type="button" class="vj-sem" data-act="vjCal" ' +
+        'title="' + attr('Semana ' + Rutas.semanaTxt(l) + ' · Escoger otra semana en el calendario') + '">' + Icon('calendar', '', 13) + '<span>' + esc(this.semTxt(l)) + '</span></button>' +
+        '<input type="date" id="vjFecha" class="vj-cal" value="' + attr(l) + '" tabindex="-1" aria-hidden="true"></span><button type="button" class="btn btn-sm btn-icon" ' +
         'data-act="vjSemana" data-v="1" title="Semana siguiente" aria-label="Semana siguiente">' + Icon('chevR', '', 14) + '</button>' +
-        (enHoy ? '' : '<button type="button" class="btn btn-sm" data-act="vjSemana" data-v="0">Esta semana</button>') + '</div><span class="tb-spacer"></span>' +
-      '<div class="seg">' + [['todos', 'Todos', todos.length], ['propios', 'Propios', todos.length - ter], ['terceros', 'Terceros', ter], ['revisar', 'Para revisar', nRev]].map(x =>
+        '<button type="button" class="btn btn-sm' + (enHoy ? ' vj-hoy-no" tabindex="-1" aria-hidden="true"' : '"') + ' data-act="vjSemana" data-v="0">Esta semana</button></div>' +
+        '<span class="tb-spacer"></span>' +
+      '<div class="seg">' + [['todos', 'Todos', todos.length + ex.length], ['propios', 'Propios', todos.length - ter + ex.length - exTer], ['terceros', 'Terceros', ter + exTer],
+        ['revisar', 'Para revisar', nRev]].map(x =>
         '<button type="button" data-act="vjVer" data-v="' + x[0] + '" class="' + (ver === x[0] ? 'on' : '') + '">' + x[1] + '<span class="seg-n">' + x[2] + '</span></button>').join('') + '</div>' +
-      '<button type="button" class="btn" data-act="vjExcel" title="Los viajes de la semana en Excel, uno por fila"' + (todos.length ? '' : ' disabled') + '>' +
+      '<button type="button" class="btn" data-act="vjExcel" title="Los viajes de la semana en Excel, uno por fila"' + (todos.length || ex.length ? '' : ' disabled') + '>' +
         Icon('download', '', 14) + 'Excel</button></div>';
     /* Del día más reciente al más antiguo, como en Remesas y manifiestos; dentro del día, por la hora */
-    const dias = [...new Set(vs.map(v => v.fecha))].sort().reverse();
-    const tabla = !todos.length ? '<div class="card">' + UI.empty('caja', 'No hay viajes esta semana', 'Los viajes que se programen en Rutas salen aquí con su remesa, su manifiesto y su peso real.') + '</div>'
-      : !vs.length ? '<div class="card">' + (ver === 'revisar' ? UI.empty('check', 'Nada para revisar', 'Esta semana no falta ningún peso ni ningún documento.')
-        : UI.empty('check', 'Nada con ese filtro', 'Escoja «Todos» para ver los viajes de la semana.')) + '</div>'
-      : '<div class="card"><div class="tbl-wrap"><table class="tbl rn-tbl vj-tbl"><thead><tr><th>Camión</th><th class="vj-hc">Conductor</th><th>Ruta · cliente</th><th class="vj-hc">Nº</th>' +
-        '<th class="vj-hc" title="Radicado de la remesa">Rad. remesa</th><th class="vj-hc" title="Radicado del manifiesto">Rad. manifiesto</th><th class="num">Peso real</th></tr></thead><tbody>' +
+    const dias = [...new Set(vs.map(v => v.fecha))].sort().reverse(), vacia = (ic, t, x) => '<div class="card">' + UI.empty(ic, t, x) + '</div>';
+    /* Con la semana vacía, si todavía se buscan los del Excel o si no se pudieron traer */
+    const xe = ViajesExcel.estado, xNota = xe === 'falta' ? ' Los de antes de Flota salen aquí cuando se corra en Supabase el SQL 058.'
+      : xe === 'error' ? ' No se pudieron traer los del Excel de transporte: se vuelve a intentar en un minuto.' : xe !== 'listo' ? ' Buscando también los del Excel de transporte…' : '';
+    const tabla = !todos.length && !ex.length ? vacia('caja', 'No hay viajes esta semana', 'Los viajes que se programen en Rutas salen aquí con su remesa, su manifiesto y su peso real.' + xNota)
+      : !vs.length && !vex.length ? (todos.length ? '' : ViajesExcel.aviso()) + (ver === 'revisar' ? vacia('check', 'Nada para revisar', todos.length
+        ? 'Esta semana no falta ningún peso ni ningún documento.' : 'Los viajes del Excel de transporte son solo para consultar: no tienen nada que revisar.')
+        : vacia('check', 'Nada con ese filtro', 'Escoja «Todos» para ver los viajes de la semana.'))
+      : (vs.length ? '<div class="card"><div class="tbl-wrap"><table class="tbl rn-tbl vj-tbl"><thead><tr><th>Camión</th><th class="vj-hc">Conductor</th><th>Ruta · cliente</th>' +
+        '<th class="vj-hc">Nº</th><th class="vj-hc" title="Radicado de la remesa">Rad. remesa</th><th class="vj-hc" title="Radicado del manifiesto">Rad. manifiesto</th>' +
+        '<th class="num">Peso real</th></tr></thead><tbody>' +
         dias.map(f => {
           const xs = vs.filter(v => v.fecha === f);
           return '<tr class="rn-dia' + (f === hoyISO ? ' rn-hoy' : '') + '"><td colspan="7">' + esc(Rutas.largo(f)) + (f === hoyISO ? ' · hoy' : '') +
             '<span>' + Rutas.pl(xs.length, 'viaje', 'viajes') + '</span></td></tr>' + xs.map(v => this.fila(v, rev.get(v.id))).join('');
-        }).join('') + '</tbody></table></div></div>';
+        }).join('') + '</tbody></table></div></div>' : '') +
+        (vex.length ? ViajesExcel.aviso(vs.length > 0) + ViajesExcel.tabla(vex) : '');
     return { titulo, sub, html: head + kpis + tool + tabla };
   },
   /* Una fila: el clic abre la ventana del viaje de Rutas. rs: lo que hay que revisar */
@@ -42412,15 +42478,19 @@ const Viajes = {
     ['Cliente', 28], ['Nº', 9], ['Radicado de la remesa', 23], ['Radicado del manifiesto', 25], ['Estado del viaje', 20], ['Peso programado (kg)', 22, 'miles'],
     ['Peso real (kg)', 16, 'miles'], ['Para revisar', 70]],
   excel() {
-    const l = this.semana(), vs = this.deSemana(l), C = this.COLS;
-    if (!vs.length) { Toast.show('No hay viajes esta semana.', 'warn'); return; }
+    /* Con los viajes del Excel de transporte de la semana (ver ViajesExcel): en gris, con «Del Excel» y unas columnas más al final */
+    const l = this.semana(), vs = this.deSemana(l), ex = ViajesExcel.deSemana(l), C = ex.length ? this.COLS.concat(ViajesExcel.COLS_MAS) : this.COLS;
+    if (!vs.length && !ex.length) { Toast.show('No hay viajes esta semana.', 'warn'); return; }
+    const mas = ex.length ? ViajesExcel.COLS_MAS.map(() => '') : [];
     const filas = vs.map(v => {
       const u = Q.unidad(v.unidad), r = Rutas.ruta(v.ruta), c = Rutas.conductor(v), lleva = Rndc.lleva(v), d = lleva ? Rndc.doc(v) : null;
       const rad = p => (d && !d.anulada && (d[p] || {}).estado === 'ok' ? d[p].radicado || '' : '');
-      return { v: [v.fecha, Rutas.diaSem(v.fecha), u ? UI.placaTxt(u) : '', u && Q.tercero(u) ? 'Tercero' : 'Propio', c ? c.nombre : '', r ? Rutas.nombre(r) : 'Sin ruta',
+      return { f: v.fecha, v: [v.fecha, Rutas.diaSem(v.fecha), u ? UI.placaTxt(u) : '', u && Q.tercero(u) ? 'Tercero' : 'Propio', c ? c.nombre : '', r ? Rutas.nombre(r) : 'Sin ruta',
         (r && r.tipo) || '', (r && r.cliente) || '', !lleva ? 'No lleva RNDC' : d && d.numero ? d.numero + (d.anulada ? ' (anulada)' : '') : '', rad('remesa'), rad('manifiesto'),
-        (Rutas.ESTADOS[v.estado] || [v.estado])[0], this.progKg(v), v.pesoReal != null ? Rutas.kg(v.pesoReal) : null, this.revisar(v).map(x => x.t).join('; ')] };
-    });
+        (Rutas.ESTADOS[v.estado] || [v.estado])[0], this.progKg(v), v.pesoReal != null ? Rutas.kg(v.pesoReal) : null, this.revisar(v).map(x => x.t).join('; ')].concat(mas) };
+    })
+      /* En su día; dentro del día, primero los de Rutas (sort no cambia el orden de los iguales) */
+      .concat(ex.map(x => ({ f: x.fecha, v: ViajesExcel.filaExcel(x), gris: true }))).sort((a, b) => a.f.localeCompare(b.f));
     /* El total, debajo de una fila vacía y por fuera del filtro: suma solo lo que se ve (si se filtra, lo filtrado) */
     const fin = filas.length + 1, ip = C.findIndex(x => x[0] === 'Peso programado (kg)'), ir = C.findIndex(x => x[0] === 'Peso real (kg)');
     const hoja = ExcelMant.tabla('Viajes', C, filas, { activa: true, filtroHasta: fin });
@@ -42428,15 +42498,173 @@ const Viajes = {
       : j === ip || j === ir ? { v: { fx: 'SUBTOTAL(9,' + Xlsx.col(j) + '2:' + Xlsx.col(j) + fin + ')' }, e: { fuente: 'cab', borde: 'arriba', f: 'miles' } } : { v: '', e: { borde: 'arriba' } }));
     const ahora = new Date(), hh = String(ahora.getHours()).padStart(2, '0') + ':' + String(ahora.getMinutes()).padStart(2, '0');
     const leer = [['Viajes de la semana · SINUGRAVAS', 'titulo'], [''], ['Descargado de Flota el ' + Fecha.num(hoyISO) + ' a las ' + hh + '. Semana ' + Rutas.semanaTxt(l) + '.'],
-      ['Trae ' + Rutas.pl(vs.length, 'viaje', 'viajes') + ': los de Rutas, menos los «No se hizo».'], [''], ['Lo que hay que saber', 'cab'],
+      [vs.length && ex.length ? 'Trae ' + Rutas.pl(vs.length + ex.length, 'viaje', 'viajes') + ': ' + vs.length + ' de Rutas (menos los «No se hizo») y ' + ex.length +
+        ' del Excel de transporte, en gris.' : ex.length ? 'Trae ' + Rutas.pl(ex.length, 'viaje', 'viajes') + ' del Excel de transporte: son de antes de Flota.'
+        : 'Trae ' + Rutas.pl(vs.length, 'viaje', 'viajes') + ': los de Rutas, menos los «No se hizo».'], [''], ['Lo que hay que saber', 'cab'],
       ['El peso real es el de la báscula, en kilos: el mismo de Rutas y de Remesas y manifiestos. Lo programado también va en kilos, para compararlo.'],
       ['Nº es el consecutivo de la remesa y del manifiesto. Los radicados salen cuando el RNDC los recibió.'],
       ['Para revisar: falta el peso real (en los hechos o de un día que ya pasó); falta la remesa o el manifiesto (de un viaje que ya salió o de un día que ya pasó), el RNDC los rechazó o quedaron anulados; o el peso real pasa los kilos máximos del camión que están en «Datos del RNDC» → «Alertas».'],
+      ...(ex.length ? [['Los de estado «Del Excel» vienen del Excel de transporte (hoja CONTROL TRANSPORTE), con el texto como estaba escrito: son de antes de Flota ' +
+        'y solo se consultan. Sus kilos van en «Peso real (kg)». El Excel no trae lo programado ni el radicado del manifiesto; sí trae las columnas del final.']] : []),
       ['El total, al final de la hoja Viajes, suma solo las filas que se ven: si filtra, suma lo filtrado.'],
       ['Es una foto del momento: lo que se corrija aquí no vuelve a Flota. Las correcciones se hacen en Flota.']];
     const corto = f => Fecha.num(f).replace(/\//g, '-'), nombre = 'semana del ' + corto(l) + ' al ' + corto(Rutas.mas(l, 6)), archivo = 'Viajes SINUGRAVAS - ' + nombre + '.xlsx';
     Xlsx.bajar(Xlsx.armar([{ nombre: 'Cómo leer', anchos: [150], sinRejilla: true, filas: leer.map(x => [{ v: x[0], e: { fuente: x[1] || '' } }]) }, hoja], 'Viajes SINUGRAVAS · ' + nombre), archivo);
-    Toast.show('Excel descargado: <b>' + esc(archivo) + '</b>, con ' + esc(Rutas.pl(vs.length, 'viaje', 'viajes')) + '.');
+    Toast.show('Excel descargado: <b>' + esc(archivo) + '</b>, con ' + esc(Rutas.pl(vs.length + ex.length, 'viaje', 'viajes')) + '.');
+  }
+};
+
+/* Los viajes de antes de Flota (Juan, 20/12/2026: «lo que hoy se hace en Excel, que es que se puede consultar los viajes que se tuvieron
+   hace varios meses, me lo siga permitiendo hacer este módulo»): la hoja CONTROL TRANSPORTE del Excel de transporte, hasta el
+   08/11/2026, en flota.viajes_excel (SQL 058), un viaje por fila y con el texto como estaba escrito. Rutas empezó el 09/11/2026.
+   Solo se consultan, en Viajes, semana por semana y con su ventana: no pasan a Rutas ni a Remesas y manifiestos, y no se pueden mandar
+   al RNDC. Se traen una vez, la primera vez que se abre Viajes (como Historico). La plata del Excel (tarifas, anticipos, facturas,
+   viáticos) no vino: va después, con el tarifario. Quedan listos para las estadísticas (por mes, camión, cliente, ruta y carga) */
+const ViajesExcel = {
+  lista: [],
+  estado: 'nada',
+  _trayendo: null,
+  porId: new Map(),
+  porSemana: new Map(),
+  hasta: '',
+  async leer() {
+    const todas = [];
+    for (let desde = 0; ; desde += 1000) {
+      const lote = await Nube.pedir('viajes_excel?select=*&order=fecha.asc,fila.asc&limit=1000&offset=' + desde);
+      todas.push.apply(todas, lote || []);
+      if (!lote || lote.length < 1000) return todas;
+    }
+  },
+  /* La primera vez que hace falta; cuando llega (o si falla), se pinta otra vez Viajes */
+  pedir() {
+    if (this._trayendo || this.estado !== 'nada' || !Datos.unidades.length) return;
+    this.estado = 'trayendo';
+    this._trayendo = this.leer()
+      .then(l => { this.armar(l); this.estado = 'listo'; }, e => {
+        this.estado = e && (e.status === 404 || /PGRST205|42P01/.test(e.codigo || '')) ? 'falta' : 'error';
+        if (this.estado === 'error') {
+          console.warn('Viajes del Excel:', e);
+          /* Si fue la conexión, se vuelve a intentar en un minuto */
+          setTimeout(() => { if (this.estado === 'error') { this.estado = 'nada'; this.pedir(); } }, 60000);
+        }
+      })
+      .finally(() => { this._trayendo = null; if (Router.actual().vista === 'logistica') Router.pintar(true); });
+  },
+  /* Cada viaje con su vehículo de Flota (por la placa), su conductor de Flota (por el nombre, sin tildes) y su semana */
+  armar(l) {
+    const k = x => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), nm = x => sinTildes(x).replace(/\s+/g, ' ').trim();
+    const us = new Map(), cs = new Map();
+    Datos.unidades.forEach(u => { if (u.placa && !us.has(k(u.placa))) us.set(k(u.placa), u.id); });
+    (Datos.conductores || []).forEach(c => { if (c.nombre && !cs.has(nm(c.nombre))) cs.set(nm(c.nombre), c.id); });
+    this.lista = l.map(x => Object.assign({}, x, { kilos: x.kilos == null || x.kilos === '' ? null : +x.kilos, unidad: us.get(k(x.placa)) || null,
+      conductorId: x.conductor ? cs.get(nm(x.conductor)) || null : null }));
+    this.porId = new Map(this.lista.map(x => [x.id, x]));
+    this.porSemana = new Map();
+    this.lista.forEach(x => { const s = Rutas.lunes(x.fecha); if (!this.porSemana.has(s)) this.porSemana.set(s, []); this.porSemana.get(s).push(x); });
+    this.hasta = this.lista.reduce((m, x) => (x.fecha > m ? x.fecha : m), '');
+  },
+  /* Los de la semana (su lunes), por el día y, en el día, como venían en el Excel */
+  deSemana(l) { return (this.porSemana.get(l) || []).slice().sort((a, b) => a.fecha.localeCompare(b.fecha) || a.fila - b.fila); },
+  /* El texto del Excel, que viene en mayúsculas, como se lee: «FCA NVA LUCIA» → «Fca Nva Lucia». Se quedan en mayúsculas las siglas
+     (sin vocales, con puntos o con números: JDPR, C.I., S.A.S.); en minúscula, «de», «del», «y»… y el artículo después de «de»
+     («Juan de la Cruz», pero «Ext. El Gran Sinú»). En el Excel que se descarga va como estaba escrito */
+  bonito(s) {
+    const MEN = new Set(['de', 'del', 'y', 'al', 'en', 'por', 'con']), ART = new Set(['la', 'las', 'los', 'el']), SIG = new Set(['SAS', 'SA', 'CI', 'ZF', 'PN', 'JDPR', 'UT', 'EU', 'ESP']);
+    const ws = String(s || '').trim().split(/\s+/).filter(Boolean);
+    return ws.map((w, i) => {
+      const lw = w.toLowerCase(), up = w.toUpperCase(), le = up.replace(/[^A-ZÁÉÍÓÚÑÜ]/g, '');
+      if (i && (MEN.has(lw) || (ART.has(lw) && ws[i - 1].toLowerCase() === 'de'))) return lw;
+      if (SIG.has(le) || /\d/.test(w) || /^([A-ZÁÉÍÓÚÑ]\.)+[A-ZÁÉÍÓÚÑ]?\.?$/i.test(w) || (le.length > 1 && !/[AEIOUÁÉÍÓÚ]/.test(le))) return up;
+      return lw.replace(/(^|[-\/(.])([a-záéíóúñü])/g, (m, a, b) => a + b.toUpperCase());
+    }).join(' ');
+  },
+  /* El tipo de viaje de Flota que se parece a la carga del Excel (por la primera palabra; «abono» es fertilizante), para su color o
+     su imagen (Rutas.punto); si ninguno se parece, el punto gris */
+  tipo(c) {
+    const p = s => sinTildes(s).split(/[^a-z0-9]+/).filter(Boolean)[0] || '', w = p(c), k = w === 'abono' ? 'fertilizante' : w;
+    return k ? Rutas.tipos().find(x => p(x) === k) || '' : '';
+  },
+  /* El conductor: el de Flota si el nombre es el mismo; si no, como venía en el Excel */
+  conductor(x) { const c = x.conductorId && Q.conductor(x.conductorId); return c ? c.nombre : this.bonito(x.conductor); },
+  diaMes(f) { return Fecha.parse(f).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' }) + (f.slice(0, 4) !== hoyISO.slice(0, 4) ? ' de ' + f.slice(0, 4) : ''); },
+  /* Las tarjetas de una semana que solo tiene viajes del Excel */
+  tarjetas(ex) {
+    const ter = ex.filter(x => x.tercero).length, ck = ex.filter(x => x.kilos != null), kg = ck.reduce((t, x) => t + x.kilos, 0), cr = ex.filter(x => x.radicado_remesa).length;
+    return '<div class="vjk-g">' +
+      Viajes.tarjeta({ label: 'Viajes', valor: ex.length, icono: 'caja', act: 'vjVer', v: 'todos', meta: Rutas.pl(ex.length - ter, 'propio', 'propios') + ' · ' + Rutas.pl(ter, 'tercero', 'terceros') }) +
+      Viajes.tarjeta({ label: 'Kilos', valor: Rutas.miles(kg) + '<small class="vj-u">kg</small>', icono: 'medidor', color: 'var(--ok-500)',
+        meta: ck.length === ex.length ? (ex.length === 1 ? 'Del Excel, con sus kilos' : 'Del Excel, los ' + ex.length + ' con kilos') : 'Del Excel: ' + ck.length + ' de ' + ex.length + ' con kilos' }) +
+      Viajes.tarjeta({ label: 'Remesa y manifiesto', valor: cr + ' de ' + ex.length, icono: 'file', color: 'var(--info-500)',
+        meta: cr === ex.length ? 'Todos con remesa en el Excel' : Rutas.pl(ex.length - cr, 'sin remesa en el Excel', 'sin remesa en el Excel') }) +
+      Viajes.tarjeta({ label: 'Para revisar', valor: '—', icono: 'warn', color: 'var(--warn-500)', meta: 'Del Excel: solo para consultar' }) + '</div>';
+  },
+  aviso(mixta) {
+    return '<div class="alert a-info mb12' + (mixta ? ' mt16' : '') + '">' + Icon('file') + '<div><b>Del Excel de transporte, solo para consultar.</b> Son los viajes de antes de Flota' +
+      (this.hasta ? ' (hasta el ' + esc(this.diaMes(this.hasta)) + ')' : '') + '. No pasan a Remesas y manifiestos ni a Rutas, y no se pueden mandar al RNDC.</div></div>';
+  },
+  /* La tabla, con las mismas columnas de Viajes; en la última, los kilos del Excel */
+  tabla(vex) {
+    const dias = [...new Set(vex.map(x => x.fecha))].sort().reverse();
+    return '<div class="card"><div class="tbl-wrap"><table class="tbl rn-tbl vj-tbl vj-xtbl"><thead><tr><th>Camión</th><th class="vj-hc">Conductor</th><th>Ruta · cliente</th>' +
+      '<th class="vj-hc">Nº</th><th class="vj-hc" title="Radicado de la remesa">Rad. remesa</th><th class="vj-hc" title="Radicado del manifiesto">Rad. manifiesto</th>' +
+      '<th class="num">Kilos</th></tr></thead><tbody>' + dias.map(f => {
+        const ys = vex.filter(x => x.fecha === f);
+        return '<tr class="rn-dia"><td colspan="7">' + esc(Rutas.largo(f)) + '<span>' + Rutas.pl(ys.length, 'viaje', 'viajes') + '</span></td></tr>' + ys.map(x => this.fila(x)).join('');
+      }).join('') + '</tbody></table></div></div>';
+  },
+  /* Una fila: el clic abre su ventana (ver) */
+  fila(x) {
+    const u = x.unidad && Q.unidad(x.unidad), cn = this.conductor(x), tr = this.bonito(x.transportador), raro = x.kilos != null && x.kilos < 1000;
+    const num = x.remesa != null ? esc(String(x.remesa)) : '<span class="txt-3">—</span>', ruta = [x.origen, x.destino].map(z => this.bonito(z)).filter(Boolean).join(' → ');
+    const sub = [this.bonito(x.carga), this.bonito(x.cliente)].filter(Boolean).join(' · ');
+    return '<tr class="row-click vj-x" data-act="vjExcelVer" data-v="' + attr(x.id) + '">' +
+      '<td><div class="rn-cam"><div>' + (u ? UI.placa(u) : '<span class="placa" title="Placa">' + esc(x.placa) + '</span>') +
+        (x.tercero ? '<span class="pill p-ter" title="' + attr(tr ? 'Tercero: ' + tr : 'Tercero') + '">' + Icon('briefcase', '', 11) + 'Tercero</span>' : '') + '</div>' +
+        (x.tercero && tr ? '<small>' + esc(tr) + '</small>' : '') + '</div></td>' +
+      '<td class="vj-hc">' + (cn ? esc(Rutas.cortoNombre(cn)) : '<span class="txt-3">Sin conductor</span>') + '</td>' +
+      '<td><div class="rn-ruta">' + Rutas.punto(this.tipo(x.carga)) + '<span>' + esc(ruta || 'Sin origen ni destino') + '</span></div>' +
+        (sub ? '<div class="rn-sub">' + esc(sub) + '</div>' : '') +
+        '<div class="vj-docs-m"><span>Nº ' + num + '</span><span>' + (x.radicado_remesa ? 'Remesa <b class="vj-ok">✓</b>' : 'Sin remesa en el Excel') + '</span></div></td>' +
+      '<td class="rn-num vj-hc">' + num + '</td>' +
+      '<td class="vj-hc">' + (x.radicado_remesa ? '<span class="vj-rad">' + esc(x.radicado_remesa) + '</span>' : '<span class="txt-3">Sin remesa en el Excel</span>') + '</td>' +
+      '<td class="vj-hc"><span class="txt-3" title="El Excel no trae el radicado del manifiesto">—</span></td>' +
+      '<td class="num">' + (x.kilos == null ? '<span class="txt-3">—</span>' : '<span class="vj-peso' + (raro ? ' vj-falta" title="Así viene en el Excel">' + Icon('warn', '', 12) : '">') +
+        Rutas.miles(x.kilos) + '</span>') + '</td></tr>';
+  },
+  /* La ventana de un viaje del Excel: todo lo que trae, solo para leer */
+  ver(id) {
+    const x = this.porId.get(id);
+    if (!x) { Toast.show('Ese viaje del Excel ya no está.', 'warn'); return; }
+    const u = x.unidad && Q.unidad(x.unidad), b = z => esc(this.bonito(z));
+    const dato = (l, v, cls) => (v ? '<div class="hx-d' + (cls ? ' ' + cls : '') + '"><span>' + l + '</span><b>' + v + '</b></div>' : '');
+    const raroK = x.kilos != null && x.kilos < 1000, raroC = Boolean(x.cumplido && x.cumplido < x.fecha);
+    Modal.abrir({
+      titulo: (x.placa || (u ? UI.placaTxt(u) : 'Sin placa')) + ' · ' + Fecha.larga(x.fecha), sinFoco: true,
+      sub: esc('Viaje del Excel de transporte · fila ' + x.fila),
+      cuerpo: '<div class="alert a-info mb16">' + Icon('file') + '<div><b>Copiado del Excel de transporte</b>, hoja «CONTROL TRANSPORTE», como estaba escrito. Es de antes ' +
+          'de Flota y solo se consulta: no está en Rutas ni en Remesas y manifiestos, y no se puede mandar al RNDC.</div></div>' +
+        '<div class="hx-ds">' + dato('Fecha de cargue', esc(Fecha.larga(x.fecha))) + dato('Placa', esc((x.placa || '') + ' · ' + (x.tercero ? 'Tercero' : 'Propio'))) +
+          dato('Transportador', b(x.transportador)) + dato('Conductor', b(x.conductor)) + dato('Cliente', b(x.cliente)) + dato('Carga', b(x.carga)) +
+          dato('Origen', b(x.origen)) + dato('Destino', b(x.destino)) +
+          dato('Kilos', x.kilos != null ? esc(Rutas.miles(x.kilos) + ' kg') + (raroK ? ' <span class="vj-x-raro">· así viene en el Excel</span>' : '') : '') +
+          dato('Nº de remesa', x.remesa != null ? esc(String(x.remesa)) : '<span class="txt-3">Sin remesa en el Excel</span>') +
+          dato('Nº de manifiesto', x.manifiesto != null ? esc(String(x.manifiesto)) : '') + dato('Radicado de la remesa', esc(x.radicado_remesa || '')) +
+          dato('Fecha de cumplido', x.cumplido ? esc(Fecha.larga(x.cumplido)) + (raroC ? ' <span class="vj-x-raro">· antes del cargue: así viene en el Excel</span>' : '') : '') +
+          dato('Remisión', esc(x.remision || '')) + dato('Nº de tiquete', esc(x.tiquete || '')) + dato('Nº de OC', esc(x.oc || '')) +
+          dato('Observación', esc(x.observacion || ''), 'vj-x-ancho') + '</div>' +
+        '<div class="vj-x-pie">Fila ' + x.fila + ' del Excel · ' + esc(x.id) + '</div>',
+      pie: '<button class="btn btn-primary" data-act="cerrarModal">Cerrar</button>'
+    });
+  },
+  /* Las columnas que se agregan al Excel de la semana cuando trae viajes del Excel de transporte */
+  COLS_MAS: [['Transportador', 30], ['Remisión', 16], ['Nº de tiquete', 15], ['Nº de OC', 11], ['Fecha de cumplido', 18, 'fecha'], ['Observación', 50]],
+  /* Una fila para el Excel de la semana, con el texto como venía, en las columnas de Viajes (ver Viajes.COLS) y las de COLS_MAS */
+  filaExcel(x) {
+    const u = x.unidad && Q.unidad(x.unidad);
+    return [x.fecha, Rutas.diaSem(x.fecha), x.placa || (u ? UI.placaTxt(u) : ''), x.tercero ? 'Tercero' : 'Propio', x.conductor || '',
+      [x.origen, x.destino].filter(Boolean).join(' → '), x.carga || '', x.cliente || '',
+      x.remesa != null ? String(x.remesa) + (x.manifiesto != null && x.manifiesto !== x.remesa ? ' (manifiesto ' + x.manifiesto + ')' : '') : '',
+      x.radicado_remesa || '', '', 'Del Excel', null, x.kilos, '', x.transportador || '', x.remision || '', x.tiquete || '', x.oc || '', x.cumplido || '', x.observacion || ''];
   }
 };
 
@@ -42555,10 +42783,26 @@ Object.assign(Acciones, {
   rnPesoAqui() {},
   vjSemana(el) { const n = +el.dataset.v; UIState.viajes.semana = n ? Rutas.mas(Viajes.semana(), 7 * n) : null; Router.pintar(true); },
   vjVer(el) { UIState.viajes.ver = el.dataset.v; Router.pintar(true); },
-  vjExcel() { Viajes.excel(); }
+  vjExcel() { Viajes.excel(); },
+  /* El calendario de la semana, el del navegador. Con el foco en su casilla, el refresco no pinta mientras está abierto (Sincro.seguro) */
+  vjCal() {
+    const i = $('#vjFecha');
+    if (!i) return;
+    i.focus({ preventScroll: true });
+    try { i.showPicker(); } catch (e) { i.click(); }
+  },
+  vjExcelVer(el) { ViajesExcel.ver(el.dataset.v); }
 });
 /* La semana que se ve (su lunes; null es la de hoy) y el filtro */
 UIState.viajes = { semana: null, ver: 'todos' };
+/* El día que se escoge en el calendario de Viajes: se va a su semana */
+document.addEventListener('change', e => {
+  const i = e.target;
+  if (!i || i.id !== 'vjFecha' || !/^\d{4}-\d{2}-\d{2}$/.test(i.value)) return;
+  const l = Rutas.lunes(i.value);
+  UIState.viajes.semana = l === Rutas.lunes(hoyISO) ? null : l;
+  Router.pintar(true);
+});
 Vistas.logistica = () => Viajes.vista();
 Vistas.tab_venc = u => Venc.tabFicha(u);
 /* El número rojo del menú: lo que avisa */
