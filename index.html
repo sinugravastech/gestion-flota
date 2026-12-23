@@ -2743,11 +2743,24 @@ html[data-theme="dark"] .lh-f.lh-raro .lh-v{color:var(--warn-500)}
 .rt-v .rt-pap svg{color:var(--violet-500)}
 .rt-v .rt-pap[data-act]{cursor:pointer}
 .rt-v .rt-pap[data-act]:hover i{text-decoration:underline}
+/* Cuándo quedó hecho (Juan, 23/12/2026: «cuando yo coloque el estado hecho, que también salga en la ficha»), con el chulito verde */
+.rt-v .rt-hec svg{color:var(--ok-500)}
 /* El botoncito de la entrega de papeles (Juan, 22/12/2026: «un botoncito especial solo para la entrega de papeles… darle clic sin tener
    que abrir la ficha»): la hoja morada, punteada, arriba a la derecha, en las fichas que todavía no tienen papeles */
 .rt-v .rt-pb,.rt-ley .rt-pb{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:17px;height:17px;border-radius:4px;border:1px dashed color-mix(in srgb,var(--violet-500) 60%,transparent);color:var(--violet-500)}
 .rt-v .rt-pb{margin-left:auto;cursor:pointer}
 .rt-v .rt-ei~.rt-pb{margin-left:0}
+/* La nota del viaje (Juan, 23/12/2026): el iconito de exclamación, a la derecha antes del estado; al pasar el cursor, la burbujita */
+.rt-v .rt-nt{margin-left:auto;color:var(--accent);cursor:help}
+.rt-v .rt-nt~.rt-ei,.rt-v .rt-nt~.rt-pb{margin-left:0}
+.rt-ley .rt-ley-nt svg{color:var(--accent)}
+.rt-nota-b{position:fixed;left:0;top:0;z-index:3000;max-width:260px;padding:7px 10px 8px;border-radius:8px;background:var(--surface);color:var(--text);
+  border:1px solid var(--border);box-shadow:0 8px 24px rgba(15,23,42,.16);font-size:12.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;
+  pointer-events:none;opacity:0;visibility:hidden;transform:translateY(3px);transition:opacity .12s,transform .12s,visibility .12s}
+.rt-nota-b.abajo{transform:translateY(-3px)}
+.rt-nota-b.on{opacity:1;visibility:visible;transform:none}
+.rt-nota-b b{display:block;margin-bottom:2px;font-size:10.5px;font-weight:650;letter-spacing:.03em;text-transform:uppercase;color:var(--text-3)}
+html[data-theme="dark"] .rt-nota-b{box-shadow:0 8px 24px rgba(0,0,0,.45)}
 .rt-v .rt-pb:hover,.rt-v .rt-pb:focus-visible{border-style:solid;background:color-mix(in srgb,var(--violet-500) 14%,transparent)}
 .rt-v .rt-pb:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .modal.rt-pap-m{max-width:420px}
@@ -2792,6 +2805,7 @@ html.arrastrando .toasts{pointer-events:none}
 .rt-ley-sep{width:1px;height:14px;background:var(--border)}
 .rt-ley .rt-ley-sal svg{color:var(--warn-500)}
 .rt-ley .rt-ley-pap svg{color:var(--violet-500)}
+.rt-ley .rt-ley-hec svg{color:var(--ok-500)}
 .rt-tool .rt-sem{display:flex;align-items:center;gap:8px}
 .rt-sem b{font-size:13.5px;padding:0 4px}
 /* Remesas y manifiestos (RNDC): la lista de la semana, como Rutas, y la ventana de cada viaje */
@@ -3305,6 +3319,8 @@ html[data-theme="dark"] .rt-real{color:var(--ok-500)}
 #rtE button{border:1px solid var(--border-strong);border-radius:var(--radius-sm);justify-content:center;padding:4px 6px;height:auto;min-height:31px;
   white-space:normal;line-height:1.2;text-align:center}
 #rtE button.on{border-color:var(--accent)}
+/* «Papeles listos», solo en los tipos con papeles (Juan, 23/12/2026): .seg button pone display y le ganaba a hidden */
+#rtE button[hidden]{display:none}
 @media (max-width:600px){#rtE{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}}
 .rt-fija #rtE button:disabled{cursor:not-allowed}
 .rt-fija #rtE button:disabled:not(.on){color:var(--text-3)}
@@ -5024,6 +5040,7 @@ const Icon = (() => {
     check: '<path d="M20 6L9 17l-5-5"/>',
     warn: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/>',
     info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+    aviso: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
     trash: '<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
     edit: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>',
     lapiz: '<path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>',
@@ -22370,8 +22387,11 @@ Object.assign(Vistas, {
       /* Si sus viajes llevan los racimos, junto al peso en báscula (Juan, 10/11/2026); sin marcar nada, los que dicen fruta o racimo */
       const rac = !conEstilo ? '' : '<label class="cat-rac" title="' + (puede ? 'Marcado: sus viajes llevan el número de racimos, junto al peso en báscula'
           : 'Si sus viajes llevan los racimos') + '"><input type="checkbox" data-tipo-rac="' + i + '"' + (Rutas.racimos(v) ? ' checked' : '') + (puede ? '' : ' disabled') + '>Racimos</label>';
+      /* Si sus viajes pasan por «Papeles listos» (Juan, 23/12/2026: aceite y almendra, no fruta); sin marcar nada, los que dicen aceite o almendra */
+      const pap = !conEstilo ? '' : '<label class="cat-rac" title="' + (puede ? 'Marcado: sus viajes pasan por «Papeles listos», con la hoja para anotar la entrega de papeles'
+          : 'Si sus viajes pasan por «Papeles listos»') + '"><input type="checkbox" data-tipo-pap="' + i + '"' + (Rutas.papelesTipo(v) ? ' checked' : '') + (puede ? '' : ' disabled') + '>Papeles</label>';
       return '<div class="cat-op' + (conEstilo ? ' cat-tipo' : '') + (l.per ? ' cat-per' : '') + '" data-k="' + attr(Catalogo.clave(v)) + '">' + estilo + '<div class="cat-v"><b>' + esc(v) + '</b><span>' +
-        (n ? Catalogo.usosTxt(l, n, v) : 'Sin uso') + '</span></div>' + rac + color + Venc.catExtras(l, v, i, puede) + Periodicos.catExtras(l, v, i, puede) +
+        (n ? Catalogo.usosTxt(l, n, v) : 'Sin uso') + '</span></div>' + rac + pap + color + Venc.catExtras(l, v, i, puede) + Periodicos.catExtras(l, v, i, puede) +
         (puede ? '<div class="cat-acc">' + (img ? btn('catTipoSinImg', 'x', 'Quitar la imagen', i) : '') +
           (propio ? btn('catTipoColorBase', 'refresh', 'Volver al color de siempre', i) : '') + btn('catSubir', 'arriba', 'Subir', i, i ? '' : ' disabled') + btn('catBajar', 'abajo', 'Bajar', i, i < items.length - 1 ? '' : ' disabled') +
           btn('catRenombrar', 'lapiz', 'Cambiar el nombre', i) + btn('catQuitar', 'trash', 'Quitar', i, items.length > 1 || l.ubic ? '' : ' disabled') + '</div>' : '') + '</div>';
@@ -22387,7 +22407,7 @@ Object.assign(Vistas, {
             'Las entradas con su componente se sugieren para relacionarlas. «Cada 2 semanas» o «cada 3 meses» cuentan por bloques de ese tamaño.'
             : puede && l.venc === 'el' ? 'Cuánto dura cada elemento pone la fecha hasta al registrarlo o renovarlo. Con «Solo algunos», no todos los vehículos ' +
             'lo llevan y no sale como faltante. Con «Varios», un vehículo o un remolque puede llevar más de uno, como el extintor. En «Remolques», si también va en ellos.' : puede && conEstilo ? 'La imagen y el color de cada tipo salen en sus fichas de Rutas. Haga clic en el cuadro o arrastre una imagen encima: se recorta y se achica sola. ' +
-            'Con «Racimos» marcado, sus viajes llevan el número de racimos junto al peso en báscula.'
+            'Con «Racimos» marcado, sus viajes llevan el número de racimos junto al peso en báscula. Con «Papeles», pasan por «Papeles listos».'
             : puede && l.aps ? 'La unidad nueva queda en el apartado que se escoja al crearla; en «Editar», se puede pasar a otro que funcione igual. Solo se quita un apartado sin unidades.'
             : puede && l.ubic ? 'Cambiar un nombre aquí lo cambia también en las unidades que lo tienen; quitarlo de la lista no se lo quita a ellas.'
             : puede ? 'Lo que agregue aquí sale enseguida en las listas desplegables, en todos los equipos.'
@@ -22417,6 +22437,11 @@ Object.assign(Vistas, {
           const v = Catalogo.estiloTipo(+c.dataset.tipoRac, { racimos: c.checked ? 'si' : 'no' });
           if (v) Toast.show(c.checked ? 'Listo: los viajes de <b>' + esc(v) + '</b> llevan los racimos, junto al peso en báscula.'
             : 'Los viajes de <b>' + esc(v) + '</b> ya no llevan los racimos.');
+        }));
+        $$('[data-tipo-pap]').forEach(c => c.addEventListener('change', () => {
+          const v = Catalogo.estiloTipo(+c.dataset.tipoPap, { papeles: c.checked ? 'si' : 'no' });
+          if (v) Toast.show(c.checked ? 'Listo: los viajes de <b>' + esc(v) + '</b> pasan por «Papeles listos».'
+            : 'Los viajes de <b>' + esc(v) + '</b> ya no pasan por «Papeles listos».');
         }));
         /* Cuánto dura cada elemento con vencimiento y si lo llevan solo algunos */
         Venc.catBind();
@@ -29060,6 +29085,10 @@ h1 { font-size: 20px; letter-spacing: -.02em; line-height: 1.2; }
     return '<i class="pto" style="--c:' + c + '"></i>';
   };
   const conRacimos = t => { const e = estilo(t).racimos; return e ? e === 'si' : /frut|racim/i.test(t || ''); };
+  /* «Papeles listos» solo en los tipos con papeles (Juan, 23/12/2026: aceite y almendra, no fruta), como Rutas.papelesTipo; si el viaje
+     ya está ahí o ya los tiene, se ve igual */
+  const conPapeles = v => v.estado === 'papeles' || Boolean((v.tiempos || {}).papeles) ||
+    (e => (e ? e === 'si' : /aceite|almendra/i.test(v.tipo || '')))(estilo(v.tipo).papeles);
 
   let CED = Local.leer('conductor.cedula', '');
   let D = Local.leer('conductor.datos', null);
@@ -29401,7 +29430,7 @@ h1 { font-size: 20px; letter-spacing: -.02em; line-height: 1.2; }
   }
   function tarjeta(v) {
     const sig = siguiente(v), i = ORDEN.indexOf(v.estado);
-    let h = '<div class="vj">' + cabeza(v) + '<div class="paso">' + ORDEN.slice(1).map((k, j) => '<i class="' + (j < i ? 'on' : '') + '"></i>').join('') + '</div>' +
+    let h = '<div class="vj">' + cabeza(v) + '<div class="paso">' + ORDEN.slice(1).filter(k => k !== 'papeles' || conPapeles(v)).map(k => '<i class="' + (ORDEN.indexOf(k) <= i ? 'on' : '') + '"></i>').join('') + '</div>' +
       '<p class="est">' + estadoTxt(v) + (v.placa && v.placa !== PLACA ? ' · <span class="placa peq">' + esc(placaTxt(v.placa)) + '</span>' : '') + '</p>';
     if (futuro(v)) h += '<div class="bloq">' + ic('candado', 18) + '<div><b>Se puede marcar desde ' + esc(desdeTxt(v.fecha)) + '</b>' +
       'Los viajes de los próximos días se ven aquí, pero se marcan el día del viaje.</div></div>';
@@ -29530,7 +29559,7 @@ h1 { font-size: 20px; letter-spacing: -.02em; line-height: 1.2; }
     const v = viaje(vid), i = v ? ORDEN.indexOf(v.estado) : -1;
     if (!v || bloqueado(v)) return;
     hoja('<h3>Otro estado</h3><p class="sub">Si se le pasó marcar uno, toque en el que va ahora. Los que salte quedan sin hora.</p>' +
-      ORDEN.slice(i + 1).filter(k => k !== siguiente(v)).map(k => '<button type="button" class="op" data-act="marcar" data-v="' + esc(vid) + '" data-k="' + k + '">' + ic(BOT[k][2], 20) + '<span><b>' + BOT[k][0] + '</b><span>' +
+      ORDEN.slice(i + 1).filter(k => k !== siguiente(v) && (k !== 'papeles' || conPapeles(v))).map(k => '<button type="button" class="op" data-act="marcar" data-v="' + esc(vid) + '" data-k="' + k + '">' + ic(BOT[k][2], 20) + '<span><b>' + BOT[k][0] + '</b><span>' +
         NOMBRE[k] + '</span></span></button>').join('') + '<button type="button" class="btn-t" data-act="cerrar">Cancelar</button>');
   }
   function hojaViaje(vid) {
@@ -33434,6 +33463,18 @@ const Rutas = {
      tipos de operación marcados en Catálogo; si no se ha marcado nada, los que dicen fruta o racimo */
   racimos(tipo) { const e = this.estilo(tipo).racimos; return e ? e === 'si' : /frut|racim/i.test(tipo || ''); },
   conRacimos(v) { return v.racimos != null || this.racimos((this.ruta(v.ruta) || {}).tipo); },
+  /* «Papeles listos» (Juan, 23/12/2026: «ese estado de los papeles listos… solamente va a salir cuando el cargue de aceite. Y almendra,
+     cuando hay fruta, no»): lo llevan los viajes de los tipos de operación marcados en Catálogo, como los racimos; si no se ha marcado
+     nada, los que dicen aceite o almendra. Un viaje que ya está en «Papeles listos» lo sigue mostrando */
+  papelesTipo(tipo) { const e = this.estilo(tipo).papeles; return e ? e === 'si' : /aceite|almendra/i.test(tipo || ''); },
+  conPapeles(v) { return v.estado === 'papeles' || this.papelesTipo((this.ruta(v.ruta) || {}).tipo); },
+  /* Los tipos con papeles, para la leyenda («Almendra y Aceite») */
+  papelesTipos() { const t = this.tipos().filter(x => this.papelesTipo(x)); return t.length > 1 ? t.slice(0, -1).join(', ') + ' y ' + t[t.length - 1] : t.join(''); },
+  /* En la ventana del viaje, si se ve «Papeles listos»: el tipo de la ruta escogida lleva papeles, o ya está escogido, o ya tiene su hora */
+  papVer(m) {
+    const r = this.ruta(($('#rtR', m) || {}).value), b = $('#rtE button[data-v="papeles"]', m);
+    return this.papelesTipo(r && r.tipo) || Boolean(b && b.classList.contains('on')) || Boolean(((m._ti || {}).papeles || {}).f);
+  },
   racTxt(n) { return this.miles(n) + (+n === 1 ? ' racimo' : ' racimos'); },
   racLeer(s) { const d = String(s || '').replace(/\D/g, ''); return d === '' ? null : +d; },
   /* Lo que pesa un racimo en promedio: el peso real (en toneladas) entre los racimos; «24,8 kg» */
@@ -33838,7 +33879,14 @@ const Rutas = {
        noche: «no puede salir si no tiene los papeles… lo primordial es tener la imagen del que tiene papeles»). Al tocar la línea, se
        corrigen; sin papeles, el botoncito los anota sin abrir el viaje (ver papeles). En una semana liquidada, con el viaje abierto */
     const pap = v.fecha && ti.papeles && /^\d{4}-\d\d-\d\d$/.test(ti.papeles.f || '') ? ti.papeles : null;
-    const pb = !rx && prog && !fija && !pap && v.estado !== 'hecho' && v.estado !== 'no', papAbre = Boolean(!rx && prog && !fija && pap && v.estado !== 'no');
+    /* El botoncito, solo en los viajes con papeles: aceite y almendra, no fruta (Juan, 23/12/2026; ver papelesTipo) */
+    const pb = !rx && prog && !fija && !pap && v.estado !== 'hecho' && v.estado !== 'no' && this.conPapeles(v), papAbre = Boolean(!rx && prog && !fija && pap && v.estado !== 'no');
+    /* Cuándo quedó hecho (Juan, 23/12/2026: «cuando yo coloque el estado hecho, que también salga en la ficha, por favor»): la fecha y la
+       hora de «Hecho», debajo de «salió…». Los que pasaron a «Hecho» al liquidar la semana, sin hora, siguen solo con el chulito de arriba */
+    const hec = v.estado === 'hecho' && ti.hecho && /^\d{4}-\d\d-\d\d$/.test(ti.hecho.f || '') ? ti.hecho : null;
+    /* La nota (Juan, 23/12/2026: «que salga como un icono… de exclamación… y si uno sobrepone el cursor ahí, se puede ver en una burbujita lo
+       que está escrito»). La burbujita la pone notaVer; el title vacío quita el globo del navegador (el de la ficha) encima de ella */
+    const nota = rx ? '' : String(v.nota || '').trim();
     const aqui = (v.estado === 'sitio' || v.estado === 'destino') && ti[v.estado] && ti[v.estado].h ? ti[v.estado] : null;
     const linea = aqui ? 'desde las ' + aqui.h + (aqui.f !== v.fecha ? ' del ' + this.dia(aqui.f) : '') : eC != null ? 'esperó ' + this.durTxt(eC)
       : sT != null ? this.durTxt(sT) + ' en el sitio' : '';
@@ -33850,6 +33898,7 @@ const Rutas = {
       (pap ? ' · Le dieron los papeles el ' + this.diaSem(pap.f).toLowerCase() + ' ' + this.dia(pap.f) + (pap.h ? ' a las ' + pap.h : '') : '') +
       (sal ? ' · ' + (sal.f === v.fecha ? 'Salió ese mismo día' : 'Cargó el ' + this.diaSem(v.fecha).toLowerCase() + ' ' + this.dia(v.fecha) + ' y salió el ' +
         this.diaSem(sal.f).toLowerCase() + ' ' + this.dia(sal.f)) + (sal.h ? ' a las ' + sal.h : '') : '') +
+      (hec ? ' · Hecho el ' + this.diaSem(hec.f).toLowerCase() + ' ' + this.dia(hec.f) + (hec.h ? ' a las ' + hec.h : '') : '') +
       (ant ? ' · Quedó ' + this.QUEDO[ant.k] + ' desde el ' + this.diaSem(ant.f).toLowerCase() + ' ' + this.dia(ant.f) + (ant.h ? ' a las ' + ant.h : '') : '') +
       (fija ? ' · semana liquidada' : rx ? '' : ' · arrástrela para moverla');
     /* La imagen del tipo, pequeña arriba a la derecha (Juan, 07/11/2026: «que salga en la tarjetita pequeñito») */
@@ -33857,7 +33906,9 @@ const Rutas = {
     return '<div class="rt-v e-' + v.estado + (fija ? ' fija' : '') + (flecha ? ' desde' : '') + (sigue ? ' hasta' : '') + '" role="button" tabindex="0" style="--c:' + this.color(r.tipo) +
       (ant ? ';--k:' + this.antesColor(ant.k) : '') + (sigue ? ';--s:' + this.salColor(s) : '') + '" data-act="rtViaje" data-v="' + attr(v.id) +
       '" draggable="' + (fija ? 'false' : 'true') + '" title="' + attr(tit) + '"><b>' + esc(this.nombre(r)) + '</b><span>' + (img ? '<img class="rt-ti" src="' + attr(img) + '" alt="">' : '') + det +
-      (al.length ? '<em class="rt-al">' + Icon('warn', '', 11) + '</em>' : '') + (prog && v.estado !== 'prog' ? '<em class="rt-ei">' + this.estIc(v.estado) + '</em>' : '') +
+      (al.length ? '<em class="rt-al">' + Icon('warn', '', 11) + '</em>' : '') +
+      (nota ? '<em class="rt-nt" title="" role="img" aria-label="' + attr('Nota: ' + nota) + '">' + Icon('aviso', '', 11) + '</em>' : '') +
+      (prog && v.estado !== 'prog' ? '<em class="rt-ei">' + this.estIc(v.estado) + '</em>' : '') +
       (prog && (ti[v.estado] || {}).c ? '<em class="rt-mc" title="Lo marcó el conductor desde su celular">' + Icon('movil', '', 10) + '</em>' : '') +
       (pb ? '<button type="button" class="rt-pb" data-act="rtPapeles" data-v="' + attr(v.id) + '" title="Entrega de papeles: anotar cuándo se los dieron" ' +
         'aria-label="Entrega de papeles">' + Icon('file', '', 11) + '</button>' : '') +
@@ -33867,6 +33918,7 @@ const Rutas = {
       (pap ? '<span class="rt-sal rt-pap"' + (papAbre ? ' data-act="rtPapeles" data-v="' + attr(v.id) + '" title="Cambiar cuándo le dieron los papeles"' : '') + '>' +
         Icon('file', '', 10) + '<i>' + esc('papeles ' + this.diaFicha(pap.f) + (pap.h ? ' · ' + pap.h : '')) + '</i></span>' : '') +
       (sal && !salFl ? '<span class="rt-sal">' + Icon('truck', '', 10) + '<i>' + esc(salTxt) + '</i></span>' : '') +
+      (hec ? '<span class="rt-sal rt-hec">' + Icon('check', '', 10) + '<i>' + esc('hecho ' + this.diaFicha(hec.f) + (hec.h ? ' · ' + hec.h : '')) + '</i></span>' : '') +
       (u || v.conductor ? '<span class="rt-cd' + (otro ? ' otro' : cd ? '' : ' sin') + '">' + Icon('user', '', 10) +
         '<i>' + esc(cd ? this.cortoNombre(cd.nombre) : 'Sin conductor') + '</i></span>' : '') + '</div>';
   },
@@ -33892,9 +33944,12 @@ const Rutas = {
       '<span>' + Icon('movil', '', 11) + 'Lo marcó el conductor desde su celular</span>' +
       '<span>' + Icon('x', '', 11) + 'No se hizo: en gris, y no sale en la imagen ni en el PDF</span>' +
       '<span>' + Icon('warn', '', 11) + 'Revisar antes de salir</span><span><i class="rt-real">' + Icon('check', '', 11) + 'kg</i>Peso real de la báscula</span>' +
+      '<span class="rt-ley-nt">' + Icon('aviso', '', 11) + 'Tiene nota: pase el cursor por encima para leerla</span>' +
       '<span class="rt-ley-pap">' + Icon('file', '', 11) + 'Papeles: la ficha dice cuándo se los dieron («papeles sáb 19 · 15:00»); tóquelo para cambiarlo</span>' +
-      '<span><i class="rt-pb">' + Icon('file', '', 10) + '</i>Sin papeles: toque la hoja punteada para anotar la entrega, sin abrir el viaje</span>' +
+      '<span><i class="rt-pb">' + Icon('file', '', 10) + '</i>Sin papeles: toque la hoja punteada para anotar la entrega, sin abrir el viaje' +
+        (this.papelesTipos() ? ' (solo en ' + esc(this.papelesTipos()) + ')' : '') + '</span>' +
       '<span class="rt-ley-sal">' + Icon('truck', '', 11) + 'Salió: la ficha dice cuándo («salió sáb 19 · 17:00»; si fue después del domingo, «salió lun 21 · 05:30»)</span>' +
+      '<span class="rt-ley-hec">' + Icon('check', '', 11) + 'Hecho: la ficha dice cuándo («hecho dom 20 · 16:20»)</span>' +
       '<span><i class="rt-ley-fl sale"></i>Salió otro día de la misma semana: la flecha sale de la ficha y llega a ese día, con la hora (la de «En ruta»)</span>' +
       '<span><i class="rt-ley-fl"></i>Papeles otro día de la misma semana: si todavía no ha salido, la flecha morada llega a ese día</span>' +
       '<span><i class="rt-ley-fl"></i>Viene del día anterior: la flecha sale del día en que quedó esperando cargue, en punto de cargue o cargado, y llega a la ficha</span>' +
@@ -33991,6 +34046,12 @@ const Rutas = {
       const v = (e.key === 'Enter' || e.key === ' ') && e.target.closest('.rt-v');
       if (v && e.target === v) { e.preventDefault(); v.click(); }
     });
+    /* La burbujita de la nota (Juan, 23/12/2026): al pasar el cursor por el iconito; se quita al salir de él, al tocar (en el celular el
+       toque también la muestra, y el viaje se abre encima), al arrastrar y con el scroll (ver notaVer) */
+    z.addEventListener('mouseover', e => { const ic = e.target.closest('.rt-nt'); if (ic) this.notaVer(ic); else this.notaQuitar(); });
+    z.addEventListener('mouseleave', () => this.notaQuitar());
+    z.addEventListener('click', () => this.notaQuitar(), true);
+    z.addEventListener('dragstart', () => this.notaQuitar());
     z.addEventListener('dragover', e => {
       const c = es(e) && e.target.closest('[data-cel]');
       if (!c) return;
@@ -34196,6 +34257,8 @@ const Rutas = {
     const r = v.ruta ? this.ruta(v.ruta) : null, u = v.unidad ? Q.unidad(v.unidad) : null;
     /* Los racimos se ven en los viajes de fruta (o si el viaje ya los tiene) */
     const racVer = this.racimos(r && r.tipo) || v.racimos != null;
+    /* «Papeles listos», solo si el tipo de la ruta lleva papeles (Juan, 23/12/2026), o si el viaje ya está ahí o ya los tiene (ver papVer) */
+    const papV = this.papelesTipo(r && r.tipo) || v.estado === 'papeles' || Boolean(((v.tiempos || {}).papeles || {}).f);
     const opc = (lista, actual) => lista.map(x => '<option value="' + attr(x[0]) + '"' + (x[0] === actual ? ' selected' : '') + '>' + esc(x[1]) + '</option>').join('');
     /* Las rutas activas, por tipo y en el orden del catálogo; la del viaje aunque esté inactiva */
     const rutas = Datos.rutas.filter(x => x.activa !== false || x.id === v.ruta), tipos = this.tipos();
@@ -34229,11 +34292,12 @@ const Rutas = {
             '" placeholder="' + attr(r ? this.tonEsc(r.ton) : '') + '"></div></div>' +
         '<div class="hint mb12" id="rtLugar" hidden>Sin día o sin camión, el viaje queda en «Por programar», en la bandeja de la derecha.</div>' +
         '<div class="field"><label>Estado</label><div class="seg" id="rtE">' + Object.keys(this.ESTADOS).map(k => '<button type="button" data-v="' + k + '" class="' +
-          (v.estado === k ? 'on' : '') + '">' + this.ESTADOS[k][0] + '</button>').join('') + '</div>' +
+          (v.estado === k ? 'on' : '') + '"' + (k === 'papeles' && !papV ? ' hidden' : '') + '>' + this.ESTADOS[k][0] + '</button>').join('') + '</div>' +
           /* Cuándo pasó cada estado (Juan, 11/11/2026): al tocar uno, sale con la fecha y la hora de ahora; si fue antes, se cambia */
           '<div class="rt-tiempos" id="rtTi" hidden></div></div>' +
-        '<div class="field mb0"><label for="rtN">Nota <span class="txt-3">(opcional)</span></label><input class="inp" id="rtN" maxlength="200" autocomplete="off" value="' +
-          attr(v.nota || '') + '" placeholder="Ej.: cargar antes de las 10"></div>' +
+        /* Más alta (Juan, 23/12/2026: «haz ese campito un poquito más alto»): 3 renglones; en la ficha sale el iconito (ver notaVer) */
+        '<div class="field mb0"><label for="rtN">Nota <span class="txt-3">(opcional)</span></label><textarea class="inp" id="rtN" rows="3" maxlength="200" ' +
+          'placeholder="Ej.: cargar antes de las 10">' + esc(v.nota || '') + '</textarea></div>' +
         /* El peso en báscula (Juan, 08/11/2026: «registrar el peso real»): se pone después del viaje, aunque la semana ya esté liquidada */
         '<div class="rt-bas"><div class="rt-bas-h">' + Icon('ticket', '', 15) + '<b>Peso en báscula</b><span>Lo que pesó de verdad, con el tiquete de la báscula</span></div>' +
           '<div class="rt-bas-c"><div class="rt-bas-i"><div class="field mb0"><label for="rtPR">Peso real (kg)</label><input class="inp" id="rtPR" inputmode="numeric" ' +
@@ -34269,6 +34333,9 @@ const Rutas = {
       /* Los racimos siguen a la ruta escogida: se ven en las de fruta (o si el viaje ya los tiene) */
       const rt0 = this.ruta($('#rtR', m).value);
       $('#rtRacF', m).hidden = !(this.racimos(rt0 && rt0.tipo) || v.racimos != null);
+      /* «Papeles listos» también sigue a la ruta escogida (Juan, 23/12/2026): solo en los tipos con papeles. Si cambia, se pintan otra vez las horas */
+      const bpV = $('#rtE button[data-v="papeles"]', m), pvV = this.papVer(m);
+      if (bpV && bpV.hidden === pvV) { bpV.hidden = !pvV; this.pintarTi(m); }
       const d = this.leer(m), x = Object.assign({}, v, d), al = this.revisar(x).concat(this.cruces(x, m._id));
       /* En una semana liquidada no se programa: otro día, sin día o reabrirla */
       const cerrada = !fija && this.programado(d) && this.liquidada(d.fecha);
@@ -34365,7 +34432,7 @@ const Rutas = {
     const e = $('#rtE button.on', m), i = this.TI.indexOf(e ? e.dataset.v : 'prog'), el = $('#rtTi', m);
     el.hidden = i < 0;
     el.innerHTML = i < 0 ? '' : '<div class="rt-ti-t">Cuándo pasó cada uno: sale con la fecha y la hora de ahora; si fue antes, cámbiela.</div>' +
-      this.TI.slice(0, i + 1).map(k => {
+      this.TI.slice(0, i + 1).filter(k => k !== 'papeles' || this.papVer(m)).map(k => {
         const x = m._ti[k] || {}, n = attr(this.ESTADOS[k][0]);
         return '<div class="rt-ti-f" data-k="' + k + '"><span>' + Icon(this.EST_IC[k], '', 12) + esc(this.ESTADOS[k][0]) +
           (x.c ? '<em class="rt-mc" title="Lo marcó el conductor desde su celular">' + Icon('movil', '', 11) + '</em>' : '') + '</span>' +
@@ -34487,7 +34554,39 @@ const Rutas = {
     });
   },
   /* Los estados de antes de «Papeles listos»: desde ellos, guardar los papeles lo pasa a ese estado */
-  papelesSube(v) { return ['prog', 'sitio', 'cargando', 'carg'].includes(v.estado); },
+  /* La burbujita de la nota de la ficha (Juan, 23/12/2026). Una sola, pegada al body (position fixed), para que no la corte el marco del
+     tablero: arriba del iconito, centrada, o abajo si no cabe; sin salirse de la pantalla. La nota se lee del viaje, no de la ficha */
+  notaVer(ic) {
+    const fi = ic.closest('[data-v]'), v = fi && this.viaje(fi.dataset.v), txt = v ? String(v.nota || '').trim() : '';
+    if (!txt) { this.notaQuitar(); return; }
+    let b = this._nb;
+    if (!b || !document.body.contains(b)) {
+      b = this._nb = document.createElement('div');
+      b.className = 'rt-nota-b';
+      b.setAttribute('role', 'tooltip');
+      document.body.appendChild(b);
+      /* Una vez: con el scroll, o si el cursor pasa a otra cosa de la página (también si el tablero se pintó otra vez), se quita */
+      if (!this._nbOyen) {
+        this._nbOyen = true;
+        window.addEventListener('scroll', () => this.notaQuitar(), true);
+        document.addEventListener('mouseover', e => { if (!(e.target.closest && e.target.closest('.rt-nt'))) this.notaQuitar(); }, true);
+      }
+    }
+    if (b._de === ic && b.classList.contains('on')) return;
+    b._de = ic;
+    b.innerHTML = '<b>Nota</b>' + esc(txt);
+    const r = ic.getBoundingClientRect(), w = b.offsetWidth, h = b.offsetHeight, M = 8;
+    let x = r.left + r.width / 2 - w / 2, y = r.top - h - 8;
+    const abajo = y < M;
+    if (abajo) y = r.bottom + 8;
+    x = Math.max(M, Math.min(x, innerWidth - w - M));
+    b.classList.toggle('abajo', abajo);
+    b.style.left = Math.round(x) + 'px';
+    b.style.top = Math.round(y) + 'px';
+    b.classList.add('on');
+  },
+  notaQuitar() { const b = this._nb; if (b && b._de) { b.classList.remove('on'); b._de = null; } },
+  papelesSube(v) { return ['prog', 'sitio', 'cargando', 'carg'].includes(v.estado) && this.conPapeles(v); },
   papelesSi(el) {
     const m = el.closest('.modal-bd');
     if (!m || el.disabled) return;
