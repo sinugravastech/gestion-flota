@@ -2256,7 +2256,7 @@ html[data-theme="dark"] .nov-ab.grave{color:var(--dang-500)}
 .tbl-nov .nv-u{cursor:pointer}
 /* El área Rutas: la semana por camión y por día (ver Rutas) */
 .rt-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface)}
-.rt-tab{display:grid;grid-template-columns:210px repeat(7,minmax(150px,1fr)) 70px;min-width:1330px}
+.rt-tab{display:grid;grid-template-columns:210px repeat(7,minmax(150px,1fr));min-width:1260px}
 .rt-h{padding:9px 10px;font-size:11px;color:var(--text-3);border-bottom:1px solid var(--border);border-left:1px solid var(--border);background:var(--surface-2)}
 .rt-h.rt-hu{border-left:0;display:flex;align-items:flex-end;text-transform:uppercase;letter-spacing:.05em;font-weight:700}
 .rt-h b{display:block;color:var(--text);font-size:12.5px}
@@ -2272,12 +2272,6 @@ html[data-theme="dark"] .nov-ab.grave{color:var(--dang-500)}
 @media (max-width:600px){ .rr-prev{flex-wrap:wrap} }
 .rt-h.hoy b{color:var(--accent)}
 .rt-c.hoy{background:color-mix(in srgb,var(--accent) 6%,transparent)}
-/* El lunes de la semana siguiente, delgadito y en gris (Juan, 22/12/2026): solo para que lleguen las flechas de los viajes del domingo.
-   No se suelta ni se agrega nada: los viajes de ese lunes están en su semana. La punta lleva solo el ícono y la hora */
-.rt-h.rt-sig{padding:9px 6px;border-left-style:dashed}
-.rt-h.rt-sig b{font-size:11px;color:var(--text-3)}
-.rt-c.rt-sig{border-left-style:dashed;background:var(--surface-2)}
-.rt-c.rt-sig .rt-cola.sale:not(.pasa) s{flex-basis:6px}
 .rt-u{display:flex;align-items:center;gap:9px;padding:8px 10px;border-bottom:1px solid var(--border);min-width:0}
 .rt-u > div{min-width:0}
 .rt-u b{display:block;font-size:13px}
@@ -2626,7 +2620,7 @@ html[data-theme="dark"] .lh-f.lh-raro .lh-v{color:var(--warn-500)}
 .rt-rev input{width:15px;height:15px;accent-color:var(--accent);cursor:pointer;margin:0}
 .rt-app-ay{margin:14px 0 0 18px;display:grid;gap:6px;font-size:13px;color:var(--text-2);line-height:1.5}
 /* La pestaña «App de los conductores» en Rutas (13/11/2026) */
-.rc-tab{grid-template-columns:176px repeat(7,minmax(128px,1fr)) 70px;min-width:1142px}
+.rc-tab{grid-template-columns:176px repeat(7,minmax(128px,1fr));min-width:1072px}
 .rc-c{min-height:54px}
 .rc-v{box-sizing:border-box;display:flex;flex-direction:column;gap:3px;cursor:pointer;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 11%,transparent);border-radius:6px;padding:6px 7px 6px 8px;line-height:1.3;font-size:11px;color:var(--text-2);min-width:0}
 .rc-v:hover,.rc-v:focus-visible{background:color-mix(in srgb,var(--c) 19%,transparent)}
@@ -2739,13 +2733,24 @@ html[data-theme="dark"] .lh-f.lh-raro .lh-v{color:var(--warn-500)}
 .cat-rac input:disabled{cursor:default}
 /* El conductor del viaje, en la ficha: en azul si ese día maneja otro; en naranja si no hay */
 .rt-v .rt-cd{margin-top:1px;gap:4px}
-/* El día que salió, si no es el que cargó (Juan, 14/12/2026) */
+/* El día que salió (Juan, 14/12/2026); desde el 22/12/2026, también si es el mismo de la ficha («salió sáb 19 · 17:00») */
 .rt-v .rt-sal{gap:4px;color:var(--text);font-weight:600}
 .rt-v .rt-sal svg{color:var(--warn-500)}
 .rt-v .rt-sal i{font-style:normal;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rt-v.e-no .rt-sal{color:var(--text-3);font-weight:400}
-/* El día en que le dieron los papeles, si es después del de la ficha (Juan, 22/12/2026) */
+/* El día en que le dieron los papeles, siempre que los tenga (Juan, 22/12/2026: «lo primordial es tener la imagen del que tiene papeles»).
+   Al tocarla, se corrige en la ventanita de la entrega de papeles */
 .rt-v .rt-pap svg{color:var(--violet-500)}
+.rt-v .rt-pap[data-act]{cursor:pointer}
+.rt-v .rt-pap[data-act]:hover i{text-decoration:underline}
+/* El botoncito de la entrega de papeles (Juan, 22/12/2026: «un botoncito especial solo para la entrega de papeles… darle clic sin tener
+   que abrir la ficha»): la hoja morada, punteada, arriba a la derecha, en las fichas que todavía no tienen papeles */
+.rt-v .rt-pb,.rt-ley .rt-pb{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:17px;height:17px;border-radius:4px;border:1px dashed color-mix(in srgb,var(--violet-500) 60%,transparent);color:var(--violet-500)}
+.rt-v .rt-pb{margin-left:auto;cursor:pointer}
+.rt-v .rt-ei~.rt-pb{margin-left:0}
+.rt-v .rt-pb:hover,.rt-v .rt-pb:focus-visible{border-style:solid;background:color-mix(in srgb,var(--violet-500) 14%,transparent)}
+.rt-v .rt-pb:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.modal.rt-pap-m{max-width:420px}
 /* La ficha que viene del día anterior (Juan, 16/12/2026; la flecha, la C de la maqueta): la cola sale arriba de la casilla del día en que quedó
    (el punto, el ícono, cómo quedó y la hora), cruza los días de en medio y la punta llega a la ficha. --k: el color del estado */
 .rt-cola{display:flex;align-items:center;gap:4px;height:22px;margin-right:-6px;min-width:0;font-size:10.5px;color:var(--text-2);cursor:pointer;flex:0 0 auto}
@@ -2786,6 +2791,7 @@ html.arrastrando .toasts{pointer-events:none}
 .rt-ley span{display:inline-flex;align-items:center;gap:4px}
 .rt-ley-sep{width:1px;height:14px;background:var(--border)}
 .rt-ley .rt-ley-sal svg{color:var(--warn-500)}
+.rt-ley .rt-ley-pap svg{color:var(--violet-500)}
 .rt-tool .rt-sem{display:flex;align-items:center;gap:8px}
 .rt-sem b{font-size:13.5px;padding:0 4px}
 /* Remesas y manifiestos (RNDC): la lista de la semana, como Rutas, y la ventana de cada viaje */
@@ -33691,20 +33697,15 @@ const Rutas = {
     const k = ks.find(x => ti[x].f <= this.ultimoVisto(v)) || ks[0];
     return k ? { k, f: ti[k].f, h: ti[k].h || '' } : null;
   },
-  /* El último día que se ve en el tablero de la semana de la ficha: el lunes siguiente, delgadito (Juan, 22/12/2026: «que la semana me
-     muestre el lunes que sigue después del último domingo… una columna bien delgadita para que la flechita sí salga hacia allá») */
-  ultimoVisto(v) { return this.mas(this.lunes(v.fecha), 7); },
-  /* Va si llega a un día que se ve, hasta ese lunes; si no, la ficha dice cuándo («salió…» y «papeles…») */
+  /* El último día que se ve en el tablero de la semana de la ficha: el domingo. Sin días después (Juan, 22/12/2026, en la noche: «mejor
+     vamos a quitar esos días de lunes, martes y miércoles… el avisito en su propia ficha de que salió el lunes») */
+  ultimoVisto(v) { return this.mas(this.lunes(v.fecha), 6); },
+  /* Va si llega a un día de la misma semana; si no, la ficha dice cuándo salió. Los papeles, siempre en la ficha */
   conSalida(s, v) { return Boolean(s && s.f <= this.ultimoVisto(v)); },
   SAL_COLOR: 'var(--warn-500)',
   salColor(s) { return s && s.k === 'papeles' ? 'var(--violet-500)' : this.SAL_COLOR; },
-  /* El lunes siguiente (ver ultimoVisto): el encabezado y, por camión, solo las puntas de las flechas que llegan ese día */
-  sigH(l) {
-    const f = this.mas(l, 7);
-    return '<div class="rt-h rt-sig" title="' + attr(this.largo(f) + ', de la semana siguiente: aquí solo llegan las flechas de los viajes de esta semana que salieron o ' +
-      'recibieron los papeles ese día. Sus viajes están en su semana') + '"><b>' + this.diaSem(f).slice(0, 3) + '</b><span>' + +f.slice(8) + '</span></div>';
-  },
-  sigC(vs, uid, l, act, pinta, cl) { return '<div class="rt-c rt-sig' + (cl || '') + '">' + this.casilla(vs, uid, this.mas(l, 7), act, pinta) + '</div>'; },
+  /* El día en las líneas de la ficha («papeles…» y «salió…»): «hoy» o «sáb 19» */
+  diaFicha(f) { return f === hoyISO ? 'hoy' : this.diaSem(f).slice(0, 3).toLowerCase() + ' ' + +f.slice(8); },
   /* Lo de un camión en un día del tablero: sus fichas y, arriba, los pedazos de las flechas que pasan por ese día.
      Hacia atrás (Juan, 16/12/2026): la cola de los viajes que quedaron ese día (el ícono, cómo quedó y la hora) y, en los días de en medio,
      la flecha sola. Hacia adelante (Juan, 22/12/2026: «si la fecha es el sábado y… arranco el domingo, que salga esa flechita»): sale de
@@ -33737,12 +33738,12 @@ const Rutas = {
       (a.f === f ? '<em></em>' + Icon(this.EST_IC[a.k], '', 10) + '<i>' + esc(this.QUEDO[a.k] + (a.h ? ' · ' + a.h : '')) + '</i>' : '') + '<s></s></div>';
   },
   /* Un pedazo de la flecha hacia adelante en el día f: el día que salió (o el de los papeles), la raya, la punta, el ícono y la hora; en los de
-     en medio, la raya sola. En el lunes delgadito, solo el ícono y la hora */
+     en medio, la raya sola */
   salida(v, s, f, act) {
     const pap = s.k === 'papeles', cuando = this.diaSem(s.f).toLowerCase() + ' ' + this.dia(s.f) + (s.h ? ' a las ' + s.h : '');
     const tt = (pap ? 'Le dieron los papeles el ' + cuando + ' (la fecha de «Papeles listos»)' : 'Salió el ' + cuando + ' (la fecha de «En ruta»)') +
       '. El viaje está el ' + this.diaSem(v.fecha).toLowerCase() + ' ' + this.dia(v.fecha) + ': toque aquí para abrirlo';
-    const txt = f > this.mas(this.lunes(v.fecha), 6) ? s.h : (pap ? 'papeles' : 'salió') + (s.h ? ' · ' + s.h : '');
+    const txt = (pap ? 'papeles' : 'salió') + (s.h ? ' · ' + s.h : '');
     return '<div class="rt-cola sale' + (s.f > f ? ' pasa' : '') + '" style="--k:' + this.salColor(s) + '" data-act="' + act + '" data-v="' + attr(v.id) + '" title="' + attr(tt) + '"><s></s>' +
       (s.f === f ? '<b></b>' + Icon(this.EST_IC[s.k], '', 10) + (txt ? '<i>' + esc(txt) + '</i>' : '') : '') + '</div>';
   },
@@ -33822,17 +33823,22 @@ const Rutas = {
        vea); ya cargando, cuánto esperó para cargar (o, sin la hora de «Cargando», cuánto estuvo en el sitio). En el título, todos */
     const ti = v.tiempos || {}, eC = this.medir(v, 'espC'), sT = this.medir(v, 'sitio');
     /* El día que salió (Juan, 14/12/2026: «él cargó tal día y ese es el día que debe quedar en la programación semanal… que salga en algún
-       lado el día que salió, muy pequeñito»): la ficha queda el día que cargó y, si la fecha de «En ruta» es otra, abajo dice cuándo salió */
-    const sal = v.fecha && ti.ruta && /^\d{4}-\d\d-\d\d$/.test(ti.ruta.f || '') && ti.ruta.f !== v.fecha ? ti.ruta : null;
-    const salTxt = sal ? 'salió ' + this.diaSem(sal.f).slice(0, 3).toLowerCase() + ' ' + +sal.f.slice(8) + (sal.h ? ' · ' + sal.h : '') : '';
+       lado el día que salió, muy pequeñito»): abajo en la ficha dice cuándo salió. También si salió el mismo día de la ficha (Juan,
+       22/12/2026, en la noche: «si sale ese día, pues debe salir el aviso de que salió hoy… Y si no, con la flechita»): «salió sáb 19 · 17:00»
+       o, si fue hoy, «salió hoy · 17:00». Si salió otro día de la misma semana, la flecha en lugar de la línea (ver salFl) */
+    const sal = v.fecha && ti.ruta && /^\d{4}-\d\d-\d\d$/.test(ti.ruta.f || '') ? ti.ruta : null;
+    const salTxt = sal ? 'salió ' + this.diaFicha(sal.f) + (sal.h ? ' · ' + sal.h : '') : '';
     /* Si viene del día anterior (Juan, 16/12/2026), la punta de la flecha (ver casilla); si quedó la semana anterior, una línea */
     const ant = rx ? null : this.antes(v), flecha = this.conFlecha(ant, v);
     /* Si salió otro día de la misma semana (Juan, 22/12/2026), la flecha sale de la ficha y llega a ese día (ver casilla); si no, la línea.
-       Si no ha salido, la flecha llega al día de los papeles; y el lunes siguiente también se ve, delgadito (ver sale) */
+       Si no ha salido, la flecha llega al día de los papeles, si es de la misma semana (ver sale) */
     const s = rx ? null : this.sale(v), sigue = !rx && this.conSalida(s, v), salFl = sigue && s.k === 'ruta';
-    /* El día en que le dieron los papeles, si es después del de la ficha (Juan, 22/12/2026: «solamente me sale el icono de un papel… debe
-       decirme que se le entregaron papeles el lunes… Que diga también la ficha»): siempre en la ficha, con flecha o sin ella */
-    const pap = v.fecha && ti.papeles && /^\d{4}-\d\d-\d\d$/.test(ti.papeles.f || '') && ti.papeles.f > v.fecha ? ti.papeles : null;
+    /* El día en que le dieron los papeles (Juan, 22/12/2026: «solamente me sale el icono de un papel… debe decirme que se le entregaron
+       papeles el lunes… Que diga también la ficha»), siempre que los tenga, aunque sea el mismo día de la ficha (Juan, 22/12/2026, en la
+       noche: «no puede salir si no tiene los papeles… lo primordial es tener la imagen del que tiene papeles»). Al tocar la línea, se
+       corrigen; sin papeles, el botoncito los anota sin abrir el viaje (ver papeles). En una semana liquidada, con el viaje abierto */
+    const pap = v.fecha && ti.papeles && /^\d{4}-\d\d-\d\d$/.test(ti.papeles.f || '') ? ti.papeles : null;
+    const pb = !rx && prog && !fija && !pap && v.estado !== 'hecho' && v.estado !== 'no', papAbre = Boolean(!rx && prog && !fija && pap && v.estado !== 'no');
     const aqui = (v.estado === 'sitio' || v.estado === 'destino') && ti[v.estado] && ti[v.estado].h ? ti[v.estado] : null;
     const linea = aqui ? 'desde las ' + aqui.h + (aqui.f !== v.fecha ? ' del ' + this.dia(aqui.f) : '') : eC != null ? 'esperó ' + this.durTxt(eC)
       : sT != null ? this.durTxt(sT) + ' en el sitio' : '';
@@ -33842,8 +33848,8 @@ const Rutas = {
       (v.pesoReal != null ? ' · Peso real: ' + this.kgTxt(v.pesoReal) + (v.ton != null ? ' (programadas ' + this.tonTxt(v.ton) + ')' : '') : '') +
       (v.racimos != null ? ' · ' + this.racTxt(v.racimos) : '') + (v.tiquete ? ' · con tiquete' : '') + this.appTit(v) + (al.length ? ' · Revisar: ' + al.join('; ') : '') +
       (pap ? ' · Le dieron los papeles el ' + this.diaSem(pap.f).toLowerCase() + ' ' + this.dia(pap.f) + (pap.h ? ' a las ' + pap.h : '') : '') +
-      (sal ? ' · Cargó el ' + this.diaSem(v.fecha).toLowerCase() + ' ' + this.dia(v.fecha) + ' y salió el ' + this.diaSem(sal.f).toLowerCase() + ' ' + this.dia(sal.f) +
-        (sal.h ? ' a las ' + sal.h : '') : '') +
+      (sal ? ' · ' + (sal.f === v.fecha ? 'Salió ese mismo día' : 'Cargó el ' + this.diaSem(v.fecha).toLowerCase() + ' ' + this.dia(v.fecha) + ' y salió el ' +
+        this.diaSem(sal.f).toLowerCase() + ' ' + this.dia(sal.f)) + (sal.h ? ' a las ' + sal.h : '') : '') +
       (ant ? ' · Quedó ' + this.QUEDO[ant.k] + ' desde el ' + this.diaSem(ant.f).toLowerCase() + ' ' + this.dia(ant.f) + (ant.h ? ' a las ' + ant.h : '') : '') +
       (fija ? ' · semana liquidada' : rx ? '' : ' · arrástrela para moverla');
     /* La imagen del tipo, pequeña arriba a la derecha (Juan, 07/11/2026: «que salga en la tarjetita pequeñito») */
@@ -33853,11 +33859,13 @@ const Rutas = {
       '" draggable="' + (fija ? 'false' : 'true') + '" title="' + attr(tit) + '"><b>' + esc(this.nombre(r)) + '</b><span>' + (img ? '<img class="rt-ti" src="' + attr(img) + '" alt="">' : '') + det +
       (al.length ? '<em class="rt-al">' + Icon('warn', '', 11) + '</em>' : '') + (prog && v.estado !== 'prog' ? '<em class="rt-ei">' + this.estIc(v.estado) + '</em>' : '') +
       (prog && (ti[v.estado] || {}).c ? '<em class="rt-mc" title="Lo marcó el conductor desde su celular">' + Icon('movil', '', 10) + '</em>' : '') +
+      (pb ? '<button type="button" class="rt-pb" data-act="rtPapeles" data-v="' + attr(v.id) + '" title="Entrega de papeles: anotar cuándo se los dieron" ' +
+        'aria-label="Entrega de papeles">' + Icon('file', '', 11) + '</button>' : '') +
       '</span>' + (ant && !flecha ? '<span class="rt-ant">' + Icon(this.EST_IC[ant.k], '', 10) + '<i>' + esc('desde ' + this.diaSem(ant.f).slice(0, 3).toLowerCase() + ' ' +
         +ant.f.slice(8) + (ant.h ? ' · ' + ant.h : '')) + '</i></span>' : '') +
       (linea ? '<span class="rt-esp">' + Icon('clock', '', 10) + '<i>' + esc(linea) + '</i></span>' : '') +
-      (pap ? '<span class="rt-sal rt-pap">' + Icon('file', '', 10) + '<i>' + esc('papeles ' + this.diaSem(pap.f).slice(0, 3).toLowerCase() + ' ' + +pap.f.slice(8) +
-        (pap.h ? ' · ' + pap.h : '')) + '</i></span>' : '') +
+      (pap ? '<span class="rt-sal rt-pap"' + (papAbre ? ' data-act="rtPapeles" data-v="' + attr(v.id) + '" title="Cambiar cuándo le dieron los papeles"' : '') + '>' +
+        Icon('file', '', 10) + '<i>' + esc('papeles ' + this.diaFicha(pap.f) + (pap.h ? ' · ' + pap.h : '')) + '</i></span>' : '') +
       (sal && !salFl ? '<span class="rt-sal">' + Icon('truck', '', 10) + '<i>' + esc(salTxt) + '</i></span>' : '') +
       (u || v.conductor ? '<span class="rt-cd' + (otro ? ' otro' : cd ? '' : ' sin') + '">' + Icon('user', '', 10) +
         '<i>' + esc(cd ? this.cortoNombre(cd.nombre) : 'Sin conductor') + '</i></span>' : '') + '</div>';
@@ -33884,8 +33892,11 @@ const Rutas = {
       '<span>' + Icon('movil', '', 11) + 'Lo marcó el conductor desde su celular</span>' +
       '<span>' + Icon('x', '', 11) + 'No se hizo: en gris, y no sale en la imagen ni en el PDF</span>' +
       '<span>' + Icon('warn', '', 11) + 'Revisar antes de salir</span><span><i class="rt-real">' + Icon('check', '', 11) + 'kg</i>Peso real de la báscula</span>' +
-      '<span><i class="rt-ley-fl sale"></i>Salió otro día: la flecha sale de la ficha y llega al día en que salió, con la hora (la de «En ruta»). El lunes siguiente se ve delgadito, para las flechas del domingo; si salió después, abajo en la ficha dice cuándo</span>' +
-      '<span><i class="rt-ley-fl"></i>Papeles otro día: la ficha dice cuándo se los dieron («papeles lun 21 · 08:30») y, si todavía no ha salido, la flecha morada llega a ese día</span>' +
+      '<span class="rt-ley-pap">' + Icon('file', '', 11) + 'Papeles: la ficha dice cuándo se los dieron («papeles sáb 19 · 15:00»); tóquelo para cambiarlo</span>' +
+      '<span><i class="rt-pb">' + Icon('file', '', 10) + '</i>Sin papeles: toque la hoja punteada para anotar la entrega, sin abrir el viaje</span>' +
+      '<span class="rt-ley-sal">' + Icon('truck', '', 11) + 'Salió: la ficha dice cuándo («salió sáb 19 · 17:00»; si fue después del domingo, «salió lun 21 · 05:30»)</span>' +
+      '<span><i class="rt-ley-fl sale"></i>Salió otro día de la misma semana: la flecha sale de la ficha y llega a ese día, con la hora (la de «En ruta»)</span>' +
+      '<span><i class="rt-ley-fl"></i>Papeles otro día de la misma semana: si todavía no ha salido, la flecha morada llega a ese día</span>' +
       '<span><i class="rt-ley-fl"></i>Viene del día anterior: la flecha sale del día en que quedó esperando cargue, en punto de cargue o cargado, y llega a la ficha</span>' +
       '<span class="rt-ley-sep"></span><span>' + Icon('mover', '', 11) +
       'Arrastre una ficha para moverla · con Ctrl presionada se copia (la casilla se pone verde)</span>' +
@@ -33904,7 +33915,7 @@ const Rutas = {
     if (!us.length) return '<div class="card">' + UI.empty('truck', 'No hay vehículos de carga', 'Los camiones salen aquí cuando estén registrados en Flota.') + '</div>';
     return '<div class="rt-girar">' + Icon('movil', '', 16) + '<span>Gire el celular para verla más grande.</span></div>' +
       '<div class="rt-zona" id="rtZona"><div class="rt-wrap"><div class="rt-tab"><div class="rt-h rt-hu">Camión</div>' +
-      fs.map(f => '<div class="rt-h' + (f === hoyISO ? ' hoy' : '') + '"><b>' + this.diaSem(f) + '</b><span>' + this.dia(f) + (f === hoyISO ? ' · hoy' : '') + '</span></div>').join('') + this.sigH(l) +
+      fs.map(f => '<div class="rt-h' + (f === hoyISO ? ' hoy' : '') + '"><b>' + this.diaSem(f) + '</b><span>' + this.dia(f) + (f === hoyISO ? ' · hoy' : '') + '</span></div>').join('') +
       us.map(u => {
         /* Debajo de la placa, el conductor asignado al camión en Flota (Juan, 13/11/2026); el de cada viaje sale en su ficha */
         const libre = !con.has(u.id);
@@ -33915,8 +33926,7 @@ const Rutas = {
           fs.map(f => '<div class="rt-c' + (f === hoyISO ? ' hoy' : '') + '"' + (liq ? '' : ' data-cel') + ' data-u="' + attr(u.id) + '" data-f="' + f + '">' +
             this.casilla(vs, u.id, f, 'rtViaje', v => this.ficha(v)) +
             (liq ? '' : '<button type="button" class="rt-mas" data-act="rtNuevo" data-u="' + attr(u.id) + '" data-f="' + f + '" title="' +
-              attr('Agregar un viaje a ' + UI.placaTxt(u) + ' el ' + this.diaSem(f).toLowerCase() + ' ' + this.dia(f)) + '">' + Icon('plus', '', 12) + '</button>') + '</div>').join('') +
-          this.sigC(vs, u.id, l, 'rtViaje', v => this.ficha(v));
+              attr('Agregar un viaje a ' + UI.placaTxt(u) + ' el ' + this.diaSem(f).toLowerCase() + ' ' + this.dia(f)) + '">' + Icon('plus', '', 12) + '</button>') + '</div>').join('');
       }).join('') +
       '</div></div>' + this.bandejaHtml() + '</div>';
   },
@@ -33975,10 +33985,11 @@ const Rutas = {
       setTimeout(() => v.classList.add('rt-arr'));
     });
     z.addEventListener('dragend', fin);
-    /* La ficha es un div (en Firefox un botón no se deja arrastrar): con Enter o espacio se abre */
+    /* La ficha es un div (en Firefox un botón no se deja arrastrar): con Enter o espacio se abre. El botoncito de los papeles, adentro, es
+       un botón: con Enter o espacio se toca él, no la ficha */
     z.addEventListener('keydown', e => {
       const v = (e.key === 'Enter' || e.key === ' ') && e.target.closest('.rt-v');
-      if (v) { e.preventDefault(); v.click(); }
+      if (v && e.target === v) { e.preventDefault(); v.click(); }
     });
     z.addEventListener('dragover', e => {
       const c = es(e) && e.target.closest('[data-cel]');
@@ -34450,6 +34461,51 @@ const Rutas = {
     Router.pintar(true);
     Toast.show((antes ? 'Viaje guardado' : this.programado(v) ? 'Viaje programado: ' + esc(this.lugar(v)) : 'Viaje guardado en «Por programar»') +
       (this.visible(v) ? '' : ' (no se ve: su tipo no está marcado arriba)') + '. <span class="link" data-act="rtDeshacer">Deshacer</span>');
+  },
+  /* La entrega de papeles sin abrir el viaje (Juan, 22/12/2026: «un botoncito especial solo para la entrega de papeles… que se abra para
+     escribir fecha y entrega de papeles»): la fecha y la hora, con las de ahora si todavía no los tiene. Al guardar, si iba antes de
+     «Papeles listos», pasa a ese estado; si ya va más adelante (en ruta, por ejemplo), solo se guarda cuándo se los dieron. Si ya los
+     tiene, la misma ventanita los corrige (tocando la línea «papeles…» de la ficha), con Guardar apagado hasta que algo cambie */
+  papeles(id) {
+    const v = this.viaje(id);
+    if (!v || !this.programado(v) || this.fija(v) || v.estado === 'no') return;
+    const p = (v.tiempos || {}).papeles, ya = Boolean(p && p.f), sube = this.papelesSube(v);
+    const m = Modal.abrir({
+      titulo: 'Entrega de papeles', ancho: 'rt-pap-m', sinFoco: true, sub: esc(this.nombre(this.ruta(v.ruta)) + ' · ' + this.lugar(v)),
+      cuerpo: '<div class="row"><div class="field"><label for="rpF">Fecha</label><input class="inp" type="date" id="rpF" value="' + attr(ya ? p.f : hoyISO) + '"></div>' +
+        '<div class="field"><label for="rpH">Hora</label><input class="inp" type="time" id="rpH" value="' + attr(ya ? p.h || '' : ahora()) + '"></div></div>' +
+        '<div class="txt-3 fs12">' + (ya ? 'Cambie la fecha o la hora en que le dieron los papeles.' : 'Sale con la fecha y la hora de ahora; si fue antes, cámbiela.') + ' ' +
+        (sube ? 'El viaje pasa a «' + esc(this.ESTADOS.papeles[0]) + '».' : 'El viaje sigue «' + esc(this.ESTADOS[v.estado][0]) + '».') + '</div>',
+      pie: '<button type="button" class="btn" data-act="cerrarModal">Cancelar</button><button type="button" class="btn btn-primary" id="rpG" data-act="rtPapelesSi"' +
+        (ya ? ' disabled title="Se prende cuando cambie algo"' : '') + '>' + Icon('save', '', 14) + 'Guardar</button>'
+    });
+    m._id = v.id;
+    if (ya) m.addEventListener('input', () => {
+      const g = $('#rpG', m);
+      g.disabled = $('#rpF', m).value === p.f && $('#rpH', m).value === (p.h || '');
+      if (g.disabled) g.title = 'Se prende cuando cambie algo'; else g.removeAttribute('title');
+    });
+  },
+  /* Los estados de antes de «Papeles listos»: desde ellos, guardar los papeles lo pasa a ese estado */
+  papelesSube(v) { return ['prog', 'sitio', 'cargando', 'carg'].includes(v.estado); },
+  papelesSi(el) {
+    const m = el.closest('.modal-bd');
+    if (!m || el.disabled) return;
+    const f = $('#rpF', m).value, h = $('#rpH', m).value;
+    if (!/^\d{4}-\d\d-\d\d$/.test(f)) { Toast.show('Escriba la fecha en que le dieron los papeles.', 'warn'); return; }
+    /* El viaje de ahora: mientras la ventanita estuvo abierta, otro equipo pudo cambiarlo (ver Sincro) */
+    const v = this.viaje(m._id);
+    if (!v) { Modal.cerrar(m); Toast.show('Ese viaje ya no está: lo quitaron en otro equipo.', 'warn'); Router.pintar(true); return; }
+    if (this.fija(v) || v.estado === 'no') { Modal.cerrar(m); Toast.show('Ese viaje ya no se puede cambiar aquí: ábralo.', 'warn'); Router.pintar(true); return; }
+    const sube = this.papelesSube(v);
+    this.ultimo = { antes: [JSON.parse(JSON.stringify(v))] };
+    /* Cambiada aquí, ya no es la del conductor (sin la c) */
+    v.tiempos = Object.assign({}, v.tiempos, { papeles: { f, h } });
+    if (sube) v.estado = 'papeles';
+    Modal.cerrar(m);
+    Router.pintar(true);
+    Toast.show((sube ? 'Pasó a «' + esc(this.ESTADOS.papeles[0]) + '»: ' : 'Entrega de papeles guardada: ') +
+      esc(this.diaSem(f).toLowerCase() + ' ' + this.dia(f) + (h ? ' a las ' + h : '')) + '. <span class="link" data-act="rtDeshacer">Deshacer</span>');
   },
   quitar(el) {
     const v = this.viaje(el.dataset.v);
@@ -43230,11 +43286,11 @@ Object.assign(Rutas, {
     const fs = this.fechas(l), con = new Set(vs.map(v => v.unidad));
     const us = this.camiones().filter(u => con.has(u.id)).concat([...con].map(id => Q.unidad(id)).filter(u => u && u.tipo !== 'carga'));
     const tablero = us.length ? '<div class="rt-wrap"><div class="rt-tab rc-tab"><div class="rt-h rt-hu">Camión</div>' +
-      fs.map(f => '<div class="rt-h' + (f === hoyISO ? ' hoy' : '') + '"><b>' + this.diaSem(f) + '</b><span>' + this.dia(f) + (f === hoyISO ? ' · hoy' : '') + '</span></div>').join('') + this.sigH(l) +
+      fs.map(f => '<div class="rt-h' + (f === hoyISO ? ' hoy' : '') + '"><b>' + this.diaSem(f) + '</b><span>' + this.dia(f) + (f === hoyISO ? ' · hoy' : '') + '</span></div>').join('') +
       us.map(u => '<div class="rt-u">' + UI.thumb(u) + '<div><b class="mono">' + esc(UI.placaTxt(u)) + '</b>' + this.conductorCamion(u) +
           (Q.tercero(u) ? '<span class="rt-ter" title="' + attr(Q.terceroTxt(u)) + '">Tercero' + (u.tercero.quien ? ' · ' + esc(u.tercero.quien) : '') + '</span>' : '') + '</div></div>' +
         fs.map(f => '<div class="rt-c rc-c' + (f === hoyISO ? ' hoy' : '') + '">' + this.casilla(vs, u.id, f, 'rcVer', v => this.rcFicha(v)) +
-          '</div>').join('') + this.sigC(vs, u.id, l, 'rcVer', v => this.rcFicha(v), ' rc-c')).join('') +
+          '</div>').join('')).join('') +
       '</div></div>'
       : '<div class="card">' + UI.empty('movil', 'No hay viajes esta semana', 'Cuando programe viajes en «Semana», aquí sale lo que marque cada conductor.') + '</div>';
     return '<div class="rt-zona rc-zona">' + tablero + this.rcFeed(rs) + '</div>';
@@ -43458,6 +43514,8 @@ Object.assign(Acciones, {
   rtSemana(el) { const n = +el.dataset.v; UIState.rutas.semana = n ? Rutas.mas(Rutas.semana(), 7 * n) : null; Router.pintar(true); },
   rtFiltro(el) { UIState.rutas.tipo = el.dataset.v; Router.pintar(true); },
   rtViaje(el) { Rutas.abrir(el.dataset.v); },
+  rtPapeles(el) { Rutas.papeles(el.dataset.v); },
+  rtPapelesSi(el) { Rutas.papelesSi(el); },
   rtNuevo(el) { Rutas.abrir('', { u: el.dataset.u || null, f: el.dataset.f }); },
   rtGuardar(el) { Rutas.guardar(el); },
   rtAppCopiar() { Rutas.copiarApp(); },
