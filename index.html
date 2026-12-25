@@ -3039,14 +3039,75 @@ table.tbl tbody tr.rn-dia:hover{background:none}
   .vj-sem-w{flex:1 1 0;min-width:0}
   .vj-sem{min-width:0;width:100%;height:36px;white-space:normal;line-height:1.2;font-size:12.5px;text-align:center}
 }
-/* «Poner pesos reales» en Remesas y manifiestos: prendido, la columna Peso se ve también en el celular */
+/* «Poner pesos reales» en Remesas y manifiestos */
 .btn.rn-pon{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--border));background:color-mix(in srgb,var(--accent) 9%,var(--surface))}
 .rn-pesos-av{display:flex;align-items:flex-start;gap:6px;font-size:12px;color:var(--text-3);margin:-4px 0 12px}
 .rn-pesos-av svg{flex:0 0 auto;margin-top:2px}
-table.tbl.rn-pesos .rn-pc{display:table-cell}
-table.tbl.rn-pesos td.rn-pc{padding-top:6px;padding-bottom:6px;cursor:default}
 .rn-kg{width:108px;text-align:right;font-variant-numeric:tabular-nums}
 .rn-kg.rn-kg-poco{border-color:var(--warn-500)}
+/* La lista de Remesas y manifiestos por salida y llegada (Juan, 25/12/2026: escogió la opción A): las fechas a la izquierda y el peso, el
+   radicado y el tiquete a la derecha. Si la tabla queda angosta (una pantalla pequeña o el menú abierto), el radicado y el tiquete van uno
+   debajo del otro; en el celular, cada viaje es una ficha y nada se sale de la pantalla (ver Rndc.fila) */
+.rn-lw{container-type:inline-size}
+table.tbl.rn-lista td{padding:10px 11px}
+table.tbl.rn-lista th{padding-left:11px;padding-right:11px}
+table.tbl.rn-lista tr.rn-dia td{padding:7px 11px}
+table.tbl.rn-lista .rn-lg{border-left:1px solid var(--border)}
+.rn-lista .rn-cam > div small{margin-left:2px}
+.rn-lados{display:flex;gap:10px;font-size:12px;line-height:20px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rn-lados i,.rn-rl i{font-style:normal;font-size:11px;color:var(--text-3)}
+.rn-lfs{flex:0 0 auto;width:128px}
+.rn-lf{display:block;color:var(--text-2)}
+.rn-lf i{display:inline-block;width:47px}
+.rn-lf1{color:var(--text);font-weight:650}
+.rn-lf1 i{font-weight:400}
+.rn-lado[data-l="Llegada"] .rn-lfs{width:116px}
+.rn-lado[data-l="Llegada"] .rn-lf i{width:35px}
+b.rn-pz{font-size:13px;font-weight:700}
+.rn-dif{margin-left:7px;color:var(--text-3)}
+.rn-dif-m{color:var(--warn-700);font-weight:700}
+.rn-les{display:flex;column-gap:9px;font-size:11.5px}
+.rn-les i{margin-right:4px}
+.rn-les b{font-weight:600}
+.rn-pesos .rn-ld{flex:1 1 auto}
+.rn-lista .rn-pz .rn-kg{width:92px}
+.rn-lista .rn-pz .rn-kg-av{text-align:left;margin-top:0}
+.rn-rn{display:flex;align-items:center;gap:8px;min-height:20px;white-space:nowrap}
+.rn-rl{display:flex;align-items:center;gap:6px;min-height:16px;white-space:nowrap}
+.rn-rl i{font-family:var(--mono);font-size:10.5px}
+.rn-rl svg{color:var(--ok-500);margin-right:-3px}
+.rn-rl .pill{margin:1px 0}
+@container (max-width:1290px){
+  .rn-les{flex-direction:column}
+  table.tbl.rn-lista td{padding-left:8px;padding-right:8px}
+  table.tbl.rn-lista th{padding-left:8px;padding-right:8px}
+}
+@container (max-width:1040px){
+  .rn-lados{gap:6px}
+  table.tbl.rn-lista td,table.tbl.rn-lista th{padding-left:7px;padding-right:7px}
+}
+@media (max-width:760px){
+  table.tbl.rn-lista,.rn-lista tbody,.rn-lista tr.rn-dia,.rn-lista tr.rn-dia td{display:block}
+  .rn-lista thead{display:none}
+  .rn-lista tr[data-v]{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"ca ho bo" "ru ru ru" "sa sa sa" "ll ll ll" "rc rc cm";gap:0 10px;align-items:start;
+    padding:12px;border-bottom:1px solid var(--border)}
+  .rn-lista tbody tr[data-v]:last-child{border-bottom:none}
+  table.tbl.rn-lista tr[data-v] td{padding:0;border:0;min-width:0}
+  .rn-lista .rn-ca{grid-area:ca}
+  .rn-lista .rn-ho{grid-area:ho;padding-top:5px !important;font-size:12px;color:var(--text-2)}
+  .rn-lista .rn-bo{grid-area:bo}
+  table.tbl.rn-lista tr[data-v] .rn-ru,table.tbl.rn-lista tr[data-v] .rn-lado,table.tbl.rn-lista tr[data-v] .rn-rc,table.tbl.rn-lista tr[data-v] .rn-cm{padding-top:7px}
+  .rn-lista .rn-ru{grid-area:ru}
+  .rn-lista .rn-rc{grid-area:rc}
+  .rn-lista .rn-cm{grid-area:cm}
+  .rn-lista .rn-lado{grid-area:ll;display:flex;gap:8px}
+  .rn-lista .rn-lado[data-l="Salida"]{grid-area:sa}
+  .rn-lista .rn-lado::before{content:attr(data-l);flex:0 0 52px;font-size:11px;font-weight:650;line-height:20px;color:var(--text-2)}
+  .rn-lista .rn-lado.rn-nada{display:none}
+  .rn-lista .rn-lados{gap:10px}
+  .rn-lista .rn-lado .rn-lfs{width:128px}
+  .rn-lista .rn-rc{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}
+}
 .rn-kg-av{font-size:10.5px;color:var(--warn-700);margin-top:3px;white-space:nowrap;text-align:right;cursor:help}
 /* La báscula de aceite y almendra (Juan, 23/12/2026): las tres fechas en Viajes y en Remesas y manifiestos, el peso de llegada con la
    diferencia, y en la ventana de la remesa los dos renglones, salida y llegada (ver Rutas.conBascula y Rndc.basHtml) */
@@ -3062,6 +3123,9 @@ table.tbl.rn-pesos td.rn-pc{padding-top:6px;padding-bottom:6px;cursor:default}
 .rn-bas .rn-datos:last-child{margin-bottom:2px}
 .rn-dato.rn-tq > b{font-weight:500}
 .rn-tq .inp{width:150px;max-width:100%;font-variant-numeric:tabular-nums}
+.rn-tq .inp.rn-rac{width:108px;text-align:right}
+/* La fruta con sus cuatro casillas en un renglón (Juan, 25/12/2026); en lo angosto, de a dos como las demás */
+.rn-datos.rn-d4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .rn-pl-m{color:var(--warn-700);font-weight:600}
 /* Lo escrito en la ventana de la remesa, oscuro y en negrilla como los demás datos (Juan, 23/12/2026: «se ve muy transparente o muy
    suave el color de lo que se digita en los campos»): el peso tomaba el gris de su etiqueta */
@@ -3072,7 +3136,7 @@ table.tbl.rn-pesos td.rn-pc{padding-top:6px;padding-bottom:6px;cursor:default}
 .rn-bas-h .rn-bas-acc .btn{text-transform:none;letter-spacing:0}
 .rn-bas-h .rn-bas-acc svg{color:currentColor}
 .rn-bas-acc [hidden]{display:none}
-/* Los tiquetes y el peso en las listas de Viajes y de Remesas y manifiestos (Juan, 23/12/2026): renglones de 20 px, para que cada
+/* Los tiquetes y el peso en la lista de Viajes (Juan, 23/12/2026): renglones de 20 px, para que cada
    peso quede a la altura de su tiquete (ver Viajes.tqCelda y Viajes.pesoCelda) */
 .vj-lns{font-size:11.5px;line-height:1.45;white-space:nowrap;font-variant-numeric:tabular-nums}
 .vj-ln{height:20px;display:flex;align-items:center;gap:6px}
@@ -3320,7 +3384,7 @@ table.tbl.rn-ctbl tr.rn-c-sub{display:none}
   .rn-gen{flex-direction:column;align-items:flex-start;gap:8px}
   .rn-ped .row > .field,.rn-ped .row > .field.rn-fcod,.rn-ped .row > .field.rn-fmun{flex:1 1 100%}
   table.tbl .rn-hc{display:none}
-  .rn-datos{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rn-datos,.rn-datos.rn-d4{grid-template-columns:repeat(2,minmax(0,1fr))}
   .rn-flujo{grid-template-columns:minmax(0,1fr)}
   .rn-flecha{transform:rotate(90deg);height:18px}
   .rn-pago{grid-template-columns:minmax(0,1fr)}
@@ -33559,6 +33623,12 @@ const Rutas = {
   },
   /* Los de un viaje: los de su ruta y también el que ya tenga anotado aunque la ruta no lo dé */
   tqViaje(v) { const t = this.tqRuta(this.ruta(v.ruta)); return { s: t.s || Boolean(v.tqSale), l: t.l || Boolean(v.tqLlega) }; },
+  /* El radicado de la factura con la que sale la carga (Juan, 25/12/2026: «el número de la factura cuando el aceite sale o la almendra
+     sale… Y en el caso de la fruta es cuando la fruta sale, pero de la finca… No cuando llega a la extractora»): «de salida» en el aceite
+     y la almendra (los tipos con «Papeles») y «de cargue» en la fruta (los tipos con «Racimos»); en lo demás no se pide, pero se ve si ya
+     está. En el extra del viaje (v.radSale), sin SQL. No es el radicado del RNDC ni va allá */
+  radDe(v) { const t = (this.ruta(v.ruta) || {}).tipo; return this.papelesTipo(t) ? 'salida' : this.racimos(t) ? 'cargue' : v.radSale ? 'salida' : ''; },
+  radNom(v) { return 'Radicado de ' + (this.radDe(v) || 'salida'); },
   /* En la lista de rutas: cuáles da */
   tqTxt(r) { const t = this.tqRuta(r); return t.s && t.l ? 'Salida y llegada' : t.l ? 'Llegada' : t.s ? 'Salida' : ''; },
   /* Las tres fechas que se miran (Juan, 23/12/2026): la de los papeles, la de salida («En ruta») y la de llegada real: la de «Esperando
@@ -39025,11 +39095,11 @@ const Rndc = {
      «Descartar») y guarda todo de una vez, sin cerrar la ventana y con «Deshacer»; Enter en una casilla hace lo mismo. Si se cierra la
      ventana sin guardar, se pierde, como en las demás ventanas. «Hacer el cumplido», «Mandar al RNDC» y el «Guardar» de abajo lo
      guardan antes. Cada casilla con su valor del viaje: el número de un tiquete o un peso en toneladas (como v.pesoReal) */
-  BAS: { rnTqS: 'tqSale', rnPr: 'pesoReal', rnTqL: 'tqLlega', rnPl: 'pesoLlega' },
+  BAS: { rnRad: 'radSale', rnTqS: 'tqSale', rnPr: 'pesoReal', rnRac: 'racimos', rnTqL: 'tqLlega', rnPl: 'pesoLlega' },
   basPeso: k => k === 'pesoReal' || k === 'pesoLlega',
   TQ_NOTA: { rnTqS: 'El de la báscula al cargar', rnTqL: 'El de la báscula al descargar' },
   /* Un valor (del viaje o de lo guardado) para su casilla */
-  basEsc(k, o) { return this.basPeso(k) ? Rutas.kgEsc(o[k]) : o[k] || ''; },
+  basEsc(k, o) { return this.basPeso(k) ? Rutas.kgEsc(o[k]) : k === 'racimos' ? (o[k] == null || o[k] === '' ? '' : Rutas.miles(o[k])) : o[k] || ''; },
   /* Lo del viaje, solo de las casillas que tiene la ventana */
   basDel(m, v) {
     const o = {};
@@ -39040,14 +39110,16 @@ const Rndc = {
     const o = {};
     Object.keys(this.BAS).forEach(id => {
       const e = $('#' + id, m), k = this.BAS[id];
-      if (e) o[k] = this.basPeso(k) ? Rutas.kgLeer(e.value) : e.value.replace(/\s+/g, ' ').trim() || null;
+      if (e) o[k] = this.basPeso(k) ? Rutas.kgLeer(e.value) : k === 'racimos' ? Rutas.racLeer(e.value) : e.value.replace(/\s+/g, ' ').trim() || null;
     });
     return o;
   },
   /* Lo que cambió desde que se abrió la ventana o desde lo último que se guardó (m._basIni; los pesos, por kilos enteros) */
   basCambios(m) {
     const a = m._basIni || {}, b = this.basLeer(m), o = {};
-    Object.keys(b).forEach(k => { if (this.basPeso(k) ? this.kgDe(b[k]) !== this.kgDe(a[k]) : b[k] !== (a[k] || null)) o[k] = b[k]; });
+    Object.keys(b).forEach(k => {
+      if (this.basPeso(k) ? this.kgDe(b[k]) !== this.kgDe(a[k]) : k === 'racimos' ? b[k] !== (a[k] == null ? null : +a[k]) : b[k] !== (a[k] || null)) o[k] = b[k];
+    });
     return Object.keys(o).length ? o : null;
   },
   /* «Guardar» prendido solo con cambios; con ellos, «Hay cambios sin guardar» y «Descartar» */
@@ -39064,6 +39136,7 @@ const Rndc = {
     Object.keys(this.BAS).forEach(id => { const e = $('#' + id, m); if (e) e.value = this.basEsc(this.BAS[id], a); });
     this.basPintar(m);
     this.prPintar(m);
+    this.racPintar(m);
     if (m._revisar) m._revisar();
   },
   /* Después de guardar o de «Deshacer»: las casillas con lo del viaje (menos la que se está escribiendo) y sin cambios pendientes, con
@@ -39076,15 +39149,31 @@ const Rndc = {
     const ya = k => Boolean(ks && ks.includes(k));
     this.basPintar(m, ya('pesoLlega'));
     this.prPintar(m, ya('pesoReal'));
-    ['rnTqS', 'rnTqL'].forEach(id => this.tqNota(m, id, ya(this.BAS[id])));
+    this.racPintar(m, ya('racimos'));
+    ['rnRad', 'rnTqS', 'rnTqL'].forEach(id => this.tqNota(m, id, ya(this.BAS[id])));
     if (m._revisar) m._revisar();
   },
-  /* La nota de un tiquete: «Guardado» un momento y otra vez la de siempre */
+  /* La nota del radicado: de cuál factura es (ver Rutas.radDe) */
+  radNota: v => (Rutas.radDe(v) === 'cargue' ? 'El de la factura, al salir de la finca' : 'El de la factura, al salir'),
+  /* La nota de los racimos: lo que pesa cada uno en promedio, con lo escrito; si sale raro (menos de 3 kg o más de 80), avisa sin bloquear,
+     como en la ventana del viaje de Rutas */
+  racTxt(pr, rac) {
+    const k = pr && rac ? pr * 1000 / rac : null, raro = k != null && (k < 3 || k > 80), x = k == null ? '' : Rutas.kgRacimo(pr, rac) + ' por racimo';
+    return k == null ? 'Los mismos de Rutas' : raro ? '<span class="rn-pr-av" title="Revise el peso o los racimos: quizás falta o sobra un número.">¿Seguro? Salen ' + esc(x) + '</span>' : 'En promedio, ' + esc(x);
+  },
+  racPintar(m, guardado) {
+    const n = $('#rnRacN', m), i = $('#rnRac', m), p = $('#rnPr', m);
+    if (!n || !i) return;
+    clearTimeout(m._racT);
+    n.innerHTML = guardado ? '<span class="rn-pr-ok">' + Icon('check', '', 11) + 'Guardado</span>' : this.racTxt(p ? Rutas.kgLeer(p.value) : null, Rutas.racLeer(i.value));
+    if (guardado) m._racT = setTimeout(() => this.racPintar(m), 2500);
+  },
+  /* La nota de un tiquete o del radicado: «Guardado» un momento y otra vez la de siempre */
   tqNota(m, id, guardado) {
     const n = $('#' + id + 'N', m);
     if (!n) return;
     clearTimeout(m['_t' + id]);
-    n.innerHTML = guardado ? '<span class="rn-pr-ok">' + Icon('check', '', 11) + 'Guardado</span>' : esc(this.TQ_NOTA[id]);
+    n.innerHTML = guardado ? '<span class="rn-pr-ok">' + Icon('check', '', 11) + 'Guardado</span>' : esc(id === 'rnRad' ? this.radNota(Rutas.viaje(m._id) || {}) : this.TQ_NOTA[id]);
     if (guardado) m['_t' + id] = setTimeout(() => this.tqNota(m, id), 2500);
   },
   /* La báscula en la ventana (Juan, 23/12/2026). En el aceite y la almendra (Rutas.conBascula; «el campo del radicado primero y a la
@@ -39093,21 +39182,28 @@ const Rndc = {
      En la fruta y lo demás, un renglón con los tiquetes que da la ruta (Rutas.tqViaje) y el peso real, que sale de los datos del viaje
      (Juan: «cuando es fruta, solamente hay número de tiquete de llegada y también de salida»). El peso de salida es el mismo peso real
      de siempre (prDato). Nada de esto va al RNDC ni cambia la remesa. «Nº del tiquete» y no «radicado», para no confundirlo con el
-     radicado del RNDC */
+     radicado del RNDC.
+     El radicado de la factura (Juan, 25/12/2026; ver Rutas.radDe): en el aceite y la almendra, solo, en la primera fila («lo vamos a
+     agregar de primerito»); en la fruta, después del tiquete y del peso, y al lado los racimos, que son los mismos de Rutas */
   basHtml(v) {
     const ed = this.puedeEditar(), dis = ed ? '' : ' disabled title="Necesita el permiso de editar"';
     const tq = (id, l) => '<div class="rn-dato rn-tq"><span><label for="' + id + '">' + l + '</label></span><b><input class="inp inp-sm" id="' + id + '" ' +
       'maxlength="24" autocomplete="off" aria-describedby="' + id + 'N" value="' + attr(v[this.BAS[id]] || '') + '"' + dis + '></b><small id="' + id + 'N">' +
-      esc(this.TQ_NOTA[id]) + '</small></div>';
+      esc(id === 'rnRad' ? this.radNota(v) : this.TQ_NOTA[id]) + '</small></div>';
+    const rad = Rutas.radDe(v) ? tq('rnRad', Rutas.radNom(v)) : '';
     const h = txt => '<div class="rn-bas-h">' + Icon('medidor', '', 13) + 'Báscula<span>· ' + txt + '</span><span class="rn-bas-acc" id="rnBasAcc">' +
       '<span class="txt-3 rn-bas-cambio" hidden>Hay cambios sin guardar</span><button type="button" class="btn btn-sm btn-ghost rn-bas-cambio" data-act="rnBasDescartar" hidden>' +
       'Descartar</button><button type="button" class="btn btn-sm btn-primary" data-act="rnBasGuardar" disabled' + (ed ? '' : ' title="Guardar necesita el permiso de editar"') + '>' +
       Icon('save', '', 13) + 'Guardar</button></span></div>';
     if (!Rutas.conBascula(v)) {
-      const t = Rutas.tqViaje(v), n = (t.s ? 1 : 0) + (t.l ? 1 : 0);
-      return '<div class="rn-bas">' + h((n > 1 ? 'los tiquetes y el peso real. Quedan' : n ? 'el tiquete y el peso real. Quedan' : 'el peso real. Queda') +
+      const t = Rutas.tqViaje(v), n = (t.s ? 1 : 0) + (t.l ? 1 : 0), cr = Rutas.conRacimos(v);
+      const rac = !cr ? '' : '<div class="rn-dato rn-tq"><span><label for="rnRac">Nº de racimos</label></span><b><input class="inp inp-sm rn-rac" id="rnRac" inputmode="numeric" ' +
+        'maxlength="7" autocomplete="off" aria-describedby="rnRacN" value="' + attr(this.basEsc('racimos', v)) + '"' + dis + '></b><small id="rnRacN">' + this.racTxt(v.pesoReal, v.racimos) + '</small></div>';
+      const cs = [t.s ? tq('rnTqS', 'Nº del tiquete de salida') : '', t.l ? tq('rnTqL', 'Nº del tiquete de llegada') : '', this.prDato(v), rad, rac].filter(Boolean);
+      return '<div class="rn-bas">' + h(rad || rac ? 'lo de la carga. No va al RNDC'
+          : (n > 1 ? 'los tiquetes y el peso real. Quedan' : n ? 'el tiquete y el peso real. Quedan' : 'el peso real. Queda') +
           ' en Rutas y en Viajes; no ' + (n ? 'van' : 'va') + ' al RNDC') +
-        '<div class="rn-datos">' + (t.s ? tq('rnTqS', 'Nº del tiquete de salida') : '') + (t.l ? tq('rnTqL', 'Nº del tiquete de llegada') : '') + this.prDato(v) + '</div></div>';
+        '<div class="rn-datos' + (cs.length === 4 ? ' rn-d4' : '') + '">' + cs.join('') + '</div></div>';
     }
     const f = Rutas.fechas3(v);
     const dia = x => esc(Rutas.diaSem(x.f) + ' ' + Rutas.dia(x.f)), est = k => (Rutas.ESTADOS[k] || [k])[0];
@@ -39117,6 +39213,7 @@ const Rndc = {
     const lle = f.lle ? this.dato('Llegó', dia(f.lle), esc([f.lle.h, viaje != null ? Rutas.durTxt(viaje) + ' de viaje' : '', f.lle.k !== 'destino' ? 'de «' + est(f.lle.k) + '»' : ''].filter(Boolean).join(' · ')))
       : this.dato('Llegó', '<span class="txt-3">Todavía no</span>', 'Con «' + esc(est('destino')) + '» en Rutas');
     return '<div class="rn-bas">' + h('la salida y la llegada. Queda en Rutas y en Viajes; no va al RNDC') +
+      (rad ? '<div class="rn-datos">' + rad + '</div>' : '') +
       '<div class="rn-datos">' + tq('rnTqS', 'Nº del tiquete de salida') + this.prDato(v) + sal + '</div>' +
       '<div class="rn-datos">' + tq('rnTqL', 'Nº del tiquete de llegada') + this.plDato(v) + lle + '</div></div>';
   },
@@ -39147,7 +39244,7 @@ const Rndc = {
     if (!c || !v) return null;
     if (!this.puedeEditar()) { Toast.show('Guardar necesita el permiso de editar.', 'warn'); return null; }
     Rutas.ultimo = { antes: [JSON.parse(JSON.stringify(v))] };
-    const QUE = { tqSale: 'tiquete de salida', pesoReal: 'peso real', tqLlega: 'tiquete de llegada', pesoLlega: 'peso de llegada' }, hecho = [];
+    const QUE = { radSale: Rutas.radNom(v).toLowerCase(), tqSale: 'tiquete de salida', pesoReal: 'peso real', racimos: 'racimos', tqLlega: 'tiquete de llegada', pesoLlega: 'peso de llegada' }, hecho = [];
     Object.keys(this.BAS).map(id => this.BAS[id]).filter(k => k in c).forEach(k => {
       const x = c[k];
       if (k === 'pesoReal') {
@@ -39157,15 +39254,18 @@ const Rndc = {
         const b = UIState.rndc.pesosB;
         if (b && Object.prototype.hasOwnProperty.call(b, v.id)) { const z = Object.assign({}, b); delete z[v.id]; UIState.rndc.pesosB = Object.keys(z).length ? z : null; }
       }
+      /* Los racimos que puso el conductor, cambiados aquí: ya son de usted, como en la ventana del viaje de Rutas */
+      if (k === 'racimos') delete v.pc;
       if (x == null) delete v[k]; else v[k] = x;
-      hecho.push([QUE[k], x == null ? null : this.basPeso(k) ? Rutas.kgTxt(x) : x]);
+      hecho.push([QUE[k], x == null ? null : this.basPeso(k) ? Rutas.kgTxt(x) : k === 'racimos' ? Rutas.miles(x) : x]);
     });
     Sincro.tocar();
     Router.pintar(true);
     if (!silencio) {
       const uno = z => z[0] + (z[1] == null ? ' quitado' : ' ' + z[1]);
       Toast.show(esc(hecho.length > 1 ? 'Báscula guardada: ' + hecho.map(uno).join(' · ')
-        : (hecho[0][0] + (hecho[0][1] == null ? ' quitado' : ' guardado: ' + hecho[0][1])).replace(/^./, z => z.toUpperCase())) +
+        : (hecho[0][0] + (hecho[0][0] === 'racimos' ? (hecho[0][1] == null ? ' quitados' : ' guardados: ' + hecho[0][1])
+          : hecho[0][1] == null ? ' quitado' : ' guardado: ' + hecho[0][1])).replace(/^./, z => z.toUpperCase())) +
         '. <span class="link" data-act="rtDeshacer">Deshacer</span>');
     }
     this.prRefrescar(m, Object.keys(c));
@@ -39227,10 +39327,45 @@ const Rndc = {
       : d.portal ? '<span title="Se encontró ' + (p === 'remesa' ? 'el manifiesto, pero no la remesa' : 'la remesa, pero no el manifiesto') + '">' + UI.pill('nr', 'No está') + '</span>'
       : '<span title="Guardad' + a + ' en Flota: todavía no está en el RNDC">' + UI.pill('info', 'Guardad' + a) + '</span>';
   },
-  /* En la lista, con el radicado debajo */
-  parte(p, d) {
-    const x = d ? d[p] || {} : {};
-    return x.estado === 'ok' && !d.anulada ? '<div class="rn-est">' + this.pill(p, d) + '<span class="rn-rad" title="Radicado del RNDC">' + esc(x.radicado) + '</span></div>' : this.pill(p, d);
+  /* En la lista: el Nº y, si la remesa y el manifiesto ya están en el RNDC, un solo estado con los dos radicados. Si no están iguales (o
+     no han entrado), un renglón para cada uno: el radicado con ✓ del que entró y el estado del que no */
+  rndcCelda(d) {
+    const n = d && d.numero ? (d.anulada ? '<s class="txt-3 rn-num" title="Anulada">' + esc(d.numero) + '</s>' : '<b class="rn-num">' + esc(d.numero) + '</b>') : '<span class="txt-3">—</span>';
+    const ok = p => Boolean(d && !d.anulada && (d[p] || {}).estado === 'ok'), rad = p => '<span class="rn-rad" title="Radicado del RNDC">' + esc(d[p].radicado) + '</span>';
+    const uno = (l, p, x) => '<div class="rn-rl"><i title="' + (p === 'remesa' ? 'Remesa' : 'Manifiesto') + '">' + l + '</i>' + x + '</div>';
+    if (!d) return '<div class="rn-rn">' + n + this.pill('remesa', d) + '</div>';
+    const juntos = ok('remesa') && ok('manifiesto'), x = p => (juntos ? rad(p) : ok(p) ? Icon('check', '', 12) + rad(p) : this.pill(p, d));
+    return '<div class="rn-rn">' + n + (juntos ? this.pill('remesa', d) : '') + '</div>' + uno('Rem.', 'remesa', x('remesa')) + uno('Man.', 'manifiesto', x('manifiesto'));
+  },
+  /* Dónde se ve el peso real en la lista: en la fruta, en la llegada (se pesa en la extractora); en lo demás, en la salida */
+  pesoAlLlegar(v) { return !Rutas.conBascula(v) && Rutas.racimos((this.ruta(v) || {}).tipo); },
+  /* El peso real en la lista o, con «Poner pesos reales», su casilla */
+  pesoLista(v) {
+    return UIState.rndc.pesos ? '<div class="rn-pz" data-act="rnPesoAqui">' + this.pesoCasilla(v) + '</div>'
+      : v.pesoReal != null ? '<b class="rn-pz" title="Peso real de la báscula">' + esc(Rutas.kgTxt(v.pesoReal)) + '</b>' : '<span class="txt-3">—</span>';
+  },
+  /* «Salida» y «Llegada» (Juan, 25/12/2026: escogió la opción A). A la izquierda, las fechas (solo el aceite y la almendra; ver
+     Rutas.fechas3); a la derecha, el peso y, debajo, el radicado de la factura y el tiquete. x: { t, fs: [nombre, fecha, clase, aviso], peso, es:
+     [nombre, dato, aviso] }. rn-nada: sin ningún dato; en el celular no ocupa espacio */
+  ladoCelda(x) {
+    const f = z => '<span class="rn-lf ' + (z[2] || '') + '"' + (z[3] ? ' title="' + attr(z[3]) + '"' : '') + '><i>' + z[0] + '</i>' + (z[1] ? esc(Rutas.fhCorta(z[1])) : '<span class="txt-3">—</span>') + '</span>';
+    const es = x.es.filter(z => z[1]), nada = !es.length && !x.fs.some(z => z[1]) && (!x.peso || /^<span class="txt-3">—/.test(x.peso));
+    return '<td class="rn-lg rn-lado' + (nada ? ' rn-nada' : '') + '" data-l="' + x.t + '"><div class="rn-lados"><div class="rn-lfs">' + (x.fs.length ? x.fs.map(f).join('') : '<span class="txt-3">—</span>') + '</div>' +
+      '<div class="rn-ld">' + (x.peso ? '<div class="rn-lp">' + x.peso + '</div>' : '') + (es.length ? '<div class="rn-les">' + es.map(z => '<span' + (z[2] ? ' title="' + attr(z[2]) + '"' : '') + '>' +
+        (z[0] ? '<i>' + z[0] + '</i>' : '') + '<b>' + esc(z[1]) + '</b></span>').join('') + '</div>' : '') + '</div></div></td>';
+  },
+  salidaCelda(v) {
+    const b = Rutas.conBascula(v), f = Rutas.fechas3(v);
+    return this.ladoCelda({ t: 'Salida', fs: b ? [['Papeles', f.pap], ['Salió', f.sal, 'rn-lf1']] : [], peso: this.pesoAlLlegar(v) ? '' : this.pesoLista(v),
+      es: [['Rad.', v.radSale, Rutas.radNom(v) + ', el de la factura'], ['Tiq.', v.tqSale, 'Nº del tiquete de salida']] });
+  },
+  llegadaCelda(v) {
+    const b = Rutas.conBascula(v), f = Rutas.fechas3(v), d = b ? Rutas.difLlega(v) : null, est = k => (Rutas.ESTADOS[k] || [k])[0];
+    const peso = this.pesoAlLlegar(v) ? this.pesoLista(v) : !b ? '' : v.pesoLlega == null ? '<span class="txt-3">—</span>'
+      : '<b class="rn-pz" title="' + attr(d ? Rutas.llegaTxt(d, true) : 'Peso real de llegada') + '">' + esc(Rutas.kgTxt(v.pesoLlega)) + '</b>' +
+        (d ? '<span class="rn-dif' + (d.mucho ? ' rn-dif-m' : '') + '">' + (d.kg < 0 ? '−' : d.kg ? '+' : '') + (d.kg ? Rutas.miles(Math.abs(d.kg)) : 'igual') + '</span>' : '');
+    return this.ladoCelda({ t: 'Llegada', fs: b ? [['Llegó', f.lle, 'rn-lf1', f.lle && f.lle.k !== 'destino' ? 'No marcaron «' + est('destino') + '»: es la de «' + est(f.lle.k) + '»' : '']] : [], peso,
+      es: [['Tiq.', v.tqLlega, 'Nº del tiquete de llegada'], ['', v.racimos != null && Rutas.conRacimos(v) ? Rutas.racTxt(v.racimos) : '']] });
   },
   vista(id) {
     if (Sincro.sinRndc) {
@@ -39288,15 +39423,14 @@ const Rndc = {
     const dias = [...new Set(vs.map(v => v.fecha))].sort().reverse();
     const tabla = !todos.length ? '<div class="card">' + UI.empty('file', 'No hay viajes esta semana', 'Los viajes que se programen en Rutas salen aquí para hacerles la remesa y el manifiesto.') + '</div>'
       : !vs.length ? '<div class="card">' + UI.empty('check', 'Nada con ese filtro', 'Escoja «Todos» para ver los viajes de la semana.') + '</div>'
-      : '<div class="card"><div class="tbl-wrap"><table class="tbl rn-tbl' + (s.pesos ? ' rn-pesos' : '') + '"><thead><tr><th>Hora</th><th>Camión</th><th class="rn-hc">Conductor</th><th>Ruta</th>' +
-        '<th class="rn-hc">Papeles · salida · llegada</th><th>Nº</th><th>Remesa</th><th>Manifiesto</th>' +
-        /* Los tiquetes y, a su derecha, el peso (Juan, 23/12/2026: «lo colocaras después de la columna manifiesto»; «la columna de pesos
-           estuviera a la derecha de tiquetes… de esa manera uno relaciona el peso de la salida con el peso de la llegada y con su tiquete») */
-        '<th class="rn-hc" title="El número del tiquete de la báscula: el de salida y el de llegada">Tiquetes</th><th class="num rn-hc rn-pc">' +
-        (s.pesos ? 'Peso real (kg)' : 'Peso (kg)') + '</th>' + (cmp ? '<th>Comparado</th>' : '') + '<th></th></tr></thead><tbody>' +
+      /* Por salida y llegada (Juan, 25/12/2026: escogió la opción A; ver Rndc.fila) */
+      : '<div class="card"><div class="tbl-wrap rn-lw"><table class="tbl rn-tbl rn-lista' + (s.pesos ? ' rn-pesos' : '') + '"><thead><tr><th>Hora</th><th>Camión y conductor</th><th>Ruta</th>' +
+        '<th class="rn-lg" title="Papeles, salida, peso real, radicado de la factura y tiquete de la báscula al cargar">Salida</th>' +
+        '<th class="rn-lg" title="Llegada, peso y tiquete de la báscula al descargar">Llegada</th>' +
+        '<th class="rn-lg" title="Nuestro número, el estado y los radicados de la remesa y del manifiesto">RNDC</th>' + (cmp ? '<th>Comparado</th>' : '') + '<th></th></tr></thead><tbody>' +
         dias.map(f => {
           const xs = vs.filter(v => v.fecha === f);
-          return '<tr class="rn-dia' + (f === hoyISO ? ' rn-hoy' : '') + '"><td colspan="' + (cmp ? 12 : 11) + '">' + esc(Rutas.largo(f)) + (f === hoyISO ? ' · hoy' : '') +
+          return '<tr class="rn-dia' + (f === hoyISO ? ' rn-hoy' : '') + '"><td colspan="' + (cmp ? 8 : 7) + '">' + esc(Rutas.largo(f)) + (f === hoyISO ? ' · hoy' : '') +
             '<span>' + Rutas.pl(xs.length, 'viaje', 'viajes') + '</span></td></tr>' + xs.map(v => this.fila(v, cmp ? l : null)).join('');
         }).join('') + '</tbody></table></div></div>';
     return { titulo: 'Remesas y manifiestos', sub: 'RNDC', html: head + kpis + (cmp ? this.compCard(l, todos) : '') + tool + aviso + this.pesosAviso(vs) + tabla,
@@ -39309,19 +39443,16 @@ const Rndc = {
     const b = l ? (kv && kv.difs ? ['Ver diferencias', ''] : ['Ver', 'btn-ghost'])
       : e === 'ok' ? ['Ver', 'btn-ghost'] : e === 'anulada' ? ['Hacer otra', 'btn-primary'] : ['error', 'duda', 'anulando'].includes(e) ? ['Revisar', ''] : e === 'guardada' ? ['Seguir', 'btn-primary'] : ['Hacer', 'btn-primary'];
     return '<tr class="row-click" data-act="rnAbrir" data-v="' + attr(v.id) + '">' +
-      '<td class="nowrap">' + esc(this.horaTxt(v.hora)) + '</td>' +
-      '<td><div class="rn-cam"><div>' + (u ? UI.placa(u) + (Q.tercero(u) ? UI.pillTercero(u) : '') : '<span class="txt-3">Sin camión</span>') + '</div>' +
-        (rem ? '<small title="Remolque">' + Icon('trailer', '', 11) + esc(UI.placaTxt(rem)) + '</small>' : '') + '</div></td>' +
-      '<td class="rn-hc">' + (c ? esc(Rutas.cortoNombre(c.nombre)) : '<span class="txt-3">Sin conductor</span>') + '</td>' +
-      '<td><div class="rn-ruta">' + Rutas.punto(r && r.tipo) + '<span>' + esc(r ? Rutas.nombre(r) : 'Sin ruta') + '</span></div>' +
+      '<td class="nowrap rn-ho">' + esc(this.horaTxt(v.hora)) + '</td>' +
+      '<td class="rn-ca"><div class="rn-cam"><div>' + (u ? UI.placa(u) + (Q.tercero(u) ? UI.pillTercero(u) : '') : '<span class="txt-3">Sin camión</span>') +
+        (rem ? '<small title="Remolque">' + Icon('trailer', '', 11) + esc(UI.placaTxt(rem)) + '</small>' : '') + '</div>' +
+        '<small title="Conductor">' + Icon('user', '', 11) + esc(c ? Rutas.cortoNombre(c.nombre) : 'Sin conductor') + '</small></div></td>' +
+      '<td class="rn-ru"><div class="rn-ruta">' + Rutas.punto(r && r.tipo) + '<span>' + esc(r ? Rutas.nombre(r) : 'Sin ruta') + '</span></div>' +
         (this.deRuta(r) ? '<div class="rn-sub">' + esc([r.tipo, r.cliente].filter(Boolean).join(' · ')) + '</div>'
-          : '<div class="rn-sub rn-falta">' + Icon('warn', '', 11) + 'Faltan los datos de la ruta</div>') + Viajes.tqMovil(v) + '</td>' +
-      '<td class="rn-hc">' + Viajes.fechasCelda(v) + '</td>' +
-      '<td class="rn-num">' + (d && d.numero ? (d.anulada ? '<s class="txt-3" title="Anulada">' + esc(d.numero) + '</s>' : esc(d.numero)) : '<span class="txt-3">—</span>') + '</td>' +
-      '<td>' + this.parte('remesa', d) + '</td><td>' + this.parte('manifiesto', d) + '</td><td class="rn-hc">' + Viajes.tqCelda(v) + '</td>' +
-      (UIState.rndc.pesos ? '<td class="num rn-hc rn-pc" data-act="rnPesoAqui">' + this.pesoCasilla(v) + '</td>' : '<td class="num rn-hc rn-pc">' + Viajes.pesoCelda(v) + '</td>') +
-      (l ? '<td>' + this.chip(v, l) + '</td>' : '') +
-      '<td class="tr"><button type="button" class="btn btn-sm ' + b[1] + '" data-act="rnAbrir" data-v="' + attr(v.id) + '">' + b[0] + '</button></td></tr>';
+          : '<div class="rn-sub rn-falta">' + Icon('warn', '', 11) + 'Faltan los datos de la ruta</div>') + '</td>' +
+      this.salidaCelda(v) + this.llegadaCelda(v) + '<td class="rn-lg rn-rc">' + this.rndcCelda(d) + '</td>' +
+      (l ? '<td class="rn-cm">' + this.chip(v, l) + '</td>' : '') +
+      '<td class="tr rn-bo"><button type="button" class="btn btn-sm ' + b[1] + '" data-act="rnAbrir" data-v="' + attr(v.id) + '">' + b[0] + '</button></td></tr>';
   },
 
   /* ---------------- La ventana de un viaje ---------------- */
@@ -39719,7 +39850,8 @@ const Rndc = {
       const el = ev.target;
       if (el.matches('[data-pesos]')) Money.escribir(el);
       if (el.id === 'rnKg') { Rutas.kgFormatear(el); if (!quieto) this.ttKg(m, v); }
-      if (el.id === 'rnPr') { Rutas.kgFormatear(el); this.prPintar(m); }
+      if (el.id === 'rnPr') { Rutas.kgFormatear(el); this.prPintar(m); this.racPintar(m); }
+      if (el.id === 'rnRac') { Rutas.kgFormatear(el); this.racPintar(m); }
       if (el.id === 'rnPl') { Rutas.kgFormatear(el); this.basPintar(m); }
       if (el.id === 'rnFl') this.ttFl(m, v);
       revisar();
@@ -43225,7 +43357,7 @@ const Viajes = {
       : f.lle ? '<span class="vj-falta">' + Icon('warn', '', 11) + 'Falta el peso de llegada</span>' : '';
     return '<div class="vj-docs-m vj-bas-m"><span>Papeles ' + dia(f.pap) + '</span><span>Salió ' + dia(f.sal) + '</span><span>Llegó ' + dia(f.lle) + '</span>' + peso + '</div>';
   },
-  /* Los tiquetes en las listas de Viajes y de Remesas y manifiestos (Juan, 23/12/2026): «Sale» y «Llega», en letra pequeña, cada uno
+  /* Los tiquetes en la lista de Viajes (Juan, 23/12/2026; en Remesas y manifiestos, ver Rndc.salidaCelda): «Sale» y «Llega», en letra pequeña, cada uno
      con su número; solo los que da la ruta (o los que ya tiene el viaje). Sin ninguno anotado y sin peso, una raya */
   tqCelda(v) {
     const t = Rutas.tqViaje(v), ls = (t.s ? [['Sale', v.tqSale]] : []).concat(t.l ? [['Llega', v.tqLlega]] : []);
@@ -43237,12 +43369,12 @@ const Viajes = {
     const xs = [v.tqSale ? 'sale ' + v.tqSale : '', v.tqLlega ? 'llega ' + v.tqLlega : ''].filter(Boolean);
     return xs.length ? '<div class="vj-tq-m">' + esc((xs.length > 1 ? 'Tiquetes · ' : 'Tiquete · ') + xs.join(' · ')) + '</div>' : '';
   },
-  /* El peso en las listas, igual en Viajes y en Remesas y manifiestos (Juan, 23/12/2026: «en una sola columna vaya el peso con el que
+  /* El peso en la lista de Viajes (Juan, 23/12/2026: «en una sola columna vaya el peso con el que
      sale, o en su defecto cuando es fruta, pone el peso que se registra en la extractora… Que sea el principal. Y que abajito en
      gris… salga el peso con el que llegó»): arriba, en negrilla, el peso real; abajo, pequeño y gris, el de llegada del aceite y la
      almendra con la diferencia (en ámbar si pasa de lo normal). Nunca el programado (Juan: «No pongas en la columna de pesos el
      programado»). Cada renglón a la altura de su tiquete (ver tqCelda). rs: en Viajes, lo que hay que revisar: sin peso, «Falta» (en
-     ámbar si ya debería estar) y, si ya llegó, el de llegada que falta, en ámbar. En Remesas (sin rs), una raya */
+     ámbar si ya debería estar) y, si ya llegó, el de llegada que falta, en ámbar */
   pesoCelda(v, rs) {
     const vj = Array.isArray(rs), ya = z => (vj ? rs.find(x => x.k === z) : null), k = v.pesoReal != null ? Rutas.kg(v.pesoReal) : null, b = Rutas.conBascula(v);
     const l1 = k != null ? (ya('kilos') ? '<span class="vj-pz vj-falta" title="' + attr(ya('kilos').t) + '">' + Icon('warn', '', 12) + Rutas.miles(k) + '</span>'
@@ -43256,7 +43388,7 @@ const Viajes = {
       : vj && Rutas.fechas3(v).lle ? '<span class="vj-pz-l vj-falta" title="Ya llegó y no tiene el peso de llegada">' + Icon('warn', '', 11) + 'Falta el de llegada</span>' : '';
     return '<div class="vj-lns vj-lns-r"><div class="vj-ln">' + l1 + '</div>' + (l2 ? '<div class="vj-ln">' + l2 + '</div>' : '') + '</div>';
   },
-  /* Las tres fechas de un viaje de aceite o almendra (ver Rutas.fechas3); en los demás, una raya. También en Remesas y manifiestos */
+  /* Las tres fechas de un viaje de aceite o almendra (ver Rutas.fechas3); en los demás, una raya */
   fechasCelda(v) {
     if (!Rutas.conBascula(v)) return '<span class="txt-3">—</span>';
     const f = Rutas.fechas3(v), est = k => (Rutas.ESTADOS[k] || [k])[0];
@@ -43493,7 +43625,7 @@ Object.assign(Rndc, {
   pesosBotones() {
     const on = Boolean(UIState.rndc.pesos), n = this.pesosCambios().length, ed = this.puedeEditar();
     return '<button type="button" class="btn' + (on ? ' rn-pon' : '') + '" data-act="rnPesos" aria-pressed="' + on + '" title="' +
-        (on ? 'Volver a la lista sin casillas' : ed ? 'La columna Peso queda como casillas para escribir el peso de báscula' : 'Poner pesos reales necesita el permiso de editar') + '"' +
+        (on ? 'Volver a la lista sin casillas' : ed ? 'El peso real queda como casillas para escribir el de la báscula' : 'Poner pesos reales necesita el permiso de editar') + '"' +
         (on || ed ? '' : ' disabled') + '>' + Icon('medidor', '', 14) + 'Poner pesos reales' +
         (!on && n ? '<span class="rd-dot" title="Hay pesos sin guardar"></span>' : '') + '</button>' +
       (on ? '<button type="button" class="btn btn-primary" data-act="rnPesosGuardar" id="rnPesosG"' + (n ? '' : ' disabled') + '>' + Icon('save', '', 14) + 'Guardar pesos' +
