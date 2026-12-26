@@ -2748,6 +2748,17 @@ table.tbl.cq-tb td{height:46px}
 .cq-ch input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .cq-ch input:disabled{cursor:default;opacity:.6}
 .cq-f{font-size:12px;padding:3px 8px}
+/* Las fincas que dan radicado (ver Catalogo.fincasCard) */
+.cq-fi{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;padding:14px 16px}
+.cq-fi label{display:flex;align-items:center;gap:6px;min-width:0;padding:7px 12px 7px 8px;border:1px solid var(--border);border-radius:10px;background:var(--surface);cursor:pointer}
+.cq-fi label:hover{border-color:var(--border-strong)}
+.cq-fi label:has(input:disabled){cursor:default}
+.cq-fi .cq-ch{flex:0 0 auto;place-items:center}
+.cq-fi-t{min-width:0}
+.cq-fi b{display:block;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.cq-fi small{display:block;font-size:11.5px;color:var(--text-3)}
+.cq-fi .cq-fi-no{background:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--text-3) 13%,transparent) 6px 7px),var(--surface-2)}
+.cq-fi .cq-fi-no b{color:var(--text-2)}
 .cat-dif{cursor:default}
 .cat-dif .inp{width:50px;height:26px;padding:0 6px;text-align:right;font-variant-numeric:tabular-nums}
 .cq-s button{height:27px;padding:0 9px;font-size:12px}
@@ -3106,6 +3117,10 @@ html[data-theme="dark"] .rn-pz-f:not(.rn-pz-m){color:var(--ok-500)}
 /* Los kilos raros del Excel de transporte, en Viajes; y el peso que falta */
 .rn-pz-f.rn-pz-m{background:var(--warn-50);color:var(--warn-700);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn-500) 45%,transparent)}
 .rn-pz-f.rn-pz-m svg{color:var(--warn-500);stroke-width:2}
+/* «Tiempos» en Viajes: sutil, en letra pequeña y gris, con el relojito sin su cuadro */
+table.tbl.rn-lista td.vj-tm{font-size:12px;line-height:1.35;color:var(--text-2)}
+table.tbl.rn-lista td.vj-tm small{font-size:11px;color:var(--text-3)}
+table.tbl.rn-lista td.vj-tm .rn-pend{width:auto;height:auto;background:none;opacity:.8}
 /* Lo pendiente: el relojito (ver Rndc.pend) y, al pie, las cuatro señales */
 .rn-pend{display:inline-grid;place-items:center;width:26px;height:22px;border-radius:6px;background:var(--warn-50);color:var(--warn-500);vertical-align:middle;cursor:help}
 .rn-conv{display:flex;flex-wrap:wrap;gap:6px 22px;padding:9px 14px;border-top:1px solid var(--border);border-radius:0 0 var(--radius-lg) var(--radius-lg);font-size:12px;color:var(--text-2);background:var(--surface-2)}
@@ -6021,7 +6036,7 @@ const Catalogo = {
       };
       /* Lo normal entre el peso de salida y el de llegada (Juan, 23/12/2026), si lleva los dos */
       const dif = '<td class="rn-da rn-ce' + (c.otro ? '' : ' rn-na cq-sin') + '" data-l="Diferencia">' + (!c.otro ? '' : '<label class="cat-rac cat-dif cq-dif" title="' + attr('Lo normal entre el peso de salida y el de llegada, en % de lo que ' +
-          'salió. Si llega con menos que eso, la diferencia sale en ámbar en Viajes y en Remesas y manifiestos. Vacía: ' + String(Rutas.TOL_LLEGA).replace('.', ',') + ' %') +
+          'salió. Si llega con menos que eso, la diferencia sale en ámbar en Remesas y manifiestos. Vacía: ' + String(Rutas.TOL_LLEGA).replace('.', ',') + ' %') +
         '"><input class="inp inp-sm" data-tipo-dif="' + i + '" inputmode="decimal" maxlength="5" autocomplete="off" aria-label="' + attr('Diferencia normal de ' + t + ', en %') +
         '" value="' + attr(Rutas.tolTxt(t)) + '"' + dis + '>%</label>') + '</td>';
       const lado = [['salida', 'Salida'], ['llegada', 'Llegada']].map(z => '<button type="button" data-act="cqFact" data-i="' + i + '" data-v="' + z[0] + '" class="' + (c.fact === z[0] ? 'on' : '') +
@@ -6044,7 +6059,33 @@ const Catalogo = {
     if (!c.propia) ['papeles', 'salio', 'tqSale', 'radicado', 'llego', 'tqLlega', 'racimos', 'otro'].forEach(k => { base[k] = sn(c[k]); });
     return this.estiloTipo(i, Object.assign(base, cambio));
   },
+  /* «Fincas que dan radicado» (Juan, 26/12/2026), debajo de la tabla: los orígenes de las rutas de fruta (los tipos con radicado de cargue).
+     Sin la marca, en sus viajes sale «No aplica» y no el relojito (ver Rutas.fincaSin) */
+  fincasCard(puede) {
+    const T = this.lista('rutas.tipos'), xs = [];
+    T.forEach((tipo, i) => { const c = Rutas.camposTipo(tipo); if (c.radicado && Rutas.deCargue(c)) Rutas.fincasDe(tipo).forEach(f => xs.push(Object.assign({ i, tipo }, f))); });
+    if (!xs.length) return '';
+    const varios = new Set(xs.map(x => x.i)).size > 1;
+    return UI.card('Fincas que dan radicado', '<div class="cq-fi">' + xs.map(x => '<label class="' + (x.da ? '' : 'cq-fi-no') + '"><span class="cq-ch"><input type="checkbox" data-finca="' + attr(x.k) + '" data-i="' + x.i + '"' +
+        (x.da ? ' checked' : '') + (puede ? '' : ' disabled') + '></span><span class="cq-fi-t"><b>' + esc(x.nombre) + '</b><small>' + (x.da ? 'Da radicado' : 'No da radicado') + ' · ' + Rutas.pl(x.rutas, 'ruta', 'rutas') +
+        (varios ? ' · ' + esc(x.tipo) : '') + '</small></span></label>').join('') + '</div>',
+      { flush: true, sub: puede ? 'Quítele la marca a la que no da: en sus viajes sale «No aplica» y no el relojito' : 'En los viajes de las que no dan sale «No aplica» y no el relojito',
+        pie: Icon('info', '', 13) + '<span>Las fincas salen solas de las rutas de fruta, y una nueva empieza marcada. Si un viaje ya tiene el radicado escrito, se sigue viendo.</span>' });
+  },
+  fincaRad(i, k, da) {
+    const tipo = this.lista('rutas.tipos')[i];
+    if (tipo == null) return null;
+    const xs = (Rutas.estilo(tipo).sinRad || []).filter(x => x !== k).concat(da ? [] : [k]);
+    return this.estiloTipo(i, { sinRad: xs.length ? xs : null });
+  },
   camposBind() {
+    $$('.cq-fi input[data-finca]').forEach(c => c.addEventListener('change', () => {
+      const k = c.dataset.finca, i = c.dataset.i, on = c.checked, n = c.closest('label').querySelector('b').textContent;
+      if (!this.fincaRad(+i, k, on)) return;
+      const f = $$('.cq-fi input[data-finca]').find(z => z.dataset.finca === k && z.dataset.i === i);
+      if (f) f.focus({ preventScroll: true });
+      Toast.show('<b>' + esc(n) + '</b>: ' + (on ? 'da radicado. Si falta, sale el relojito.' : 'no da radicado. En sus viajes sale «No aplica».'));
+    }));
     $$('.cq-tb input[data-campo]').forEach(c => c.addEventListener('change', () => {
       const k = c.dataset.campo, x = this.CAMPOS.find(z => z[0] === k), on = c.checked;
       /* El peso con el que no se factura es «el otro»: el de facturar no se quita */
@@ -22642,7 +22683,7 @@ Object.assign(Vistas, {
             : puede ? 'Lo que agregue aquí sale enseguida en las listas desplegables, en todos los equipos.'
             : 'Solo quien puede configurar cambia el catálogo. Usted puede verlo.') + '</span>' });
     const html = UI.head('Catálogo', 'Las opciones de las listas desplegables; se cambian aquí, sin tocar el programa') +
-      '<div class="cat-grid">' + UI.card('Listas', izq, { flush: true }) + (conEstilo ? '<div class="cq-der">' + der + Catalogo.camposCard(puede) + '</div>' : der) + '</div>';
+      '<div class="cat-grid">' + UI.card('Listas', izq, { flush: true }) + (conEstilo ? '<div class="cq-der">' + der + Catalogo.camposCard(puede) + Catalogo.fincasCard(puede) + '</div>' : der) + '</div>';
     return {
       titulo: 'Catálogo', sub: 'Las listas desplegables', html,
       despues: () => {
@@ -33758,8 +33799,26 @@ const Rutas = {
      sale… Y en el caso de la fruta es cuando la fruta sale, pero de la finca… No cuando llega a la extractora»): «de cargue» en la fruta
      (los tipos con «Racimos» y sin «Papeles») y «de salida» en los demás. Si su tipo no lo lleva (ver camposTipo) no se pide, pero se ve si
      ya está. En el extra del viaje (v.radSale), sin SQL. No es el radicado del RNDC ni va allá */
-  radDe(v) { const c = this.camposTipo((this.ruta(v.ruta) || {}).tipo); return !c.radicado && !v.radSale ? '' : c.racimos && !c.papeles ? 'cargue' : 'salida'; },
-  radNom(v) { return 'Radicado de ' + (this.radDe(v) || 'salida'); },
+  radDe(v) {
+    const r = this.ruta(v.ruta), c = this.camposTipo((r || {}).tipo);
+    return (!c.radicado || this.fincaSin(r)) && !v.radSale ? '' : this.deCargue(c) ? 'cargue' : 'salida';
+  },
+  deCargue: c => c.racimos && !c.papeles,
+  radNom(v) { return 'Radicado de ' + (this.deCargue(this.camposTipo((this.ruta(v.ruta) || {}).tipo)) ? 'cargue' : 'salida'); },
+  /* Las fincas que no dan radicado (Juan, 26/12/2026: «no todas las fincas dan número de radicado… para que no salga el reloj de arena»):
+     se marcan en Catálogo → Tipos de operación, en «Fincas que dan radicado» (ver Catalogo.fincasCard), y quedan en lo del tipo de operación,
+     por el origen de la ruta (Config.tiposRuta[tipo].sinRad). En sus viajes no se pide, pero se ve si ya está escrito */
+  fincaSin(r) { return Boolean(r) && (this.estilo(r.tipo).sinRad || []).includes(Catalogo.clave(r.origen)); },
+  /* Las de un tipo, que son los orígenes de sus rutas: [{ k, nombre, rutas, da }], por el nombre */
+  fincasDe(tipo) {
+    const k = Catalogo.clave(tipo), m = new Map();
+    Datos.rutas.filter(r => Catalogo.clave(r.tipo) === k && Catalogo.clave(r.origen)).forEach(r => {
+      const c = Catalogo.clave(r.origen), x = m.get(c) || { k: c, nombre: Catalogo.limpio(r.origen), rutas: 0, da: !this.fincaSin(r) };
+      x.rutas++;
+      m.set(c, x);
+    });
+    return [...m.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  },
   /* Qué datos lleva un viaje, según el tipo de su operación (Juan, 26/12/2026: en la fruta, de la salida solo se llena el radicado; el aceite
      y la almendra los llevan todos). Sale de lo marcado en Catálogo (ver camposTipo) y de los tiquetes de «Editar ruta», no de que el dato
      esté vacío; lo que ya está escrito se ve aunque su tipo no lo lleve. Lo que no aplica no es un pendiente: las listas de Remesas y
@@ -35886,7 +35945,14 @@ const Rutas = {
     delete d.valor;
     delete d.por;
     delete d.tq;
+    /* Si la finca no da radicado y aquí solo le cambian el nombre, la marca la sigue (ver fincaSin) */
+    const sinRad = this.fincaSin(r), org = Catalogo.clave(r.origen);
     Object.assign(r, d);
+    const org2 = Catalogo.clave(r.origen);
+    if (sinRad && org2 !== org && !Datos.rutas.some(x => x !== r && Catalogo.clave(x.tipo) === Catalogo.clave(r.tipo) && [org, org2].includes(Catalogo.clave(x.origen)))) {
+      const kt = Catalogo.clave(r.tipo), et = this.estilo(r.tipo);
+      Config.tiposRuta = Object.assign({}, Config.tiposRuta, { [kt]: Object.assign({}, et, { sinRad: (et.sinRad || []).filter(x => x !== org).concat([org2]) }) });
+    }
     /* Los tiquetes que da la ruta, en su extra (ver tqRuta) */
     if (tq) r.tq = tq; else delete r.tq;
     /* El valor, si cambió: el primero (o «Para todos los viajes») sirve para todos; si no, desde el día escogido, y los de antes se quedan */
@@ -39525,8 +39591,10 @@ const Rndc = {
      tiene tipo no se sabe qué lleva: queda en blanco */
   noAplica(v, xs) {
     const tipo = (this.ruta(v) || {}).tipo, ns = xs.map(x => x[0].charAt(0).toLowerCase() + x[0].slice(1));
+    const ruta = this.ruta(v), sin = Rutas.fincaSin(ruta) && xs.some(x => /^Radicado/.test(x[0])) ? Catalogo.limpio(ruta.origen) + ' no da radicado' : '';
+    const av = sin && xs.length === 1 ? sin : 'No aplica en ' + tipo + ': ' + this.lista(ns) + (sin ? '. ' + sin : '');
     return '<td class="rn-da rn-nulo' + (/\brn-gr\b/.test(xs[0][2] || '') ? ' rn-gr rn-g1' : '') + (tipo ? ' rn-na' + (xs.length === 1 ? ' rn-na-1' : '') : '') + '"' + (xs.length > 1 ? ' colspan="' + xs.length + '"' : '') +
-      ' data-l="' + attr(xs.map(x => x[0]).join(' · ')) + '"' + (tipo ? ' title="' + attr('No aplica en ' + tipo + ': ' + this.lista(ns)) + '"><span>No aplica</span>' : '>') + '</td>';
+      ' data-l="' + attr(xs.map(x => x[0]).join(' · ')) + '"' + (tipo ? ' title="' + attr(av) + '"><span>No aplica</span>' : '>') + '</td>';
   },
   /* Una celda. html: '' si falta el dato (una raya). nombre: el que sale encima en el celular, donde lo que está vacío no ocupa espacio */
   celdaLista(nombre, html, cls, aviso) {
@@ -39541,8 +39609,10 @@ const Rndc = {
   /* Las cuatro señales de las dos listas, al pie (Juan, 26/12/2026) */
   convenciones() {
     return '<div class="rn-conv"><span><i class="rn-c-ok">' + Icon('check', '', 13) + '</i>Registrado</span><span class="rn-c-pc"><i>—</i>Sin información: todavía no es el momento</span>' +
-      '<span><i class="rn-c-pe">' + Icon('clock', '', 13) + '</i>Pendiente: ya debería estar lleno</span><span class="rn-c-pc"><i class="rn-c-na"></i>No aplica en ese tipo de viaje</span></div>';
+      '<span><i class="rn-c-pe">' + Icon('clock', '', 13) + '</i>Pendiente: ya debería estar lleno</span><span class="rn-c-pc"><i class="rn-c-na"></i>No aplica en ese viaje</span></div>';
   },
+  /* De cuál estado es la fecha de llegada, si no es la de «Esperando descargue» (ver Rutas.fechas3) */
+  lleAviso(f) { const est = k => (Rutas.ESTADOS[k] || [k])[0]; return f.lle && f.lle.k !== 'destino' ? 'No marcaron «' + est('destino') + '»: es la de «' + est(f.lle.k) + '»' : ''; },
   /* «mar 22» y, debajo, la hora */
   fechaLista(x) { return x ? esc(Rutas.fhCorta({ f: x.f })) + (x.h ? '<small>' + esc(x.h) + '</small>' : '') : ''; },
   /* El peso real en la lista o, con «Poner pesos reales», su casilla. Es con el que se factura (el de salida del aceite y la almendra y el de
@@ -39563,10 +39633,10 @@ const Rndc = {
   },
   /* La diferencia con la salida, debajo del peso: verde o, si llegó con menos de lo normal para su tipo, naranja. El aviso la explica */
   llegadaCeldas(v) {
-    const a = Rutas.aplica(v), t = Rutas.toca(v), f = Rutas.fechas3(v), fr = Rutas.pesosDe(v).l, d = Rutas.difLlega(v), est = k => (Rutas.ESTADOS[k] || [k])[0], pesos = fr && UIState.rndc.pesos;
+    const a = Rutas.aplica(v), t = Rutas.toca(v), f = Rutas.fechas3(v), fr = Rutas.pesosDe(v).l, d = Rutas.difLlega(v), pesos = fr && UIState.rndc.pesos;
     const rac = this.racLista(v), p = (fr ? this.pesoLista(v) : this.pesoCuadro(v.pesoLlega)) || this.pend(t.pesoLlega, 'Peso al llegar');
     return this.celdasLista(v, [
-      ['Llegó', a.llego ? this.fechaLista(f.lle) || this.pend(t.llego, 'Fecha de llegada') : null, 'rn-gr rn-g1', f.lle && f.lle.k !== 'destino' ? 'No marcaron «' + est('destino') + '»: es la de «' + est(f.lle.k) + '»' : ''],
+      ['Llegó', a.llego ? this.fechaLista(f.lle) || this.pend(t.llego, 'Fecha de llegada') : null, 'rn-gr rn-g1', this.lleAviso(f)],
       ['Peso al llegar', a.pesoLlega ? p + (p || rac ? (p ? '' : '<span class="txt-3">—</span>') + this.difCuadro(d) + rac : '') : rac || null, 'rn-ce' + (pesos ? ' rn-cp' : ''),
         d ? Rutas.llegaTxt(d, true) : pesos ? '' : fr ? 'Con este peso se factura: el real de la báscula al llegar' : 'Peso real de la báscula al descargar'],
       ['Tiquete de llegada', a.tqLlega ? esc(v.tqLlega || '') || this.pend(t.tqLlega, 'Tiquete de llegada') : null]]);
@@ -43532,21 +43602,21 @@ const Viajes = {
       : (vs.length ? '<div class="card rn-lc"><div class="tbl-wrap rn-lw" data-k="' + attr('vj ' + l + ' ' + ver) + '"><table class="tbl rn-tbl rn-lista vj-tbl">' + this.titulosLista() + '<tbody>' +
         dias.map(f => {
           const xs = vs.filter(v => v.fecha === f);
-          return '<tr class="rn-dia' + (f === hoyISO ? ' rn-hoy' : '') + '"><td colspan="9"><div>' + esc(Rutas.largo(f)) + (f === hoyISO ? ' · hoy' : '') +
+          return '<tr class="rn-dia' + (f === hoyISO ? ' rn-hoy' : '') + '"><td colspan="10"><div>' + esc(Rutas.largo(f)) + (f === hoyISO ? ' · hoy' : '') +
             '<span>' + Rutas.pl(xs.length, 'viaje', 'viajes') + '</span></div></td></tr>' + xs.map(v => this.fila(v, rev.get(v.id))).join('');
         }).join('') + '</tbody></table></div>' + Rndc.convenciones() + '</div>' : '') +
         (vex.length ? ViajesExcel.aviso(vs.length > 0) + ViajesExcel.tabla(vex, l + ' ' + ver) : '');
     const antes = Rndc.listaAntes();
     return { titulo, sub, html: head + kpis + tool + tabla, despues: () => Rndc.listaFija(antes) };
   },
-  /* Con el estilo de Remesas y manifiestos, sin el radicado del manifiesto ni las fechas (Juan, 26/12/2026: a quien maneja Viajes no le
-     interesan). En el Excel de la semana sí van */
+  /* Con el estilo de Remesas y manifiestos, sin el radicado del manifiesto. Juan (26/12/2026) cambió Salida y Llegada por una sola columna,
+     «Carga» (el peso con el que se factura, su tiquete y el radicado), y antes puso las tres fechas, «Tiempos», «de forma muy sutil». Lo demás
+     de la llegada está en Remesas y manifiestos y en el Excel de la semana */
   titulosLista() {
     return Rndc.titulos([['Vehículo', 'truck', [['Placa y conductor', '']]], ['Operación', 'pin', [['Ruta', '']]],
-      ['Salida', 'upload', [['Peso (kg)', 'El peso real de la báscula al cargar. En verde, con el que se factura', 'rn-ce'], ['Tiquete', 'El número del tiquete de la báscula al cargar'],
-        ['Radicado', 'El de la factura con que sale la carga; en la fruta, el de cargue en la finca']]],
-      ['Llegada', 'download', [['Peso (kg)', 'El peso real de la báscula al descargar y la diferencia; en la fruta, los racimos. En verde, con el que se factura', 'rn-ce'],
-        ['Tiquete', 'El número del tiquete de la báscula al descargar']]],
+      ['Tiempos', 'clock', [['Papeles', 'Cuándo quedaron listos los papeles'], ['Salió', 'Cuándo salió, con «En ruta»'], ['Llegó', 'Cuándo llegó, con «Esperando descargue»']]],
+      ['Carga', 'medidor', [['Peso (kg)', 'El peso real con el que se factura: el de salida o, en la fruta, el de llegada, con sus racimos', 'rn-ce'],
+        ['Tiquete', 'El de la báscula con ese peso: el de salida o, en la fruta, el que dan al llegar'], ['Radicado', 'El de la factura con que sale la carga; en la fruta, el que da la finca']]],
       ['RNDC', 'file', [['Nº', 'Nuestro número'], ['Remesa', 'El radicado de la remesa']]]]);
   },
   /* Una fila: el clic abre la ventana del viaje de Rutas. rs: lo que hay que revisar */
@@ -43561,21 +43631,20 @@ const Viajes = {
       '<td class="rn-ru rn-gr"><div class="rn-ruta">' + Rutas.punto(r && r.tipo) + '<span>' + esc(r ? Rutas.nombre(r) : 'Sin ruta') + '</span>' +
         (v.estado !== 'hecho' && e ? '<span class="vj-est">' + UI.pill(e[1], e[0]) + '</span>' : '') + '</div>' +
         (r && (r.tipo || r.cliente) ? '<div class="rn-sub">' + esc([r.tipo, r.cliente].filter(Boolean).join(' · ')) + '</div>' : '') + '</td>' +
-      this.pesoCeldas(v) + (Rndc.lleva(v) ? Rndc.rndcCeldas(Rndc.doc(v), true) : '<td class="rn-da rn-gr rn-ph" colspan="2"><span class="txt-3">No lleva RNDC</span></td>') + '</tr>';
+      this.cargaCeldas(v) + (Rndc.lleva(v) ? Rndc.rndcCeldas(Rndc.doc(v), true) : '<td class="rn-da rn-gr rn-ph" colspan="2"><span class="txt-3">No lleva RNDC</span></td>') + '</tr>';
   },
-  /* Salida y Llegada, como en Remesas y manifiestos (ver Rndc.salidaCeldas y Rndc.llegadaCeldas), con el mismo relojito en lo pendiente */
-  pesoCeldas(v) {
-    const a = Rutas.aplica(v), t = Rutas.toca(v), fr = Rutas.pesosDe(v).l, d = Rutas.difLlega(v), rac = Rndc.racLista(v), rad = Rutas.radNom(v), real = Rndc.pesoCuadro(v.pesoReal, true);
-    const avR = 'Con este peso se factura: el real de la báscula al ' + (fr ? 'llegar' : 'cargar');
-    const sale = (fr ? Rndc.pesoCuadro(v.pesoSale) : real) || Rndc.pend(t.pesoSale, 'Peso al salir');
-    const lleg = (fr ? real : Rndc.pesoCuadro(v.pesoLlega)) || Rndc.pend(t.pesoLlega, 'Peso al llegar');
+  /* Tiempos y Carga (ver titulosLista), con el mismo relojito en lo pendiente. El peso y el tiquete son los del lado con el que se factura
+     (ver Rutas.pesosDe): el aceite y la almendra, los de la salida; la fruta, los de la llegada */
+  cargaCeldas(v) {
+    const a = Rutas.aplica(v), t = Rutas.toca(v), f = Rutas.fechas3(v), fr = Rutas.pesosDe(v).l, rac = Rndc.racLista(v), rad = Rutas.radNom(v), lado = fr ? 'llegada' : 'salida';
+    const peso = 'Peso al ' + (fr ? 'llegar' : 'salir'), tq = 'Tiquete de ' + lado, real = Rndc.pesoCuadro(v.pesoReal, true) || Rndc.pend(fr ? t.pesoLlega : t.pesoSale, peso);
     return Rndc.celdasLista(v, [
-      ['Peso al salir', a.pesoSale ? sale : null, 'rn-gr rn-g1 rn-ce', fr ? 'Peso real de la báscula al cargar' : avR],
-      ['Tiquete de salida', a.tqSale ? esc(v.tqSale || '') || Rndc.pend(t.tqSale, 'Tiquete de salida') : null],
-      [rad, a.radicado ? esc(v.radSale || '') || Rndc.pend(t.radicado, rad) : null, 'rn-ra']]) + Rndc.celdasLista(v, [
-      ['Peso al llegar', a.pesoLlega ? lleg + Rndc.difCuadro(d) + (rac ? (lleg ? '' : '<span class="txt-3">—</span>') + rac : '') : rac || null, 'rn-gr rn-g1 rn-ce',
-        d ? Rutas.llegaTxt(d, true) : fr ? avR : 'Peso real de la báscula al descargar'],
-      ['Tiquete de llegada', a.tqLlega ? esc(v.tqLlega || '') || Rndc.pend(t.tqLlega, 'Tiquete de llegada') : null]]);
+      ['Papeles', a.papeles ? Rndc.fechaLista(f.pap) || Rndc.pend(t.papeles, 'Papeles') : null, 'rn-gr rn-g1 vj-tm'],
+      ['Salió', a.salio ? Rndc.fechaLista(f.sal) || Rndc.pend(t.salio, 'Fecha de salida') : null, 'vj-tm'],
+      ['Llegó', a.llego ? Rndc.fechaLista(f.lle) || Rndc.pend(t.llego, 'Fecha de llegada') : null, 'vj-tm', Rndc.lleAviso(f)]]) + Rndc.celdasLista(v, [
+      [peso, real + (rac ? (real ? '' : '<span class="txt-3">—</span>') + rac : ''), 'rn-gr rn-g1 rn-ce', v.pesoReal == null ? '' : 'Con este peso se factura: el real de la báscula al ' + (fr ? 'llegar' : 'cargar')],
+      [tq, (fr ? a.tqLlega : a.tqSale) ? esc((fr ? v.tqLlega : v.tqSale) || '') || Rndc.pend(fr ? t.tqLlega : t.tqSale, tq) : null],
+      [rad, a.radicado ? esc(v.radSale || '') || Rndc.pend(t.radicado, rad) : null, 'rn-ra']]);
   },
   /* Lo de la báscula en el Excel, en el orden de COLS (de «Tiquete de salida» a «Diferencia (kg)»): los tiquetes, en cualquier viaje
      que los tenga; las tres fechas con su hora, el peso de llegada y la diferencia, en los tipos que los llevan (ver Rutas.aplica) */
