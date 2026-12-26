@@ -33906,6 +33906,16 @@ const Rutas = {
   /* El título cambia con lo escogido: «Programación de aceite» */
   titulo() { const ver = UIState.rutas.ver; return !ver ? 'Programación de la semana' : ver.length ? 'Programación de ' + this.queTxt() : 'Programación'; },
   enOrden: (a, b) => (a.hora || '').localeCompare(b.hora || '') || (a.id < b.id ? -1 : 1),
+  /* El orden de las filas de un día, de arriba abajo, en Remesas y manifiestos, Cumplidos y Viajes (Juan, 26/12/2026): arriba los aceites,
+     en el medio las almendras y al final las frutas. Lo demás (fertilizante, nutricomplemento, sin ruta), entre las almendras y las frutas,
+     como va en Catálogo → Tipos de operación. Dentro del tipo, por la hora */
+  porTipo(a, b) {
+    const T = Rutas.tipos().map(x => Catalogo.clave(x)), n = v => {
+      const r = Rutas.ruta(v.ruta), k = Catalogo.clave(r && r.tipo), i = T.indexOf(k);
+      return /^aceite/.test(k) ? -2 : /^almendra/.test(k) ? -1 : /^fruta/.test(k) ? 999 : i < 0 ? 99 : i;
+    };
+    return n(a) - n(b) || Rutas.enOrden(a, b);
+  },
   camiones() { return Datos.unidades.filter(u => u.tipo === 'carga').sort((a, b) => String(a.placa).localeCompare(String(b.placa))); },
   placa(id) { const u = Q.unidad(id); return u ? UI.placaTxt(u) : 'sin camión'; },
   /* El conductor del viaje: el escrito a mano (no está en la lista), el que se escogió o, si no, el del camión. El escrito se reconoce
@@ -39582,7 +39592,7 @@ const Rndc = {
     /* Por ahora solo se compara: en vez de los errores al mandar, las diferencias con lo que quedó en el RNDC */
     const cmp = this.compara(), kc = cmp ? this.comp[l] : null, dif = v => Boolean(kc && kc.porViaje[v.id] && kc.porViaje[v.id].difs), nDif = todos.filter(dif).length;
     const FIL = { todos: () => true, hacer: v => ['sin', 'guardada', 'anulada'].includes(this.estado(v)), ok: v => this.estado(v) === 'ok', error: v => ['error', 'duda', 'anulando'].includes(this.estado(v)), dif };
-    const ver = FIL[s.ver] ? s.ver : 'todos', vs = todos.filter(FIL[ver]);
+    const ver = FIL[s.ver] ? s.ver : 'todos', vs = todos.filter(FIL[ver]).sort((a, b) => a.fecha.localeCompare(b.fecha) || Rutas.porTipo(a, b));
     const head = UI.head('Remesas y manifiestos', cmp ? 'Cada viaje de Rutas con su remesa y su manifiesto. Por ahora se hacen en la página del RNDC, y Flota los compara con lo que habría mandado'
       : 'Cada viaje de Rutas con su remesa y su manifiesto. Se mandan al RNDC desde aquí, sin entrar a su página');
     /* Las tarjetas bajitas de Viajes (Juan, 21/12/2026: que no se muevan al cambiar de semana): siempre del mismo alto, con el detalle
@@ -39621,7 +39631,7 @@ const Rndc = {
         cmp ? ['dif', 'Con diferencias', nDif] : ['error', 'Con error', n('error')]].map(x =>
         '<button type="button" data-act="rnVer" data-v="' + x[0] + '" class="' + (ver === x[0] ? 'on' : '') + '">' + x[1] + '<span class="seg-n">' + x[2] + '</span></button>').join('') + '</div>' +
       this.pesosBotones() + '</div>';
-    /* Del día más reciente al más antiguo, para que lo de hoy salga arriba; dentro del día, por la hora */
+    /* Del día más reciente al más antiguo, para que lo de hoy salga arriba; dentro del día, por el tipo y la hora (ver Rutas.porTipo) */
     const dias = [...new Set(vs.map(v => v.fecha))].sort().reverse();
     const tabla = !todos.length ? '<div class="card">' + UI.empty('file', 'No hay viajes esta semana', 'Los viajes que se programen en Rutas salen aquí para hacerles la remesa y el manifiesto.') + '</div>'
       : !vs.length ? '<div class="card">' + UI.empty('check', 'Nada con ese filtro', 'Escoja «Todos» para ver los viajes de la semana.') + '</div>'
@@ -40942,7 +40952,7 @@ const Rndc = {
       : '<div class="card"><div class="tbl-wrap"><table class="tbl rn-tbl"><thead><tr><th>Nº</th><th>Camión</th><th>Ruta</th><th class="rn-hc">Terminó</th>' +
         '<th class="num rn-hc">Entregado</th><th class="rn-hc">Horas</th><th>Cumplido</th><th></th></tr></thead><tbody>' +
         dias.map(f => {
-          const xs = vs.filter(v => v.fecha === f).sort((a, b) => Rutas.enOrden(a, b));
+          const xs = vs.filter(v => v.fecha === f).sort((a, b) => Rutas.porTipo(a, b));
           return '<tr class="rn-dia' + (f === hoyISO ? ' rn-hoy' : '') + '"><td colspan="8">' + esc(Rutas.largo(f)) + (f === hoyISO ? ' · hoy' : '') +
             '<span>' + Rutas.pl(xs.length, 'viaje', 'viajes') + '</span></td></tr>' + xs.map(v => this.filaCum(v)).join('');
         }).join('') + '</tbody></table></div></div>';
@@ -43427,8 +43437,8 @@ Object.assign(Acciones, {
    ========================================================================== */
 const Viajes = {
   semana: () => UIState.viajes.semana || Rutas.lunes(hoyISO),
-  /* Los de la semana menos los «No se hizo», por día y, en el día, por la hora */
-  deSemana(l) { return Rutas.deSemana(l).filter(v => v.estado !== 'no').sort((a, b) => a.fecha.localeCompare(b.fecha) || Rutas.enOrden(a, b)); },
+  /* Los de la semana menos los «No se hizo», por día y, en el día, por el tipo y la hora (ver Rutas.porTipo) */
+  deSemana(l) { return Rutas.deSemana(l).filter(v => v.estado !== 'no').sort((a, b) => a.fecha.localeCompare(b.fecha) || Rutas.porTipo(a, b)); },
   tercero(v) { const u = Q.unidad(v.unidad); return Boolean(u && Q.tercero(u)); },
   /* Lo programado, en kg: lo del viaje o, si no tiene, lo de su ruta */
   progKg(v) { const r = Rutas.ruta(v.ruta), t = v.ton != null ? v.ton : r && r.ton != null ? r.ton : null; return t == null ? null : Rutas.kg(t); },
@@ -43510,7 +43520,7 @@ const Viajes = {
         '<button type="button" data-act="vjVer" data-v="' + x[0] + '" class="' + (ver === x[0] ? 'on' : '') + '">' + x[1] + '<span class="seg-n">' + x[2] + '</span></button>').join('') + '</div>' +
       '<button type="button" class="btn" data-act="vjExcel" title="Los viajes de la semana en Excel, uno por fila"' + (todos.length || ex.length ? '' : ' disabled') + '>' +
         Icon('download', '', 14) + 'Excel</button></div>';
-    /* Del día más reciente al más antiguo, como en Remesas y manifiestos; dentro del día, por la hora */
+    /* Del día más reciente al más antiguo, como en Remesas y manifiestos; dentro del día, por el tipo y la hora */
     const dias = [...new Set(vs.map(v => v.fecha))].sort().reverse(), vacia = (ic, t, x) => '<div class="card">' + UI.empty(ic, t, x) + '</div>';
     /* Con la semana vacía, si todavía se buscan los del Excel o si no se pudieron traer */
     const xe = ViajesExcel.estado, xNota = xe === 'falta' ? ' Los de antes de Flota salen aquí cuando se corra en Supabase el SQL 058.'
