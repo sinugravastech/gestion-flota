@@ -3021,7 +3021,6 @@ table.tbl tbody tr.rn-dia:hover{background:none}
 .vj-ic{display:inline-flex;color:var(--warn-500);cursor:help}
 .vj-est{display:inline-flex;margin-left:8px}
 .vj-est .pill{font-size:10px;padding:1px 7px}
-.vj-falta{color:var(--warn-700)}
 /* Las tarjetas de Viajes, bajitas y siempre de 54 px (Juan, 20/12/2026: que la semana y los filtros no se muevan; ver Viajes.tarjeta) */
 .vjk-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
 .vjk{position:relative;height:54px;box-sizing:border-box;padding:8px 12px 0 14px;min-width:0;overflow:hidden;background:var(--surface);
@@ -3107,7 +3106,16 @@ html[data-theme="dark"] .rn-pz-f:not(.rn-pz-m){color:var(--ok-500)}
 /* Los kilos raros del Excel de transporte, en Viajes; y el peso que falta */
 .rn-pz-f.rn-pz-m{background:var(--warn-50);color:var(--warn-700);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn-500) 45%,transparent)}
 .rn-pz-f.rn-pz-m svg{color:var(--warn-500);stroke-width:2}
-.rn-da .vj-falta{display:inline-flex;align-items:center;gap:4px;font-weight:600}
+/* Lo pendiente: el relojito (ver Rndc.pend) y, al pie, las cuatro señales */
+.rn-pend{display:inline-grid;place-items:center;width:26px;height:22px;border-radius:6px;background:var(--warn-50);color:var(--warn-500);vertical-align:middle;cursor:help}
+.rn-conv{display:flex;flex-wrap:wrap;gap:6px 22px;padding:9px 14px;border-top:1px solid var(--border);border-radius:0 0 var(--radius-lg) var(--radius-lg);font-size:12px;color:var(--text-2);background:var(--surface-2)}
+.rn-conv > span{display:inline-flex;align-items:center;gap:7px}
+.rn-conv i{display:inline-grid;place-items:center;flex:0 0 auto;width:22px;height:20px;border-radius:6px;font-style:normal;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border)}
+.rn-conv .rn-c-ok{background:var(--ok-50);color:var(--ok-500);box-shadow:none}
+.rn-conv .rn-c-pe{background:var(--warn-50);color:var(--warn-500);box-shadow:none}
+.rn-conv .rn-c-na{background:repeating-linear-gradient(135deg,transparent 0 4px,color-mix(in srgb,var(--text-3) 28%,transparent) 4px 5px),var(--surface)}
+/* En el celular, lo vacío y lo que no aplica no salen */
+@media (max-width:760px){.rn-conv .rn-c-pc{display:none}}
 .rn-dif{display:block;width:max-content;margin:3px auto 0;padding:0 7px;border-radius:6px;font-size:11.5px;line-height:17px;font-weight:600;background:var(--ok-50);color:var(--ok-700)}
 .rn-dif-m{background:var(--warn-50);color:var(--warn-700)}
 html[data-theme="dark"] .rn-dif:not(.rn-dif-m){color:var(--ok-500)}
@@ -33761,6 +33769,15 @@ const Rutas = {
     return { papeles: c.papeles || b, salio: c.salio || b, pesoSale: !p.l || p.otro, tqSale: t.s, radicado: Boolean(this.radDe(v)),
       llego: c.llego || b, pesoLlega: p.l || p.otro, tqLlega: t.l, racimos: this.conRacimos(v) };
   },
+  /* Qué ya debería estar lleno (Juan, 26/12/2026: que lo que no han llenado se vea como pendiente). Si falta, en las listas sale el relojito
+     (ver Rndc.pend); antes de su momento, la raya. Lo de la salida: con los papeles listos, si ya salió o si pasó el día del viaje; la hora de
+     salida, solo si ya salió. Lo de la llegada: si ya llegó o quedó hecho; en los que se facturan con el peso de llegada (la fruta), también
+     si pasó el día, menos la hora de llegada. Qué lleva cada viaje lo dice aplica(v). Solo avisa: no impide nada */
+  toca(v) {
+    const e = v.estado, no = e === 'no', paso = Boolean(v.fecha) && v.fecha < hoyISO, llego = !no && (['destino', 'desc', 'hecho'].includes(e) || Boolean(this.fechas3(v).lle));
+    const salio = !no && (llego || e === 'ruta'), carga = !no && (salio || paso || e === 'papeles'), des = !no && (llego || (paso && this.pesosDe(v).l));
+    return { papeles: carga, salio, pesoSale: carga, tqSale: carga, radicado: carga, llego, pesoLlega: des, tqLlega: des };
+  },
   /* En la lista de rutas: cuáles da */
   tqTxt(r) { const t = this.tqRuta(r); return t.s && t.l ? 'Salida y llegada' : t.l ? 'Llegada' : t.s ? 'Salida' : ''; },
   /* Las tres fechas que se miran (Juan, 23/12/2026): la de los papeles, la de salida («En ruta») y la de llegada real: la de «Esperando
@@ -39506,6 +39523,16 @@ const Rndc = {
     return '<td class="rn-da' + (cls ? ' ' + cls : '') + (html ? '' : ' rn-nulo') + '" data-l="' + attr(nombre) + '"' + (html && aviso ? ' title="' + attr(aviso) + '"' : '') + '>' +
       (html || '<span class="txt-3">—</span>') + '</td>';
   },
+  /* Lo que falta: el relojito si ya debería estar (si; ver Rutas.toca) o nada, y la celda queda con la raya */
+  pend(si, nombre) {
+    const x = 'Pendiente: ' + nombre.charAt(0).toLowerCase() + nombre.slice(1);
+    return si ? '<span class="rn-pend" role="img" title="' + attr(x) + '" aria-label="' + attr(x) + '">' + Icon('clock', '', 14) + '</span>' : '';
+  },
+  /* Las cuatro señales de las dos listas, al pie (Juan, 26/12/2026) */
+  convenciones() {
+    return '<div class="rn-conv"><span><i class="rn-c-ok">' + Icon('check', '', 13) + '</i>Registrado</span><span class="rn-c-pc"><i>—</i>Sin información: todavía no es el momento</span>' +
+      '<span><i class="rn-c-pe">' + Icon('clock', '', 13) + '</i>Pendiente: ya debería estar lleno</span><span class="rn-c-pc"><i class="rn-c-na"></i>No aplica en ese tipo de viaje</span></div>';
+  },
   /* «mar 22» y, debajo, la hora */
   fechaLista(x) { return x ? esc(Rutas.fhCorta({ f: x.f })) + (x.h ? '<small>' + esc(x.h) + '</small>' : '') : ''; },
   /* El peso real en la lista o, con «Poner pesos reales», su casilla. Es con el que se factura (el de salida del aceite y la almendra y el de
@@ -39515,24 +39542,24 @@ const Rndc = {
   difCuadro(d) { return d ? '<span class="rn-dif' + (d.mucho ? ' rn-dif-m' : '') + '">' + (d.kg ? (d.kg < 0 ? '−' : '+') + Rutas.miles(Math.abs(d.kg)) + ' kg' : 'Igual') + '</span>' : ''; },
   racLista(v) { return v.racimos != null && Rutas.conRacimos(v) ? '<small>' + esc(Rutas.racTxt(v.racimos)) + '</small>' : ''; },
   salidaCeldas(v) {
-    const a = Rutas.aplica(v), f = Rutas.fechas3(v), fr = Rutas.pesosDe(v).l, pesos = !fr && UIState.rndc.pesos;
+    const a = Rutas.aplica(v), t = Rutas.toca(v), f = Rutas.fechas3(v), fr = Rutas.pesosDe(v).l, pesos = !fr && UIState.rndc.pesos, rad = Rutas.radNom(v);
     return this.celdasLista(v, [
-      ['Papeles', a.papeles ? this.fechaLista(f.pap) : null, 'rn-gr rn-g1'],
-      ['Salió', a.salio ? this.fechaLista(f.sal) : null],
-      ['Peso al salir', !a.pesoSale ? null : fr ? this.pesoCuadro(v.pesoSale) : this.pesoLista(v), 'rn-ce' + (pesos ? ' rn-cp' : ''),
+      ['Papeles', a.papeles ? this.fechaLista(f.pap) || this.pend(t.papeles, 'Papeles') : null, 'rn-gr rn-g1'],
+      ['Salió', a.salio ? this.fechaLista(f.sal) || this.pend(t.salio, 'Fecha de salida') : null],
+      ['Peso al salir', !a.pesoSale ? null : (fr ? this.pesoCuadro(v.pesoSale) : this.pesoLista(v)) || this.pend(t.pesoSale, 'Peso al salir'), 'rn-ce' + (pesos ? ' rn-cp' : ''),
         pesos ? '' : fr ? 'Peso real de la báscula al cargar' : 'Con este peso se factura: el real de la báscula al cargar'],
-      ['Tiquete de salida', a.tqSale ? esc(v.tqSale || '') : null],
-      [Rutas.radNom(v), a.radicado ? esc(v.radSale || '') : null, 'rn-ra']]);
+      ['Tiquete de salida', a.tqSale ? esc(v.tqSale || '') || this.pend(t.tqSale, 'Tiquete de salida') : null],
+      [rad, a.radicado ? esc(v.radSale || '') || this.pend(t.radicado, rad) : null, 'rn-ra']]);
   },
   /* La diferencia con la salida, debajo del peso: verde o, si llegó con menos de lo normal para su tipo, naranja. El aviso la explica */
   llegadaCeldas(v) {
-    const a = Rutas.aplica(v), f = Rutas.fechas3(v), fr = Rutas.pesosDe(v).l, d = Rutas.difLlega(v), est = k => (Rutas.ESTADOS[k] || [k])[0], pesos = fr && UIState.rndc.pesos;
-    const rac = this.racLista(v), p = fr ? this.pesoLista(v) : this.pesoCuadro(v.pesoLlega);
+    const a = Rutas.aplica(v), t = Rutas.toca(v), f = Rutas.fechas3(v), fr = Rutas.pesosDe(v).l, d = Rutas.difLlega(v), est = k => (Rutas.ESTADOS[k] || [k])[0], pesos = fr && UIState.rndc.pesos;
+    const rac = this.racLista(v), p = (fr ? this.pesoLista(v) : this.pesoCuadro(v.pesoLlega)) || this.pend(t.pesoLlega, 'Peso al llegar');
     return this.celdasLista(v, [
-      ['Llegó', a.llego ? this.fechaLista(f.lle) : null, 'rn-gr rn-g1', f.lle && f.lle.k !== 'destino' ? 'No marcaron «' + est('destino') + '»: es la de «' + est(f.lle.k) + '»' : ''],
+      ['Llegó', a.llego ? this.fechaLista(f.lle) || this.pend(t.llego, 'Fecha de llegada') : null, 'rn-gr rn-g1', f.lle && f.lle.k !== 'destino' ? 'No marcaron «' + est('destino') + '»: es la de «' + est(f.lle.k) + '»' : ''],
       ['Peso al llegar', a.pesoLlega ? p + (p || rac ? (p ? '' : '<span class="txt-3">—</span>') + this.difCuadro(d) + rac : '') : rac || null, 'rn-ce' + (pesos ? ' rn-cp' : ''),
         d ? Rutas.llegaTxt(d, true) : pesos ? '' : fr ? 'Con este peso se factura: el real de la báscula al llegar' : 'Peso real de la báscula al descargar'],
-      ['Tiquete de llegada', a.tqLlega ? esc(v.tqLlega || '') : null]]);
+      ['Tiquete de llegada', a.tqLlega ? esc(v.tqLlega || '') || this.pend(t.tqLlega, 'Tiquete de llegada') : null]]);
   },
   /* El Nº y los dos radicados, con ✓ los que ya están en el RNDC; si no, su estado. Sin remesa todavía, un solo «Sin hacer».
      sinMan: sin el manifiesto, como va en Viajes */
@@ -39604,7 +39631,7 @@ const Rndc = {
           const xs = vs.filter(v => v.fecha === f);
           return '<tr class="rn-dia' + (f === hoyISO ? ' rn-hoy' : '') + '"><td colspan="' + (cmp ? 15 : 14) + '"><div>' + esc(Rutas.largo(f)) + (f === hoyISO ? ' · hoy' : '') +
             '<span>' + Rutas.pl(xs.length, 'viaje', 'viajes') + '</span></div></td></tr>' + xs.map(v => this.fila(v, cmp ? l : null)).join('');
-        }).join('') + '</tbody></table></div></div>';
+        }).join('') + '</tbody></table></div>' + this.convenciones() + '</div>';
     const antes = this.listaAntes();
     return { titulo: 'Remesas y manifiestos', sub: 'RNDC', html: head + kpis + (cmp ? this.compCard(l, todos) : '') + tool + aviso + this.pesosAviso(vs) + tabla,
       despues: () => { if (s.pesos) this.pesosDespues(); this.listaFija(antes); } };
@@ -43497,7 +43524,7 @@ const Viajes = {
           const xs = vs.filter(v => v.fecha === f);
           return '<tr class="rn-dia' + (f === hoyISO ? ' rn-hoy' : '') + '"><td colspan="9"><div>' + esc(Rutas.largo(f)) + (f === hoyISO ? ' · hoy' : '') +
             '<span>' + Rutas.pl(xs.length, 'viaje', 'viajes') + '</span></div></td></tr>' + xs.map(v => this.fila(v, rev.get(v.id))).join('');
-        }).join('') + '</tbody></table></div></div>' : '') +
+        }).join('') + '</tbody></table></div>' + Rndc.convenciones() + '</div>' : '') +
         (vex.length ? ViajesExcel.aviso(vs.length > 0) + ViajesExcel.tabla(vex, l + ' ' + ver) : '');
     const antes = Rndc.listaAntes();
     return { titulo, sub, html: head + kpis + tool + tabla, despues: () => Rndc.listaFija(antes) };
@@ -43524,24 +43551,21 @@ const Viajes = {
       '<td class="rn-ru rn-gr"><div class="rn-ruta">' + Rutas.punto(r && r.tipo) + '<span>' + esc(r ? Rutas.nombre(r) : 'Sin ruta') + '</span>' +
         (v.estado !== 'hecho' && e ? '<span class="vj-est">' + UI.pill(e[1], e[0]) + '</span>' : '') + '</div>' +
         (r && (r.tipo || r.cliente) ? '<div class="rn-sub">' + esc([r.tipo, r.cliente].filter(Boolean).join(' · ')) + '</div>' : '') + '</td>' +
-      this.pesoCeldas(v, rs) + (Rndc.lleva(v) ? Rndc.rndcCeldas(Rndc.doc(v), true) : '<td class="rn-da rn-gr rn-ph" colspan="2"><span class="txt-3">No lleva RNDC</span></td>') + '</tr>';
+      this.pesoCeldas(v) + (Rndc.lleva(v) ? Rndc.rndcCeldas(Rndc.doc(v), true) : '<td class="rn-da rn-gr rn-ph" colspan="2"><span class="txt-3">No lleva RNDC</span></td>') + '</tr>';
   },
-  /* Salida y Llegada, como en Remesas y manifiestos (ver Rndc.salidaCeldas y Rndc.llegadaCeldas). Aquí, además, «Falta» en naranja: el peso
-     de facturar si ya debería estar y el de llegada si ya llegó */
-  pesoCeldas(v, rs) {
-    const a = Rutas.aplica(v), fr = Rutas.pesosDe(v).l, f = Rutas.fechas3(v), d = Rutas.difLlega(v), kP = rs.find(x => x.k === 'peso'), rac = Rndc.racLista(v);
-    const falta = '<span class="vj-falta">' + Icon('warn', '', 12) + 'Falta</span>', real = v.pesoReal == null ? (kP ? falta : '') : Rndc.pesoCuadro(v.pesoReal, true);
-    const avR = v.pesoReal == null ? (kP ? kP.t : '') : 'Con este peso se factura: el real de la báscula al ' + (fr ? 'llegar' : 'cargar');
-    const lleg = fr ? real + Rndc.difCuadro(d) : v.pesoLlega != null ? Rndc.pesoCuadro(v.pesoLlega) + Rndc.difCuadro(d) : f.lle ? falta : '';
-    const sale = !fr ? real : v.pesoSale != null ? Rndc.pesoCuadro(v.pesoSale) : f.sal ? falta : '';
-    const avS = !fr ? avR : v.pesoSale == null ? 'Ya salió y no tiene el peso de salida' : 'Peso real de la báscula al cargar';
-    const avL = fr ? (d ? Rutas.llegaTxt(d, true) : avR) : v.pesoLlega == null ? 'Ya llegó y no tiene el peso de llegada' : d ? Rutas.llegaTxt(d, true) : 'Peso real de la báscula al descargar';
+  /* Salida y Llegada, como en Remesas y manifiestos (ver Rndc.salidaCeldas y Rndc.llegadaCeldas), con el mismo relojito en lo pendiente */
+  pesoCeldas(v) {
+    const a = Rutas.aplica(v), t = Rutas.toca(v), fr = Rutas.pesosDe(v).l, d = Rutas.difLlega(v), rac = Rndc.racLista(v), rad = Rutas.radNom(v), real = Rndc.pesoCuadro(v.pesoReal, true);
+    const avR = 'Con este peso se factura: el real de la báscula al ' + (fr ? 'llegar' : 'cargar');
+    const sale = (fr ? Rndc.pesoCuadro(v.pesoSale) : real) || Rndc.pend(t.pesoSale, 'Peso al salir');
+    const lleg = (fr ? real : Rndc.pesoCuadro(v.pesoLlega)) || Rndc.pend(t.pesoLlega, 'Peso al llegar');
     return Rndc.celdasLista(v, [
-      ['Peso al salir', a.pesoSale ? sale : null, 'rn-gr rn-g1 rn-ce', avS],
-      ['Tiquete de salida', a.tqSale ? esc(v.tqSale || '') : null],
-      [Rutas.radNom(v), a.radicado ? esc(v.radSale || '') : null, 'rn-ra']]) + Rndc.celdasLista(v, [
-      ['Peso al llegar', a.pesoLlega ? lleg + (rac ? (lleg ? '' : '<span class="txt-3">—</span>') + rac : '') : rac || null, 'rn-gr rn-g1 rn-ce', avL],
-      ['Tiquete de llegada', a.tqLlega ? esc(v.tqLlega || '') : null]]);
+      ['Peso al salir', a.pesoSale ? sale : null, 'rn-gr rn-g1 rn-ce', fr ? 'Peso real de la báscula al cargar' : avR],
+      ['Tiquete de salida', a.tqSale ? esc(v.tqSale || '') || Rndc.pend(t.tqSale, 'Tiquete de salida') : null],
+      [rad, a.radicado ? esc(v.radSale || '') || Rndc.pend(t.radicado, rad) : null, 'rn-ra']]) + Rndc.celdasLista(v, [
+      ['Peso al llegar', a.pesoLlega ? lleg + Rndc.difCuadro(d) + (rac ? (lleg ? '' : '<span class="txt-3">—</span>') + rac : '') : rac || null, 'rn-gr rn-g1 rn-ce',
+        d ? Rutas.llegaTxt(d, true) : fr ? avR : 'Peso real de la báscula al descargar'],
+      ['Tiquete de llegada', a.tqLlega ? esc(v.tqLlega || '') || Rndc.pend(t.tqLlega, 'Tiquete de llegada') : null]]);
   },
   /* Lo de la báscula en el Excel, en el orden de COLS (de «Tiquete de salida» a «Diferencia (kg)»): los tiquetes, en cualquier viaje
      que los tenga; las tres fechas con su hora, el peso de llegada y la diferencia, en los tipos que los llevan (ver Rutas.aplica) */
