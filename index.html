@@ -3075,7 +3075,7 @@ table.tbl.rn-lista .rn-ce{text-align:center}
 .rn-pz-f{display:inline-flex;align-items:center;gap:4px;background:var(--ok-50);color:var(--ok-700);font-weight:700;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok-500) 45%,transparent)}
 .rn-pz-f svg{color:var(--ok-500);stroke-width:3}
 html[data-theme="dark"] .rn-pz-f:not(.rn-pz-m){color:var(--ok-500)}
-/* El peso que pasa los kilos máximos, en Viajes; y el que falta */
+/* Los kilos raros del Excel de transporte, en Viajes; y el peso que falta */
 .rn-pz-f.rn-pz-m{background:var(--warn-50);color:var(--warn-700);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn-500) 45%,transparent)}
 .rn-pz-f.rn-pz-m svg{color:var(--warn-500);stroke-width:2}
 .rn-da .vj-falta{display:inline-flex;align-items:center;gap:4px;font-weight:600}
@@ -43222,11 +43222,11 @@ const Viajes = {
   tercero(v) { const u = Q.unidad(v.unidad); return Boolean(u && Q.tercero(u)); },
   /* Lo programado, en kg: lo del viaje o, si no tiene, lo de su ruta */
   progKg(v) { const r = Rutas.ruta(v.ruta), t = v.ton != null ? v.ton : r && r.ton != null ? r.ton : null; return t == null ? null : Rutas.kg(t); },
-  /* Lo que hay que revisar (solo avisa), cada cosa { k: peso · rndc · kilos, t }:
+  /* Lo que hay que revisar (solo avisa), cada cosa { k: peso · rndc, t }:
      · el peso real que falta, en los hechos o de un día que ya pasó;
      · la remesa o el manifiesto que faltan, en los que ya salieron (En ruta o después) o de un día que ya pasó; los rechazados, los que
-       se cortaron y los anulados, siempre;
-     · el peso real que pasa los kilos máximos del camión, si están en «Datos del RNDC» → «Alertas» (y esa alerta no está apagada) */
+       se cortaron y los anulados, siempre.
+     Los kilos máximos del camión no van aquí (Juan, 26/12/2026: «en el área de viaje eso no importa»): son de Remesas y manifiestos */
   revisar(v) {
     const out = [], paso = v.fecha < hoyISO, salio = paso || ['ruta', 'destino', 'desc', 'hecho'].includes(v.estado);
     if (v.pesoReal == null && (paso || v.estado === 'hecho')) out.push({ k: 'peso', t: 'Falta el peso real' });
@@ -43240,18 +43240,7 @@ const Viajes = {
         out.push({ k: 'rndc', t: !de('remesa', 'ok') && !de('manifiesto', 'ok') ? 'Faltan la remesa y el manifiesto' : !de('remesa', 'ok') ? 'Falta la remesa' : 'Falta el manifiesto' });
       }
     }
-    const kx = this.kilosPasa(v);
-    if (kx) out.push({ k: 'kilos', t: kx });
     return out;
-  },
-  /* Como la alerta de los kilos del RNDC (Rndc.kilosPasa), pero con el peso real; sin su remolque, si así se mandó */
-  kilosPasa(v) {
-    const u = Q.unidad(v.unidad);
-    if (!u || u.tipo !== 'carga' || v.pesoReal == null || Rndc.modoAlerta('kilos') === 'no') return null;
-    const cfg = Rndc.cfg(), d = Rndc.doc(v), g = d && !d.anulada ? d.datos || {} : {}, rem = u.remolque ? Q.unidad(u.remolque) : null;
-    const sinR = Boolean(rem) && (cfg.sinRem || []).includes(u.id) && g.conRem === false, max = Rndc.kgMax(u, sinR), kg = Rutas.kg(v.pesoReal);
-    return max && kg > max ? 'El peso real, ' + Rutas.miles(kg) + ' kg, pasa los ' + Rutas.miles(max) + ' kg que ' + UI.placaTxt(u) +
-      (rem ? (sinR ? ' sin su remolque' : ' con su remolque') : '') + ' puede llevar en el RNDC' : null;
   },
   /* Las tarjetas de arriba (Juan, 20/12/2026: «mucho más pequeñas y más optimizadas», y que la semana y los filtros no se muevan):
      siempre del mismo alto, con el título y el número en una línea y el detalle en otra, recortado con «…» si no cabe (entero al pasar
@@ -43283,13 +43272,12 @@ const Viajes = {
     const ter = todos.filter(v => this.tercero(v)).length, cuantos = k => todos.filter(v => rev.get(v.id).some(x => x.k === k)).length;
     const nRev = todos.filter(v => rev.get(v.id).length).length, conPeso = todos.filter(v => v.pesoReal != null), kg = conPeso.reduce((n, v) => n + Rutas.kg(v.pesoReal), 0);
     const llevan = todos.filter(v => Rndc.lleva(v)), noLleva = todos.length - llevan.length, conDocs = llevan.filter(v => Rndc.estado(v) === 'ok').length;
-    const enHoy = l <= hoyISO && hoyISO <= Rutas.mas(l, 6), np = cuantos('peso'), nr = cuantos('rndc'), nk = cuantos('kilos');
+    const enHoy = l <= hoyISO && hoyISO <= Rutas.mas(l, 6), np = cuantos('peso'), nr = cuantos('rndc');
     const FIL = { todos: () => true, propios: v => !this.tercero(v), terceros: v => this.tercero(v), revisar: v => rev.get(v.id).length > 0 };
     /* Los del Excel son propios o de terceros como dice el Excel, y no tienen nada que revisar */
     const FILX = { todos: () => true, propios: x => !x.tercero, terceros: x => x.tercero, revisar: () => false };
     const ver = FIL[s.ver] ? s.ver : 'todos', vs = todos.filter(FIL[ver]), vex = ex.filter(FILX[ver]);
-    const resumen = [np ? (np === 1 ? 'falta un peso' : 'faltan ' + np + ' pesos') : '', nr ? nr + ' con el RNDC pendiente' : '',
-      nk ? Rutas.pl(nk, 'pasa los kilos máximos', 'pasan los kilos máximos') : ''].filter(Boolean).join(' · ');
+    const resumen = [np ? (np === 1 ? 'falta un peso' : 'faltan ' + np + ' pesos') : '', nr ? nr + ' con el RNDC pendiente' : ''].filter(Boolean).join(' · ');
     /* Las tarjetas bajitas (ver tarjeta). En una semana que solo tiene viajes del Excel, las cuentas son las del Excel */
     const kpis = !todos.length && ex.length ? ViajesExcel.tarjetas(ex) : '<div class="vjk-g">' +
       this.tarjeta({ label: 'Viajes', valor: todos.length, icono: 'caja', act: 'vjVer', v: 'todos', meta: Rutas.pl(todos.length - ter, 'propio', 'propios') + ' · ' + Rutas.pl(ter, 'tercero', 'terceros') }) +
@@ -43356,12 +43344,12 @@ const Viajes = {
       this.pesoCeldas(v, rs) + (Rndc.lleva(v) ? Rndc.rndcCeldas(Rndc.doc(v), true) : '<td class="rn-da rn-gr rn-ph" colspan="2"><span class="txt-3">No lleva RNDC</span></td>') + '</tr>';
   },
   /* Salida y Llegada, como en Remesas y manifiestos (ver Rndc.salidaCeldas y Rndc.llegadaCeldas). Aquí, además, «Falta» en naranja: el peso
-     de facturar si ya debería estar y el de llegada si ya llegó. Y en naranja el que pasa los kilos máximos del camión */
+     de facturar si ya debería estar y el de llegada si ya llegó */
   pesoCeldas(v, rs) {
     const c = (...x) => Rndc.celdaLista(...x), ya = k => rs.find(x => x.k === k), fr = Rndc.pesoAlLlegar(v), b = Rutas.conBascula(v), t = Rutas.tqViaje(v), d = b ? Rutas.difLlega(v) : null;
-    const falta = '<span class="vj-falta">' + Icon('warn', '', 12) + 'Falta</span>', kM = ya('kilos'), kP = ya('peso'), rac = Rndc.racLista(v);
-    const real = v.pesoReal == null ? (kP ? falta : '') : kM ? '<span class="rn-pz rn-pz-f rn-pz-m">' + Icon('warn', '', 13) + Rutas.miles(Rutas.kg(v.pesoReal)) + '</span>' : Rndc.pesoCuadro(v.pesoReal, true);
-    const avR = v.pesoReal == null ? (kP ? kP.t : '') : kM ? kM.t : 'Con este peso se factura: el real de la báscula al ' + (fr ? 'llegar' : 'cargar');
+    const falta = '<span class="vj-falta">' + Icon('warn', '', 12) + 'Falta</span>', kP = ya('peso'), rac = Rndc.racLista(v);
+    const real = v.pesoReal == null ? (kP ? falta : '') : Rndc.pesoCuadro(v.pesoReal, true);
+    const avR = v.pesoReal == null ? (kP ? kP.t : '') : 'Con este peso se factura: el real de la báscula al ' + (fr ? 'llegar' : 'cargar');
     const lleg = fr ? real : !b ? null : v.pesoLlega != null ? Rndc.pesoCuadro(v.pesoLlega) + Rndc.difCuadro(d) : Rutas.fechas3(v).lle ? falta : '';
     const avL = fr ? avR : v.pesoLlega == null ? 'Ya llegó y no tiene el peso de llegada' : d ? Rutas.llegaTxt(d, true) : 'Peso real de la báscula al descargar';
     return c('Peso al salir', fr ? null : real, 'rn-gr rn-g1 rn-ce', avR) + c('Tiquete de salida', t.s ? esc(v.tqSale || '') : null) +
@@ -43410,7 +43398,7 @@ const Viajes = {
       ['La báscula, solo en aceite y almendra (los tipos con «Papeles» en Catálogo): los tiquetes y el peso de llegada se ponen en la ventana de la remesa. ' +
         'Las fechas salen de Rutas: Papeles es «Papeles listos», Salió es «En ruta» y Llegó es «Esperando descargue» o, si no se marcó, «En punto de descargue» o «Hecho». ' +
         'La diferencia es el peso de llegada menos el real: negativa si llegó con menos.'],
-      ['Para revisar: falta el peso real (en los hechos o de un día que ya pasó); falta la remesa o el manifiesto (de un viaje que ya salió o de un día que ya pasó), el RNDC los rechazó o quedaron anulados; o el peso real pasa los kilos máximos del camión que están en «Datos del RNDC» → «Alertas».'],
+      ['Para revisar: falta el peso real (en los hechos o de un día que ya pasó); falta la remesa o el manifiesto (de un viaje que ya salió o de un día que ya pasó), o el RNDC los rechazó o quedaron anulados.'],
       ...(ex.length ? [['Los de estado «Del Excel» vienen del Excel de transporte (hoja CONTROL TRANSPORTE), con el texto como estaba escrito: son de antes de Flota ' +
         'y solo se consultan. Sus kilos van en «Peso real (kg)». El Excel no trae lo programado ni el radicado del manifiesto; sí trae las columnas del final.']] : []),
       ['El total, al final de la hoja Viajes, suma solo las filas que se ven: si filtra, suma lo filtrado.'],
