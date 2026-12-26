@@ -3047,7 +3047,19 @@ table.tbl tbody tr.rn-dia:hover{background:none}
 .rn-kg.rn-kg-poco{border-color:var(--warn-500)}
 /* La lista de Remesas y manifiestos, con una columna por dato y dos pisos de títulos (Juan, 26/12/2026; ver Rndc.titulosLista y Rndc.fila).
    Todo con la misma letra; solo llevan color los pesos y la diferencia. En el celular, cada viaje es una ficha con el nombre de cada dato */
-.rn-lw{container-type:inline-size}
+.rn-lc{container-type:inline-size}
+/* Los títulos fijos (ver Rndc.listaFija). El fondo de thead tapa lo que pasa por detrás de la esquina redonda */
+.rn-fija{overflow:visible}
+.rn-fija thead{position:sticky;top:var(--topbar-h);z-index:4;background:var(--bg)}
+@media (min-width:761px){
+  .rn-lista .rn-ru{min-width:140px}
+  .rn-mueve{overflow:auto;max-height:calc(100vh - var(--topbar-h) - 24px);border-radius:var(--radius-lg)}
+  .rn-mueve thead{position:sticky;top:0;z-index:4}
+  .rn-mueve th:first-child,.rn-mueve .rn-ca{position:sticky;left:0;z-index:3;box-shadow:-1px 0 0 var(--surface),1px 0 0 var(--border-strong)}
+  .rn-mueve .rn-ca{background:var(--surface)}
+  .rn-mueve tr:hover > .rn-ca{background:var(--surface-2)}
+  .rn-mueve .rn-dia div{position:sticky;left:12px;width:max-content}
+}
 table.tbl.rn-lista td,table.tbl.rn-lista th{padding-left:9px;padding-right:9px}
 table.tbl.rn-lista td{padding-top:8px;padding-bottom:8px;vertical-align:middle;border-left:1px solid color-mix(in srgb,var(--border) 55%,transparent)}
 table.tbl.rn-lista td:first-child,table.tbl.rn-lista th:first-child{border-left:0;padding-left:12px}
@@ -3063,6 +3075,9 @@ table.tbl.rn-lista .rn-ce{text-align:center}
 .rn-da small{display:block;font-size:11.5px;line-height:15px;color:var(--text-3)}
 .rn-da.rn-ra{white-space:normal;overflow-wrap:anywhere;min-width:78px;max-width:120px}
 .rn-pz{display:inline-block;padding:3px 9px;border-radius:7px;background:color-mix(in srgb,var(--accent) 9%,var(--surface));font-weight:600}
+.rn-pz-f{display:inline-flex;align-items:center;gap:4px;background:var(--ok-50);color:var(--ok-700);font-weight:700;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok-500) 45%,transparent)}
+.rn-pz-f svg{color:var(--ok-500);stroke-width:3}
+html[data-theme="dark"] .rn-pz-f{color:var(--ok-500)}
 .rn-dif{display:block;width:max-content;margin:3px auto 0;padding:0 7px;border-radius:6px;font-size:11.5px;line-height:17px;font-weight:600;background:var(--ok-50);color:var(--ok-700)}
 .rn-dif-m{background:var(--warn-50);color:var(--warn-700)}
 html[data-theme="dark"] .rn-dif:not(.rn-dif-m){color:var(--ok-500)}
@@ -39320,9 +39335,9 @@ const Rndc = {
      el nombre de cada columna: [nombre, aviso, clase] */
   titulosLista(cmp) {
     const G = [['Vehículo', 'truck', [['Placa y conductor', '']]], ['Operación', 'pin', [['Ruta', '']]],
-      ['Salida', 'upload', [['Papeles', 'Cuándo quedaron listos los papeles'], ['Salió', 'Cuándo salió, con «En ruta»'], ['Peso (kg)', 'El peso real de la báscula al cargar', 'rn-ce'],
+      ['Salida', 'upload', [['Papeles', 'Cuándo quedaron listos los papeles'], ['Salió', 'Cuándo salió, con «En ruta»'], ['Peso (kg)', 'El peso real de la báscula al cargar. En verde, con el que se factura', 'rn-ce'],
         ['Tiquete', 'El número del tiquete de la báscula al cargar'], ['Radicado', 'El de la factura con que sale la carga; en la fruta, el de cargue en la finca']]],
-      ['Llegada', 'download', [['Llegó', 'Cuándo llegó, con «Esperando descargue»'], ['Peso (kg)', 'El peso real de la báscula al descargar y la diferencia; en la fruta, los racimos', 'rn-ce'],
+      ['Llegada', 'download', [['Llegó', 'Cuándo llegó, con «Esperando descargue»'], ['Peso (kg)', 'El peso real de la báscula al descargar y la diferencia; en la fruta, los racimos. En verde, con el que se factura', 'rn-ce'],
         ['Tiquete', 'El número del tiquete de la báscula al descargar']]],
       ['RNDC', 'file', [['Nº', 'Nuestro número'], ['Remesa', 'El radicado de la remesa'], ['Manifiesto', 'El radicado del manifiesto']].concat(cmp ? [['Comparado', '']] : [], [['', '']])]];
     return '<thead><tr>' + G.map((g, i) => '<th colspan="' + g[2].length + '"' + (i ? ' class="rn-gr"' : '') + '>' + Icon(g[1], '', 15) + g[0] + '</th>').join('') + '</tr><tr>' +
@@ -39338,12 +39353,13 @@ const Rndc = {
   fechaLista(x) { return x ? esc(Rutas.fhCorta({ f: x.f })) + (x.h ? '<small>' + esc(x.h) + '</small>' : '') : ''; },
   /* Dónde se ve el peso real en la lista: en la fruta, en la llegada (se pesa en la extractora); en lo demás, en la salida */
   pesoAlLlegar(v) { return !Rutas.conBascula(v) && Rutas.racimos((this.ruta(v) || {}).tipo); },
-  /* El peso real en la lista o, con «Poner pesos reales», su casilla */
-  pesoLista(v) { return UIState.rndc.pesos ? '<div data-act="rnPesoAqui">' + this.pesoCasilla(v) + '</div>' : this.pesoCuadro(v.pesoReal); },
-  pesoCuadro(p) { return p == null ? '' : '<span class="rn-pz">' + Rutas.miles(Rutas.kg(p)) + '</span>'; },
+  /* El peso real en la lista o, con «Poner pesos reales», su casilla. Es con el que se factura (el de salida del aceite y la almendra y el de
+     llegada de la fruta): va en verde y con su chulito, para que se note (Juan, 26/12/2026) */
+  pesoLista(v) { return UIState.rndc.pesos ? '<div data-act="rnPesoAqui">' + this.pesoCasilla(v) + '</div>' : this.pesoCuadro(v.pesoReal, true); },
+  pesoCuadro(p, factura) { return p == null ? '' : '<span class="rn-pz' + (factura ? ' rn-pz-f' : '') + '">' + (factura ? Icon('check', '', 13) : '') + Rutas.miles(Rutas.kg(p)) + '</span>'; },
   salidaCeldas(v) {
     const b = Rutas.conBascula(v), f = Rutas.fechas3(v), c = (...x) => this.celdaLista(...x), aca = !this.pesoAlLlegar(v), pz = UIState.rndc.pesos ? ' rn-cp' : '';
-    return c('Papeles', b ? this.fechaLista(f.pap) : null, 'rn-gr rn-g1') + c('Salió', b ? this.fechaLista(f.sal) : null) + c('Peso al salir', aca ? this.pesoLista(v) : null, 'rn-ce' + (aca ? pz : ''), UIState.rndc.pesos ? '' : 'Peso real de la báscula al cargar') +
+    return c('Papeles', b ? this.fechaLista(f.pap) : null, 'rn-gr rn-g1') + c('Salió', b ? this.fechaLista(f.sal) : null) + c('Peso al salir', aca ? this.pesoLista(v) : null, 'rn-ce' + (aca ? pz : ''), UIState.rndc.pesos ? '' : 'Con este peso se factura: el real de la báscula al cargar') +
       c('Tiquete de salida', Rutas.tqViaje(v).s ? esc(v.tqSale || '') : null) + c(Rutas.radNom(v) || 'Radicado', v.radSale ? esc(v.radSale) : Rutas.radDe(v) ? '' : null, 'rn-ra');
   },
   /* La diferencia con la salida, debajo del peso: verde o, si llegó con menos de lo normal para su tipo, naranja. El aviso la explica */
@@ -39352,7 +39368,7 @@ const Rndc = {
     const dif = d ? '<span class="rn-dif' + (d.mucho ? ' rn-dif-m' : '') + '">' + (d.kg ? (d.kg < 0 ? '−' : '+') + Rutas.miles(Math.abs(d.kg)) + ' kg' : 'Igual') + '</span>' : '';
     const rac = v.racimos != null && Rutas.conRacimos(v) ? '<small>' + esc(Rutas.racTxt(v.racimos)) + '</small>' : '', p = fr ? this.pesoLista(v) : b ? this.pesoCuadro(v.pesoLlega) : null;
     return c('Llegó', b ? this.fechaLista(f.lle) : null, 'rn-gr rn-g1', f.lle && f.lle.k !== 'destino' ? 'No marcaron «' + est('destino') + '»: es la de «' + est(f.lle.k) + '»' : '') +
-      c('Peso al llegar', p == null ? null : p + (p || rac ? (p ? '' : '<span class="txt-3">—</span>') + dif + rac : ''), 'rn-ce' + (fr && UIState.rndc.pesos ? ' rn-cp' : ''), d ? Rutas.llegaTxt(d, true) : fr && UIState.rndc.pesos ? '' : 'Peso real de la báscula al descargar') +
+      c('Peso al llegar', p == null ? null : p + (p || rac ? (p ? '' : '<span class="txt-3">—</span>') + dif + rac : ''), 'rn-ce' + (fr && UIState.rndc.pesos ? ' rn-cp' : ''), d ? Rutas.llegaTxt(d, true) : fr ? (UIState.rndc.pesos ? '' : 'Con este peso se factura: el real de la báscula al llegar') : 'Peso real de la báscula al descargar') +
       c('Tiquete de llegada', Rutas.tqViaje(v).l ? esc(v.tqLlega || '') : null);
   },
   /* El Nº y los dos radicados, con ✓ los que ya están en el RNDC; si no, su estado. Sin remesa todavía, un solo «Sin hacer» */
@@ -39419,14 +39435,35 @@ const Rndc = {
     const tabla = !todos.length ? '<div class="card">' + UI.empty('file', 'No hay viajes esta semana', 'Los viajes que se programen en Rutas salen aquí para hacerles la remesa y el manifiesto.') + '</div>'
       : !vs.length ? '<div class="card">' + UI.empty('check', 'Nada con ese filtro', 'Escoja «Todos» para ver los viajes de la semana.') + '</div>'
       /* Una columna por dato, con dos pisos de títulos (Juan, 26/12/2026; ver Rndc.fila) */
-      : '<div class="card"><div class="tbl-wrap rn-lw"><table class="tbl rn-tbl rn-lista' + (s.pesos ? ' rn-pesos' : '') + '">' + this.titulosLista(cmp) + '<tbody>' +
+      : '<div class="card rn-lc"><div class="tbl-wrap rn-lw" data-k="' + attr(l + ' ' + ver) + '"><table class="tbl rn-tbl rn-lista' + (s.pesos ? ' rn-pesos' : '') + '">' + this.titulosLista(cmp) + '<tbody>' +
         dias.map(f => {
           const xs = vs.filter(v => v.fecha === f);
-          return '<tr class="rn-dia' + (f === hoyISO ? ' rn-hoy' : '') + '"><td colspan="' + (cmp ? 15 : 14) + '">' + esc(Rutas.largo(f)) + (f === hoyISO ? ' · hoy' : '') +
-            '<span>' + Rutas.pl(xs.length, 'viaje', 'viajes') + '</span></td></tr>' + xs.map(v => this.fila(v, cmp ? l : null)).join('');
+          return '<tr class="rn-dia' + (f === hoyISO ? ' rn-hoy' : '') + '"><td colspan="' + (cmp ? 15 : 14) + '"><div>' + esc(Rutas.largo(f)) + (f === hoyISO ? ' · hoy' : '') +
+            '<span>' + Rutas.pl(xs.length, 'viaje', 'viajes') + '</span></div></td></tr>' + xs.map(v => this.fila(v, cmp ? l : null)).join('');
         }).join('') + '</tbody></table></div></div>';
+    const w0 = $('.rn-lw'), antes = w0 ? { k: w0.dataset.k, x: w0.scrollLeft, y: w0.scrollTop } : null;
     return { titulo: 'Remesas y manifiestos', sub: 'RNDC', html: head + kpis + (cmp ? this.compCard(l, todos) : '') + tool + aviso + this.pesosAviso(vs) + tabla,
-      despues: s.pesos ? () => this.pesosDespues() : null };
+      despues: () => { if (s.pesos) this.pesosDespues(); this.listaFija(antes); } };
+  },
+  /* Los títulos de la lista se quedan arriba al bajar, como la fila que se fija en Excel (Juan, 26/12/2026). Si la tabla cabe de ancho
+     (rn-fija), se pegan debajo de la barra de la página. Si no cabe (una ventana angosta, o con mucho zoom), la lista se mueve dentro de su
+     recuadro (rn-mueve), con los títulos y la placa fijos. Se vuelve a mirar si cambia el ancho. antes: dónde iba la lista, para que siga ahí
+     cuando la página se refresca sola */
+  listaFija(antes) {
+    const w = $('.rn-lw'), t = w && w.firstElementChild;
+    if (this._roLista) this._roLista.disconnect();
+    if (!t) return;
+    const medir = () => {
+      const mueve = t.offsetWidth > w.clientWidth + 1;
+      w.classList.toggle('rn-mueve', mueve);
+      w.classList.toggle('rn-fija', !mueve);
+    };
+    medir();
+    if (antes && antes.k === w.dataset.k) { w.scrollLeft = antes.x; w.scrollTop = antes.y; }
+    if (window.ResizeObserver) {
+      this._roLista = new ResizeObserver(() => { cancelAnimationFrame(this._cuadroLista); this._cuadroLista = requestAnimationFrame(medir); });
+      this._roLista.observe(w.parentElement); this._roLista.observe(t);
+    }
   },
   /* l: la semana, cuando por ahora solo se compara (sale la columna «Comparado») */
   fila(v, l) {
