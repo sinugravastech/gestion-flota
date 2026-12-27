@@ -1482,6 +1482,13 @@ tr.pj-ter td{opacity:.62}
 .rr-val .row{margin-bottom:0}
 .rr-desde-c{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .rr-desde-c .inp{max-width:170px}
+/* Las plantas de una ruta y quién paga cada una (ver Rutas.plantas) */
+.rr-pla-f{border:1px solid var(--border);border-radius:10px;padding:10px 12px 0;margin-bottom:10px}
+.rr-pla-f>small{display:block;font-size:11.5px;color:var(--text-3);margin-bottom:8px}
+.pl-c{display:block;line-height:1.35}
+.pl-c+.pl-c{margin-top:4px}
+.pl-c small{display:block;font-size:10.5px;font-weight:600;color:var(--text-3)}
+.tar-pl{font-size:13px;padding-top:2px}
 .col i.pj-dev,.cols-ley i.pj-dev,html[data-theme="dark"] .col i.pj-dev,html[data-theme="dark"] .cols-ley i.pj-dev{background:var(--ok-500);opacity:.38}
 html[data-theme="dark"] .cols-ley i{background:var(--brand-400)}
 html[data-theme="dark"] .rk-t i.ex,html[data-theme="dark"] .col i.ex,html[data-theme="dark"] .cols-ley i.ex{background:var(--ink-500)}
@@ -6017,8 +6024,10 @@ const Catalogo = {
   NOM_UNO: { cli: 'cliente', org: 'origen', des: 'destino' },
   /* Los campos de una ruta con nombres de esa lista: [objeto, campo] */
   nomCampos(r, k) {
-    return (k === 'cli' ? [[r, 'cliente'], [r, 'paga']].concat((Array.isArray(r.tarAdic) ? r.tarAdic : []).filter(x => x && typeof x === 'object').map(x => [x, 'quien']))
-      : [[r, k === 'org' ? 'origen' : 'destino']]).filter(z => String(z[0][z[1]] || '').trim());
+    /* Las plantas de la ruta: su nombre es un destino, y quien paga cada una, un cliente. Con plantas, el cliente de la ruta no cuenta */
+    const obj = xs => (Array.isArray(xs) ? xs : []).filter(x => x && typeof x === 'object'), pl = obj(r.plantas);
+    return (k === 'cli' ? (Rutas.plantas(r).length ? [] : [[r, 'cliente'], [r, 'paga']]).concat(obj(r.tarAdic).map(x => [x, 'quien']), ...pl.map(p => obj(p.paga).map(x => [x, 'quien'])))
+      : [[r, k === 'org' ? 'origen' : 'destino']].concat(k === 'des' ? pl.map(p => [p, 'nom']) : [])).filter(z => String(z[0][z[1]] || '').trim());
   },
   nomEn(k) {
     const l = this.lista(this.NOM[k]);
@@ -6027,7 +6036,12 @@ const Catalogo = {
   /* ¿Un nombre que no está en su lista? Con la lista vacía, no se marca nada */
   nomFuera(k, v) { const l = this.lista(this.NOM[k]), s = String(v || '').trim(); return Boolean(s) && l.length > 0 && !l.includes(s); },
   /* Lo que le falta por pasar a una ruta: «el origen y el cliente» */
-  nomFaltan(r) { return [['org', r.origen], ['des', r.destino], ['cli', r.cliente]].filter(x => this.nomFuera(x[0], x[1])).map(x => this.NOM_UNO[x[0]]); },
+  nomFaltan(r) {
+    const ps = Rutas.plantas(r), pg = ps.map(p => Rutas.plPaga(p, hoyISO)), xs = [['org', r.origen], ['des', r.destino]].concat(ps.length ? ps.map(p => ['des', p.nom]).concat(pg.map(x => ['cli', x])) : [['cli', r.cliente]]);
+    const f = xs.filter(x => this.nomFuera(x[0], x[1])).map(x => this.NOM_UNO[x[0]]);
+    if (pg.some(x => !x) && this.lista(this.NOM.cli).length) f.push('cliente');
+    return [...new Set(f)];
+  },
   /* Pone en las rutas lo que diga f(nombre); devuelve en cuántas cambió */
   nomPasar(ks, f) {
     return Datos.rutas.filter(r => {
@@ -13089,7 +13103,7 @@ const EnVivo = {
     const quieto = this.durTxt(e.parado);
     f.push(['Dónde', esc(this.dondeTxt(e))]);
     if (c) f.push(['Conductor', esc(Rutas.cortoNombre(c.nombre)) + (x ? ' <small>· el del viaje</small>' : '')]);
-    if (x) f.push(['En Rutas', esc((Rutas.ESTADOS[x.estado] || [x.estado])[0]) + ' <small>· ' + esc(Rutas.nombre(Rutas.ruta(x.ruta))) + '</small>']);
+    if (x) f.push(['En Rutas', esc((Rutas.ESTADOS[x.estado] || [x.estado])[0]) + ' <small>· ' + esc(Rutas.nombre(Rutas.rutaV(x))) + '</small>']);
     if (rc.cargando && rc.km == null) f.push(['Hoy', '<small>Trayendo el recorrido…</small>']);
     else if (rc.km != null) f.push(['Hoy', (rc.arranque ? 'Arrancó a las ' + esc(this.horaDe(rc.arranque)) + ' <small>· ' : '<small>') + 'lleva ' + esc(Math.round(rc.km).toLocaleString('es-CO')) + ' km</small>']);
     else if (rc.error) f.push(['Hoy', '<small>' + esc(this.TXT[rc.error] || 'No llegó el recorrido de hoy.') + '</small>']);
@@ -33309,7 +33323,7 @@ const InformeRutas = {
     rs.forEach(z => {
       const r = R.ruta(z.k) || {};
       y += 20;
-      this.txt(g, this.corta(g, R.nombre(r) + (r.cliente ? ' · ' + r.cliente : ''), 318, '400', 10.5), M, y, C.t1, '400', 10.5);
+      this.txt(g, this.corta(g, R.nombre(r) + (R.cli(r) ? ' · ' + R.cli(r) : ''), 318, '400', 10.5), M, y, C.t1, '400', 10.5);
       this.txt(g, this.corta(g, r.tipo || '', 150, '400', 10.5), M + 330, y, C.t2, '400', 10.5);
       this.txt(g, String(z.n), W - M - 210, y, C.t1, '600', 10.5, 'right');
       this.txt(g, z.conPeso ? R.kgTxt(z.real) : '—', W - M - 100, y, C.t1, '400', 10.5, 'right');
@@ -33323,14 +33337,14 @@ const InformeRutas = {
     this.seccion(g, M, y, W - 2 * M, 'Para revisar');
     y += 24;
     const lista = [];
-    d.no.forEach(v => lista.push('No se hizo: ' + R.diaSem(v.fecha).toLowerCase() + ' ' + R.dia(v.fecha) + ' · ' + R.placa(v.unidad) + ' · ' + R.nombre(R.ruta(v.ruta)) + (v.nota ? ' — ' + v.nota : '')));
+    d.no.forEach(v => lista.push('No se hizo: ' + R.diaSem(v.fecha).toLowerCase() + ' ' + R.dia(v.fecha) + ' · ' + R.placa(v.unidad) + ' · ' + R.nombre(R.rutaV(v)) + (v.nota ? ' — ' + v.nota : '')));
     if (d.sinPeso.length) lista.push(R.pl(d.sinPeso.length, 'viaje sin el peso de la báscula', 'viajes sin el peso de la báscula') + ': ' +
       d.sinPeso.slice(0, 4).map(v => R.placa(v.unidad) + ' el ' + R.diaSem(v.fecha).toLowerCase() + ' ' + R.dia(v.fecha)).join(', ') + (d.sinPeso.length > 4 ? ' y ' + (d.sinPeso.length - 4) + ' más' : '') + '.');
     if (d.dif && Math.abs(d.dif.d) >= 0.5) lista.push('La mayor diferencia de peso: ' + R.placa(d.dif.v.unidad) + ' el ' + R.diaSem(d.dif.v.fecha).toLowerCase() + ' ' + R.dia(d.dif.v.fecha) + ', ' +
       R.difTxt(d.dif.d) + ' frente a lo programado (' + R.tonTxt(d.dif.v.ton) + ').');
     /* Las horas que parecen mal puestas (Juan, 24/11/2026): se corrigen abriendo la ficha del viaje */
     d.conHoras.filter(x => x.malos.length || x.desorden).slice(0, 3).forEach(x => {
-      const v = x.v, cu = R.diaSem(v.fecha).toLowerCase() + ' ' + R.dia(v.fecha) + ' · ' + R.placa(v.unidad) + ' · ' + R.nombre(R.ruta(v.ruta));
+      const v = x.v, cu = R.diaSem(v.fecha).toLowerCase() + ' ' + R.dia(v.fecha) + ' · ' + R.placa(v.unidad) + ' · ' + R.nombre(R.rutaV(v));
       lista.push('Horas para revisar: ' + cu + ': ' + (x.desorden ? 'las horas de los estados están en desorden' : x.malos.map(z => R.MED[z.k].n.toLowerCase() + ' de ' + R.durTxt(z.m)).join(' y ')) +
         '. Abra la ficha del viaje y corrija la hora.');
     });
@@ -33388,7 +33402,7 @@ const InformeRutas = {
     }
     y += 6;
     filas.forEach(z => {
-      const v = z.v, r = R.ruta(v.ruta), dia = R.DIAS[(Fecha.parse(v.fecha).getDay() + 6) % 7].slice(0, 3) + ' ' + +v.fecha.slice(8);
+      const v = z.v, r = R.rutaV(v), dia = R.DIAS[(Fecha.parse(v.fecha).getDay() + 6) % 7].slice(0, 3) + ' ' + +v.fecha.slice(8);
       const raro = z.malos.length || z.desorden;
       this.txt(g, dia + ' · ' + R.placa(v.unidad), M, y + 10, C.t1, '600', 9.5);
       this.txt(g, this.corta(g, R.nombre(r), 222, '400', 8.5), M, y + 20, C.t3, '400', 8.5);
@@ -34329,8 +34343,84 @@ const Rutas = {
      un cambio en las rutas, en el nombre de las rutas»): en las fichas, la lista, la imagen y el PDF. Antes se le quitaban «Fca.» y «Ext.»
      del comienzo y el «El» que seguía, así que cambiar «Fca. Altamira» por «FCA. Altamira» no se veía en la semana */
   nombre(r) { return r ? String(r.origen || '').trim() + ' → ' + String(r.destino || '').trim() : 'Ruta sin datos'; },
+  /* ---- Las plantas de una ruta (Juan, 27/12/2026: «yo eso solo lo sé cuando me den el tiquete de salida… no puedo programar… y poner que
+     va a descargar en» una planta) ----
+     El aceite se programa a Santa Marta, y la planta se sabe al cargar. Una ruta con varios destinos en Datos del RNDC (ver Rndc.destinos)
+     tiene una planta por cada uno. En «Editar ruta» se dice cómo se llama cada una (de Destinos) y quién la paga (de Clientes), desde
+     cuándo: r.plantas = [{ k, nom, paga: [{ desde, quien }] }], con k la identificación y la sede de su destinatario.
+     El viaje toma la planta de su remesa (Juan: «yo no tengo que volver allá a cada viaje… ya lo trae enseguida de cuando yo haga la
+     remesa»); v.planta es la última que se escogió, allá o en el viaje. Con ella, el viaje dice a dónde fue y a quién se le factura
+     (Juan: «no me puede salir Santa Marta porque eso no es un cliente») */
+  plClave(o) { const p = (o && o.destinatario) || {}; return p.id ? Rndc.per(p.tipo || 'NIT', p.id, p.cod) || '' : ''; },
+  plGuardada(r, k) { return (Array.isArray(r.plantas) ? r.plantas : []).find(x => x && x.k === k) || null; },
+  /* Las de una ruta: [{ k, i, rndc: cómo se llama en Datos del RNDC, nom, paga }]. Vacío si la ruta tiene un solo destino */
+  plantas(r) {
+    const ds = r && r.rndc ? Rndc.destinos(r.rndc) : [], ya = new Set();
+    if (ds.length < 2) return [];
+    return ds.map((o, i) => {
+      const k = this.plClave(o), g = (k && this.plGuardada(r, k)) || {}, rn = Rndc.destNom(o, i);
+      return { k, i, rndc: rn, nom: String(g.nom || '').trim() || rn, paga: Array.isArray(g.paga) ? g.paga : [] };
+    }).filter(p => p.k && !ya.has(p.k) && ya.add(p.k));
+  },
+  /* Quién paga una planta un día */
+  plPaga(p, f) { const x = (p.paga || []).filter(y => y && (y.desde || '') <= (f || hoyISO)).sort((a, b) => (a.desde || '').localeCompare(b.desde || '')).pop(); return x ? String(x.quien || '').trim() : ''; },
+  /* La que dice la remesa de un viaje hecha en Flota (o su borrador) */
+  plRemesa(v, r) {
+    const d = Rndc.doc(v), i = d && !d.anulada && d.datos ? d.datos.destino : null;
+    return i == null || !r.rndc ? '' : this.plClave(Rndc.destinos(r.rndc)[i]);
+  },
+  /* La planta de un viaje, o null si todavía no se sabe. Una que ya no está en Datos del RNDC sigue en los viajes que la tuvieron */
+  plantaDe(v) {
+    const r = v && this.ruta(v.ruta);
+    if (!r) return null;
+    const ps = this.plantas(r), k = v.planta || (ps.length ? this.plRemesa(v, r) : ''), g = k && this.plGuardada(r, k);
+    return !k ? null : ps.find(p => p.k === k) || (g && g.nom ? { k, i: -1, rndc: '', nom: g.nom, paga: Array.isArray(g.paga) ? g.paga : [] } : null);
+  },
+  /* La ruta de un viaje, para mostrarla: con su planta en vez de Santa Marta y, de cliente, quien paga esa planta */
+  rutaV(v) {
+    const r = v && this.ruta(v.ruta), p = r ? this.plantaDe(v) : null;
+    return !r || (!p && !this.plantas(r).length) ? r : Object.assign({}, r, { _v: true, destino: p ? p.nom : r.destino, cliente: p ? this.plPaga(p, v.fecha) : '' });
+  },
+  /* El cliente para mostrar: el de una ruta con plantas depende del viaje, así que en la ruta no va ninguno */
+  cli(r) { return !r ? '' : r._v || !this.plantas(r).length ? r.cliente || '' : ''; },
+  /* A quién se le factura un viaje, el día en que cargó; vacío si falta la planta o quién la paga */
+  pagaV(v) { const r = this.ruta(v.ruta), p = this.plantaDe(v); return !r ? '' : p ? this.plPaga(p, v.fecha) : Tarifas.paga(r); },
+  /* «Planta uno: quien paga · Planta dos: quien paga» */
+  plTxt(r) { return this.plantas(r).map(p => p.nom + ': ' + (this.plPaga(p, hoyISO) || 'falta quién paga')).join(' · '); },
+  /* Quién paga cada una. nom: en la lista de rutas, solo los clientes (la planta sale al poner el cursor), para que la fila no quede alta */
+  plHtml(r, nom) {
+    return this.plantas(r).map(p => { const q = this.plPaga(p, hoyISO); return '<span class="pl-c"' + (nom ? ' title="' + attr('Cuando descarga en ' + p.nom) + '"' : '') + '>' + (q ? (nom ? nom('cli', q) : esc(q)) : '<span class="nom-f" title="En «Editar» se escoge quién la paga">Falta quién paga</span>') + (nom ? '' : '<small>' + esc(p.nom) + '</small>') + '</span>'; }).join('');
+  },
+  /* El destino de Catálogo que se parece al de Datos del RNDC, si es uno solo («Muelle» → «MUELLE SANTA MARTA»): por una palabra de 4 letras o
+     más que en la lista tenga solo ese */
+  plParecido(r, i) {
+    const o = Rndc.destinos(r.rndc)[i] || {}, p = o.destinatario || {}, pal = s => Catalogo.clave(s).split(/[^a-z0-9ñ]+/).filter(x => x.length > 3), l = Catalogo.lista('rutas.destinos');
+    const n = new Map();
+    l.forEach(x => new Set(pal(x)).forEach(w => n.set(w, (n.get(w) || 0) + 1)));
+    const mias = pal((p.sede || '') + ' ' + (p.nombre || '')), xs = l.filter(x => pal(x).some(w => n.get(w) === 1 && mias.some(z => z.startsWith(w) || w.startsWith(z))));
+    return xs.length === 1 ? xs[0] : '';
+  },
+  /* Los destinos cambiaron en Datos del RNDC (x, lo nuevo): los viajes y las plantas siguen a su destinatario. Si a uno le corrigieron el NIT o la
+     sede, su planta es la misma; si lo quitaron, los viajes que ya fueron la conservan */
+  plMover(r, x) {
+    const de = d => (d ? Rndc.destinos(d).map(o => this.plClave(o)) : []), a = de(r.rndc), b = de(x), nom = this.plantas(r), pasa = new Map();
+    if (!a.length || JSON.stringify(a) === JSON.stringify(b)) return;
+    a.forEach((k, i) => { if (k) pasa.set(k, !b.includes(k) && a.length === b.length && b[i] && !a.includes(b[i]) ? b[i] : k); });
+    (Array.isArray(r.plantas) ? r.plantas : []).forEach(p => { if (p && pasa.has(p.k)) p.k = pasa.get(p.k); });
+    Datos.viajes.filter(v => v.ruta === r.id).forEach(v => {
+      const d = Rndc.doc(v), viva = d && !d.anulada ? d : null, i = d && d.datos ? d.datos.destino : null;
+      /* Con un solo destino no se preguntaba: las remesas que mandó Flota fueron a ese */
+      const k0 = v.planta || (viva && i != null ? a[i] : viva && a.length === 1 && b.length > 1 && !viva.portal && (viva.remesa || {}).estado === 'ok' ? a[0] : '');
+      if (k0) {
+        const k = pasa.get(k0) || k0, o = nom.find(p => p.k === k0);
+        v.planta = k;
+        if (!b.includes(k) && o && !this.plGuardada(r, k)) r.plantas = (Array.isArray(r.plantas) ? r.plantas : []).concat([{ k, nom: o.nom, paga: o.paga }]);
+      }
+      if (i != null) { const j = b.indexOf(pasa.get(a[i]) || a[i]); if (j !== i) d.datos.destino = j < 0 ? null : j; }
+    });
+  },
   /* El nombre largo, como en el Excel: TIPO | ORIGEN → DESTINO | CLIENTE */
-  nombreTMS(r) { return [r.tipo, r.origen + ' → ' + r.destino, r.cliente].filter(x => String(x || '').trim()).join(' | ').toUpperCase(); },
+  nombreTMS(r) { return [r.tipo, r.origen + ' → ' + r.destino, this.cli(r)].filter(x => String(x || '').trim()).join(' | ').toUpperCase(); },
   /* Programado es con día y con camión; si le falta uno, queda en «Por programar» */
   programado: v => Boolean(v.unidad && v.fecha),
   deSemana(l) { const b = this.mas(l, 6); return Datos.viajes.filter(v => this.programado(v) && v.fecha >= l && v.fecha <= b); },
@@ -34448,7 +34538,7 @@ const Rutas = {
   cruces(v, id) {
     if (!this.programado(v) || v.estado !== 'prog' || v.fecha < hoyISO) return [];
     const o = Datos.viajes.find(x => x.id !== id && x.unidad === v.unidad && x.fecha === v.fecha && (x.hora || '') === (v.hora || '') && x.estado !== 'no');
-    return o ? [this.placa(v.unidad) + ' ya tiene otro viaje ese día a la misma hora: ' + this.nombre(this.ruta(o.ruta))] : [];
+    return o ? [this.placa(v.unidad) + ' ya tiene otro viaje ese día a la misma hora: ' + this.nombre(this.rutaV(o))] : [];
   },
 
   /* ---- La app de los conductores (Juan, 12/11/2026: «el conductor debería ir informando el estado de su ruta»): cada uno marca desde
@@ -34660,7 +34750,7 @@ const Rutas = {
   /* ---- La ficha de un viaje ---- */
   ficha(v, rx) {
     /* rx: la ruta como va en la ventana de la ruta, para la ficha de ejemplo (ver muestra) */
-    const r = rx || this.ruta(v.ruta) || {}, al = rx ? [] : this.revisar(v), prog = this.programado(v), fija = !rx && this.fija(v);
+    const r = rx || this.rutaV(v) || {}, al = rx ? [] : this.revisar(v), prog = this.programado(v), fija = !rx && this.fija(v);
     /* El peso real, con ✓ y en verde, si ya se puso (Juan, 08/11/2026); si no, las toneladas programadas */
     const peso = v.pesoReal != null ? '<i class="rt-real">' + Icon('check', '', 10) + esc(this.kgTxt(v.pesoReal)) + '</i>' : v.ton != null ? esc(this.tonTxt(v.ton)) : '';
     const det = prog ? [esc(v.hora || ''), peso].filter(Boolean).join(' · ')
@@ -34947,7 +35037,7 @@ const Rutas = {
           '<button type="button" class="btn btn-sm btn-ghost" data-act="rtPdf" data-f="' + f + '" title="Descarga en PDF la imagen de este día, para los conductores. Sin los «No se hizo»">' +
             Icon('print', '', 13) + 'PDF del día</button></div>' +
         '<table class="tbl rt-lista"><tbody>' + ds.map(v => {
-          const r = this.ruta(v.ruta) || {}, c = this.conductor(v), al = this.revisar(v);
+          const r = this.rutaV(v) || {}, c = this.conductor(v), al = this.revisar(v);
           return '<tr class="row-click' + (v.estado === 'no' ? ' rt-no' : '') + '" data-act="rtViaje" data-v="' + attr(v.id) + '"><td class="nowrap mono">' + esc(v.hora || '—') + '</td><td>' + this.punto(r.tipo) +
             '<b>' + esc(this.nombre(r)) + '</b><div class="dias">' + esc([r.tipo, r.cliente, v.nota].filter(Boolean).join(' · ')) + '</div>' + this.antesFila(v) + '</td>' +
             '<td class="num nowrap">' + (v.pesoReal != null ? '<span class="rt-real" title="' + attr('Peso real en báscula' + (v.ton != null ? '; programadas ' +
@@ -35026,7 +35116,7 @@ const Rutas = {
         lista.map(r => {
           const n = sem.filter(v => v.ruta === r.id).length;
           return '<tr' + (r.activa === false ? ' class="rt-inact"' : '') + '><td><b>' + nom('org', r.origen) + ' → ' + nom('des', r.destino) + '</b>' + (r.obs ? '<div class="dias">' + esc(r.obs) + '</div>' : '') + '</td>' +
-            '<td class="nowrap">' + this.punto(r.tipo) + esc(r.tipo || '—') + '</td><td>' + (r.cliente ? nom('cli', r.cliente) : '—') + '</td><td>' + esc(r.interno || '—') + '</td>' +
+            '<td class="nowrap">' + this.punto(r.tipo) + esc(r.tipo || '—') + '</td><td>' + (this.plantas(r).length ? this.plHtml(r, nom) : r.cliente ? nom('cli', r.cliente) : '—') + '</td><td>' + esc(r.interno || '—') + '</td>' +
             '<td class="num">' + this.tonTxt(r.ton) + '</td><td class="nowrap">' + (this.tqTxt(r) ? esc(this.tqTxt(r)) : '<span class="txt-3">—</span>') + '</td>' +
             '<td class="num nowrap">' + this.tarifaCelda(r) + '</td><td class="num">' + (n || '—') + '</td><td>' + (r.activa === false ? UI.pill('nr', 'Inactiva') : UI.pill('ok', 'Activa')) + '</td>' +
             '<td class="tr"><button type="button" class="btn btn-sm" data-act="rtRuta" data-r="' + attr(r.id) + '">' + Icon('edit', '', 12) + 'Editar</button></td></tr>';
@@ -35057,7 +35147,22 @@ const Rutas = {
     return { ruta: $('#rtR', m).value, unidad: $('#rtU', m).value || null, conductor: otro ? null : cs || null, conductorTxt: otro ? $('#rtCx', m).value.trim().replace(/\s+/g, ' ') : '',
       fecha: $('#rtF', m).value || null, hora: $('#rtH', m).value, ton: this.tonLeer($('#rtT', m).value), estado: e ? e.dataset.v : 'prog', nota: $('#rtN', m).value.trim(),
       pesoReal: this.kgLeer($('#rtPR', m).value), racimos: $('#rtRacF', m).hidden ? null : this.racLeer($('#rtRac', m).value), tiquete: m._tq || null,
-      valor: Money.leer($('#rtV', m).value), tiempos: this.tiLeer(m, e ? e.dataset.v : 'prog'), tiquetes: (m._tqs || []).length ? m._tqs : null };
+      valor: Money.leer($('#rtV', m).value), tiempos: this.tiLeer(m, e ? e.dataset.v : 'prog'), tiquetes: (m._tqs || []).length ? m._tqs : null, planta: $('#rtPlF', m).hidden ? null : $('#rtPl', m).value || null };
+  },
+  /* «Descarga en»: las plantas de la ruta escogida, con la del viaje puesta */
+  plPintar(m, v) {
+    const p = this.plantaDe(v), ps = this.plantas(this.ruta(v.ruta)), xs = p && !ps.some(x => x.k === p.k) ? ps.concat([p]) : ps;
+    $('#rtPlF', m).hidden = !xs.length;
+    $('#rtPl', m).innerHTML = '<option value="">Por definir</option>' + xs.map(x => '<option value="' + attr(x.k) + '"' + (p && p.k === x.k ? ' selected' : '') + '>' + esc(x.nom) + '</option>').join('');
+  },
+  /* Debajo: a quién se le factura o qué falta. Si la remesa que ya se mandó va a otra planta, lo dice (no bloquea) */
+  plAviso(m, v) {
+    const h = $('#rtPlH', m), r = this.ruta(v.ruta), p = v.planta ? this.plantaDe(v) : null, q = p ? this.plPaga(p, v.fecha) : '', d = r && v.id ? Rndc.doc(v) : null;
+    const rk = d && !d.anulada && (d.remesa || {}).estado === 'ok' ? this.plRemesa(v, r) : '', o = p && rk && rk !== p.k ? this.plantas(r).find(x => x.k === rk) : null;
+    h.classList.toggle('tx-warn', Boolean(o || (p && !q)));
+    const pt = x => x.replace(/\.$/, '') + '.';
+    h.textContent = o ? 'La remesa ' + d.numero + ' va a ' + pt(o.nom) + ' Aquí queda ' + pt(p.nom + (q ? ', y se le factura a ' + q : ''))
+      : !p ? 'Queda sola cuando la escoja en la remesa.' : q ? 'Se le factura a ' + pt(q) : 'Falta decir quién la paga: en Rutas, «Editar» de esta ruta.';
   },
   abrir(id, o) {
     o = o || {};
@@ -35080,17 +35185,19 @@ const Rutas = {
     const grupos = tipos.concat([...new Set(rutas.map(x => x.tipo))].filter(t => !tipos.includes(t)));
     const rutaSel = '<select class="inp" id="rtR">' + (r ? '' : '<option value="">Escoja la ruta…</option>') + grupos.map(t => {
       const xs = rutas.filter(x => x.tipo === t).sort((a, b) => (a.id < b.id ? -1 : 1));
-      return xs.length ? '<optgroup label="' + attr(t || 'Sin tipo') + '">' + opc(xs.map(x => [x.id, this.nombre(x) + (x.cliente ? ' · ' + x.cliente : '') + (x.activa === false ? ' (inactiva)' : '')]), v.ruta) + '</optgroup>' : '';
+      return xs.length ? '<optgroup label="' + attr(t || 'Sin tipo') + '">' + opc(xs.map(x => [x.id, this.nombre(x) + (this.cli(x) ? ' · ' + this.cli(x) : '') + (x.activa === false ? ' (inactiva)' : '')]), v.ruta) + '</optgroup>' : '';
     }).join('') + '</select>';
     const cams = this.camiones().concat(u && u.tipo !== 'carga' ? [u] : []);
     const conds = Datos.conductores.slice().sort((a, b) => a.nombre.localeCompare(b.nombre)), cv = v.conductor ? Q.conductor(v.conductor) : null;
     if (cv && !conds.includes(cv)) conds.push(cv);
     const m = Modal.abrir({
       titulo: !v0 ? 'Programar viaje' : this.programado(v) ? 'Viaje · ' + this.placa(v.unidad) + ' · ' + this.diaSem(v.fecha).toLowerCase() + ' ' + this.dia(v.fecha) : 'Viaje · por programar',
-      sub: r ? esc(this.nombreTMS(r)) : 'Ruta, camión, conductor y día', ancho: 'm-hoja',
+      sub: r ? esc(this.nombreTMS(this.rutaV(v))) : 'Ruta, camión, conductor y día', ancho: 'm-hoja',
       cuerpo: (fija ? '<div class="alert a-info mb12">' + Icon('lock') + '<div><b>Semana liquidada el ' + esc(this.cuando(liq.f).replace(/\.$/, '')) + '.</b> Solo se puede poner ' +
-          'el peso real' + (racVer ? ', los racimos' : '') + ', el tiquete, el valor y las horas de cada estado. Para cambiar lo demás, reabra la semana.</div></div>' : '') + '<div id="rtAl"></div><div id="rtSem"></div>' +
+          'el peso real' + (this.plantas(r).length ? ', la planta' : '') + (racVer ? ', los racimos' : '') + ', el tiquete, el valor y las horas de cada estado. Para cambiar lo demás, reabra la semana.</div></div>' : '') + '<div id="rtAl"></div><div id="rtSem"></div>' +
         '<div class="field"><label for="rtR">Ruta</label>' + rutaSel + '</div>' +
+        /* La planta donde descarga, si la ruta tiene varias (ver plantas) */
+        '<div class="field" id="rtPlF" hidden><label for="rtPl">Descarga en</label><select class="inp" id="rtPl"></select><div class="hint" id="rtPlH"></div></div>' +
         '<div class="row"><div class="field"><label for="rtU">Camión</label><select class="inp" id="rtU"><option value="">Sin camión todavía</option>' +
             opc(cams.map(x => [x.id, UI.placaTxt(x) + (x.clase ? ' · ' + x.clase : '') + (Q.tercero(x) ? ' · Tercero' : '')]), v.unidad || '') + '</select></div>' +
           /* Si no está en la lista, se escribe (Juan, 07/11/2026); sugiere los que ya se escribieron en otros viajes */
@@ -35142,6 +35249,7 @@ const Rutas = {
       ['#rtR', '#rtU', '#rtC', '#rtCx', '#rtF', '#rtH', '#rtT', '#rtN'].forEach(s => { $(s, m).disabled = true; });
       $$('#rtE button', m).forEach(b => { b.disabled = true; });
     }
+    this.plPintar(m, v);
     const g = $('[data-act="rtGuardar"]', m), antes = JSON.stringify(this.leer(m)), t = $('#rtT', m), pr = $('#rtPR', m);
     const revisar = () => {
       if (!document.body.contains(m)) return;
@@ -35152,6 +35260,8 @@ const Rutas = {
       const bpV = $('#rtE button[data-v="papeles"]', m), pvV = this.papVer(m);
       if (bpV && bpV.hidden === pvV) { bpV.hidden = !pvV; this.pintarTi(m); }
       const d = this.leer(m), x = Object.assign({}, v, d), al = this.revisar(x).concat(this.cruces(x, m._id));
+      this.plAviso(m, x);
+      if (d.ruta) $('.mh-sub', m).textContent = this.nombreTMS(this.rutaV(x) || {});
       /* En una semana liquidada no se programa: otro día, sin día o reabrirla */
       const cerrada = !fija && this.programado(d) && this.liquidada(d.fecha);
       $('#rtSem', m).innerHTML = cerrada ? '<div class="alert a-warn mb12">' + Icon('lock') + '<div><b>La semana ' + esc(this.semanaTxt(this.lunes(d.fecha))) +
@@ -35203,6 +35313,7 @@ const Rutas = {
       const r2 = this.ruta($('#rtR', m).value);
       if (r2 && (!t.value.trim() || t.value.trim() === (previa ? this.tonEsc(previa.ton) : ''))) t.value = this.tonEsc(r2.ton);
       t.placeholder = r2 ? this.tonEsc(r2.ton) : '';
+      this.plPintar(m, r2 && r2.id === v.ruta ? v : { ruta: r2 ? r2.id : '' });
       $('.mh-sub', m).textContent = r2 ? this.nombreTMS(r2) : 'Ruta, camión, conductor y día';
       previa = r2;
     });
@@ -35288,6 +35399,8 @@ const Rutas = {
     if ((a.hora || '') !== (d.hora || '')) out.push('Hora de salida: ' + (a.hora || '—') + ' → ' + (d.hora || '—'));
     if ((a.ton == null ? null : +a.ton) !== d.ton) out.push('Toneladas: ' + this.tonTxt(a.ton) + ' → ' + this.tonTxt(d.ton));
     if (a.estado !== d.estado) out.push('Se marcó «' + this.ESTADOS[d.estado][0] + '»');
+    const pa = this.plantaDe(a), pd = this.plantaDe(d);
+    if (a.ruta === d.ruta && ((pa && pa.k) || null) !== (d.planta || null)) out.push(pd && d.planta ? 'Descarga en ' + pd.nom : 'Descarga: por definir');
     if ((a.nota || '') !== d.nota) out.push(d.nota ? 'Nota: ' + d.nota : 'Se quitó la nota');
     return out;
   },
@@ -35304,7 +35417,7 @@ const Rutas = {
       const soloValor = (v.pesoReal == null ? null : +v.pesoReal) === d.pesoReal && JSON.stringify(v.tiquete || null) === JSON.stringify(d.tiquete || null) &&
         (v.racimos == null ? null : +v.racimos) === d.racimos;
       const valorIgual = (v.valor == null ? null : +v.valor) === (d.valor == null ? null : +d.valor);
-      const revCambio = JSON.stringify(v.tiquetes || null) !== JSON.stringify(d.tiquetes || null);
+      const revCambio = JSON.stringify(v.tiquetes || null) !== JSON.stringify(d.tiquetes || null), p0 = this.plantaDe(v), plCambio = ((p0 && p0.k) || null) !== d.planta;
       /* El peso, los racimos o el tiquete que puso el conductor, cambiados aquí: ya son de usted */
       if (!soloValor) delete v.pc;
       v.tiquetes = d.tiquetes;
@@ -35313,11 +35426,12 @@ const Rutas = {
       v.tiquete = d.tiquete;
       v.valor = d.valor;
       v.tiempos = d.tiempos;
-      ['pesoReal', 'racimos', 'tiquete', 'tiquetes', 'valor'].forEach(k => { if (v[k] == null) delete v[k]; });
+      if (plCambio) { this.diferencias(v, Object.assign({}, v, { planta: d.planta, nota: v.nota || '' })).filter(x => x.startsWith('Descarga')).forEach(x => this.anotar(v, x)); v.planta = d.planta; }
+      ['pesoReal', 'racimos', 'tiquete', 'tiquetes', 'valor', 'planta'].forEach(k => { if (v[k] == null) delete v[k]; });
       if (!Object.keys(v.tiempos || {}).length) delete v.tiempos;
       Modal.cerrar(m);
       Router.pintar(true);
-      Toast.show((!soloValor ? 'Peso en báscula guardado.' : !valorIgual ? 'Valor del viaje guardado.' : revCambio ? 'Tiquetes revisados.' : 'Horas del viaje guardadas.') +
+      Toast.show((!soloValor ? 'Peso en báscula guardado.' : !valorIgual ? 'Valor del viaje guardado.' : revCambio ? 'Tiquetes revisados.' : plCambio ? 'Planta guardada.' : 'Horas del viaje guardadas.') +
         ' <span class="link" data-act="rtDeshacer">Deshacer</span>');
       return;
     }
@@ -35330,7 +35444,7 @@ const Rutas = {
     if (antes && ((antes.pesoReal == null ? null : +antes.pesoReal) !== d.pesoReal || (antes.racimos == null ? null : +antes.racimos) !== d.racimos ||
       JSON.stringify(antes.tiquete || null) !== JSON.stringify(d.tiquete || null))) delete v.pc;
     Object.assign(v, d);
-    ['conductorTxt', 'pesoReal', 'racimos', 'tiquete', 'tiquetes', 'valor'].forEach(k => { if (v[k] == null || v[k] === '') delete v[k]; });
+    ['conductorTxt', 'pesoReal', 'racimos', 'tiquete', 'tiquetes', 'valor', 'planta'].forEach(k => { if (v[k] == null || v[k] === '') delete v[k]; });
     if (!Object.keys(v.tiempos || {}).length) delete v.tiempos;
     this.fijarConductor(v);
     if (!antes) {
@@ -35353,7 +35467,7 @@ const Rutas = {
     if (!v || !this.programado(v) || this.fija(v) || v.estado === 'no') return;
     const p = (v.tiempos || {}).papeles, ya = Boolean(p && p.f), sube = this.papelesSube(v);
     const m = Modal.abrir({
-      titulo: 'Entrega de papeles', ancho: 'rt-pap-m', sinFoco: true, sub: esc(this.nombre(this.ruta(v.ruta)) + ' · ' + this.lugar(v)),
+      titulo: 'Entrega de papeles', ancho: 'rt-pap-m', sinFoco: true, sub: esc(this.nombre(this.rutaV(v)) + ' · ' + this.lugar(v)),
       cuerpo: '<div class="row"><div class="field"><label for="rpF">Fecha</label><input class="inp" type="date" id="rpF" value="' + attr(ya ? p.f : hoyISO) + '"></div>' +
         '<div class="field"><label for="rpH">Hora</label><input class="inp" type="time" id="rpH" value="' + attr(ya ? p.h || '' : ahora()) + '"></div></div>' +
         '<div class="txt-3 fs12">' + (ya ? 'Cambie la fecha o la hora en que le dieron los papeles.' : 'Sale con la fecha y la hora de ahora; si fue antes, cámbiela.') + ' ' +
@@ -35425,7 +35539,7 @@ const Rutas = {
     const v = this.viaje(el.dataset.v);
     if (!v) return;
     Modal.abrir({
-      titulo: 'Quitar el viaje', sub: esc(this.nombre(this.ruta(v.ruta)) + ' · ' + this.lugar(v)), sinFoco: true,
+      titulo: 'Quitar el viaje', sub: esc(this.nombre(this.rutaV(v)) + ' · ' + this.lugar(v)), sinFoco: true,
       cuerpo: '<div class="alert a-warn">' + Icon('warn') + '<div><b>El viaje se quita de la programación</b>, con su historial de cambios.' +
         (v.estado !== 'prog' ? ' Está marcado como «' + this.ESTADOS[v.estado][0] + '»: si solo cambió algo, mejor corríjalo.' : '') + '</div></div>',
       pie: '<button type="button" class="btn" data-act="cerrarModal">Cancelar</button><button type="button" class="btn btn-danger" data-act="rtQuitarSi" data-v="' + attr(v.id) + '">' +
@@ -35515,7 +35629,7 @@ const Rutas = {
     if (que === 'camion') { const u = Q.unidad(x.k); return '<b class="mono">' + esc(this.placa(x.k)) + '</b>' + (u && Q.tercero(u) ? ' <span class="txt-3 fs11">Tercero</span>' : ''); }
     if (que === 'conductor') { const c = this.conductor(x.xs[0]); return esc(c ? c.nombre : 'Sin conductor'); }
     const r = this.ruta(x.k) || {};
-    return this.punto(r.tipo) + esc(this.nombre(r)) + (r.cliente ? '<div class="dias">' + esc(r.cliente) + '</div>' : '');
+    return this.punto(r.tipo) + esc(this.nombre(r)) + (this.cli(r) ? '<div class="dias">' + esc(this.cli(r)) + '</div>' : '');
   },
   pl: (n, uno, varios) => n + ' ' + (n === 1 ? uno : varios),
   /* «En promedio, 24,8 kg por racimo · 2 viajes de fruta sin racimos» */
@@ -35734,7 +35848,7 @@ const Rutas = {
       ['Esperando descargue', 20, 'fechaHora'], ['En punto de descargue', 21, 'fechaHora'], ['Hecho (hora)', 16, 'fechaHora']].concat(Object.keys(this.MED).map(k => [this.MED[k].n, 13, 'duracion']));
     const dia = f => (f ? Fecha.iso(new Date(f)) : '');
     const filas = vs.map((v, k) => {
-      const i = k + 2, r = this.ruta(v.ruta) || {}, u = Q.unidad(v.unidad), c = this.conductor(v), lq = Config.rutasLiq[this.lunes(v.fecha)] || {};
+      const i = k + 2, r = this.rutaV(v) || {}, u = Q.unidad(v.unidad), c = this.conductor(v), lq = Config.rutasLiq[this.lunes(v.fecha)] || {};
       /* El valor: cómo se paga (Viaje, Tonelada o escrito en el viaje) y la tarifa; la columna Valor lo calcula. Los «No se hizo», sin valor */
       const x = v.estado === 'no' ? null : this.valorDe(v), sin = !x || x.como === 'sin';
       const por = sin ? '' : x.como === 'mano' ? 'Escrito en el viaje' : x.t.por === 'ton' ? 'Tonelada' : 'Viaje', tar = sin ? null : x.como === 'mano' ? x.valor : +x.t.valor;
@@ -35774,7 +35888,7 @@ const Rutas = {
     bloque('Por tipo de operación', 'Tipo de operación', 'E', v => (this.ruta(v.ruta) || {}).tipo || 'Sin tipo');
     bloque('Por camión', 'Camión', 'K', v => this.placa(v.unidad));
     bloque('Por conductor', 'Conductor', 'M', v => (c => (c ? c.nombre : 'Sin conductor'))(this.conductor(v)));
-    bloque('Por ruta', 'Ruta', 'F', v => this.nombreTMS(this.ruta(v.ruta) || {}));
+    bloque('Por ruta', 'Ruta', 'F', v => this.nombreTMS(this.rutaV(v) || {}));
     /* Cada semana liquidada, con sus días del período */
     const COLS_S = [['Semana (lunes)', 13, 'fecha'], ['Hasta (domingo)', 13, 'fecha'], ['Liquidada el', 12, 'fecha'], ['Viajes hechos', 10, 'cuenta'],
       ['Toneladas programadas', 13, 'ton'], ['Peso real (kg)', 12, 'miles'], ['Sin peso real', 10, 'cuenta'], ['Diferencia (kg)', 12, 'miles'], ['Valor ($)', 14, 'pesos'], ['Racimos', 10, 'miles']];
@@ -36060,7 +36174,7 @@ const Rutas = {
     /* Primero se mide: la ruta de cada ficha en hasta tres renglones */
     const g0 = document.createElement('canvas').getContext('2d'), lin = new Map();
     g0.font = '600 12.5px ' + I.letra;
-    vs.forEach(v => lin.set(v.id, this.renglones(g0, this.nombre(this.ruta(v.ruta)), AF - 20, 3)));
+    vs.forEach(v => lin.set(v.id, this.renglones(g0, this.nombre(this.rutaV(v)), AF - 20, 3)));
     const alto = v => 12 + lin.get(v.id).length * 16 + 37;
     const celdas = us.map(u => fs.map(f => vs.filter(v => v.unidad === u.id && v.fecha === f).sort(this.enOrden)));
     const filas = celdas.map(fila => Math.max(72, ...fila.map(c => c.reduce((s, v) => s + alto(v) + 6, 6))));
@@ -36166,7 +36280,7 @@ const Rutas = {
       g.strokeStyle = I.borde;
       g.lineWidth = 1;
       fil.forEach((v, i) => {
-        const yy = y + HD + i * HF, rt = this.ruta(v.ruta) || {}, cd = this.conductor(v), t = this.pesoTxt(v) || '—';
+        const yy = y + HD + i * HF, rt = this.rutaV(v) || {}, cd = this.conductor(v), t = this.pesoTxt(v) || '—';
         this.raya(g, M, yy + 0.5, M + TW, yy + 0.5);
         g.fillStyle = I.texto; g.font = '700 14px ' + I.mono; g.fillText(v.hora || '—', M + C.hora, yy + 24);
         const icL = (this._iconos || new Map()).get(rt.tipo);
@@ -36231,7 +36345,8 @@ const Rutas = {
     const valor = Money.leer($('#rrV', m).value), p = $('#rrP button.on', m);
     return { tipo: $('#rrTipo', m).value, interno: $('#rrInt', m).value, origen: limpio($('#rrO', m).value), destino: limpio($('#rrD', m).value),
       cliente: limpio($('#rrC', m).value), ton: this.tonLeer($('#rrT', m).value), obs: limpio($('#rrObs', m).value),
-      valor, por: valor == null ? null : p ? p.dataset.v : 'ton', tq: this.tqLeer(m) };
+      valor, por: valor == null ? null : p ? p.dataset.v : 'ton', tq: this.tqLeer(m),
+      pl: m._pl && m._pl.length ? m._pl.map((x, i) => ({ k: x.k, nom: limpio($('#rrPn' + i, m).value), quien: limpio($('#rrPq' + i, m).value) })) : undefined };
   },
   /* Los tiquetes de «Editar ruta» (ver tqRuta y tqPropio): solo lo que quede distinto de su tipo; si el tipo lleva siempre los dos, lo que la
      ruta ya tenía */
@@ -36264,6 +36379,8 @@ const Rutas = {
     const opc = (lista, actual) => (actual && !lista.includes(actual) ? [actual] : []).concat(lista).map(x => '<option' + (x === actual ? ' selected' : '') + '>' + esc(x) + '</option>').join('');
     /* El valor que tiene (el último que se puso) y cómo se paga; una ruta nueva, como la mayoría */
     const t0 = r0 ? this.tarifaUlt(r0) : null, por0 = t0 && t0.valor != null ? t0.por : this.porComun();
+    /* Las plantas, si la ruta tiene varias: cómo se llama cada una en Catálogo (se ofrece la que se parece) y quién la paga */
+    const pls = this.plantas(r0).map(p => Object.assign(p, { quien: this.plPaga(p, '9999'), nom0: Catalogo.nomFuera('des', p.nom) ? this.plParecido(r0, p.i) || p.nom : p.nom }));
     const m = Modal.abrir({
       titulo: r0 ? 'Editar ruta' : 'Nueva ruta', sub: r0 ? esc(this.nombreTMS(r0)) : 'Sale en la lista para programar', ancho: 'm-hoja',
       cuerpo: '<div id="rrAl"></div>' +
@@ -36273,9 +36390,16 @@ const Rutas = {
           '<div class="field"><label for="rrD">Destino</label>' + Catalogo.nomSel('rrD', 'des', r.destino) + '</div></div>' +
         /* La ficha, como queda en la semana (ver muestra) */
         '<div class="rr-prev" id="rrPrev"></div>' +
-        '<div class="row"><div class="field"><label for="rrC">Cliente</label>' + Catalogo.nomSel('rrC', 'cli', r.cliente) + '</div>' +
+        '<div class="row"><div class="field"' + (pls.length ? ' hidden' : '') + '><label for="rrC">Cliente</label>' + Catalogo.nomSel('rrC', 'cli', r.cliente) + '</div>' +
           '<div class="field" style="max-width:160px"><label for="rrT">Ton. estándar</label><input class="inp" id="rrT" inputmode="decimal" autocomplete="off" value="' + attr(this.tonEsc(r.ton)) + '"></div></div>' +
         '<div class="field mb0"><label for="rrObs">Observación <span class="txt-3">(opcional)</span></label><input class="inp" id="rrObs" autocomplete="off" value="' + attr(r.obs || '') + '"></div>' +
+        /* Las plantas (Juan, 27/12/2026; ver plantas): una por cada destino de Datos del RNDC */
+        (!pls.length ? '' : '<div class="rt-bas rr-pla"><div class="rt-bas-h">' + Icon('pin', '', 15) + '<b>Plantas donde descarga</b><span>El viaje se programa a ' + esc(r.destino || 'este destino') + ' y la planta se escoge en la remesa</span></div>' +
+          pls.map((p, i) => '<div class="rr-pla-f"><small>En Datos del RNDC: ' + esc(p.rndc) + '</small><div class="row"><div class="field"><label for="rrPn' + i + '">Planta</label>' + Catalogo.nomSel('rrPn' + i, 'des', p.nom0) + '</div>' +
+            '<div class="field"><label for="rrPq' + i + '">Quién la paga</label>' + Catalogo.nomSel('rrPq' + i, 'cli', p.quien, { guia: 'Escoja quién' }) + '</div></div></div>').join('') +
+          '<div class="field hidden" id="rrPDesde"><label>¿Desde cuándo paga?</label><div class="rr-desde-c"><div class="seg" id="rrPs"><button type="button" data-v="dia" class="on">Desde un día</button><button type="button" data-v="todos">Para todos los viajes</button></div>' +
+            '<input class="inp" type="date" id="rrPf" value="' + hoyISO + '" aria-label="Desde qué día paga"></div><div class="hint mt4" id="rrPh"></div></div>' +
+          '<div class="hint">Otra planta se agrega en Datos del RNDC de esta ruta, con «Otro destino».</div></div>') +
         /* Los tiquetes de báscula (Juan, 23/12/2026): cuáles da esta ruta (ver tqRuta y tqCasillas) */
         '<div class="rt-bas rr-tq"><div class="rt-bas-h">' + Icon('medidor', '', 15) + '<b>Tiquetes de báscula</b><span>Los números que se anotan en cada viaje; no van al RNDC</span></div>' +
           '<div class="rr-tq-c"><label class="rt-chk"><input type="checkbox" id="rrTqS">Da tiquete de salida</label><label class="rt-chk"><input type="checkbox" id="rrTqL">' +
@@ -36297,18 +36421,19 @@ const Rutas = {
         '<button type="button" class="btn" data-act="cerrarModal">Cancelar</button><button type="button" class="btn btn-primary" data-act="rtGuardarRuta">' + Icon('save', '', 14) + 'Guardar</button>'
     });
     m._id = r0 ? r0.id : '';
+    m._pl = pls;
     /* Los tiquetes: lo que la ruta tiene marcado o, si nunca se marcó, lo de su tipo (ver tqCasillas) */
     m._tq = r0 && Object.keys(this.tqPropio(r0)).length ? (x => ({ s: x.s, l: x.l }))(this.tqRuta(r0)) : null;
     this.tqCasillas(m);
     /* El cliente, el origen y el destino se escogen de Catálogo */
     Catalogo.nomMontar(m);
-    const g = $('[data-act="rtGuardarRuta"]', m), antes = JSON.stringify(this.leerRuta(m)), t = $('#rrT', m);
+    const g = $('[data-act="rtGuardarRuta"]', m), antes = JSON.stringify(Object.assign(this.leerRuta(m), pls.length ? { pl: pls.map(p => ({ k: p.k, nom: p.nom, quien: p.quien })) } : {})), t = $('#rrT', m);
     const revisar = () => {
       if (!document.body.contains(m)) return;
-      const d = this.leerRuta(m), k = x => Catalogo.clave([x.tipo, x.origen, x.destino, x.cliente].join('|'));
+      const d = this.leerRuta(m), k = x => Catalogo.clave([x.tipo, x.origen, x.destino, x.cliente].join('|')), dv = pls.length ? Object.assign({}, d, { _v: true, cliente: '' }) : d;
       const igual = d.origen && d.destino && Datos.rutas.find(x => x.id !== m._id && k(x) === k(d));
-      $('#rrNom', m).textContent = 'El nombre largo, como en el Excel, se arma solo: ' + (d.origen || d.destino ? this.nombreTMS(d) : 'TIPO | ORIGEN → DESTINO | CLIENTE') + '.';
-      $('#rrPrev', m).innerHTML = this.muestra(d, r0);
+      $('#rrNom', m).textContent = 'El nombre largo, como en el Excel, se arma solo: ' + (d.origen || d.destino ? this.nombreTMS(dv) : 'TIPO | ORIGEN → DESTINO | CLIENTE') + '.';
+      $('#rrPrev', m).innerHTML = this.muestra(dv, r0);
       $('#rrAl', m).innerHTML = igual ? '<div class="alert a-warn mb12">' + Icon('warn') + '<div><b>Ya hay una ruta igual</b>' + esc(this.nombreTMS(igual)) +
         (igual.activa === false ? ' (inactiva)' : '') + '. Se puede guardar igual.</div></div>' : '';
       /* Si cambia el valor que tenía: desde un día (los viajes de antes se quedan con el de antes) o para todos (para corregir un error) */
@@ -36321,10 +36446,18 @@ const Rutas = {
       $('#rrVh', m).textContent = !t0 && d.valor != null ? 'Sirve para todos los viajes de esta ruta, también los que ya están programados.' : this.historialTxt(r0);
       g.disabled = !d.origen || !d.destino || JSON.stringify(d) === antes;
       Catalogo.nomAvisos(m);
+      /* Si cambia quién paga una planta: desde un día, y los viajes de antes se quedan con el que tenían */
+      if (pls.length) {
+        const cp = this.plCambian(m, d), qp = ($('#rrPs button.on', m) || { dataset: {} }).dataset.v || 'dia', fp = $('#rrPf', m).value;
+        $('#rrPDesde', m).classList.toggle('hidden', !cp.length);
+        $('#rrPf', m).classList.toggle('hidden', qp === 'todos');
+        $('#rrPh', m).textContent = !cp.length ? '' : qp === 'todos' || !fp ? 'Cambia el cliente de todos los viajes a esa planta, también los de antes: sirve para corregir un error.'
+          : 'Los viajes desde el ' + this.dia(fp) + ' se le facturan al nuevo; los de antes se quedan con ' + cp.map(x => x.quien).filter((x, i, a) => a.indexOf(x) === i).join(' y ') + '.';
+      }
     };
     m._t0 = t0;
     $('#rrV', m).addEventListener('input', e => Money.escribir(e.target));
-    $$('#rrP button, #rrDq button', m).forEach(b => b.addEventListener('click', () => { $$('button', b.parentNode).forEach(x => x.classList.toggle('on', x === b)); revisar(); }));
+    $$('#rrP button, #rrDq button, #rrPs button', m).forEach(b => b.addEventListener('click', () => { $$('button', b.parentNode).forEach(x => x.classList.toggle('on', x === b)); revisar(); }));
     t.addEventListener('input', () => { const s = t.value.replace(/[^\d,.]/g, ''); if (s !== t.value) t.value = s; });
     /* Una casilla de los tiquetes: queda lo escogido; otro tipo de operación: las casillas según el tipo */
     m.addEventListener('change', e => {
@@ -36334,6 +36467,8 @@ const Rutas = {
     ['input', 'change'].forEach(ev => m.addEventListener(ev, () => setTimeout(revisar)));
     revisar();
   },
+  /* Las plantas a las que les cambia quién paga y ya tenían uno de Catálogo (si no, el nuevo es para todos los viajes) */
+  plCambian(m, d) { return (m._pl || []).filter((p, i) => p.quien && !Catalogo.nomFuera('cli', p.quien) && d.pl[i].quien !== p.quien); },
   guardarRuta(el) {
     const m = el.closest('.modal-bd');
     if (!m || el.disabled) return;
@@ -36343,6 +36478,17 @@ const Rutas = {
     if (m._id && !r) { Modal.cerrar(m); Toast.show('Esa ruta ya no está.', 'warn'); return; }
     if (!r) { r = { id: this.nuevoId('r'), activa: true }; Datos.rutas.push(r); }
     const nv = { valor: d.valor, por: d.por }, tq = d.tq;
+    if (d.pl) {
+      const cp = this.plCambian(m, d).map(p => p.k), qp = ($('#rrPs button.on', m) || { dataset: {} }).dataset.v || 'dia', fp = qp === 'todos' ? '' : $('#rrPf', m).value;
+      const ps = d.pl.map((x, i) => {
+        const p = m._pl[i], de = fp && cp.includes(p.k) ? fp : '';
+        const paga = x.quien === p.quien ? p.paga : (de ? p.paga.filter(y => y && (y.desde || '') < de) : []).concat(x.quien || de ? [{ desde: de, quien: x.quien }] : []);
+        return { k: x.k, nom: x.nom || p.nom, paga: JSON.parse(JSON.stringify(paga)) };
+      });
+      /* Las que ya no están en Datos del RNDC siguen para los viajes que las tuvieron */
+      r.plantas = ps.concat((Array.isArray(r.plantas) ? r.plantas : []).filter(y => y && !ps.some(x => x.k === y.k)));
+    }
+    delete d.pl;
     delete d.valor;
     delete d.por;
     delete d.tq;
@@ -38865,7 +39011,7 @@ const Rndc = {
   /* ---------------- Lo de las rutas ---------------- */
   ruta: v => Rutas.ruta(v.ruta) || null,
   /* «Fruta de palma · Fca. El Oyeto → Ext. El Gran Sinú · Inv. Oyeto» */
-  nombreRuta: r => [r.tipo, Rutas.nombre(r), r.cliente].filter(x => String(x || '').trim()).join(' · '),
+  nombreRuta: r => [r.tipo, Rutas.nombre(r), Rutas.cli(r)].filter(x => String(x || '').trim()).join(' · '),
   /* El generador (el dueño de la carga): el remitente, el destinatario u otro */
   gen(dr) { return !dr ? null : dr.genEs === 'destinatario' ? dr.destinatario : dr.genEs === 'otro' ? dr.generador : dr.remitente; },
   /* ---- Los destinos de una ruta (Juan, 14/12/2026) ----
@@ -39435,6 +39581,7 @@ const Rndc = {
       /* Lo que se escribió para el viaje (el flete, el anticipo…) sigue con el viaje, aunque su número haya cambiado */
       if (heredar && !d.datos) d.datos = heredar;
       d.viaje = v.id;
+      { const r = this.ruta(v), ds = r && r.rndc && !v.planta && !(d.datos && d.datos.destino != null) ? this.destinos(r.rndc) : [], i = ds.length > 1 ? this.casaDestino(r.rndc, g) : -1; if (i >= 0) this.plPoner(v.id, i); }
     } else if (v === null) {
       if (!d) { d = { id: this.nuevoId(), viaje: null, hist: [] }; Datos.rndc.push(d); }
       else if (d.viaje && semana && semana.has(d.viaje)) d.viaje = null;
@@ -40140,7 +40287,7 @@ const Rndc = {
   listaAntes() { return Object.fromEntries($$('.rn-lw').map(w => [w.dataset.k, { x: w.scrollLeft, y: w.scrollTop }])); },
   /* l: la semana, cuando por ahora solo se compara (sale la columna «Comparado») */
   fila(v, l) {
-    const u = Q.unidad(v.unidad), rem = u && u.remolque ? Q.unidad(u.remolque) : null, r = this.ruta(v), d = this.doc(v), e = this.estado(v), c = Rutas.conductor(v);
+    const u = Q.unidad(v.unidad), rem = u && u.remolque ? Q.unidad(u.remolque) : null, r = Rutas.rutaV(v) || null, d = this.doc(v), e = this.estado(v), c = Rutas.conductor(v);
     const kv = l && this.comp[l] ? this.comp[l].porViaje[v.id] : null;
     const b = l ? (kv && kv.difs ? ['Ver diferencias', ''] : ['Ver', 'btn-ghost'])
       : e === 'ok' ? ['Ver', 'btn-ghost'] : e === 'anulada' ? ['Hacer otra', 'btn-primary'] : ['error', 'duda', 'anulando'].includes(e) ? ['Revisar', ''] : e === 'guardada' ? ['Seguir', 'btn-primary'] : ['Hacer', 'btn-primary'];
@@ -40165,7 +40312,7 @@ const Rndc = {
     /* El titular y la cédula del conductor de un tercero salen siempre de la pestaña «RNDC» del camión, aunque el viaje ya se haya
        guardado (Juan, 14/12/2026: «lo que confirme yo ahí es lo que va a tomar») */
     const cam = this.delCamion(u);
-    if (g && !yaEsta) return this.ttPoner(v, Object.assign({}, g, cam));
+    if (g && !yaEsta) return this.ttPoner(v, Object.assign({}, g, cam, this.plDestino(v, d)));
     const r = this.ruta(v), dr = this.deRuta(r) || {}, t = (u && u.tercero) || null, cfg = this.cfg(), h = v.hora || '06:00';
     const pc = dr.pactoC != null ? dr.pactoC : 6, pd = dr.pactoD != null ? dr.pactoD : 2, fin = this.sumar(v.fecha, h, pc + (dr.horasViaje != null ? dr.horasViaje : 3));
     /* La cantidad arranca con la programada en Rutas: el peso real de la báscula es aparte y no la cambia (Juan, 19/12/2026: «El peso
@@ -40173,9 +40320,21 @@ const Rndc = {
     const kg = this.kgProg(v);
     const x = { kg, ccF: v.fecha, ccH: h, cdF: fin.f, cdH: fin.h, pc, pd, flete: t ? null : 0, anticipo: 0, pagoF: Rutas.mas(v.fecha, +cfg.diasPago || 0),
       cargue: cfg.cargue, descargue: cfg.descargue, destino: null, conRem: true };
-    Object.assign(x, cam);
+    Object.assign(x, cam, this.plDestino(v, d));
     if (g) ['flete', 'anticipo'].forEach(k => { if (g[k] != null && g[k] !== '') x[k] = g[k]; });
     return this.ttPoner(v, x);
+  },
+  /* La planta (ver Rutas.plantas): si ya se escogió en el viaje, la remesa que falta por mandar sale con ella… */
+  plDestino(v, d) {
+    const r = this.ruta(v), ds = v.planta && r && r.rndc ? this.destinos(r.rndc) : [], i = ds.length > 1 ? ds.findIndex(o => Rutas.plClave(o) === v.planta) : -1;
+    return i < 0 || (d && !d.anulada && ['ok', 'enviando', 'anulando', 'anulado'].includes((d.remesa || {}).estado)) ? {} : { destino: i };
+  },
+  /* …y la que se escoge en la remesa queda en el viaje (el viaje se busca otra vez: pudo cambiar mientras se guardaba) */
+  plPoner(id, i) {
+    const v = Rutas.viaje(id), r = v && this.ruta(v), ds = r && r.rndc && i != null ? this.destinos(r.rndc) : [], k = ds.length > 1 && ds[i] ? Rutas.plClave(ds[i]) : '';
+    if (!k || v.planta === k) return;
+    v.planta = k;
+    Sincro.tocar();
   },
   /* Cada valor con su campo, para volver a ponerlo (al abrir otra vez la ventana con lo que ya se había escrito) */
   CAMPOS: [['kg', '#rnKg'], ['ccF', '#rnCcF'], ['ccH', '#rnCcH'], ['cdF', '#rnCdF'], ['cdH', '#rnCdH'], ['pc', '#rnPc'], ['pd', '#rnPd'], ['flete', '#rnFl'],
@@ -40407,7 +40566,7 @@ const Rndc = {
     const destSel = '<div class="rn-ruta-n rn-dest-sel">' + Icon('pin', '', 12) + '<span>Esta ruta tiene ' + ds.length + ' destinos. ¿A cuál va este viaje?</span>' +
       '<select class="inp" id="rnDest"><option value="">Escoja el destino…</option>' + ds.map((o, i) => '<option value="' + i + '"' + (x.destino === i ? ' selected' : '') + '>' +
         esc(this.destNom(o, i)) + '</option>').join('') + '</select></div>';
-    const destLinea = ds.length < 2 ? '' : !cmp && !quieto ? destSel : '<div class="rn-ruta-n">' + Icon('pin', '', 12) + '<span>' + esc('Esta ruta tiene ' + ds.length + ' destinos. ' + (casa >= 0
+    const destLinea = ds.length < 2 ? '' : !cmp && !quieto ? destSel : '<div class="rn-ruta-n">' + Icon('pin', '', 12) + '<span>' + esc('Esta ruta tiene ' + ds.length + ' destinos. ' + (casa < 0 && !reg && x.destino != null && ds[x.destino] ? 'Este viaje va a «' + this.destNom(ds[x.destino], x.destino) + '».' : casa >= 0
         ? 'Este viaje va a «' + this.destNom(ds[casa], casa) + '», el de su remesa en el RNDC.'
         : reg ? 'Su remesa en el RNDC va a un destinatario que la ruta no tiene: aquí sale el primero, «' + this.destNom(ds[0], 0) + '». Si es otro destino, agréguelo en los datos de la ruta.'
           : 'Aquí sale el primero, «' + this.destNom(ds[0], 0) + '». Al comparar, cada viaje va con el destino de su remesa.')) + '</span></div>';
@@ -40483,7 +40642,7 @@ const Rndc = {
 
     const m = Modal.abrir({
       titulo: 'Remesa y manifiesto · ' + Rutas.placa(v.unidad) + ' · ' + Rutas.diaSem(v.fecha).toLowerCase() + ' ' + Rutas.dia(v.fecha),
-      sub: esc(r ? this.nombreRuta(r) : 'Sin ruta'), ancho: 'wide m-hoja', sinFoco: true,
+      sub: esc(r ? this.nombreRuta(Rutas.rutaV(v)) : 'Sin ruta'), ancho: 'wide m-hoja', sinFoco: true,
       cuerpo: this.estadoHtml(d, e, v) + this.compHtml(v) + '<div class="rn-pasos" id="rnPasos" hidden></div><div id="rnBloq"></div><div id="rnFaltan"></div><div id="rnAvisos"></div>' + secViaje + secRemesa + secMan + this.histHtml(v),
       pie
     });
@@ -40583,6 +40742,7 @@ const Rndc = {
     /* El titular y la cédula del conductor no quedan en el viaje: salen siempre del camión (ver valores) */
     ['titularId', 'titularTipo', 'cedula'].forEach(k => delete x[k]);
     d.datos = x;
+    this.plPoner(v.id, x.destino);
     d.f = this.ahora();
     if (!d.numero) { d.placa = this.pl(Rutas.placa(v.unidad)); d.fechaViaje = v.fecha; }
     ['remesa', 'manifiesto'].forEach(p => { if (!d[p]) d[p] = { estado: 'guardada' }; });
@@ -40775,7 +40935,7 @@ const Rndc = {
       Icon('truck', '', 12) + 'Datos del camión</button></div>';
     const cm = Modal.abrir({
       titulo: soloMan ? 'Mandar el manifiesto ' + n : 'Mandar la remesa y el manifiesto ' + n,
-      sub: esc(Rutas.placa(v.unidad) + ' · ' + Rutas.diaSem(v.fecha).toLowerCase() + ' ' + Rutas.dia(v.fecha) + (r ? ' · ' + this.nombreRuta(r) : '')),
+      sub: esc(Rutas.placa(v.unidad) + ' · ' + Rutas.diaSem(v.fecha).toLowerCase() + ' ' + Rutas.dia(v.fecha) + (r ? ' · ' + this.nombreRuta(Rutas.rutaV(v)) : '')),
       ancho: 'wide m-hoja', sinFoco: true,
       cuerpo: '<div class="rn-va-top">' + Icon('send', '', 15) + '<span>' + (soloMan ? 'Va solo el manifiesto <b>' + esc(n) + '</b>: la remesa ya está en el RNDC.'
           : 'Van con el número <b>' + esc(n) + '</b>' + (mismo ? ', el mismo de la vez que se cortó: si ya había llegado, Flota toma lo que está allá en vez de mandarlo otra vez.'
@@ -40854,6 +41014,7 @@ const Rndc = {
       this._enviando.delete(v.id);
       this._acabados.add(v.id);
       m._mandando = false;
+      if (d && !soloMan) this.plPoner(v.id, x.destino);
       Sincro.tocar();
       Router.pintar(true);
       /* Si la ventana del camión sigue abierta, dice cómo terminó, y el viaje se abre otra vez al cerrarla («Listo»): ahí quedan los pasos.
@@ -41525,7 +41686,7 @@ const Rndc = {
         '<button type="button" class="btn btn-primary" data-act="rnMandarCum">' + Icon('send', '', 14) + (e === 'error' || e === 'duda' ? 'Mandar otra vez' : 'Cumplir en el RNDC') + '</button>';
     const m = Modal.abrir({
       titulo: 'Cumplido · ' + Rutas.placa(v.unidad) + ' · ' + Rutas.diaSem(v.fecha).toLowerCase() + ' ' + Rutas.dia(v.fecha),
-      sub: esc((r ? this.nombreRuta(r) : 'Sin ruta') + ' · Nº ' + d.numero), ancho: 'wide m-hoja', sinFoco: true,
+      sub: esc((r ? this.nombreRuta(Rutas.rutaV(v)) : 'Sin ruta') + ' · Nº ' + d.numero), ancho: 'wide m-hoja', sinFoco: true,
       cuerpo: alerta + '<div class="rn-pasos" id="ckPasos" hidden></div><div id="ckFaltan"></div><div id="ckAvisos"></div>' + secViaje + secRem + secMan + this.histHtml(v),
       pie
     });
@@ -41594,7 +41755,7 @@ const Rndc = {
     const soloMan = ((d.cumplido || {}).remesa || {}).estado === 'ok', a = this.armarCum(v, d, x, rete), r = this.ruta(v);
     const cm = Modal.abrir({
       titulo: soloMan ? 'Cumplir el manifiesto ' + d.numero : 'Cumplir la remesa y el manifiesto ' + d.numero,
-      sub: esc(Rutas.placa(v.unidad) + ' · ' + Rutas.diaSem(v.fecha).toLowerCase() + ' ' + Rutas.dia(v.fecha) + (r ? ' · ' + this.nombreRuta(r) : '')),
+      sub: esc(Rutas.placa(v.unidad) + ' · ' + Rutas.diaSem(v.fecha).toLowerCase() + ' ' + Rutas.dia(v.fecha) + (r ? ' · ' + this.nombreRuta(Rutas.rutaV(v)) : '')),
       ancho: 'wide m-hoja', sinFoco: true,
       cuerpo: '<div class="rn-va-top">' + Icon('send', '', 15) + '<span>' + (soloMan ? 'Va solo el cumplido del manifiesto <b>' + esc(d.numero) + '</b>: el de la remesa ya está en el RNDC.'
           : 'Van los dos cumplidos del <b>' + esc(d.numero) + '</b>: primero el de la remesa y, si queda, el del manifiesto.') +
@@ -42010,7 +42171,7 @@ const Rndc = {
     const est = e === 'ok' ? UI.pill('ok', 'Lista') : e === 'no' ? UI.pill('nr', 'No llevan')
       : '<span title="' + attr(this.falta(this.faltanRuta(r)).replace(/^./, z => z.toUpperCase())) + '">' + UI.pill('warn', e === 'sin' ? 'Sin datos' : 'Le falta algo') + '</span>';
     return '<tr class="row-click" data-act="rnRuta" data-v="' + attr(r.id) + '">' +
-      '<td><div class="rn-ruta">' + Rutas.punto(r.tipo) + '<span>' + esc(Rutas.nombre(r)) + '</span></div><div class="rn-sub">' + esc([r.tipo, r.cliente].filter(Boolean).join(' · ')) + '</div>' +
+      '<td><div class="rn-ruta">' + Rutas.punto(r.tipo) + '<span>' + esc(Rutas.nombre(r)) + '</span></div><div class="rn-sub">' + esc([r.tipo, Rutas.cli(r)].filter(Boolean).join(' · ')) + '</div>' +
         (sem.has(r.id) && (e === 'sin' || e === 'parcial') ? '<div class="rn-sub rn-falta">' + Icon('warn', '', 11) + 'Tiene viajes esta semana</div>' : '') + '</td>' +
       (e === 'no' ? '<td colspan="5" class="txt-3">Sus viajes no llevan remesa ni manifiesto</td>'
         : '<td class="rn-hc">' + (g.nombre ? esc(g.nombre) : nada) + '</td>' +
@@ -42361,7 +42522,7 @@ const Rndc = {
     const hrs = (id, val, hint) => this.campo(hint[0], '<div class="rn-num-in"><input class="inp rn-h" type="number" min="0" max="72" step="0.5" id="' + id + '" value="' + attr(val == null ? '' : val) + '"' +
       (hint[2] ? ' placeholder="' + hint[2] + '"' : '') + '><span class="txt-2">horas</span></div>', hint[1], 'mb0');
     const m = Modal.abrir({
-      titulo: 'Datos del RNDC · ' + Rutas.nombre(r), sub: esc([r.tipo, r.cliente].filter(Boolean).join(' · ')), ancho: 'wide m-hoja', sinFoco: true,
+      titulo: 'Datos del RNDC · ' + Rutas.nombre(r), sub: esc([r.tipo, Rutas.cli(r)].filter(Boolean).join(' · ')), ancho: 'wide m-hoja', sinFoco: true,
       cuerpo: '<div id="rrLlenar"></div><div id="rrFaltan"></div>' +
         this.campo('¿Sus viajes llevan remesa y manifiesto?', this.seg('rrLleva', [['si', 'Sí, llevan'], ['no', 'No llevan']], lleva ? 'si' : 'no'),
           'Los que no llevan, como los movimientos internos, no salen en Remesas y manifiestos.', 'mb0') +
@@ -42768,6 +42929,7 @@ const Rndc = {
     /* Con el nombre del municipio como sale en la lista, aunque se haya escrito solo el nombre o el código */
     [x.remitente].concat(this.destinos(x).map(o => o.destinatario)).forEach(p => { if (p && p.dane) p.mun = this.munTxt(p.dane); });
     /* Queda con la ruta (en su «extra», con lo demás de la ruta) */
+    Rutas.plMover(r, x);
     r.rndc = x;
     Sincro.tocar();
     this.recotejar();
@@ -43464,7 +43626,7 @@ const Rndc = {
   fichaManifiestos(u, fila, sub) {
     const xs = this.manifiestosDe(u);
     return !xs.length ? '' : UI.card('Manifiestos y remesas en el RNDC', '<div class="rn-fi">' + xs.map(z => {
-      const r = this.ruta(z.v);
+      const r = Rutas.rutaV(z.v);
       return fila('clipboard', 'Manifiesto ' + esc(z.d.numero), esc(Rutas.diaSem(z.v.fecha).toLowerCase() + ' ' + Rutas.dia(z.v.fecha)),
         '<b class="rn-fi-n">' + esc(r ? this.nombreRuta(r) : 'Sin ruta') + '</b>', sub('Radicado ' + esc(z.radicado)), this.remesaDe(z.v)
           ? '<span class="rn-fi-dos">' + this.remesaBoton(z.v, 'btn-sm', 'Remesa') + this.pdfBoton(z.v, 'btn-sm', 'Manifiesto') + '</span>' : this.pdfBoton(z.v, 'btn-sm', 'Bajar'));
@@ -44032,7 +44194,7 @@ const Viajes = {
   },
   /* Una fila: el clic abre la ventana del viaje de Rutas. rs: lo que hay que revisar */
   fila(v, rs) {
-    const u = Q.unidad(v.unidad), rem = u && u.remolque ? Q.unidad(u.remolque) : null, r = Rutas.ruta(v.ruta), c = Rutas.conductor(v), e = Rutas.ESTADOS[v.estado];
+    const u = Q.unidad(v.unidad), rem = u && u.remolque ? Q.unidad(u.remolque) : null, r = Rutas.rutaV(v), c = Rutas.conductor(v), e = Rutas.ESTADOS[v.estado];
     const av = rs.map(x => x.t).join(' · '), an = GastosViaje.enViajes(), ab = an && UIState.viajes.ant === v.id;
     return '<tr class="row-click' + (ab ? ' ant-ab' : '') + '" data-act="rtViaje" data-v="' + attr(v.id) + '">' +
       '<td class="rn-ca"><div class="rn-cam"><div>' + (u ? UI.placa(u) + UI.pillTercero(u) : '<span class="txt-3">Sin camión</span>') +
@@ -44078,7 +44240,7 @@ const Viajes = {
     const mas = ex.length ? ViajesExcel.COLS_MAS.map(() => '') : [];
     if (an) GastosViaje._pv = GastosViaje.porViaje();
     const filas = vs.map(v => {
-      const u = Q.unidad(v.unidad), r = Rutas.ruta(v.ruta), c = Rutas.conductor(v), lleva = Rndc.lleva(v), d = lleva ? Rndc.doc(v) : null;
+      const u = Q.unidad(v.unidad), r = Rutas.rutaV(v), c = Rutas.conductor(v), lleva = Rndc.lleva(v), d = lleva ? Rndc.doc(v) : null;
       const rad = p => (d && !d.anulada && (d[p] || {}).estado === 'ok' ? d[p].radicado || '' : '');
       return { f: v.fecha, v: [v.fecha, Rutas.diaSem(v.fecha), u ? UI.placaTxt(u) : '', u && Q.tercero(u) ? 'Tercero' : 'Propio', c ? c.nombre : '', r ? Rutas.nombre(r) : 'Sin ruta',
         (r && r.tipo) || '', (r && r.cliente) || '', !lleva ? 'No lleva RNDC' : d && d.numero ? d.numero + (d.anulada ? ' (anulada)' : '') : '', rad('remesa'), rad('manifiesto'),
@@ -44569,7 +44731,7 @@ Object.assign(Rutas, {
   /* La ficha del viaje: la ruta, los ocho puntos de los estados (azul: lo marcó el conductor; gris: usted), lo último con su hora,
      la espera, los tiquetes y las anotaciones, y el conductor. Se abre con todo lo que mandó, toque por toque */
   rcFicha(v) {
-    const r = this.ruta(v.ruta) || {}, ti = v.tiempos || {}, img = this.imagen(r.tipo), cd = this.conductor(v), ult = this.rcUltimo(v), tiene = this.rcTiene(v), ya = this.rcYa(v);
+    const r = this.rutaV(v) || {}, ti = v.tiempos || {}, img = this.imagen(r.tipo), cd = this.conductor(v), ult = this.rcUltimo(v), tiene = this.rcTiene(v), ya = this.rcYa(v);
     const barra = '<span class="rc-bar" aria-hidden="true">' + this.TI.map(k => '<i class="' + (ti[k] && ti[k].c ? 'c' : ti[k] && ti[k].h ? 'p' : '') + '"></i>').join('') + '</span>';
     /* En la ficha, el nombre corto del estado, como en «Semana» */
     const est = k => (k === 'parqueo' ? 'Parqueó' : k === 'regreso' ? 'De regreso' : this.ESTADOS[k][0]);
@@ -44601,7 +44763,7 @@ Object.assign(Rutas, {
     const nuevos = orden.filter(r => this.rcNuevo(r)).length;
     let dia = '';
     const items = orden.slice(0, 80).map(r => {
-      const v = this.viaje(r.viaje) || {}, ru = this.ruta(v.ruta) || {}, q = this.RC_QUE[r.que] || [r.que, 'movil'], d = this.rcDia(r.recibido || r.cuando), dt = r.datos || {};
+      const v = this.viaje(r.viaje) || {}, ru = this.rutaV(v) || {}, q = this.RC_QUE[r.que] || [r.que, 'movil'], d = this.rcDia(r.recibido || r.cuando), dt = r.datos || {};
       const cab = d !== dia ? '<div class="rc-fd-d">' + esc(d === hoyISO ? 'Hoy' : d === this.mas(hoyISO, -1) ? 'Ayer' : this.diaSem(d) + ' ' + this.dia(d)) + '</div>' : '';
       dia = d;
       const que = r.que === 'nota' ? 'Anotó «' + r.nota + '»'
@@ -44639,7 +44801,7 @@ Object.assign(Rutas, {
           '<th>Cargue<small>llegó · empezó · cargó · papeles</small></th><th>Viaje<small>salió → llegó</small></th><th>Descargue<small>empezó → descargó</small></th>' +
           '<th>Vuelta<small>regreso · parqueo</small></th><th>Tiquetes</th><th>Anotaciones</th><th>Estado</th></tr></thead><tbody>' +
         ds.map(v => {
-          const r = this.ruta(v.ruta) || {}, c = this.conductor(v), notas = v.notasC || [], tqs = v.tiquetes || [];
+          const r = this.rutaV(v) || {}, c = this.conductor(v), notas = v.notasC || [], tqs = v.tiquetes || [];
           return '<tr class="row-click' + (v.estado === 'no' ? ' rt-no' : '') + (this.rcTiene(v) ? '' : ' rc-sin') + '" data-act="rcVer" data-v="' + attr(v.id) + '">' +
             '<td class="mono">' + esc(v.hora || '—') + '</td><td>' + this.punto(r.tipo) + '<b>' + esc(this.nombre(r)) + '</b></td>' +
             '<td><b class="mono">' + esc(this.placa(v.unidad)) + '</b><div class="dias">' + esc(c ? this.cortoNombre(c.nombre) : 'Sin conductor') + '</div></td>' +
@@ -44666,7 +44828,7 @@ Object.assign(Rutas, {
     return seg + '<div class="card"><div class="tbl-wrap"><table class="tbl rc-tq"><thead><tr><th>Subido</th><th>Camión y conductor</th><th>Ruta</th><th>Tiquete</th>' +
         '<th class="num">Peso neto</th><th class="num">Racimos</th><th class="num">Programado</th><th class="num">Diferencia</th><th>Foto</th><th>Revisado</th></tr></thead><tbody>' +
       lista.map(({ v, q }) => {
-        const r = this.ruta(v.ruta) || {}, c = this.conductor(v), f = q.f || v.fecha, dif = q.kg != null && v.ton != null ? q.kg - Math.round(v.ton * 1000) : null;
+        const r = this.rutaV(v) || {}, c = this.conductor(v), f = q.f || v.fecha, dif = q.kg != null && v.ton != null ? q.kg - Math.round(v.ton * 1000) : null;
         return '<tr' + (q.rev ? ' class="rc-rev"' : '') + '><td class="nowrap">' + esc(this.diaSem(f).slice(0, 3) + ' ' + this.dia(f)) + '<div class="dias">' + esc(q.h || '') + '</div></td>' +
           '<td><b class="mono">' + esc(this.placa(v.unidad)) + '</b><div class="dias">' + esc(c ? this.cortoNombre(c.nombre) : '—') + '</div></td>' +
           '<td>' + this.punto(r.tipo) + esc(this.nombre(r)) + '</td><td class="nowrap">' + (q.donde === 'cargue' ? 'De cargue' : 'De descargue') + '</td>' +
@@ -44723,7 +44885,7 @@ Object.assign(Rutas, {
   rcVer(id) {
     const v = this.viaje(id);
     if (!v) return;
-    const r = this.ruta(v.ruta) || {}, c = this.conductor(v), rs = (this.reportes || []).filter(x => x.viaje === id).sort((a, b) => this.rcT(a.cuando) - this.rcT(b.cuando));
+    const r = this.rutaV(v) || {}, c = this.conductor(v), rs = (this.reportes || []).filter(x => x.viaje === id).sort((a, b) => this.rcT(a.cuando) - this.rcT(b.cuando));
     const fila = x => {
       const q = this.RC_QUE[x.que] || [x.que, 'movil'], dt = x.datos || {};
       let det = '';
@@ -44991,7 +45153,7 @@ const GastosViaje = {
 
   /* ---- Los viajes: iguales si vienen de Rutas o, en la cuenta que solo tiene «gastos», del servidor ---- */
   deRutas(v) {
-    const u = Q.unidad(v.unidad) || null, r = Rutas.ruta(v.ruta) || {}, c = Rutas.conductor(v);
+    const u = Q.unidad(v.unidad) || null, r = Rutas.rutaV(v) || {}, c = Rutas.conductor(v);
     return { id: v.id, fecha: v.fecha || '', hora: v.hora || '', estado: v.estado, u, placa: u ? u.placa || '' : '', tercero: Boolean(u && Q.tercero(u)), conductor: (c && !c.escrito && c.id) || null, nombre: c ? c.nombre : '',
       escrito: c && c.escrito ? c.nombre : '', origen: String(r.origen || '').trim(), destino: String(r.destino || '').trim(), tipo: r.tipo || '', cliente: r.cliente || '' };
   },
@@ -45847,7 +46009,8 @@ const Tarifas = {
     return this.dias(r).map(d => { const e = this.en(r, d), z = { desde: d, e, antes, cambio: this.K.filter(k => !this.igual(antes[k], e[k])) }; antes = e; return z; }).filter(z => z.cambio.length);
   },
   sin(r) { return !this.en(r, hoyISO).cobro; },
-  paga: r => String(r.paga || '').trim() || String(r.cliente || '').trim(),
+  /* Con plantas (el aceite), depende de la planta de cada viaje: ver Rutas.pagaV */
+  paga: r => (Rutas.plantas(r).length ? '' : String(r.paga || '').trim() || String(r.cliente || '').trim()),
   /* Los viajes de la ruta que no tienen con qué cobrarse: sin tarifa ese día y sin un valor escrito en el viaje */
   esperan() {
     const m = new Map();
@@ -45888,7 +46051,7 @@ const Tarifas = {
       ['Vigencia', 'clock', [['Desde', 'Desde cuándo rigen los precios de hoy'], ['', '', 'rn-bo']]]]);
   },
   fila(r, esperan) {
-    const h = this.en(r, hoyISO), c = h.cobro, puede = this.puede(), n = (x, p) => '<span class="tar-n' + (p ? ' p' : '') + '">' + (p === '+' ? '+ ' : '') + esc(this.txt(x.valor)) + '</span>', paga = this.paga(r),
+    const h = this.en(r, hoyISO), c = h.cobro, puede = this.puede(), n = (x, p) => '<span class="tar-n' + (p ? ' p' : '') + '">' + (p === '+' ? '+ ' : '') + esc(this.txt(x.valor)) + '</span>', pl = Rutas.plantas(r).length > 0, paga = pl ? Rutas.plTxt(r) : this.paga(r),
       quien = z => (Catalogo.nomFuera('cli', z) ? '<span class="nom-f" title="' + attr(z + ': no está en Catálogo') + '">' + esc(z) + '</span>' : esc(z || ''));
     /* La diferencia es lo que queda entre el cobro y la base; con el cobro por viaje no se puede restar */
     const dif = b => {
@@ -45898,7 +46061,7 @@ const Tarifas = {
     };
     const esp = Rndc.ttGrupos(r).filter(z => z.vig && z.vig.valor != null).length;
     const cob = !c ? '<span class="tar-n tar-sin">Sin tarifa</span>' + (esperan ? '<small>' + Rutas.pl(esperan, 'viaje', 'viajes') + ' esperando</small>' : '')
-      : (c.valor ? n(c) : '<span class="tar-n p">No se cobra</span>') + (paga || c.viaje ? '<small title="' + attr(paga) + '">' + [c.viaje && c.valor ? 'por viaje' : '', quien(paga)].filter(Boolean).join(' · ') + '</small>' : '');
+      : (c.valor ? n(c) : '<span class="tar-n p">No se cobra</span>') + (paga || c.viaje ? '<small title="' + attr(paga) + '">' + [c.viaje && c.valor ? 'por viaje' : '', pl ? 'según la planta' : quien(paga)].filter(Boolean).join(' · ') + '</small>' : '');
     return '<tr class="row-click" data-act="taAbrir" data-v="' + attr(r.id) + '">' +
       '<td class="rn-ru"><div class="rn-ruta">' + Rutas.punto(r.tipo) + '<span>' + esc(Rutas.nombre(r)) + '</span></div>' + (r.activa === false ? '<div class="rn-sub">Inactiva</div>' : '') + '</td>' +
       Rndc.celdaLista('Cliente', cob, 'rn-gr rn-g1') +
@@ -45939,9 +46102,12 @@ const Tarifas = {
       '" inputmode="decimal" autocomplete="off"' + dis + '><em>' + u + '</em></span></div>';
     /* Quién paga, de Clientes (ver Catalogo.nomSel) */
     const nombre = (k, et) => '<div class="field"><label for="ta_' + k + '">' + et + '</label>' + Catalogo.nomSel('ta_' + k, 'cli', '', { extra: ' data-k="' + k + '"' + dis, guia: k === 'paga' ? 'El cliente de la ruta' : 'Escoja quién' }) + '</div>';
-    const m = Modal.abrir({ titulo: 'Tarifa · ' + Rutas.nombre(r0), sub: esc([r0.tipo, r0.cliente].filter(Boolean).join(' · ')), ancho: 'm-hoja gv-modal', sinFoco: true,
+    const m = Modal.abrir({ titulo: 'Tarifa · ' + Rutas.nombre(r0), sub: esc([r0.tipo, Rutas.cli(r0)].filter(Boolean).join(' · ')), ancho: 'm-hoja gv-modal', sinFoco: true,
       cuerpo: '<div class="tar-g"><h4>Lo que se cobra <small>0 si no se cobra</small>' + (porViaje ? '<div class="seg" id="taPor"><button type="button" data-v="kilo"' + dis + '>Por kilo</button><button type="button" data-v="viaje" class="on"' + dis + '>Por viaje</button></div>' : '') + '</h4>' +
-          '<div class="tar-f">' + precio('cobro', 'Al cliente', porViaje ? 'por viaje' : 'por kilo', 'El mismo «Valor» de la ruta, en Rutas') + nombre('paga', 'Quién lo paga') +
+          '<div class="tar-f">' + precio('cobro', 'Al cliente', porViaje ? 'por viaje' : 'por kilo', 'El mismo «Valor» de la ruta, en Rutas') +
+            /* Con plantas, quién paga cada una: se escoge en la ruta (ver Rutas.plantas) */
+            (Rutas.plantas(r0).length ? '<div class="field"><label title="Se cambia en Rutas, «Editar» de esta ruta">Quién lo paga, según la planta</label><div class="tar-pl">' + Rutas.plHtml(r0) + '</div><select id="ta_paga" data-k="paga" hidden><option value=""></option></select></div>'
+              : nombre('paga', 'Quién lo paga')) +
             precio('adic', 'Adicional', 'por kilo', 'Se factura aparte') + nombre('quien', 'Quién paga el adicional') + '</div></div>' +
         '<div class="tar-g"><h4>La base <small>lo que cuenta para el conductor o se le paga al tercero</small></h4>' +
           '<div class="tar-f">' + precio('propio', 'Carro propio', 'por kilo') + precio('ter', 'Tercero', 'por kilo', 'La misma tarifa general de Datos del RNDC: con ella se llena el flete del manifiesto') + '</div><div id="taAv"></div></div>' +
@@ -46099,7 +46265,7 @@ const Tarifas = {
     const cobro = c => (!c ? null : c.valor || 'No se cobra');
     const filas = rs.map(r => {
       const h = this.en(r, hoyISO), hs = this.historia(r), x = hs.filter(z => z.desde <= hoyISO).pop(), p = hs.find(z => z.desde > hoyISO);
-      return { v: [r.tipo || '', Rutas.nombre(r), this.paga(r), cobro(h.cobro), por(h.cobro), v(h.adic), h.adic ? h.adic.quien : '', v(h.propio), v(h.ter), dif(h.cobro, h.propio), dif(h.cobro, h.ter),
+      return { v: [r.tipo || '', Rutas.nombre(r), Rutas.plantas(r).length ? Rutas.plTxt(r) : this.paga(r), cobro(h.cobro), por(h.cobro), v(h.adic), h.adic ? h.adic.quien : '', v(h.propio), v(h.ter), dif(h.cobro, h.propio), dif(h.cobro, h.ter),
         x ? x.desde || 'Al comienzo' : '', h.cobro ? null : es.get(r.id) || null, [!h.cobro ? 'Sin tarifa' : '', p ? 'Cambia el ' + this.dia(p.desde) + ': ' + this.preciosTxt(p.e) : '', r.activa === false ? 'Ruta inactiva' : ''].filter(Boolean).join('. ')] };
     });
     const QUE = { cobro: 'El cobro', adic: 'el adicional', propio: 'la base propio', ter: 'la base tercero' };
