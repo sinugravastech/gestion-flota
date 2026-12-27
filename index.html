@@ -788,6 +788,13 @@ html[data-theme="dark"] .req-ic.bad{color:var(--dang-500)}
 .cat-v span{font-size:11.5px;color:var(--text-3)}
 .cat-acc{display:flex;gap:2px;flex:0 0 auto}
 .cat-vacio{padding:14px 16px}
+.cat-nuevo textarea.inp{flex:1 1 100%;height:auto;min-height:92px;resize:vertical;line-height:1.5}
+.cat-nuevo .cat-nh{flex:1 1 100%;font-size:12px;color:var(--text-3)}
+/* Un nombre que no está en Catálogo (ver Catalogo.nomFuera) */
+.nom-f{border-bottom:1.5px dotted var(--warn-500)}
+.field .nom-h{color:var(--warn-700)}
+.field .nom-h:empty{display:none}
+html[data-theme="dark"] .field .nom-h{color:var(--warn-500)}
 /* Los apartados de Flota en el Catálogo (ver Apartado): debajo de ellos, la lista de clases de cada uno */
 .cat-l.cat-sub{padding-left:24px;font-size:12.5px;color:var(--text-2)}
 .cat-l.cat-sub.on{color:var(--accent)}
@@ -3605,8 +3612,9 @@ html[data-theme="dark"] .rt-real{color:var(--ok-500)}
 span.chip-adj{color:var(--text-3)}
 /* Las listas que se buscan escribiendo (ver Buscador): el campo, con su flecha,
    y la lista encima de la ventana */
-.bus-inp{padding-right:28px;background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7c8c' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+.bus-inp,#modals input.inp[list],#vista input.inp[list],input.inp[data-lista]{padding-right:28px;background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7c8c' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   background-repeat:no-repeat;background-position:right 9px center}
+#modals input[list]::-webkit-calendar-picker-indicator,#vista input[list]::-webkit-calendar-picker-indicator{display:none!important}
 .bus-lista{position:fixed;z-index:250;background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--radius);box-shadow:var(--sh-pop);
   overflow-y:auto;padding:4px 0}
 .bus-op{padding:7px 12px;font-size:13px;color:var(--text);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -5975,6 +5983,11 @@ const Catalogo = {
     { id: 'licencias', titulo: 'Categorías de licencia', inicial: ['C3', 'C2', 'C1', 'B3', 'B2', 'B1', 'A2', 'A1'] },
     /* Las del área Rutas (Juan, 04/11/2026). El color de cada tipo de operación
        en el tablero sigue el orden de su lista (ver Rutas.color) */
+    /* Los nombres oficiales de las rutas (Juan, 27/12/2026: «para crear una ruta ya uno no va a escribir, sino que uno va a elegir de una
+       lista»), como las tres listas de PARAMETROS en el Excel (ver NOM). Empiezan vacías: los nombres los pone Juan */
+    { id: 'rutas.clientes', titulo: 'Clientes', nom: 'cli', inicial: [] },
+    { id: 'rutas.origenes', titulo: 'Orígenes', nom: 'org', inicial: [] },
+    { id: 'rutas.destinos', titulo: 'Destinos', nom: 'des', inicial: [] },
     { id: 'rutas.tipos', titulo: 'Tipos de operación', ruta: 'tipo', inicial: ['Fruta de palma', 'Almendra', 'Aceite', 'Fertilizante', 'Nutricomplemento'] },
     { id: 'rutas.internos', titulo: 'Tipos internos de ruta', ruta: 'interno', inicial: ['Finca a extractora', 'Despacho de almendra', 'Despacho de aceite', 'Ruta adicional'] },
     /* Lo que se escribe en «¿Qué pasó?» y los componentes que sugiere (Juan, 06/11/2026; ver Sintomas) */
@@ -5995,12 +6008,127 @@ const Catalogo = {
     const c = (Config.catalogos || {})[id];
     return Array.isArray(c) && c.length ? c.slice() : this.def(id) ? this.inicial(this.def(id)) : [];
   },
+  /* ---- Los nombres de las rutas (Juan, 27/12/2026): Clientes, Orígenes y Destinos. En la ruta y en Tarifas se escoge de estas listas, y
+     cambiar un nombre aquí lo cambia en todas las rutas y tarifas que lo tienen. La extractora y varias fincas son origen y destino: con el
+     mismo nombre en las dos listas, cambiarlo en una lo cambia en la otra. Una ruta con un nombre que no está se ve marcada hasta que se
+     escoja el suyo; mientras una lista esté vacía, se ofrecen los nombres que ya tienen las rutas. Nada de esto toca los nombres ni los NIT
+     de Datos del RNDC ---- */
+  NOM: { cli: 'rutas.clientes', org: 'rutas.origenes', des: 'rutas.destinos' },
+  NOM_UNO: { cli: 'cliente', org: 'origen', des: 'destino' },
+  /* Los campos de una ruta con nombres de esa lista: [objeto, campo] */
+  nomCampos(r, k) {
+    return (k === 'cli' ? [[r, 'cliente'], [r, 'paga']].concat((Array.isArray(r.tarAdic) ? r.tarAdic : []).filter(x => x && typeof x === 'object').map(x => [x, 'quien']))
+      : [[r, k === 'org' ? 'origen' : 'destino']]).filter(z => String(z[0][z[1]] || '').trim());
+  },
+  nomEn(k) {
+    const l = this.lista(this.NOM[k]);
+    return l.length ? l : [...new Set([].concat(...Datos.rutas.map(r => this.nomCampos(r, k).map(z => String(z[0][z[1]]).trim()))))].sort((a, b) => a.localeCompare(b, 'es'));
+  },
+  /* ¿Un nombre que no está en su lista? Con la lista vacía, no se marca nada */
+  nomFuera(k, v) { const l = this.lista(this.NOM[k]), s = String(v || '').trim(); return Boolean(s) && l.length > 0 && !l.includes(s); },
+  /* Lo que le falta por pasar a una ruta: «el origen y el cliente» */
+  nomFaltan(r) { return [['org', r.origen], ['des', r.destino], ['cli', r.cliente]].filter(x => this.nomFuera(x[0], x[1])).map(x => this.NOM_UNO[x[0]]); },
+  /* Pone en las rutas lo que diga f(nombre); devuelve en cuántas cambió */
+  nomPasar(ks, f) {
+    return Datos.rutas.filter(r => {
+      let si = false;
+      ks.forEach(k => this.nomCampos(r, k).forEach(([o, c]) => { const b = f(String(o[c]).trim()); if (b && b !== o[c]) { o[c] = b; si = true; } }));
+      return si;
+    }).length;
+  },
+  /* Los que ya estaban escritos igual, salvo por mayúsculas, tildes o espacios, quedan como en la lista */
+  nomAdoptar(k, xs) { const m = new Map(xs.map(x => [this.clave(x), x])); return this.nomPasar([k], v => m.get(this.clave(v))); },
+  /* Uno o varios nombres nuevos, uno por renglón: { nuevos, ya, rutas } */
+  nomAgregar(l, texto) {
+    const antes = this.lista(l.id), hay = new Set(antes.map(x => this.clave(x))), nuevos = [];
+    let ya = 0;
+    String(texto || '').split(/[\r\n\t]+/).map(x => this.limpio(x)).filter(Boolean).forEach(x => { const c = this.clave(x); if (hay.has(c)) { ya++; return; } hay.add(c); nuevos.push(x); });
+    if (nuevos.length) this.guardar(l, antes.concat(nuevos));
+    return { nuevos, ya, rutas: nuevos.length ? this.nomAdoptar(l.nom, nuevos) : 0 };
+  },
+  /* La otra lista de lugares que también lo tiene */
+  nomOtra(l, v) { const o = l.nom === 'org' ? 'des' : l.nom === 'des' ? 'org' : ''; return o && this.lista(this.NOM[o]).includes(v) ? this.def(this.NOM[o]) : null; },
+  /* En cuántas rutas cambia, contando la otra lista */
+  nomRutas(l, v) { const o = this.nomOtra(l, v), ks = [l.nom].concat(o ? [o.nom] : []); return Datos.rutas.filter(r => ks.some(k => this.nomCampos(r, k).some(z => String(z[0][z[1]]).trim() === v))).length; },
+  nomRenombrar(l, viejo, nuevo) {
+    const o = this.nomOtra(l, viejo), ks = [l.nom].concat(o ? [o.nom] : []), kv = this.clave(viejo), kn = this.clave(nuevo);
+    if (o) { const xs = this.lista(o.id).filter(x => x !== viejo), ya = xs.find(x => this.clave(x) === kn); this.guardar(o, ya ? xs.map(x => (x === ya ? nuevo : x)) : xs.concat([nuevo])); }
+    /* La finca que no da radicado sigue con su nombre nuevo (ver Rutas.fincaSin) */
+    if (ks.includes('org') && kv !== kn) {
+      const ts = Config.tiposRuta || {}, con = Object.keys(ts).filter(x => ts[x] && Array.isArray(ts[x].sinRad) && ts[x].sinRad.includes(kv));
+      if (con.length) Config.tiposRuta = Object.assign({}, ts, Object.fromEntries(con.map(x => [x, Object.assign({}, ts[x], { sinRad: [...new Set(ts[x].sinRad.map(y => (y === kv ? kn : y)))] })])));
+    }
+    return this.nomPasar(ks, v => (v === viejo ? nuevo : v));
+  },
+  /* El campo para escoger uno: <select>, que Buscador vuelve la lista de Flota (ver nomMontar) */
+  nomSel(id, k, actual, o) {
+    const v = String(actual || '').trim(), xs = this.nomEn(k), op = x => '<option value="' + attr(x) + '"' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>';
+    return '<select class="inp" id="' + id + '" data-nom="' + k + '"' + ((o && o.extra) || '') + '><option value="">' + esc((o && o.guia) || 'Escoja el ' + this.NOM_UNO[k]) + '</option>' + (v && !xs.includes(v) ? op(v) : '') + xs.map(op).join('') +
+      (this.puede() ? '<option value="nuevo:">+ Agregar uno nuevo…</option>' : '') + '</select><div class="hint nom-h" data-nom-h="' + id + '"></div>';
+  },
+  /* Poner un valor desde el programa, aunque no esté en la lista */
+  nomPoner(s, v) {
+    const x = String(v || '').trim();
+    if (x && ![...s.options].some(o => o.value === x)) s.options[0].insertAdjacentHTML('afterend', '<option value="' + attr(x) + '">' + esc(x) + '</option>');
+    s.value = x;
+  },
+  nomAvisos(m) {
+    $$('select[data-nom]', m).forEach(s => {
+      const h = $('[data-nom-h="' + s.id + '"]', m);
+      if (h) h.textContent = this.nomFuera(s.dataset.nom, s.value) ? 'No está en Catálogo: escoja el que corresponde.' : '';
+    });
+  },
+  nomMontar(m) {
+    $$('select[data-nom]', m).forEach(s => {
+      Buscador.poner(s);
+      const i = s._bus.inp, lb = $('label[for="' + s.id + '"]', m);
+      i.id = s.id + 'B';
+      i.disabled = s.disabled;
+      if (lb) lb.htmlFor = i.id;
+      s._antes = s.value;
+      s.addEventListener('change', e => {
+        if (s.value !== 'nuevo:') { s._antes = s.value; return; }
+        /* «+ Agregar»: se escribe en su ventana, queda en Catálogo y escogido aquí */
+        e.stopImmediatePropagation();
+        e.stopPropagation();
+        s.value = s._antes || '';
+        const q = s.dataset.buscado || '';
+        delete s.dataset.buscado;
+        this.nomNuevo(s.dataset.nom, q, v => { this.nomPoner(s, v); s.dispatchEvent(new Event('change', { bubbles: true })); });
+      });
+    });
+    this.nomAvisos(m);
+  },
+  nomNuevo(k, nombre, listo) {
+    const l = this.def(this.NOM[k]);
+    const m = Modal.abrir({ titulo: 'Nuevo ' + this.NOM_UNO[k], sub: 'Queda en Catálogo → ' + l.titulo, sinFoco: true,
+      cuerpo: '<div class="field mb0"><label for="nomV">Nombre</label><input class="inp" id="nomV" autocomplete="off" maxlength="80" value="' + attr(nombre) + '"><div class="hint" id="nomH"></div></div>',
+      pie: '<button type="button" class="btn" data-act="cerrarModal">Cancelar</button><button type="button" class="btn btn-primary" id="nomG">' + Icon('plus', '', 14) + 'Agregar</button>' });
+    const i = $('#nomV', m), g = $('#nomG', m);
+    const revisar = () => { const v = this.limpio(i.value), ya = v && this.repetida(l, v); g.disabled = !v; $('#nomH', m).textContent = ya ? '«' + ya + '» ya está en la lista: se escoge ese.' : 'Sale en la lista de todas las rutas.'; };
+    const poner = () => {
+      const v = this.limpio(i.value);
+      if (!v) return;
+      const ya = this.repetida(l, v);
+      if (!ya) this.nomAgregar(l, v);
+      Modal.cerrar(m);
+      listo(ya || v);
+      if (!ya) Toast.show('Se agregó <b>' + esc(v) + '</b> a ' + esc(l.titulo.toLowerCase()) + '.');
+    };
+    i.addEventListener('input', revisar);
+    i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); poner(); } });
+    g.addEventListener('click', poner);
+    revisar();
+    setTimeout(() => { i.focus(); i.select(); }, 40);
+  },
   clases(tipo) { return this.def('clases.' + tipo) ? this.lista('clases.' + tipo) : TIPOS[tipo].clases.slice(); },
   /* Dónde se usa, para el subtítulo */
   usoTxt(l) {
     return l.sintomas ? 'Al abrir un caso, lo que se escribe en «¿Qué pasó?» sugiere estos componentes, y usted decide cuáles son'
       : l.aps ? 'Las pestañas de Flota. Cada uno funciona como uno de los seis tipos, que dicen lo que se hace con sus unidades, y tiene su nombre, su ícono, su dibujo y sus clases'
       : l.tipo ? 'La clase al crear una unidad y en su hoja de vida (' + (l.ap ? Apartado.minus(l.nombre) : TIPOS[l.tipo].plural.toLowerCase()) + ')'
+      : l.nom ? { cli: 'Quienes pagan: el cliente de cada ruta y quién paga en Tarifas', org: 'De dónde sale cada viaje: las fincas, las extractoras y las plantas donde se carga',
+        des: 'A dónde llega cada viaje: las extractoras, las plantas y las fincas donde se descarga' }[l.nom]
       : l.ruta === 'tipo' ? 'El tipo de operación de cada ruta, con la imagen y el color de sus fichas en Rutas'
       : l.ruta ? 'El tipo interno de cada ruta, como en el Excel de la programación'
       : l.venc === 'el' ? 'Lo que vence en cada vehículo y remolque (Vencimientos y la ficha), con cuánto dura, si lo llevan todos, si pueden ser varios y si va en los remolques'
@@ -6016,6 +6144,7 @@ const Catalogo = {
     return l.ap ? Apartado.unidadesDe(l.ap).filter(u => u.clase === valor).length
       : l.tipo ? Datos.unidades.filter(u => u.tipo === l.tipo && u.clase === valor).length
       : l.ubic ? Ubicacion.cuantas(valor)
+      : l.nom ? Datos.rutas.filter(r => this.nomCampos(r, l.nom).some(z => String(z[0][z[1]]).trim() === valor)).length
       : l.ruta ? Datos.rutas.filter(r => r[l.ruta] === valor).length
       : l.venc === 'el' ? Datos.unidades.filter(u => (u.vencen || []).some(x => x.tipo === valor)).length
       : l.venc === 'ga' ? Datos.unidades.reduce((s, u) => s + (u.garantias || []).filter(x => x.tipo === valor).length, 0)
@@ -6036,13 +6165,13 @@ const Catalogo = {
   },
   usosTxt(l, n, v) {
     if (l.venc === 'el') return Catalogo.elUnidades(v, n, false);
-    return n + ' ' + (l.tipo || l.ubic ? (n === 1 ? 'unidad' : 'unidades') : l.ruta ? (n === 1 ? 'ruta' : 'rutas')
+    return n + ' ' + (l.tipo || l.ubic ? (n === 1 ? 'unidad' : 'unidades') : l.ruta || l.nom ? (n === 1 ? 'ruta' : 'rutas')
       : l.venc === 'ga' ? (n === 1 ? 'garantía' : 'garantías') : l.per ? (n === 1 ? 'vez registrado' : 'veces registrado') : l.gasto ? (n === 1 ? 'vez pedido' : 'veces pedido') : l.llArr ? (n === 1 ? 'vez' : 'veces') : (n === 1 ? 'conductor' : 'conductores'));
   },
   /* «las 3 unidades que la tienen»; con «conserva», «Las 3 unidades que la tienen la conservan» */
   quienes(l, n, conserva, v) {
     const t = l.tipo || l.ubic ? (n === 1 ? 'la unidad que la tiene' : 'las ' + n + ' unidades que la tienen')
-      : l.ruta ? (n === 1 ? 'la ruta que la tiene' : 'las ' + n + ' rutas que la tienen')
+      : l.ruta || l.nom ? (n === 1 ? 'la ruta que la tiene' : 'las ' + n + ' rutas que la tienen')
       : l.venc === 'el' ? Catalogo.elUnidades(v, n, true)
       : l.venc === 'ga' ? (n === 1 ? 'la garantía que la tiene' : 'las ' + n + ' garantías que la tienen')
       : l.per ? (n === 1 ? 'el registro que lo tiene' : 'los ' + n + ' registros que lo tienen')
@@ -6057,6 +6186,7 @@ const Catalogo = {
   renombrar(l, i, nuevo, enRegistros) {
     const items = this.lista(l.id), viejo = items[i];
     let n = 0;
+    if (l.nom) n = this.nomRenombrar(l, viejo, nuevo);
     /* La imagen y el color de un tipo de operación siguen con su nombre nuevo */
     const kv = this.clave(viejo), kn = this.clave(nuevo), est = l.id === 'rutas.tipos' && (Config.tiposRuta || {})[kv];
     if (est && kv !== kn) { const todos = Object.assign({}, Config.tiposRuta); todos[kn] = est; delete todos[kv]; Config.tiposRuta = todos; }
@@ -6064,7 +6194,7 @@ const Catalogo = {
     if (l.venc === 'el' && kv !== kn && (Config.vencEl || {})[kv]) { const t2 = Object.assign({}, Config.vencEl); t2[kn] = t2[kv]; delete t2[kv]; Config.vencEl = t2; }
     /* Y lo de cada periódico (ver Periodicos) */
     if (l.per && kv !== kn && (Config.periodicos || {})[kv]) { const t3 = Object.assign({}, Config.periodicos); t3[kn] = t3[kv]; delete t3[kv]; Config.periodicos = t3; }
-    if (enRegistros) {
+    if (enRegistros && !l.nom) {
       if (l.ap) Apartado.unidadesDe(l.ap).forEach(u => { if (u.clase === viejo) { u.clase = nuevo; n++; } });
       else if (l.tipo) Datos.unidades.forEach(u => { if (u.tipo === l.tipo && u.clase === viejo) { u.clase = nuevo; n++; } });
       else if (l.ubic) n = Ubicacion.renombrar(viejo, nuevo);
@@ -6093,7 +6223,8 @@ const Catalogo = {
   },
   guardar(l, items) {
     Config.catalogos = Config.catalogos || {};
-    Config.catalogos[l.id] = items;
+    /* Los nombres de las rutas, siempre en orden alfabético */
+    Config.catalogos[l.id] = l.nom ? items.slice().sort((a, b) => a.localeCompare(b, 'es')) : items;
     Sincro.tocar();
   },
   /* La imagen o el color de un tipo de operación (ver Rutas.estilo); vacío, como siempre */
@@ -8911,6 +9042,114 @@ const Buscador = {
     l.scrollTop = bajada;
   }
 };
+
+/* Los campos con sugerencias, en los que también se puede escribir otra cosa: quién paga una tarifa, los municipios y los nombres de Datos
+   del RNDC, el conductor escrito a mano… (Juan, 27/12/2026: «las listas desplegables se ven como en un fondo negro, como si fuera el
+   navegador… que sean del propio programa»). Eran la lista del navegador (<datalist>), que sale con los colores del navegador y no con los
+   de Flota. Ahora sale la de Flota, la misma del Buscador, con lo que tenga el <datalist> en ese momento. Se pone sola al entrar a
+   cualquier campo con «list», así que los nuevos no necesitan nada. No escoge por uno: lo escrito se queda, y Enter solo cambia el campo si
+   se marcó una con las flechas */
+const Sugerir = Object.assign(Object.create(Buscador), {
+  _b: null,
+  _l: null,
+  _mover: e => { if (!e || e.target !== Sugerir._l) Sugerir.colocar(); },
+  /* Antes de que el campo reciba el clic, para que la del navegador no alcance a salir */
+  mirar(e) {
+    const i = e.target;
+    if (!i || i.tagName !== 'INPUT') return;
+    if (i.hasAttribute('list')) { Sugerir.poner(i); return; }
+    /* Lo que uno ha escrito antes en otros campos también lo muestra el navegador en su lista: en Flota no sale. El correo y la clave de
+       la entrada dicen lo suyo, y ahí sí */
+    if (!i.hasAttribute('autocomplete') && ['text', 'search', 'tel', 'number'].includes(i.type)) i.autocomplete = 'off';
+  },
+  poner(i) {
+    /* En el link de los conductores, con el celular, se queda la del teclado del celular */
+    if (!i.closest('#modals, #vista') && matchMedia('(pointer: coarse)').matches) return;
+    const b = { inp: i, ops: [], hl: -1 };
+    i.dataset.lista = i.getAttribute('list');
+    i.removeAttribute('list');
+    i.autocomplete = 'off';
+    i.setAttribute('role', 'combobox');
+    i.setAttribute('aria-autocomplete', 'list');
+    i.setAttribute('aria-expanded', 'false');
+    i.addEventListener('click', () => { if (this._b === b) this.cerrar(); else this.abrir(b, true); });
+    i.addEventListener('input', () => { if (!b.pone) this.abrir(b); });
+    i.addEventListener('keydown', e => this.tecla(e, b));
+    i.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== i && this._b === b) this.cerrar(); }, 150));
+  },
+  /* todas: con el clic salen todas si lo escrito es una de ellas (para cambiarla por otra); al escribir, las que coinciden */
+  abrir(b, todas) {
+    const i = b.inp, dl = document.getElementById(i.dataset.lista), q = i.value.trim(), n = sinTildes(q);
+    const xs = i.disabled || i.readOnly || !dl ? [] : [...new Set([...dl.options].map(o => o.value).filter(Boolean))], es = xs.some(x => sinTildes(x) === n);
+    const hay = !n || (todas && es) ? xs : xs.filter(x => sinTildes(x).includes(n));
+    /* Nada que sugerir, o ya está escrita completa: sin lista */
+    if (!hay.length || (!todas && hay.length === 1 && hay[0] === q)) { if (this._b === b) this.cerrar(); return; }
+    let l = this._l;
+    if (!l) {
+      l = this._l = document.createElement('div');
+      l.className = 'bus-lista';
+      l.setAttribute('role', 'listbox');
+      /* mousedown y no click: así el campo no pierde el foco */
+      l.addEventListener('mousedown', e => {
+        e.preventDefault();
+        const x = e.target.closest('.bus-op');
+        if (x && this._b) this.elegir(this._b, this._b.ops[+x.dataset.i]);
+      });
+    }
+    if (this._b !== b) {
+      this.cerrar();
+      this._b = b;
+      window.addEventListener('scroll', this._mover, true);
+      window.addEventListener('resize', this._mover);
+    }
+    if (!l.isConnected) document.body.appendChild(l);
+    i.setAttribute('aria-expanded', 'true');
+    b.ops = hay.slice(0, this.MAX);
+    /* La escogida, siempre entre las que se ven */
+    const ya = hay.find(x => x === q);
+    if (ya && !b.ops.includes(ya)) b.ops = [ya].concat(b.ops.slice(0, this.MAX - 1));
+    const marcar = x => {
+      const k = n && !(todas && es) ? sinTildes(x).indexOf(n) : -1;
+      return k < 0 ? esc(x) : esc(x.slice(0, k)) + '<mark>' + esc(x.slice(k, k + n.length)) + '</mark>' + esc(x.slice(k + n.length));
+    };
+    l.innerHTML = b.ops.map((x, k) => '<div class="bus-op' + (x === q ? ' sel' : '') + '" role="option" data-i="' + k + '" title="' + attr(x) + '">' + marcar(x) + '</div>').join('') +
+      (hay.length > this.MAX ? '<div class="bus-mas">Se ven ' + this.MAX + ' de ' + hay.length + ': siga escribiendo para encontrarla.</div>' : '');
+    l.scrollTop = 0;
+    b.hl = b.ops.indexOf(q);
+    this.colocar();
+    this.resaltar(b);
+  },
+  tecla(e, b) {
+    const abierta = this._b === b;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (!abierta) this.abrir(b, true);
+      if (this._b !== b) return;
+      e.preventDefault();
+      if (!abierta) return;
+      const k = b.ops.length;
+      b.hl = e.key === 'ArrowDown' ? (b.hl + 1) % k : b.hl <= 0 ? k - 1 : b.hl - 1;
+      this.resaltar(b);
+    } else if (e.key === 'Enter' && abierta) {
+      e.preventDefault();
+      if (b.hl >= 0) this.elegir(b, b.ops[b.hl]); else this.cerrar();
+    } else if (e.key === 'Escape' && abierta) {
+      /* Cierra la lista, no la ventana */
+      e.preventDefault();
+      e.stopPropagation();
+      this.cerrar();
+    }
+  },
+  /* Con sus avisos «input» y «change», como si se hubiera escrito */
+  elegir(b, x) {
+    this.cerrar();
+    if (x == null || x === b.inp.value) return;
+    b.pone = true;
+    b.inp.value = x;
+    ['input', 'change'].forEach(ev => b.inp.dispatchEvent(new Event(ev, { bubbles: true })));
+    b.pone = false;
+  }
+});
+['pointerdown', 'focusin'].forEach(ev => document.addEventListener(ev, Sugerir.mirar, true));
 
 /* Lo que calcula el dashboard. El gasto son las órdenes de compra y el valor
    de los mantenimientos que no se pagaron con una orden (esos ya cuentan por
@@ -22742,7 +22981,9 @@ Object.assign(Vistas, {
       '" data-i="' + i + '" title="' + t + '" aria-label="' + t + '"' + (extra || '') + '>' + Icon(ic, '', 13) + '</button>';
     const izq = '<div class="cat-listas">' + Catalogo.LISTAS.map(x => '<button type="button" class="cat-l' + (x.ap ? ' cat-sub' : '') + (x.id === l.id ? ' on' : '') + '" data-act="catLista" data-l="' + x.id + '">' +
       '<span>' + esc(x.titulo) + '</span><b>' + Catalogo.lista(x.id).length + '</b></button>').join('') + '</div>';
-    const nuevo = s.agregando && puede ? '<div class="cat-nuevo"><input class="inp" id="catNuevo" placeholder="Nueva opción" aria-label="Nueva opción" autocomplete="off">' +
+    const nuevo = s.agregando && puede ? '<div class="cat-nuevo">' + (l.nom ? '<textarea class="inp" id="catNuevo" rows="4" placeholder="Un nombre por renglón" aria-label="Nombres nuevos, uno por renglón" autocomplete="off" spellcheck="false"></textarea>' +
+        '<span class="cat-nh">Puede pegar aquí la columna completa del Excel: los repetidos no entran dos veces.</span>'
+      : '<input class="inp" id="catNuevo" placeholder="Nueva opción" aria-label="Nueva opción" autocomplete="off">') +
       '<button type="button" class="btn btn-primary btn-sm" data-act="catGuardarNueva" data-l="' + l.id + '">' + Icon('save', '', 13) + 'Guardar</button>' +
       '<button type="button" class="btn btn-sm" data-act="catCancelar">Cancelar</button></div>' : '';
     const conEstilo = l.ruta === 'tipo';
@@ -22758,23 +22999,25 @@ Object.assign(Vistas, {
       const color = !conEstilo ? '' : '<label class="cat-color" title="' + (puede ? 'Cambiar el color de sus fichas' : 'Color de sus fichas') + '">' +
         '<input type="color" value="' + Rutas.color(v) + '" data-tipo-color="' + i + '"' + (puede ? '' : ' disabled') + '></label>';
       return '<div class="cat-op' + (conEstilo ? ' cat-tipo' : '') + (l.per ? ' cat-per' : '') + '" data-k="' + attr(Catalogo.clave(v)) + '">' + estilo + '<div class="cat-v"><b>' + esc(v) + '</b><span>' +
-        (n ? Catalogo.usosTxt(l, n, v) : 'Sin uso') + '</span></div>' + color + Venc.catExtras(l, v, i, puede) + Periodicos.catExtras(l, v, i, puede) +
+        (n ? Catalogo.usosTxt(l, n, v) : 'Sin uso') + (l.nom && Catalogo.nomOtra(l, v) ? ' · también en ' + Catalogo.nomOtra(l, v).titulo : '') + '</span></div>' + color + Venc.catExtras(l, v, i, puede) + Periodicos.catExtras(l, v, i, puede) +
         (puede ? '<div class="cat-acc">' + (img ? btn('catTipoSinImg', 'x', 'Quitar la imagen', i) : '') +
-          (propio ? btn('catTipoColorBase', 'refresh', 'Volver al color de siempre', i) : '') + btn('catSubir', 'arriba', 'Subir', i, i ? '' : ' disabled') + btn('catBajar', 'abajo', 'Bajar', i, i < items.length - 1 ? '' : ' disabled') +
-          btn('catRenombrar', 'lapiz', 'Cambiar el nombre', i) + btn('catQuitar', 'trash', 'Quitar', i, items.length > 1 || l.ubic ? '' : ' disabled') + '</div>' : '') + '</div>';
+          (propio ? btn('catTipoColorBase', 'refresh', 'Volver al color de siempre', i) : '') + (l.nom ? '' : btn('catSubir', 'arriba', 'Subir', i, i ? '' : ' disabled') + btn('catBajar', 'abajo', 'Bajar', i, i < items.length - 1 ? '' : ' disabled')) +
+          btn('catRenombrar', 'lapiz', 'Cambiar el nombre', i) + btn('catQuitar', 'trash', 'Quitar', i, items.length > 1 || l.ubic || l.nom ? '' : ' disabled') + '</div>' : '') + '</div>';
     }).join('');
     const der = UI.card(esc(l.titulo),
       '<div class="cat-bar"><input class="inp" id="catQ" placeholder="Buscar en la lista…" aria-label="Buscar en la lista" value="' + attr(s.q || '') + '">' +
         (puede ? '<button type="button" class="btn btn-primary btn-sm" data-act="' + (l.sintomas ? 'sinEditar" data-i="-1' : l.aps ? 'apEditar' : 'catAgregar') + '">' + Icon('plus', '', 13) +
           'Agregar</button>' : '') + '</div>' +
-      nuevo + '<div id="catOps">' + (filas || (l.ubic ? Ubicacion.catVacia() : '')) + '</div><div class="cat-vacio txt-3 fs12" id="catNada" hidden>Ninguna opción coincide con la búsqueda.</div>',
+      nuevo + '<div id="catOps">' + (filas || (l.ubic ? Ubicacion.catVacia() : l.nom ? '<div class="cat-vacio txt-3 fs12">Todavía no hay ' + esc(l.titulo.toLowerCase()) + '. Con «Agregar» los puede poner todos de una vez.</div>' : '')) + '</div><div class="cat-vacio txt-3 fs12" id="catNada" hidden>Ninguna opción coincide con la búsqueda.</div>',
       { flush: true, sub: esc(Catalogo.usoTxt(l)),
-        pie: puede && cambiada && !l.ubic ? '<button type="button" class="btn btn-sm btn-ghost" data-act="catRestaurar" data-l="' + l.id + '">' + Icon('refresh', '', 12) + 'Restaurar los valores iniciales</button>'
+        pie: puede && cambiada && !l.ubic && !l.nom ? '<button type="button" class="btn btn-sm btn-ghost" data-act="catRestaurar" data-l="' + l.id + '">' + Icon('refresh', '', 12) + 'Restaurar los valores iniciales</button>'
           : Icon('info', '', 13) + '<span>' + (puede && l.per ? 'Cada periódico se cumple con una entrada al taller relacionada (o hecha sin entrada) en esa semana o ese mes. ' +
             'Las entradas con su componente se sugieren para relacionarlas. «Cada 2 semanas» o «cada 3 meses» cuentan por bloques de ese tamaño.'
             : puede && l.venc === 'el' ? 'Cuánto dura cada elemento pone la fecha hasta al registrarlo o renovarlo. Con «Solo algunos», no todos los vehículos ' +
             'lo llevan y no sale como faltante. Con «Varios», un vehículo o un remolque puede llevar más de uno, como el extintor. En «Remolques», si también va en ellos.' : puede && conEstilo ? 'La imagen y el color de cada tipo salen en sus fichas de Rutas. Haga clic en el cuadro o arrastre una imagen encima: se recorta y se achica sola.'
             : puede && l.aps ? 'La unidad nueva queda en el apartado que se escoja al crearla; en «Editar», se puede pasar a otro que funcione igual. Solo se quita un apartado sin unidades.'
+            : puede && l.nom ? (l.nom === 'cli' ? 'Cambiar un nombre aquí lo cambia en todas las rutas y tarifas que lo tienen.' : 'Cambiar un nombre aquí lo cambia en todas las rutas que lo tienen. Si también está en ' + (l.nom === 'org' ? 'Destinos' : 'Orígenes') + ', cambia en las dos listas.') +
+              ' Los nombres y los NIT de Datos del RNDC van aparte.'
             : puede && l.ubic ? 'Cambiar un nombre aquí lo cambia también en las unidades que lo tienen; quitarlo de la lista no se lo quita a ellas.'
             : puede ? 'Lo que agregue aquí sale enseguida en las listas desplegables, en todos los equipos.'
             : 'Solo quien puede configurar cambia el catálogo. Usted puede verlo.') + '</span>' });
@@ -22822,7 +23065,7 @@ Object.assign(Vistas, {
         if (nueva) {
           nueva.focus();
           nueva.addEventListener('keydown', e => {
-            if (e.key === 'Enter') { e.preventDefault(); Acciones.catGuardarNueva($('[data-act="catGuardarNueva"]')); }
+            if (e.key === 'Enter' && nueva.tagName === 'INPUT') { e.preventDefault(); Acciones.catGuardarNueva($('[data-act="catGuardarNueva"]')); }
             if (e.key === 'Escape') { e.stopPropagation(); Acciones.catCancelar(); }
           });
         }
@@ -26438,6 +26681,15 @@ Object.assign(Acciones, {
   /* Sin vacíos ni repetidas (sin mirar mayúsculas ni tildes), como en RH */
   catGuardarNueva(el) {
     const l = Catalogo.def(el.dataset.l), inp = $('#catNuevo'), v = Catalogo.limpio(inp.value);
+    if (l.nom && v) {
+      const z = Catalogo.nomAgregar(l, inp.value), t = l.titulo.toLowerCase(), uno = Catalogo.NOM_UNO[l.nom];
+      if (!z.nuevos.length) { Toast.show(z.ya === 1 ? 'Ese nombre ya está en la lista.' : 'Esos nombres ya están en la lista.', 'err'); inp.focus(); return; }
+      UIState.catalogo.agregando = false;
+      Router.pintar(true);
+      Toast.show((z.nuevos.length === 1 ? 'Se agregó <b>' + esc(z.nuevos[0]) + '</b> a ' + esc(t) : 'Se agregaron <b>' + Rutas.pl(z.nuevos.length, uno, t) + '</b>') + '.' +
+        (z.ya ? ' ' + (z.ya === 1 ? 'Uno ya estaba' : z.ya + ' ya estaban') + '.' : '') + (z.rutas ? ' ' + Rutas.pl(z.rutas, 'ruta que ya lo tenía quedó escrita igual', 'rutas que ya los tenían quedaron escritas igual') + '.' : ''));
+      return;
+    }
     if (!v) { Toast.show('Escriba la opción nueva.', 'err'); inp.focus(); return; }
     const ya = Catalogo.repetida(l, v);
     if (ya) { Toast.show('<b>' + esc(ya) + '</b> ya está en la lista.', 'err'); inp.focus(); return; }
@@ -26460,11 +26712,12 @@ Object.assign(Acciones, {
   catRenombrar(el) {
     const l = Catalogo.def(el.dataset.l), i = +el.dataset.i, viejo = Catalogo.lista(l.id)[i];
     if (viejo == null) return;
-    const n = Catalogo.usos(l, viejo);
+    const n = Catalogo.usos(l, viejo), nr = l.nom ? Catalogo.nomRutas(l, viejo) : 0;
     const m = Modal.abrir({
       titulo: 'Cambiar el nombre', sub: esc(l.titulo + ' · ' + viejo),
       cuerpo: '<div class="field"><label for="catNom">Nombre nuevo</label><input class="inp" id="catNom" value="' + attr(viejo) + '" autocomplete="off"></div>' +
-        (n && !l.gasto ? '<label class="flex aic g8 mt8" style="cursor:pointer;font-size:13px"><input type="checkbox" id="catProp" checked>Cambiarla también en ' +
+        (l.nom ? '<div class="hint">' + (nr ? 'Cambia también en ' + esc(Catalogo.usosTxt(l, nr, viejo)) : 'Ninguna ruta lo tiene todavía') + (Catalogo.nomOtra(l, viejo) ? ', y en la lista de ' + esc(Catalogo.nomOtra(l, viejo).titulo) : '') + '.</div>'
+          : n && !l.gasto ? '<label class="flex aic g8 mt8" style="cursor:pointer;font-size:13px"><input type="checkbox" id="catProp" checked>Cambiarla también en ' +
           esc(Catalogo.quienes(l, n, false, viejo)) + '</label>' : ''),
       pie: '<button class="btn" data-act="cerrarModal">Cancelar</button><button class="btn btn-primary" data-act="catGuardarNombre" data-l="' + l.id + '" data-i="' + i +
         '" data-v="' + attr(viejo) + '" disabled>' + Icon('save', '', 14) + 'Guardar</button>'
@@ -26492,7 +26745,7 @@ Object.assign(Acciones, {
   /* Quitar: los registros que la tienen la conservan. Siempre queda una. */
   catQuitar(el) {
     const l = Catalogo.def(el.dataset.l), i = +el.dataset.i, items = Catalogo.lista(l.id), v = items[i];
-    if (v == null || (items.length < 2 && !l.ubic)) return;
+    if (v == null || (items.length < 2 && !l.ubic && !l.nom)) return;
     const n = Catalogo.usos(l, v);
     Modal.abrir({
       titulo: 'Quitar ' + v, sub: esc(l.titulo), sinFoco: true,
@@ -26507,7 +26760,7 @@ Object.assign(Acciones, {
     let i = +el.dataset.i;
     if (items[i] !== el.dataset.v) i = items.indexOf(el.dataset.v);
     Modal.cerrarTodo();
-    if (i < 0 || (items.length < 2 && !l.ubic)) return;
+    if (i < 0 || (items.length < 2 && !l.ubic && !l.nom)) return;
     const v = items.splice(i, 1)[0];
     Catalogo.guardar(l, items);
     Router.pintar(true);
@@ -34757,18 +35010,23 @@ const Rutas = {
     const botones = this.tipos().filter(t => usados.includes(t)).concat(usados.filter(t => !this.tipos().includes(t)));
     const f = botones.includes(UIState.rutas.tipo) ? UIState.rutas.tipo : 'todas';
     const orden = t => { const i = this.tipos().indexOf(t); return i < 0 ? 99 : i; };
-    const lista = Datos.rutas.filter(r => f === 'todas' || r.tipo === f)
+    /* Las que tienen algún nombre que no está en Catálogo: marcadas y, si se quiere, solo esas, para pasarlas una por una */
+    const faltan = Datos.rutas.filter(r => r.activa !== false && Catalogo.nomFaltan(r).length), solo = UIState.rutas.fuera && faltan.length > 0;
+    const nom = (k, v) => (Catalogo.nomFuera(k, v) ? '<span class="nom-f" title="No está en Catálogo: en «Editar» se escoge el que corresponde">' + esc(v) + '</span>' : esc(v));
+    const lista = (solo ? faltan : Datos.rutas).filter(r => f === 'todas' || r.tipo === f)
       .sort((a, b) => (a.activa === false) - (b.activa === false) || orden(a.tipo) - orden(b.tipo) || (a.id < b.id ? -1 : 1));
     return '<div class="toolbar"><div class="seg">' + '<button type="button" class="' + (f === 'todas' ? 'on' : '') + '" data-act="rtFiltro" data-v="todas">Todas <span class="seg-n">' + Datos.rutas.length + '</span></button>' +
         botones.map(t => '<button type="button" class="' + (f === t ? 'on' : '') + '" data-act="rtFiltro" data-v="' + attr(t) + '">' + this.punto(t) + esc(t) + ' <span class="seg-n">' +
           Datos.rutas.filter(r => r.tipo === t).length + '</span></button>').join('') + '</div>' +
         '<span class="tb-sp"></span><button type="button" class="btn btn-primary" data-act="rtRuta">' + Icon('plus', '', 14) + 'Nueva ruta</button></div>' +
-      (Datos.rutas.length ? '<div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Ruta</th><th>Tipo de operación</th><th>Cliente o frente</th><th>Tipo interno</th>' +
+      (faltan.length ? '<div class="alert a-info mb12">' + Icon('info') + '<div class="flex aic g12" style="flex-wrap:wrap"><span><b>' + (faltan.length === 1 ? 'Falta 1 ruta' : 'Faltan ' + faltan.length + ' rutas') + ' por pasar a los nombres de Catálogo.</b> En «Editar» se escoge el que corresponde.</span>' +
+        '<button type="button" class="btn btn-sm" data-act="rtFuera">' + (solo ? 'Ver todas' : 'Ver solo esas') + '</button></div></div>' : '') +
+      (Datos.rutas.length ? '<div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Ruta</th><th>Tipo de operación</th><th>Cliente</th><th>Tipo interno</th>' +
         '<th class="num">Ton. estándar</th><th title="Los tiquetes de báscula que da la ruta (se marcan en «Editar»)">Tiquetes</th><th class="num">Valor</th><th class="num">Viajes esta semana</th><th>Estado</th><th></th></tr></thead><tbody>' +
         lista.map(r => {
           const n = sem.filter(v => v.ruta === r.id).length;
-          return '<tr' + (r.activa === false ? ' class="rt-inact"' : '') + '><td><b>' + esc(r.origen + ' → ' + r.destino) + '</b>' + (r.obs ? '<div class="dias">' + esc(r.obs) + '</div>' : '') + '</td>' +
-            '<td class="nowrap">' + this.punto(r.tipo) + esc(r.tipo || '—') + '</td><td>' + esc(r.cliente || '—') + '</td><td>' + esc(r.interno || '—') + '</td>' +
+          return '<tr' + (r.activa === false ? ' class="rt-inact"' : '') + '><td><b>' + nom('org', r.origen) + ' → ' + nom('des', r.destino) + '</b>' + (r.obs ? '<div class="dias">' + esc(r.obs) + '</div>' : '') + '</td>' +
+            '<td class="nowrap">' + this.punto(r.tipo) + esc(r.tipo || '—') + '</td><td>' + (r.cliente ? nom('cli', r.cliente) : '—') + '</td><td>' + esc(r.interno || '—') + '</td>' +
             '<td class="num">' + this.tonTxt(r.ton) + '</td><td class="nowrap">' + (this.tqTxt(r) ? esc(this.tqTxt(r)) : '<span class="txt-3">—</span>') + '</td>' +
             '<td class="num nowrap">' + this.tarifaCelda(r) + '</td><td class="num">' + (n || '—') + '</td><td>' + (r.activa === false ? UI.pill('nr', 'Inactiva') : UI.pill('ok', 'Activa')) + '</td>' +
             '<td class="tr"><button type="button" class="btn btn-sm" data-act="rtRuta" data-r="' + attr(r.id) + '">' + Icon('edit', '', 12) + 'Editar</button></td></tr>';
@@ -36011,11 +36269,11 @@ const Rutas = {
       cuerpo: '<div id="rrAl"></div>' +
         '<div class="row"><div class="field"><label for="rrTipo">Tipo de operación</label><select class="inp" id="rrTipo">' + opc(this.tipos(), r.tipo) + '</select></div>' +
           '<div class="field"><label for="rrInt">Tipo interno</label><select class="inp" id="rrInt">' + opc(this.internos(), r.interno) + '</select></div></div>' +
-        '<div class="row"><div class="field"><label for="rrO">Origen</label><input class="inp" id="rrO" autocomplete="off" value="' + attr(r.origen) + '" placeholder="Ej.: Fca. El Oyeto"></div>' +
-          '<div class="field"><label for="rrD">Destino</label><input class="inp" id="rrD" autocomplete="off" value="' + attr(r.destino) + '" placeholder="Ej.: Ext. El Gran Sinú"></div></div>' +
+        '<div class="row"><div class="field"><label for="rrO">Origen</label>' + Catalogo.nomSel('rrO', 'org', r.origen) + '</div>' +
+          '<div class="field"><label for="rrD">Destino</label>' + Catalogo.nomSel('rrD', 'des', r.destino) + '</div></div>' +
         /* La ficha, como queda en la semana (ver muestra) */
         '<div class="rr-prev" id="rrPrev"></div>' +
-        '<div class="row"><div class="field"><label for="rrC">Cliente o frente</label><input class="inp" id="rrC" autocomplete="off" value="' + attr(r.cliente) + '"></div>' +
+        '<div class="row"><div class="field"><label for="rrC">Cliente</label>' + Catalogo.nomSel('rrC', 'cli', r.cliente) + '</div>' +
           '<div class="field" style="max-width:160px"><label for="rrT">Ton. estándar</label><input class="inp" id="rrT" inputmode="decimal" autocomplete="off" value="' + attr(this.tonEsc(r.ton)) + '"></div></div>' +
         '<div class="field mb0"><label for="rrObs">Observación <span class="txt-3">(opcional)</span></label><input class="inp" id="rrObs" autocomplete="off" value="' + attr(r.obs || '') + '"></div>' +
         /* Los tiquetes de báscula (Juan, 23/12/2026): cuáles da esta ruta (ver tqRuta y tqCasillas) */
@@ -36033,7 +36291,7 @@ const Rutas = {
             '<input class="inp" type="date" id="rrDf" value="' + hoyISO + '" aria-label="Desde qué día"></div><div class="hint mt4" id="rrDh"></div></div>' +
           '<div class="hint" id="rrVh"></div></div>' +
         '<div class="hint mt12" id="rrNom"></div>' +
-        '<div class="hint mt8">Los tipos de operación y los tipos internos se cambian en Catálogo.</div>',
+        '<div class="hint mt8">Los nombres, los tipos de operación y los tipos internos se cambian en Catálogo.</div>',
       pie: (r0 ? '<button type="button" class="btn btn-ghost mf-left" data-act="rtActivar" data-r="' + attr(r0.id) + '">' + Icon(r0.activa === false ? 'eye' : 'eyeOff', '', 14) +
           (r0.activa === false ? 'Activar' : 'Desactivar') + '</button>' : '') +
         '<button type="button" class="btn" data-act="cerrarModal">Cancelar</button><button type="button" class="btn btn-primary" data-act="rtGuardarRuta">' + Icon('save', '', 14) + 'Guardar</button>'
@@ -36042,6 +36300,8 @@ const Rutas = {
     /* Los tiquetes: lo que la ruta tiene marcado o, si nunca se marcó, lo de su tipo (ver tqCasillas) */
     m._tq = r0 && Object.keys(this.tqPropio(r0)).length ? (x => ({ s: x.s, l: x.l }))(this.tqRuta(r0)) : null;
     this.tqCasillas(m);
+    /* El cliente, el origen y el destino se escogen de Catálogo */
+    Catalogo.nomMontar(m);
     const g = $('[data-act="rtGuardarRuta"]', m), antes = JSON.stringify(this.leerRuta(m)), t = $('#rrT', m);
     const revisar = () => {
       if (!document.body.contains(m)) return;
@@ -36060,6 +36320,7 @@ const Rutas = {
         : 'Los viajes desde el ' + this.dia(f) + ' toman el nuevo; los de antes se quedan con ' + (previo && previo.valor != null ? this.tarifaTxt(previo) : 'el de antes') + '.';
       $('#rrVh', m).textContent = !t0 && d.valor != null ? 'Sirve para todos los viajes de esta ruta, también los que ya están programados.' : this.historialTxt(r0);
       g.disabled = !d.origen || !d.destino || JSON.stringify(d) === antes;
+      Catalogo.nomAvisos(m);
     };
     m._t0 = t0;
     $('#rrV', m).addEventListener('input', e => Money.escribir(e.target));
@@ -36077,7 +36338,7 @@ const Rutas = {
     const m = el.closest('.modal-bd');
     if (!m || el.disabled) return;
     const d = this.leerRuta(m);
-    if (!d.origen || !d.destino) { Toast.show('Escriba el origen y el destino.', 'warn'); return; }
+    if (!d.origen || !d.destino) { Toast.show('Escoja el origen y el destino.', 'warn'); return; }
     let r = m._id ? this.ruta(m._id) : null;
     if (m._id && !r) { Modal.cerrar(m); Toast.show('Esa ruta ya no está.', 'warn'); return; }
     if (!r) { r = { id: this.nuevoId('r'), activa: true }; Datos.rutas.push(r); }
@@ -44523,6 +44784,7 @@ Object.assign(Acciones, {
   rtVista(el) { UIState.rutas.vista = el.dataset.v; Router.pintar(true); },
   rtSemana(el) { const n = +el.dataset.v; UIState.rutas.semana = n ? Rutas.mas(Rutas.semana(), 7 * n) : null; Router.pintar(true); },
   rtFiltro(el) { UIState.rutas.tipo = el.dataset.v; Router.pintar(true); },
+  rtFuera() { UIState.rutas.fuera = !UIState.rutas.fuera; Router.pintar(true); },
   rtViaje(el) { Rutas.abrir(el.dataset.v); },
   rtPapeles(el) { Rutas.papeles(el.dataset.v); },
   rtPapelesSi(el) { Rutas.papelesSi(el); },
@@ -45626,7 +45888,8 @@ const Tarifas = {
       ['Vigencia', 'clock', [['Desde', 'Desde cuándo rigen los precios de hoy'], ['', '', 'rn-bo']]]]);
   },
   fila(r, esperan) {
-    const h = this.en(r, hoyISO), c = h.cobro, puede = this.puede(), n = (x, p) => '<span class="tar-n' + (p ? ' p' : '') + '">' + (p === '+' ? '+ ' : '') + esc(this.txt(x.valor)) + '</span>', paga = this.paga(r);
+    const h = this.en(r, hoyISO), c = h.cobro, puede = this.puede(), n = (x, p) => '<span class="tar-n' + (p ? ' p' : '') + '">' + (p === '+' ? '+ ' : '') + esc(this.txt(x.valor)) + '</span>', paga = this.paga(r),
+      quien = z => (Catalogo.nomFuera('cli', z) ? '<span class="nom-f" title="' + attr(z + ': no está en Catálogo') + '">' + esc(z) + '</span>' : esc(z || ''));
     /* La diferencia es lo que queda entre el cobro y la base; con el cobro por viaje no se puede restar */
     const dif = b => {
       if (!c || c.viaje) return '';
@@ -45635,11 +45898,11 @@ const Tarifas = {
     };
     const esp = Rndc.ttGrupos(r).filter(z => z.vig && z.vig.valor != null).length;
     const cob = !c ? '<span class="tar-n tar-sin">Sin tarifa</span>' + (esperan ? '<small>' + Rutas.pl(esperan, 'viaje', 'viajes') + ' esperando</small>' : '')
-      : (c.valor ? n(c) : '<span class="tar-n p">No se cobra</span>') + (paga || c.viaje ? '<small title="' + attr(paga) + '">' + esc([c.viaje && c.valor ? 'por viaje' : '', paga].filter(Boolean).join(' · ')) + '</small>' : '');
+      : (c.valor ? n(c) : '<span class="tar-n p">No se cobra</span>') + (paga || c.viaje ? '<small title="' + attr(paga) + '">' + [c.viaje && c.valor ? 'por viaje' : '', quien(paga)].filter(Boolean).join(' · ') + '</small>' : '');
     return '<tr class="row-click" data-act="taAbrir" data-v="' + attr(r.id) + '">' +
       '<td class="rn-ru"><div class="rn-ruta">' + Rutas.punto(r.tipo) + '<span>' + esc(Rutas.nombre(r)) + '</span></div>' + (r.activa === false ? '<div class="rn-sub">Inactiva</div>' : '') + '</td>' +
       Rndc.celdaLista('Cliente', cob, 'rn-gr rn-g1') +
-      Rndc.celdaLista('Adicional', h.adic ? n(h.adic, '+') + '<small title="' + attr(h.adic.quien) + '">' + esc(h.adic.quien || 'Falta quién lo paga') + '</small>' : '') +
+      Rndc.celdaLista('Adicional', h.adic ? n(h.adic, '+') + '<small title="' + attr(h.adic.quien) + '">' + (quien(h.adic.quien) || 'Falta quién lo paga') + '</small>' : '') +
       Rndc.celdaLista('Propio', h.propio ? n(h.propio, 'p') + dif(h.propio) : '', 'rn-gr rn-g1') +
       Rndc.celdaLista('Tercero', h.ter ? n(h.ter, 'p') + dif(h.ter) + (esp ? '<small>y ' + (esp === 1 ? '1 especial' : esp + ' especiales') + '</small>' : '') : esp ? '<small>' + (esp === 1 ? '1 especial' : esp + ' especiales') + '</small>' : '') +
       Rndc.celdaLista('Desde', this.vigencia(r), 'rn-gr rn-g1 tar-de tar-c2') +
@@ -45672,13 +45935,12 @@ const Tarifas = {
     const r0 = Rutas.ruta(id);
     if (!r0) { Toast.show('Esa ruta ya no está en Rutas.', 'warn'); return; }
     const puede = this.puede(), dis = puede ? '' : ' disabled', ini = this.empieza(r0), e0 = this.en(r0, ini.todos ? hoyISO : ini.desde), porViaje = Boolean(e0.cobro && e0.cobro.viaje);
-    const quienes = [...new Set([].concat(...Datos.rutas.map(r => [r.cliente, r.paga].concat(this.lista(r, 'adic').map(x => x.quien)))).map(x => String(x || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
     const precio = (k, et, u, title) => '<div class="field"><label for="ta_' + k + '"' + (title ? ' title="' + attr(title) + '"' : '') + '>' + et + '</label><span class="tar-i"><i>$</i><input class="inp" id="ta_' + k + '" data-k="' + k +
       '" inputmode="decimal" autocomplete="off"' + dis + '><em>' + u + '</em></span></div>';
-    const nombre = (k, et) => '<div class="field"><label for="ta_' + k + '">' + et + '</label><input class="inp" id="ta_' + k + '" data-k="' + k + '" list="taQuienes" autocomplete="off" maxlength="80"' + dis + '></div>';
+    /* Quién paga, de Clientes (ver Catalogo.nomSel) */
+    const nombre = (k, et) => '<div class="field"><label for="ta_' + k + '">' + et + '</label>' + Catalogo.nomSel('ta_' + k, 'cli', '', { extra: ' data-k="' + k + '"' + dis, guia: k === 'paga' ? 'El cliente de la ruta' : 'Escoja quién' }) + '</div>';
     const m = Modal.abrir({ titulo: 'Tarifa · ' + Rutas.nombre(r0), sub: esc([r0.tipo, r0.cliente].filter(Boolean).join(' · ')), ancho: 'm-hoja gv-modal', sinFoco: true,
-      cuerpo: '<datalist id="taQuienes">' + quienes.map(x => '<option value="' + attr(x) + '">').join('') + '</datalist>' +
-        '<div class="tar-g"><h4>Lo que se cobra <small>0 si no se cobra</small>' + (porViaje ? '<div class="seg" id="taPor"><button type="button" data-v="kilo"' + dis + '>Por kilo</button><button type="button" data-v="viaje" class="on"' + dis + '>Por viaje</button></div>' : '') + '</h4>' +
+      cuerpo: '<div class="tar-g"><h4>Lo que se cobra <small>0 si no se cobra</small>' + (porViaje ? '<div class="seg" id="taPor"><button type="button" data-v="kilo"' + dis + '>Por kilo</button><button type="button" data-v="viaje" class="on"' + dis + '>Por viaje</button></div>' : '') + '</h4>' +
           '<div class="tar-f">' + precio('cobro', 'Al cliente', porViaje ? 'por viaje' : 'por kilo', 'El mismo «Valor» de la ruta, en Rutas') + nombre('paga', 'Quién lo paga') +
             precio('adic', 'Adicional', 'por kilo', 'Se factura aparte') + nombre('quien', 'Quién paga el adicional') + '</div></div>' +
         '<div class="tar-g"><h4>La base <small>lo que cuenta para el conductor o se le paga al tercero</small></h4>' +
@@ -45695,8 +45957,8 @@ const Tarifas = {
     const llenar = () => {
       const b = base();
       this.K.forEach(k => { if (!tocado.has(k)) el(k).value = b[k] ? (k === 'cobro' && b[k].viaje ? Money.campo(b[k].valor) : this.campo(b[k].valor)) : ''; });
-      if (!tocado.has('quien')) el('quien').value = b.adic ? b.adic.quien : '';
-      if (!tocado.has('paga')) el('paga').value = this.paga(R());
+      if (!tocado.has('quien')) Catalogo.nomPoner(el('quien'), b.adic ? b.adic.quien : '');
+      if (!tocado.has('paga')) Catalogo.nomPoner(el('paga'), this.paga(R()));
     };
     const texto = k => el(k).value.trim().replace(/\s+/g, ' ');
     /* Lo que hay escrito. El cobro admite 0 («No se cobra»); en los demás, 0 o vacío es que no hay */
@@ -45719,7 +45981,9 @@ const Tarifas = {
        el día, para no dañar los viajes de antes */
     let solo = puede;
     const sugerir = x => {
-      const cs = cambios(x), t = $('#taTodos', m), si = cs.length ? cs.every(k => !this.lista(R(), k).length) : ini.todos;
+      /* Si solo se pasó a Catálogo el nombre de quien paga el adicional, no es un precio nuevo: para todos */
+      const b = base().adic, pasa = k => k === 'adic' && b && b.valor === x.adic.valor && this.lista(R(), k).length === 1 && Catalogo.nomFuera('cli', b.quien) && !Catalogo.nomFuera('cli', x.adic.quien);
+      const cs = cambios(x), t = $('#taTodos', m), si = cs.length ? cs.every(k => !this.lista(R(), k).length || pasa(k)) : ini.todos;
       if (!solo || t.checked === si) return;
       t.checked = si;
       $('#taD', m).disabled = si;
@@ -45727,6 +45991,7 @@ const Tarifas = {
     };
     const revisar = () => {
       sugerir(leer());
+      Catalogo.nomAvisos(m);
       const r = R(), x = leer(), cs = cambios(x), c = cuando(), mal = !c.todos && !this.diaBien(c.desde);
       const g = $('[data-act="taGuardar"]', m);
       if (g) g.disabled = mal || !(cs.length || cambiaPaga(x));
@@ -45746,6 +46011,7 @@ const Tarifas = {
       $('#taDr', m).innerHTML = dr && Rndc.ttCambian(r, dr).ds.length ? Rndc.ttCambianHtml(r, dr) : '';
     };
     m._ta = { id, puede: () => { const x = leer(), c = cuando(); return (c.todos || this.diaBien(c.desde)) && { x, c, cs: cambios(x), paga: cambiaPaga(x) }; } };
+    Catalogo.nomMontar(m);
     llenar();
     $('#taHi', m).innerHTML = this.historiaHtml(r0);
     m.addEventListener('input', ev => {
@@ -45760,6 +46026,7 @@ const Tarifas = {
       revisar();
     });
     m.addEventListener('change', ev => {
+      if (ev.target.dataset.nom) { tocado.add(ev.target.dataset.k); revisar(); return; }
       if (ev.target.id !== 'taTodos' && ev.target.id !== 'taD') return;
       solo = false;
       $('#taD', m).disabled = $('#taTodos', m).checked;
