@@ -3071,10 +3071,27 @@ table.tbl tbody tr.rn-dia:hover{background:none}
 .vj-cal{position:absolute;left:0;bottom:0;width:100%;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
 .vj-tool .vj-hoy-no{visibility:hidden}
 .vj-tool .seg-n{display:inline-block;min-width:2ch;text-align:center}
-/* Los viajes del Excel de transporte: solo para consultar (ver ViajesExcel) */
+/* Los viajes del Excel de transporte (ver ViajesExcel) */
 .vj-x-pie{margin-top:14px;font-size:11.5px;color:var(--text-3)}
 .hx-d.vj-x-ancho{grid-column:1/-1}
 .vj-x-raro{color:var(--warn-700);font-weight:600}
+/* Corregir un viaje de antes de Flota (ver ViajesExcel.corregir): lo que cambió, en azul y con lo que decía antes */
+.vjx-s{margin-bottom:6px}
+.vjx-s h4{display:flex;align-items:center;flex-wrap:wrap;gap:2px 7px;font-size:12.5px;font-weight:700;margin:0 0 9px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.vjx-s h4 svg{color:var(--accent)}
+.vjx-s h4 small{font-weight:400;color:var(--text-3);font-size:11.5px}
+.vjx-g{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:0 12px}
+.vjx-a,.vjx-3{grid-column:span 3}
+.vjx-4,.vjx-ter .vjx-a{grid-column:span 4}
+.vjx-b,.vjx-ter .vjx-con{grid-column:span 6}
+.vjx-m:not(.vjx-ter) .vjx-de-t,.vjx-m.vjx-ter .vjx-de-p{display:none}
+.inp.vjx-c{border-color:var(--accent);background-color:color-mix(in srgb,var(--accent) 6%,var(--surface));font-weight:600}
+.vjx-s .hint{overflow-wrap:anywhere}
+.vjx-s .hint.vjx-raro{color:var(--warn-700)}
+.vjx-h{margin-top:16px;border-top:1px solid var(--border);padding-top:12px;font-size:12.5px;overflow-wrap:anywhere}
+.vjx-h div{color:var(--text-2);margin-top:8px;line-height:1.5}
+.vjx-h s,.vjx-h small{color:var(--text-3)}
+@media (max-width:600px){.vjx-g>.field{grid-column:span 6!important}}
 /* En el celular: la semana llena lo que queda entre las flechas, que no se mueven, y si no cabe en una línea va en dos, siempre del
    mismo alto. Antes no se recortaba y la barra se salía de la pantalla */
 @media (max-width:760px){
@@ -3117,6 +3134,7 @@ table.tbl.rn-lista .rn-ce{text-align:center}
 .rn-da{white-space:nowrap;line-height:19px;font-variant-numeric:tabular-nums}
 .rn-da small{display:block;font-size:11.5px;line-height:15px;color:var(--text-3)}
 .rn-da.rn-ra{white-space:normal;overflow-wrap:anywhere;min-width:78px;max-width:120px}
+.rn-lar{display:inline-block;max-width:76px;white-space:normal;font-size:10.5px;line-height:14px;vertical-align:middle}
 /* Lo que no aplica a ese tipo de viaje (ver Rndc.noAplica): gris muy claro, con rayitas suaves y su letrero. Si la casilla es angosta, solo las
    rayitas (el letrero, al pasar el mouse) */
 table.tbl.rn-lista .rn-na{text-align:center;background:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--text-3) 15%,transparent) 6px 7px),color-mix(in srgb,var(--text-3) 5%,var(--surface))}
@@ -4499,6 +4517,69 @@ html[data-theme="dark"] .pd-pc .inp.lq-fal{background:transparent}
   .pd-dos .fac-u th{white-space:normal;vertical-align:bottom;line-height:1.25}
   .pd-dos .fac-u th,.pd-dos .fac-u td{padding-left:8px;padding-right:8px}
   .pd-dos>div>.pd-h:first-child{margin-top:12px}
+}
+/* Los informes del gerente (28/12/2026; ver Informes): la gráfica de los meses, las barras por tipo y las tablas */
+.if-esq{flex:1}
+.if-k .vjk{height:auto;min-height:54px;padding-bottom:8px}
+.if-k .vjk-m{white-space:normal}
+.if-esp{padding:34px 18px;margin:0;text-align:center;color:var(--text-3);font-size:13px}
+.if-g{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;margin:14px 0}
+.if-c{padding:12px 18px 14px}
+.if-ley{display:flex;gap:16px;font-size:12px;color:var(--text-2);margin-bottom:2px}
+.if-ley i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.if-ley .p,.if-cols .p{background:var(--brand-500)}
+.if-ley .t,.if-cols .t{background:var(--brand-300)}
+.if-cols{display:flex;align-items:stretch;gap:4px;height:190px;border-bottom:1px solid var(--border-strong)}
+.if-col{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;padding:0;border:0;background:none;border-radius:6px 6px 0 0;cursor:pointer;font:inherit;transition:background .18s ease}
+.if-col:disabled{cursor:default}
+.if-col:not(:disabled):hover,.if-col:focus-visible{background:var(--surface-2)}
+.if-col i{display:block;width:72%;max-width:34px;flex:none}
+.if-col .t,.if-col .p.s{border-radius:4px 4px 0 0}
+.if-col .v{font-size:11px;font-weight:650;color:var(--text-2);white-space:nowrap}
+.if-x{display:flex;gap:4px;padding-top:6px}
+.if-x span{flex:1;min-width:0;text-align:center;font-size:11.5px;color:var(--text-3)}
+.if-x .on{color:var(--text);font-weight:700}
+.if-b{display:grid;grid-template-columns:104px minmax(0,1fr) 92px;gap:12px;align-items:center;padding:9px 0;font-size:13px}
+.if-b .r{height:13px;background:var(--surface-2);border-radius:4px}
+.if-b .r i{display:block;height:100%;background:var(--brand-500);border-radius:0 4px 4px 0}
+.if-b b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.if-b small,.if-t small{display:block;color:var(--text-3);font-size:11px;font-weight:400}
+.if-tc{margin-top:14px;overflow:hidden}
+.if-w{overflow-x:auto}
+.if-t{width:100%;border-collapse:collapse;font-size:13px}
+.if-t th{font-size:11.5px;font-weight:600;color:var(--text-3);text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);background:var(--surface-2);white-space:nowrap}
+.if-t td{padding:10px 12px;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
+.if-t .d{text-align:right;white-space:nowrap}
+.if-t .g{color:var(--text-2)}
+.if-t tfoot td{font-weight:700;border-bottom:0;background:var(--surface-2)}
+.if-t .if-que{font-weight:700;color:var(--ok-700)}
+.if-t .if-mal{color:var(--dang-500)}
+.if-t .if-ir{cursor:pointer}
+.if-t .if-ir:hover td{background:var(--surface-2)}
+.if-pc{display:inline-block;min-width:38px;text-align:right;font-weight:500;color:var(--text-3);font-size:12px;margin-left:6px}
+.if-n{display:flex;gap:7px;align-items:flex-start;font-size:12.5px;color:var(--text-3);margin:10px 2px 0;line-height:1.45}
+.if-n .ico,.if-n svg{flex:none;margin-top:2px}
+@media (max-width:1280px){.if-cam{font-size:12.5px}.if-cam th,.if-cam td{padding:10px 7px}.if-cam th:first-child,.if-cam td:first-child{padding-left:12px}.if-cam .if-pc{min-width:31px;margin-left:3px;font-size:11.5px}}
+/* Con las barras angostas, solo la más alta lleva su número: el del mes ya está arriba en «Ventas» */
+@media (max-width:600px),(min-width:1001px) and (max-width:1280px){.if-col:not(.mx) .v{visibility:hidden}}
+@media (max-width:1000px){.if-g{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){
+  .if-k .vjk-v{font-size:15px}
+  .if-k .vjk-1{gap:5px}
+  .if-k .vjk-l svg{display:none}
+  .if-esq{display:none}
+  .if-c{padding:10px 12px 12px}
+  .if-cols{height:160px}
+  .if-cols,.if-x{gap:2px}
+  .if-col .v{font-size:10px}
+  .if-x span{font-size:10px}
+  .if-b{grid-template-columns:88px minmax(0,1fr) 78px;gap:9px}
+  .if-t th,.if-t td{padding:9px 10px}
+  /* El camión y lo que quedó, siempre a la vista; los gastos se corren con el dedo por el medio */
+  .if-cam th:first-child,.if-cam td:first-child,.if-cam th:last-child,.if-cam td:last-child{position:sticky;left:0;z-index:1;background:var(--surface);white-space:nowrap}
+  .if-cam th:last-child,.if-cam td:last-child{left:auto;right:0;box-shadow:-1px 0 0 var(--border)}
+  .if-cam thead th:first-child,.if-cam thead th:last-child,.if-cam tfoot td:first-child,.if-cam tfoot td:last-child{background:var(--surface-2)}
+  .if-cam .if-pc{display:none}
 }
 .ant-cta{border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:14px}
 .ant-cta div{display:flex;justify-content:space-between;gap:12px;padding:8px 14px;border-bottom:1px solid var(--border);font-size:13px;font-variant-numeric:tabular-nums}
@@ -8748,10 +8829,11 @@ const NAV = [
   { sec: 'Viajes y logística' },
   { id: 'logistica/viajes', icono: 'caja', txt: 'Viajes' },
   { id: 'logistica/anticipos', icono: 'pesos', txt: 'Anticipos', badge: 'antic', si: () => GastosViaje.puede() },
-  { id: 'logistica/tarifas', icono: 'etiqueta', txt: 'Tarifas' },
   { id: 'logistica/facturar', icono: 'file', txt: 'Relación para facturar' },
   { id: 'logistica/terceros', icono: 'briefcase', txt: 'Liquidación de terceros' },
   { id: 'logistica/producido', icono: 'personas', txt: 'Producido' },
+  { id: 'logistica/informes', icono: 'dashboard', txt: 'Informes', si: () => Informes.puede() },
+  { id: 'logistica/tarifas', icono: 'etiqueta', txt: 'Tarifas' },
   { sec: 'Registros' },
   { id: 'conductores', icono: 'personas', txt: 'Conductores', badge: 'conductores' },
   { id: 'proveedores', icono: 'briefcase', txt: 'Proveedores' },
@@ -34453,6 +34535,9 @@ const Rutas = {
     if (t.llega != null && (t.p || (t.llega === true) !== (l0 ? l0 === 'si' : this.racimos(r.tipo)))) o.l = t.llega === true;
     return o;
   },
+  /* En las listas de Remesas y Viajes: un tiquete o un radicado largo (varios, unidos con guion) va más pequeño, para no ensancharlas
+     (Juan, 28/12/2026) */
+  numLista(x) { const s = String(x || ''); return s.length > 14 ? '<span class="rn-lar">' + esc(s) + '</span>' : esc(s); },
   /* Los de un viaje: los de su ruta y también el que ya tenga anotado aunque la ruta no lo dé */
   tqViaje(v) { const t = this.tqRuta(this.ruta(v.ruta)); return { s: t.s || Boolean(v.tqSale), l: t.l || Boolean(v.tqLlega) }; },
   /* El radicado de la factura con la que sale la carga (Juan, 25/12/2026: «el número de la factura cuando el aceite sale o la almendra
@@ -35280,7 +35365,7 @@ const Rutas = {
   porDia(l) {
     const vs = this.vistos(l), que = this.queTxt();
     if (!vs.length) return '<div class="card">' + UI.empty('calendar', que ? 'No hay viajes de ' + que + ' esta semana' : 'No hay viajes programados esta semana',
-      'Programe uno con «Programar viaje» o con el «+» de cada casilla en «Por camión», o copie la semana anterior.') + '</div>';
+      'Programe uno con «Programar viaje» o con el «+» de cada casilla en «Por camión».') + '</div>';
     return this.fechas(l).filter(f => vs.some(v => v.fecha === f)).map(f => {
       const ds = vs.filter(v => v.fecha === f).sort(this.enOrden), ton = ds.reduce((s, v) => s + (+v.ton || 0), 0);
       return '<div class="rt-dia"><div class="rt-dia-h"><b>' + esc(this.diaSem(f) + ' ' + this.dia(f)) + (f === hoyISO ? ' · hoy' : '') + '</b><span>' +
@@ -35328,7 +35413,7 @@ const Rutas = {
           Icon('back', '', 14) + '</button><b>' + esc('Semana ' + this.semanaTxt(l)) + '</b><button type="button" class="btn btn-sm btn-icon" data-act="rtSemana" data-v="1" title="Semana siguiente" aria-label="Semana siguiente">' +
           Icon('chevR', '', 14) + '</button>' + (enHoy ? '' : '<button type="button" class="btn btn-sm" data-act="rtSemana" data-v="0">Esta semana</button>') + '</div>' +
         '<div class="seg">' + [['camion', 'Por camión'], ['dia', 'Por día']].map(o => '<button type="button" class="' + (vista === o[0] ? 'on' : '') + '" data-act="rtVista" data-v="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>' +
-        '<span class="tb-sp"></span>' + (liq ? '' : '<button type="button" class="btn" data-act="rtCopiar">' + Icon('copiar', '', 14) + 'Copiar la semana anterior</button>') +
+        '<span class="tb-sp"></span>' +
         '<button type="button" class="btn" data-act="rtPdf" title="Descarga en PDF la misma imagen de «Copiar imagen», sin los «No se hizo»">' + Icon('pdf', '', 14) + 'PDF para los conductores</button>' +
         '<button type="button" class="btn" data-act="rtImagen" title="Copia ' + (vista === 'dia' ? 'la lista por día' : 'el tablero') +
           ' como imagen, con lo que se ve (sin los «No se hizo»), para pegarla en el grupo">' + Icon('image', '', 14) + 'Copiar imagen</button>' +
@@ -35814,49 +35899,6 @@ const Rutas = {
     Modal.cerrarTodo();
     Router.pintar(true);
     Toast.show('Viaje quitado. <span class="link" data-act="rtDeshacer">Deshacer</span>');
-  },
-
-  /* ---- Copiar la semana anterior: los mismos días, camiones y horas, como
-     «Programado». Lo que ya está en esta semana no se repite, y las rutas
-     inactivas no se copian ---- */
-  porCopiar() {
-    const l = this.semana(), ant = this.mas(l, -7), previos = this.deSemana(ant).filter(v => this.visible(v));
-    const clave = v => [v.unidad, v.fecha, v.ruta, v.hora || ''].join('|'), hay = new Set(this.deSemana(l).map(clave));
-    const activa = v => (this.ruta(v.ruta) || {}).activa !== false;
-    const copiar = previos.filter(p => activa(p) && !hay.has(clave(Object.assign({}, p, { fecha: this.mas(p.fecha, 7) }))));
-    return { l, ant, previos, copiar, ya: previos.filter(activa).length - copiar.length, inactivas: previos.filter(p => !activa(p)).length };
-  },
-  copiarSemana() {
-    if (this.liquidada(this.semana())) { Toast.show('Esta semana ya está liquidada: para copiarle viajes, reábrala primero.', 'warn'); return; }
-    const c = this.porCopiar();
-    const que = this.queTxt(), de = que ? ' de ' + esc(que) : '';
-    if (!c.previos.length) { Toast.show('La semana ' + esc(this.semanaTxt(c.ant)) + ' no tiene viajes' + de + ' para copiar.', 'warn'); return; }
-    const n = c.copiar.length, plural = (k, uno, varios) => (k === 1 ? uno : varios);
-    Modal.abrir({
-      titulo: 'Copiar la semana anterior', sub: esc('De la semana ' + this.semanaTxt(c.ant) + ' a la ' + this.semanaTxt(c.l)), sinFoco: true,
-      cuerpo: '<p class="mb0">' + (n ? 'Se copian <b>' + n + plural(n, ' viaje', ' viajes') + de + '</b> en los mismos días, camiones y horas, como «Programado».' +
-            (que ? ' Solo los de los tipos escogidos arriba.' : '')
-          : c.ya ? 'Los viajes de la semana anterior ya están en esta semana.' : 'No queda nada por copiar.') +
-        (c.ya && n ? ' ' + c.ya + plural(c.ya, ' ya estaba en esta semana y no se repite.', ' ya estaban en esta semana y no se repiten.') : '') +
-        (c.inactivas ? ' ' + c.inactivas + plural(c.inactivas, ' tiene una ruta inactiva y no se copia.', ' tienen rutas inactivas y no se copian.') : '') + '</p>',
-      pie: '<button type="button" class="btn" data-act="cerrarModal">' + (n ? 'Cancelar' : 'Cerrar') + '</button>' +
-        (n ? '<button type="button" class="btn btn-primary" data-act="rtCopiarSi">' + Icon('copiar', '', 14) + 'Copiar ' + n + plural(n, ' viaje', ' viajes') + '</button>' : '')
-    });
-  },
-  copiarSi() {
-    if (this.liquidada(this.semana())) { Modal.cerrarTodo(); Toast.show('Esta semana ya está liquidada: para copiarle viajes, reábrala primero.', 'warn'); return; }
-    const c = this.porCopiar(), ids = [];
-    c.copiar.forEach(p => {
-      const v = { id: this.nuevoId('v'), ruta: p.ruta, unidad: p.unidad, conductor: null, fecha: this.mas(p.fecha, 7), hora: p.hora, ton: p.ton, estado: 'prog', nota: '', cambios: [] };
-      this.anotar(v, 'Se copió de la semana anterior (' + this.lugar(p) + ')');
-      Datos.viajes.push(v);
-      ids.push(v.id);
-    });
-    this.ultimo = { copia: ids };
-    Modal.cerrarTodo();
-    Router.pintar(true);
-    Toast.show(ids.length ? 'Listo: ' + ids.length + (ids.length === 1 ? ' viaje copiado' : ' viajes copiados') + ' a esta semana. <span class="link" data-act="rtDeshacer">Deshacer</span>'
-      : 'No quedó nada por copiar.', ids.length ? '' : 'warn');
   },
 
   /* ---- Liquidar la semana (Juan, 08/11/2026: «liquidación de cronograma»): cuando termina, se cierra con lo que se hizo. Los
@@ -40244,12 +40286,14 @@ const Rndc = {
           ' en Rutas y en Viajes; no ' + (n ? 'van' : 'va') + ' al RNDC') + fila(tqS, tqL, this.prDato(v), rad, rac) + '</div>';
     }
     const f = Rutas.fechas3(v);
-    const dia = x => esc(Rutas.diaSem(x.f) + ' ' + Rutas.dia(x.f)), est = k => (Rutas.ESTADOS[k] || [k])[0], pap = a.papeles ? f.pap : null;
+    /* La hora, en el mismo renglón de la fecha; los papeles, debajo en gris (Juan, 28/12/2026) */
+    const dia = x => esc(Rutas.diaSem(x.f) + ' ' + Rutas.dia(x.f) + (x.h ? ' · ' + this.horaTxt(x.h) : '')), papTxt = x => esc('Papeles: ' + Rutas.diaSem(x.f).toLowerCase() + ' ' +
+      (x.f.slice(0, 7) === (f.sal || x).f.slice(0, 7) ? +x.f.slice(8) : Rutas.dia(x.f)) + (x.h ? ' · ' + this.horaTxt(x.h) : '')), est = k => (Rutas.ESTADOS[k] || [k])[0], pap = a.papeles ? f.pap : null;
     const viaje = f.sal && f.lle ? Rutas.entre(v, 'ruta', f.lle.k) : null;
-    const sal = !a.salio ? (a.papeles ? this.dato('Papeles', pap ? dia(pap) : '<span class="txt-3">Todavía no</span>', pap ? esc(pap.h || '') : 'Con «' + esc(est('papeles')) + '» en Rutas') : '')
-      : f.sal ? this.dato('Salió', dia(f.sal), esc([f.sal.h, pap ? 'papeles ' + Rutas.fhCorta(pap) : ''].filter(Boolean).join(' · ')))
-      : this.dato('Salió', '<span class="txt-3">Todavía no</span>', pap ? esc('Papeles ' + Rutas.fhCorta(pap)) : 'Con «' + esc(est('ruta')) + '» en Rutas');
-    const lle = !a.llego ? '' : f.lle ? this.dato('Llegó', dia(f.lle), esc([f.lle.h, viaje != null ? Rutas.durTxt(viaje) + ' de viaje' : '', f.lle.k !== 'destino' ? 'de «' + est(f.lle.k) + '»' : ''].filter(Boolean).join(' · ')))
+    const sal = !a.salio ? (a.papeles ? this.dato('Papeles', pap ? dia(pap) : '<span class="txt-3">Todavía no</span>', pap ? '' : 'Con «' + esc(est('papeles')) + '» en Rutas') : '')
+      : f.sal ? this.dato('Salió', dia(f.sal), pap ? papTxt(pap) : '')
+      : this.dato('Salió', '<span class="txt-3">Todavía no</span>', pap ? papTxt(pap) : 'Con «' + esc(est('ruta')) + '» en Rutas');
+    const lle = !a.llego ? '' : f.lle ? this.dato('Llegó', dia(f.lle), esc([viaje != null ? Rutas.durTxt(viaje) + ' de viaje' : '', f.lle.k !== 'destino' ? 'de «' + est(f.lle.k) + '»' : ''].filter(Boolean).join(' · ')))
       : this.dato('Llegó', '<span class="txt-3">Todavía no</span>', 'Con «' + esc(est('destino')) + '» en Rutas');
     const pr = this.prDato(v, dos && alLlegar ? 'llegada' : ''), otro = dos ? this.otroDato(v, alLlegar) : '';
     return '<div class="rn-bas">' + h('la salida y la llegada. Queda en Rutas y en Viajes; no va al RNDC') + fila(rad) +
@@ -40436,8 +40480,8 @@ const Rndc = {
       ['Salió', a.salio ? this.fechaLista(f.sal) || this.pend(t.salio, 'Fecha de salida') : null],
       ['Peso al salir', !a.pesoSale ? null : (fr ? this.pesoCuadro(v.pesoSale) : this.pesoLista(v)) || this.pend(t.pesoSale, 'Peso al salir'), 'rn-ce' + (pesos ? ' rn-cp' : ''),
         pesos ? '' : fr ? 'Peso real de la báscula al cargar' : 'Con este peso se factura: el real de la báscula al cargar'],
-      ['Tiquete de salida', a.tqSale ? esc(v.tqSale || '') || this.pend(t.tqSale, 'Tiquete de salida') : null],
-      [rad, a.radicado ? esc(v.radSale || '') || this.pend(t.radicado, rad) : null, 'rn-ra']]);
+      ['Tiquete de salida', a.tqSale ? Rutas.numLista(v.tqSale) || this.pend(t.tqSale, 'Tiquete de salida') : null],
+      [rad, a.radicado ? Rutas.numLista(v.radSale) || this.pend(t.radicado, rad) : null, 'rn-ra']]);
   },
   /* La diferencia con la salida, debajo del peso: verde o, si llegó con menos de lo normal para su tipo, naranja. El aviso la explica */
   llegadaCeldas(v) {
@@ -40447,7 +40491,7 @@ const Rndc = {
       ['Llegó', a.llego ? this.fechaLista(f.lle) || this.pend(t.llego, 'Fecha de llegada') : null, 'rn-gr rn-g1', this.lleAviso(f)],
       ['Peso al llegar', a.pesoLlega ? p + (p || rac ? (p ? '' : '<span class="txt-3">—</span>') + this.difCuadro(d) + rac : '') : rac || null, 'rn-ce' + (pesos ? ' rn-cp' : ''),
         d ? Rutas.llegaTxt(d, true) : pesos ? '' : fr ? 'Con este peso se factura: el real de la báscula al llegar' : 'Peso real de la báscula al descargar'],
-      ['Tiquete de llegada', a.tqLlega ? esc(v.tqLlega || '') || this.pend(t.tqLlega, 'Tiquete de llegada') : null]]);
+      ['Tiquete de llegada', a.tqLlega ? Rutas.numLista(v.tqLlega) || this.pend(t.tqLlega, 'Tiquete de llegada') : null]]);
   },
   /* El Nº y los dos radicados, con ✓ los que ya están en el RNDC; si no, su estado. Sin remesa todavía, un solo «Sin hacer».
      sinMan: sin el manifiesto, como va en Viajes */
@@ -44386,7 +44430,7 @@ const Viajes = {
       return { titulo, sub, html: head + '<div class="alert a-warn">' + Icon('warn') + '<div><b>Todavía no se puede:</b> falta correr en Supabase el SQL 029, el de las rutas y los viajes.</div></div>' };
     }
     const s = UIState.viajes, l = this.semana(), todos = this.deSemana(l), rev = new Map(todos.map(v => [v.id, this.revisar(v)]));
-    /* Los viajes de antes de Flota, del Excel de transporte (ver ViajesExcel): solo para consultar, con su ventana */
+    /* Los viajes de antes de Flota, del Excel de transporte (ver ViajesExcel), con su ventana */
     ViajesExcel.pedir();
     /* Lo de cada viaje, para la columna «Anticipo» (ver GastosViaje) */
     const an = GastosViaje.enViajes();
@@ -44430,7 +44474,7 @@ const Viajes = {
       : xe === 'error' ? ' No se pudieron traer los del Excel de transporte: se vuelve a intentar en un minuto.' : xe !== 'listo' ? ' Buscando también los del Excel de transporte…' : '';
     const tabla = !todos.length && !ex.length ? vacia('caja', 'No hay viajes esta semana', 'Los viajes que se programen en Rutas salen aquí con su remesa, su manifiesto y su peso real.' + xNota)
       : !vs.length && !vex.length ? (todos.length ? '' : ViajesExcel.aviso()) + (ver === 'revisar' ? vacia('check', 'Nada para revisar', todos.length
-        ? 'Esta semana no falta ningún peso ni ningún documento.' : 'Los viajes del Excel de transporte son solo para consultar: no tienen nada que revisar.')
+        ? 'Esta semana no falta ningún peso ni ningún documento.' : 'A los viajes del Excel de transporte no se les revisa nada.')
         : vacia('check', 'Nada con ese filtro', 'Escoja «Todos» para ver los viajes de la semana.'))
       : (vs.length ? '<div class="card rn-lc"><div class="tbl-wrap rn-lw" data-k="' + attr('vj ' + l + ' ' + ver) + '"><table class="tbl rn-tbl rn-lista vj-tbl">' + this.titulosLista() + '<tbody>' +
         dias.map(f => {
@@ -44476,8 +44520,8 @@ const Viajes = {
       ['Salió', a.salio ? Rndc.fechaLista(f.sal) || Rndc.pend(t.salio, 'Fecha de salida') : null, 'vj-tm'],
       ['Llegó', a.llego ? Rndc.fechaLista(f.lle) || Rndc.pend(t.llego, 'Fecha de llegada') : null, 'vj-tm', Rndc.lleAviso(f)]]) + Rndc.celdasLista(v, [
       [peso, real + (rac ? (real ? '' : '<span class="txt-3">—</span>') + rac : ''), 'rn-gr rn-g1 rn-ce', v.pesoReal == null ? '' : 'Con este peso se factura: el real de la báscula al ' + (fr ? 'llegar' : 'cargar')],
-      [tq, (fr ? a.tqLlega : a.tqSale) ? esc((fr ? v.tqLlega : v.tqSale) || '') || Rndc.pend(fr ? t.tqLlega : t.tqSale, tq) : null],
-      [rad, a.radicado ? esc(v.radSale || '') || Rndc.pend(t.radicado, rad) : null, 'rn-ra']]);
+      [tq, (fr ? a.tqLlega : a.tqSale) ? Rutas.numLista(fr ? v.tqLlega : v.tqSale) || Rndc.pend(fr ? t.tqLlega : t.tqSale, tq) : null],
+      [rad, a.radicado ? Rutas.numLista(v.radSale) || Rndc.pend(t.radicado, rad) : null, 'rn-ra']]);
   },
   /* Lo de la báscula en el Excel, en el orden de COLS (de «Tiquete de salida» a «Diferencia (kg)»): los tiquetes, en cualquier viaje
      que los tenga; las tres fechas con su hora, el peso de llegada y la diferencia, en los tipos que los llevan (ver Rutas.aplica) */
@@ -44526,7 +44570,7 @@ const Viajes = {
         'La diferencia es el peso de llegada menos el de salida: negativa si llegó con menos.' + (ps ? ' En los que tienen «Peso salida (kg)», al final, el peso real es el de llegada.' : '')],
       ['Para revisar: falta el peso real (en los hechos o de un día que ya pasó); falta la remesa o el manifiesto (de un viaje que ya salió o de un día que ya pasó), o el RNDC los rechazó o quedaron anulados.'],
       ...(ex.length ? [['Los de estado «Del Excel» vienen del Excel de transporte (hoja CONTROL TRANSPORTE), con el texto como estaba escrito: son de antes de Flota ' +
-        'y solo se consultan. Sus kilos van en «Peso real (kg)». El Excel no trae lo programado ni el radicado del manifiesto; sí trae las columnas del final.']] : []),
+        'con lo que se haya corregido en Flota. Sus kilos van en «Peso real (kg)». El Excel no trae lo programado ni el radicado del manifiesto; sí trae las columnas del final.']] : []),
       ...(an ? [['Anticipo: con cuánto quedó el viaje de lo ya consignado al conductor (también lo que tenía a favor y se usó en ese viaje) o, en los de terceros, el adelanto del flete de su manifiesto. ' +
         'Lo que está por girar no suma. La fecha es la de la última consignación.']] : []),
       ['El total, al final de la hoja Viajes, suma solo las filas que se ven: si filtra, suma lo filtrado.'],
@@ -44561,10 +44605,11 @@ const ViajesExcel = {
   },
   /* La primera vez que hace falta; cuando llega (o si falla), se pinta otra vez Viajes */
   pedir() {
+    if (this.estado === 'listo') this.refrescar();
     if (this._trayendo || this.estado !== 'nada' || !Datos.unidades.length) return;
     this.estado = 'trayendo';
     this._trayendo = this.leer()
-      .then(l => { this.armar(l); this.estado = 'listo'; }, e => {
+      .then(l => { this.armar(l); this._visto = Date.now(); this.estado = 'listo'; }, e => {
         this.estado = e && (e.status === 404 || /PGRST205|42P01/.test(e.codigo || '')) ? 'falta' : 'error';
         if (this.estado === 'error') {
           console.warn('Viajes del Excel:', e);
@@ -44620,28 +44665,33 @@ const ViajesExcel = {
         meta: ck.length === ex.length ? (ex.length === 1 ? 'Del Excel, con sus kilos' : 'Del Excel, los ' + ex.length + ' con kilos') : 'Del Excel: ' + ck.length + ' de ' + ex.length + ' con kilos' }) +
       Viajes.tarjeta({ label: 'Remesa y manifiesto', valor: cr + ' de ' + ex.length, icono: 'file', color: 'var(--info-500)',
         meta: cr === ex.length ? 'Todos con remesa en el Excel' : Rutas.pl(ex.length - cr, 'sin remesa en el Excel', 'sin remesa en el Excel') }) +
-      Viajes.tarjeta({ label: 'Para revisar', valor: '—', icono: 'warn', color: 'var(--warn-500)', meta: 'Del Excel: solo para consultar' }) + '</div>';
+      Viajes.tarjeta({ label: 'Para revisar', valor: '—', icono: 'warn', color: 'var(--warn-500)', meta: 'Estos son del Excel' }) + '</div>';
   },
   aviso(mixta) {
-    return '<div class="alert a-info mb12' + (mixta ? ' mt16' : '') + '">' + Icon('file') + '<div><b>Del Excel de transporte, solo para consultar.</b> Son los viajes de antes de Flota' +
-      (this.hasta ? ' (hasta el ' + esc(this.diaMes(this.hasta)) + ')' : '') + '. No pasan a Remesas y manifiestos ni a Rutas, y no se pueden mandar al RNDC.</div></div>';
+    return '<div class="alert a-info mb12' + (mixta ? ' mt16' : '') + '">' + Icon('file') + '<div><b>Del Excel de transporte.</b> Son los viajes de antes de Flota' +
+      (this.hasta ? ' (hasta el ' + esc(this.diaMes(this.hasta)) + ')' : '') + '. No pasan a Remesas y manifiestos ni a Rutas, y no se pueden mandar al RNDC.' + (this.puedeCorregir() ? ' Si algo quedó mal, abra el viaje y dele «Corregir».' : '') + '</div></div>';
   },
   /* La tabla, con el estilo de la de Viajes y lo que trae el Excel. k: la semana y el filtro */
   tabla(vex, k) {
     const dias = [...new Set(vex.map(x => x.fecha))].sort().reverse(), an = this.conAnticipo(vex);
     return '<div class="card rn-lc"><div class="tbl-wrap rn-lw" data-k="' + attr('vx ' + k) + '"><table class="tbl rn-tbl rn-lista vj-tbl vj-xtbl">' +
-      Rndc.titulos([['Vehículo', 'truck', [['Placa y conductor', '']]], ['Operación', 'pin', [['Ruta', '']]], ['Peso', 'medidor', [['Kilos', 'Los kilos del Excel', 'rn-ce']]],
+      Rndc.titulos([['Vehículo', 'truck', [['Placa y conductor', '']]], ['Operación', 'pin', [['Ruta', '']]], ['Carga', 'medidor', [['Peso (kg)', 'Los kilos del Excel', 'rn-ce'],
+          ['Tiquete', 'El de la extractora: el de salida o, en la fruta, el de llegada'], ['Radicado', 'La factura con que salió la carga o, en la fruta, la remisión de la finca']]],
         ['RNDC', 'file', [['Nº', 'Nuestro número'], ['Remesa', 'El radicado de la remesa']]]].concat(an ? [['Anticipo', 'pesos', [['Valor', 'Lo que se le consignó al transportador, según el Excel']]]] : [])) + '<tbody>' + dias.map(f => {
         const ys = vex.filter(x => x.fecha === f);
-        return '<tr class="rn-dia"><td colspan="' + (an ? 6 : 5) + '"><div>' + esc(Rutas.largo(f)) + '<span>' + Rutas.pl(ys.length, 'viaje', 'viajes') + '</span></div></td></tr>' + ys.map(x => this.fila(x, an)).join('');
+        return '<tr class="rn-dia"><td colspan="' + (an ? 8 : 7) + '"><div>' + esc(Rutas.largo(f)) + '<span>' + Rutas.pl(ys.length, 'viaje', 'viajes') + '</span></div></td></tr>' + ys.map(x => this.fila(x, an)).join('');
       }).join('') + '</tbody></table></div></div>';
   },
   /* Los anticipos del Excel los ve quien ve los de Flota (ver GastosViaje.puede) */
   conAnticipo: xs => GastosViaje.puede() && xs.some(x => x.anticipo),
+  /* El tiquete y el radicado, con el nombre que llevan en los viajes de ahora según la carga (Juan, 28/12/2026). «SNR» en el Excel: la finca
+     no dio número */
+  nombres(x) { const c = Rutas.camposTipo(this.tipo(x.carga)); return { tq: 'Tiquete de ' + (c.fact === 'llegada' ? 'llegada' : 'salida'), rad: 'Radicado de ' + (Rutas.deCargue(c) ? 'cargue' : 'salida') }; },
+  sinRad: x => /^s\.?n\.?r\.?$/i.test(String(x.remision || '').trim()),
   /* Una fila: el clic abre su ventana (ver). an: con la columna del anticipo */
   fila(x, an) {
     const u = x.unidad && Q.unidad(x.unidad), cn = this.conductor(x), tr = this.bonito(x.transportador), raro = x.kilos != null && x.kilos < 1000;
-    const c = (...z) => Rndc.celdaLista(...z), ruta = [x.origen, x.destino].map(z => this.bonito(z)).filter(Boolean).join(' → ');
+    const c = (...z) => Rndc.celdaLista(...z), no = this.nombres(x), ruta = [x.origen, x.destino].map(z => this.bonito(z)).filter(Boolean).join(' → ');
     const sub = [this.bonito(x.carga), this.bonito(x.cliente)].filter(Boolean).join(' · ');
     return '<tr class="row-click vj-x" data-act="vjExcelVer" data-v="' + attr(x.id) + '">' +
       '<td class="rn-ca"><div class="rn-cam"><div>' + (u ? UI.placa(u) : '<span class="placa" title="Placa">' + esc(x.placa) + '</span>') +
@@ -44650,36 +44700,38 @@ const ViajesExcel = {
         '<small title="Conductor">' + Icon('user', '', 11) + esc(cn ? Rutas.cortoNombre(cn) : 'Sin conductor') + '</small></div></td>' +
       '<td class="rn-ru rn-gr"><div class="rn-ruta">' + Rutas.punto(this.tipo(x.carga)) + '<span>' + esc(ruta || 'Sin origen ni destino') + '</span></div>' +
         (sub ? '<div class="rn-sub">' + esc(sub) + '</div>' : '') + '</td>' +
-      c('Kilos', x.kilos == null ? '' : '<span class="rn-pz' + (raro ? ' rn-pz-f rn-pz-m">' + Icon('warn', '', 13) : '">') + Rutas.miles(x.kilos) + '</span>', 'rn-gr rn-g1 rn-ce', raro ? 'Así viene en el Excel' : 'Los kilos del Excel') +
+      c('Peso (kg)', x.kilos == null ? '' : '<span class="rn-pz' + (raro ? ' rn-pz-f rn-pz-m">' + Icon('warn', '', 13) : '">') + Rutas.miles(x.kilos) + '</span>', 'rn-gr rn-g1 rn-ce', raro ? 'Así viene en el Excel' : 'Los kilos del Excel') +
+      c(no.tq, Rutas.numLista(x.tiquete), '', no.tq + ', del Excel') +
+      c(no.rad, this.sinRad(x) ? '<span class="txt-3">SNR</span>' : Rutas.numLista(x.remision), 'rn-ra', this.sinRad(x) ? 'En el Excel dice SNR: la finca no dio número' : no.rad + ', del Excel') +
       c('Nº', x.remesa != null ? esc(String(x.remesa)) : '', 'rn-gr rn-g1') +
       c('Remesa', x.radicado_remesa ? '<span class="rn-entro">' + Icon('check', '', 13) + esc(x.radicado_remesa) + '</span>' : '<span class="txt-3" title="Sin remesa en el Excel">Sin remesa</span>') +
       (an ? c('Anticipo', x.anticipo ? '<span class="ant-n">' + esc(Money.format(x.anticipo)) + '</span>' + (x.anticipo_fecha ? '<small>' + esc(GastosViaje.may(GastosViaje.dia(x.anticipo_fecha))) + '</small>' : '') : '', 'rn-gr rn-g1',
         x.anticipo_fecha ? 'Cuándo se consignó, según el Excel' : 'El Excel no trae cuándo se consignó') : '') + '</tr>';
   },
-  /* La ventana de un viaje del Excel: todo lo que trae, solo para leer */
+  /* La ventana de un viaje del Excel: todo lo que trae, con «Corregir» y lo que se ha corregido (ver corregir) */
   ver(id) {
     const x = this.porId.get(id);
     if (!x) { Toast.show('Ese viaje del Excel ya no está.', 'warn'); return; }
     const u = x.unidad && Q.unidad(x.unidad), b = z => esc(this.bonito(z));
     const dato = (l, v, cls) => (v ? '<div class="hx-d' + (cls ? ' ' + cls : '') + '"><span>' + l + '</span><b>' + v + '</b></div>' : '');
-    const raroK = x.kilos != null && x.kilos < 1000, raroC = Boolean(x.cumplido && x.cumplido < x.fecha);
+    const no = this.nombres(x), raroK = x.kilos != null && x.kilos < 1000, raroC = Boolean(x.cumplido && x.cumplido < x.fecha);
     Modal.abrir({
       titulo: (x.placa || (u ? UI.placaTxt(u) : 'Sin placa')) + ' · ' + Fecha.larga(x.fecha), sinFoco: true,
       sub: esc('Viaje del Excel de transporte · fila ' + x.fila),
-      cuerpo: '<div class="alert a-info mb16">' + Icon('file') + '<div><b>Copiado del Excel de transporte</b>, hoja «CONTROL TRANSPORTE», como estaba escrito. Es de antes ' +
-          'de Flota y solo se consulta: no está en Rutas ni en Remesas y manifiestos, y no se puede mandar al RNDC.</div></div>' +
-        '<div class="hx-ds">' + dato('Fecha de cargue', esc(Fecha.larga(x.fecha))) + dato('Placa', esc((x.placa || '') + ' · ' + (x.tercero ? 'Tercero' : 'Propio'))) +
+      cuerpo: '<div class="hx-ds">' + dato('Fecha de cargue', esc(Fecha.larga(x.fecha))) + dato('Placa', esc((x.placa || '') + ' · ' + (x.tercero ? 'Tercero' : 'Propio'))) +
           dato('Transportador', b(x.transportador)) + dato('Conductor', b(x.conductor)) + dato('Cliente', b(x.cliente)) + dato('Carga', b(x.carga)) +
           dato('Origen', b(x.origen)) + dato('Destino', b(x.destino)) +
           dato('Kilos', x.kilos != null ? esc(Rutas.miles(x.kilos) + ' kg') + (raroK ? ' <span class="vj-x-raro">· así viene en el Excel</span>' : '') : '') +
           dato('Nº de remesa', x.remesa != null ? esc(String(x.remesa)) : '<span class="txt-3">Sin remesa en el Excel</span>') +
           dato('Nº de manifiesto', x.manifiesto != null ? esc(String(x.manifiesto)) : '') + dato('Radicado de la remesa', esc(x.radicado_remesa || '')) +
           dato('Fecha de cumplido', x.cumplido ? esc(Fecha.larga(x.cumplido)) + (raroC ? ' <span class="vj-x-raro">· antes del cargue: así viene en el Excel</span>' : '') : '') +
-          dato('Remisión', esc(x.remision || '')) + dato('Nº de tiquete', esc(x.tiquete || '')) + dato('Nº de OC', esc(x.oc || '')) +
+          dato(no.rad, this.sinRad(x) ? '<span class="txt-3">SNR · la finca no dio número</span>' : esc(x.remision || '')) + dato(no.tq, esc(x.tiquete || '')) + dato('Nº de OC', esc(x.oc || '')) +
           (this.conAnticipo([x]) ? dato('Anticipo', esc(Money.format(x.anticipo)) + (x.anticipo_fecha ? ' · ' + esc(GastosViaje.dia(x.anticipo_fecha)) : ' <span class="txt-3">· sin fecha en el Excel</span>')) : '') +
           dato('Observación', esc(x.observacion || ''), 'vj-x-ancho') + '</div>' +
-        '<div class="vj-x-pie">Fila ' + x.fila + ' del Excel · ' + esc(x.id) + '</div>',
-      pie: '<button class="btn btn-primary" data-act="cerrarModal">Cerrar</button>'
+        this.historia(x) + '<div class="vj-x-pie">Del Excel de transporte, hoja «CONTROL TRANSPORTE» · ' + esc(x.id) + '</div>',
+      pie: this.puedeCorregir() ? (this.distinto(x).length ? '<button class="btn btn-ghost mf-left" data-act="vjxDevolver" data-v="' + attr(x.id) + '">' + Icon('back', '', 14) + 'Dejarlo como estaba en el Excel</button>' : '') +
+        '<button class="btn" data-act="cerrarModal">Cerrar</button><button class="btn btn-primary" data-act="vjxCorregir" data-v="' + attr(x.id) + '">' + Icon('edit', '', 14) + 'Corregir</button>'
+        : '<button class="btn btn-primary" data-act="cerrarModal">Cerrar</button>'
     });
   },
   /* Las columnas que se agregan al Excel de la semana cuando trae viajes del Excel de transporte */
@@ -44818,6 +44870,176 @@ Object.assign(Acciones, {
     try { i.showPicker(); } catch (e) { i.click(); }
   },
   vjExcelVer(el) { ViajesExcel.ver(el.dataset.v); }
+});
+/* Corregir un viaje de antes de Flota (Juan, 28/12/2026: «que me permita editarlos… una fecha, un tiquete, una ruta, un peso, todo eso debería
+   poderse editar»). Lo guarda flota.viaje_excel_corregir (SQL 074), que además anota qué decía, quién lo cambió y cuándo, y no deja pisar lo que
+   otra persona corrigió mientras tanto. No manda nada al RNDC y la plata no se calcula sola: solo avisa */
+Object.assign(ViajesExcel, {
+  /* Cada dato: su nombre (lo del tiquete y el radicado, en nombres) y de qué clase es. «texto»: va en mayúsculas, como en el Excel, y se lee con
+     bonito; «crudo»: tal como se escribe */
+  CAMPOS: {
+    fecha: ['Fecha de cargue', 'fecha'], placa: ['Camión', 'placa'], tercero: ['Es', 'si'], transportador: ['Transportador', 'texto'], conductor: ['Conductor', 'texto'],
+    origen: ['Origen', 'texto'], destino: ['Destino', 'texto'], carga: ['Carga', 'texto'], cliente: ['Cliente', 'texto'], oc: ['Orden de compra', 'crudo'], observacion: ['Observación', 'crudo'],
+    kilos: ['Peso (kg)', 'miles'], tiquete: ['Tiquete', 'crudo'], remision: ['Radicado', 'crudo'],
+    remesa: ['Nº de remesa', 'num'], manifiesto: ['Nº de manifiesto', 'num'], radicado_remesa: ['Radicado de la remesa', 'crudo'], cumplido: ['Fecha de cumplido', 'fecha'],
+    cobrado: ['Lo que se cobró', 'plata'], adicional: ['De eso, adicional', 'plata'], adicional_paga: ['Quién pagó el adicional', 'texto'], pagado: ['Se le pagó al transportador', 'plata'],
+    conductor_valor: ['Producido del conductor', 'plata'], anticipo: ['Anticipo', 'plata'], anticipo_fecha: ['Fecha del anticipo', 'fecha']
+  },
+  PLATA: ['cobrado', 'adicional', 'adicional_paga', 'pagado', 'conductor_valor', 'anticipo', 'anticipo_fecha'],
+  /* Con el SQL 074 y el permiso de editar */
+  con074() { return this.lista.length > 0 && this.lista[0].actualizado !== undefined; },
+  puedeCorregir() { return this.con074() && Rndc.puedeEditar(); },
+  nombreDe(k, x) { const n = this.nombres(x); return k === 'tiquete' ? n.tq : k === 'remision' ? n.rad : this.CAMPOS[k][0]; },
+  /* En lo corregido, sin depender de lo que tenga al lado */
+  nombreH(k, x) { return k === 'tercero' ? 'Propio o de un tercero' : k === 'adicional' ? 'Adicional' : this.nombreDe(k, x); },
+  /* Como se lee en la ventana (campo) y en lo corregido (dicho) */
+  campo(k, v) {
+    const t = this.CAMPOS[k][1];
+    return v == null || v === '' ? '' : t === 'texto' ? this.bonito(v) : t === 'miles' || t === 'plata' ? Money.campo(v) : String(v);
+  },
+  dicho(k, v) {
+    const t = this.CAMPOS[k][1];
+    return t === 'si' ? (v ? 'De un tercero' : 'Propio') : v == null || v === '' ? 'vacío' : t === 'fecha' ? Fecha.larga(v) : t === 'plata' ? Money.format(+v) : t === 'miles' ? Rutas.miles(+v) + ' kg' : this.campo(k, v);
+  },
+  /* Lo escrito, como se guarda */
+  leerCampo(k, s) {
+    const t = this.CAMPOS[k][1], x = String(s || '').replace(/\s+/g, ' ').trim();
+    return t === 'si' ? x === 'si' : t === 'miles' || t === 'plata' || t === 'num' ? Money.leer(x) : !x ? null : t === 'texto' || t === 'placa' ? x.toUpperCase() : x;
+  },
+  /* Lo que cambia: lo que se lee distinto de como estaba (así, un nombre que nadie tocó queda igual al Excel) */
+  cambios(m) {
+    const x = m._vjx, o = {};
+    $$('[data-vjx]', m).forEach(i => {
+      const k = i.dataset.vjx, v = String(i.value).replace(/\s+/g, ' ').trim();
+      if (k === 'tercero' ? (v === 'si') !== Boolean(x.tercero) : v !== this.campo(k, x[k])) o[k] = this.leerCampo(k, v);
+    });
+    return o;
+  },
+  /* Las sugerencias: lo que ya está escrito en estos viajes y lo de Flota, sin repetir */
+  sugerencias() {
+    const de = (...ks) => ks.flatMap(k => this.lista.map(x => this.bonito(x[k]))), cat = (...ls) => ls.flatMap(l => Catalogo.lista(l) || []);
+    const l = xs => { const m = new Map(); xs.forEach(s => { const t = String(s || '').trim(), k = Informes.cla(t); if (k && !m.has(k)) m.set(k, t); }); return [...m.values()].sort((a, b) => a.localeCompare(b, 'es')); };
+    const lug = l(de('origen', 'destino').concat(cat('rutas.origenes', 'rutas.destinos')));
+    return { vjxPlaca: l(Datos.unidades.filter(u => u.tipo === 'carga' && u.placa).map(u => UI.placaTxt(u)).concat(this.lista.map(x => x.placa))), vjxCond: l(de('conductor').concat((Datos.conductores || []).map(c => c.nombre))),
+      vjxTrans: l(de('transportador')), vjxLugar: lug, vjxCarga: l(de('carga')), vjxCli: l(de('cliente', 'adicional_paga').concat(cat('rutas.clientes'))) };
+  },
+  corregir(id) {
+    const x = this.porId.get(id);
+    if (!x) { Toast.show('Ese viaje del Excel ya no está.', 'warn'); return; }
+    if (!this.puedeCorregir()) { Toast.show(this.con074() ? 'Corregir necesita el permiso de editar.' : 'Para corregir estos viajes falta correr en Supabase el SQL 074.', 'warn'); return; }
+    const no = this.nombres(x), CON = { placa: 'vjxPlaca', conductor: 'vjxCond', transportador: 'vjxTrans', origen: 'vjxLugar', destino: 'vjxLugar', carga: 'vjxCarga', cliente: 'vjxCli', adicional_paga: 'vjxCli' };
+    /* n: el ancho, de 12; de: «t», solo de un tercero; «p», solo propio */
+    const c = (k, n, de) => {
+      const t = this.CAMPOS[k][1], v = this.campo(k, x[k]);
+      return '<div class="field vjx-' + n + (de ? ' vjx-de-' + de : '') + '" data-campo="' + k + '"><label for="vjx_' + k + '">' + esc(this.nombreDe(k, x)) + '</label>' + (t === 'si'
+        ? '<select class="inp" id="vjx_' + k + '" data-vjx="' + k + '"><option value="no">Propio</option><option value="si"' + (x[k] ? ' selected' : '') + '>De un tercero</option></select>'
+        : '<input class="inp" id="vjx_' + k + '" data-vjx="' + k + '" value="' + attr(v) + '"' + (t === 'fecha' ? ' type="date"' : t === 'crudo' || t === 'texto' || t === 'placa' ? ' maxlength="300"' : ' inputmode="numeric"') +
+          (CON[k] ? ' list="' + CON[k] + '"' : '') + '>') + '<div class="hint" hidden></div></div>';
+    };
+    const sec = (ic, t, h, n) => '<div class="vjx-s"><h4>' + Icon(ic, '', 14) + t + (n ? '<small>' + n + '</small>' : '') + '</h4><div class="vjx-g">' + h + '</div></div>';
+    /* El anticipo de uno propio solo sale si lo tiene */
+    const an = x.anticipo != null || x.anticipo_fecha ? '' : 't';
+    const m = Modal.abrir({ titulo: 'Corregir el viaje · ' + (x.placa || 'sin placa'), ancho: 'wide vjx-m', sinFoco: true, sub: esc(Fecha.larga(x.fecha) + ' · Viaje del Excel de transporte, fila ' + x.fila),
+      cuerpo: sec('truck', 'El viaje', c('fecha', 'a') + c('placa', 'a') + c('tercero', 'a') + c('transportador', 'b', 't') + c('conductor', 'a vjx-con')) +
+        sec('pin', 'La ruta y la carga', ['origen', 'destino', 'carga', 'cliente', 'oc', 'observacion'].map(k => c(k, 4)).join('')) +
+        sec('medidor', 'La báscula', ['kilos', 'tiquete', 'remision'].map(k => c(k, 4)).join('')) +
+        sec('file', 'La remesa', ['remesa', 'manifiesto', 'radicado_remesa', 'cumplido'].map(k => c(k, 3)).join(''), 'Solo corrige lo que se ve aquí: no manda nada al RNDC') +
+        (GastosViaje.puede() ? sec('pesos', 'La plata', c('cobrado', 'a') + c('adicional', 'a') + c('adicional_paga', 'a') + c('conductor_valor', 'a', 'p') + c('pagado', 4, 't') + c('anticipo', 4, an) + c('anticipo_fecha', 4, an), 'Es lo que suma en Informes') : '') +
+        Object.entries(this.sugerencias()).map(([id2, xs]) => '<datalist id="' + id2 + '">' + xs.map(s => '<option value="' + attr(s) + '">').join('') + '</datalist>').join(''),
+      pie: '<button class="btn" data-act="vjxVolver" data-v="' + attr(id) + '">Cancelar</button><button class="btn btn-primary" id="vjxGuardar" data-act="vjxGuardar" disabled>' + Icon('save', '', 14) + 'Guardar</button>' });
+    m._vjx = x;
+    m.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.vjx, t = k && this.CAMPOS[k][1]; if (t === 'miles' || t === 'plata') Money.escribir(e.target); if (k) this.revisar(m); });
+    m.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.vjx) this.revisar(m); });
+    this.revisar(m);
+  },
+  /* Marca lo que cambió, con lo que decía antes, y avisa lo que se vea raro, sin atajar. Solo la fecha y la placa no pueden quedar vacías */
+  revisar(m) {
+    const x = m._vjx, o = this.cambios(m), v = k => { const i = $('[data-vjx="' + k + '"]', m); return i ? this.leerCampo(k, i.value) : x[k]; }, ter = v('tercero'), hoy = { carga: v('carga') };
+    const tiene = k => Object.prototype.hasOwnProperty.call(o, k), nota = (k, s, raro) => { const h = $('[data-campo="' + k + '"] .hint', m); if (h) { h.hidden = !s; h.textContent = s; h.classList.toggle('vjx-raro', Boolean(raro)); } };
+    $('.modal', m).classList.toggle('vjx-ter', ter);
+    ['tiquete', 'remision'].forEach(k => { $('[data-campo="' + k + '"] label', m).textContent = this.nombreDe(k, hoy); });
+    $$('[data-campo]', m).forEach(d => { const k = d.dataset.campo; $('.inp', d).classList.toggle('vjx-c', tiene(k)); nota(k, tiene(k) ? 'Antes: ' + this.dicho(k, x[k]) : ''); });
+    const u = tiene('placa') || tiene('tercero') ? Datos.unidades.find(z => z.placa && Informes.placaK(z.placa) === Informes.placaK(v('placa'))) : null;
+    if (u && Boolean(Q.tercero(u)) !== ter) nota('tercero', 'En Flota, ' + UI.placaTxt(u) + (ter ? ' es propio' : ' es de un tercero'), true);
+    if (tiene('fecha') && v('fecha')) { if (v('fecha') > hoyISO) nota('fecha', 'Esa fecha no ha llegado', true); else if (v('fecha') > this.hasta) nota('fecha', 'Antes: ' + Fecha.num(x.fecha) + '. Desde esos días los viajes están en Rutas', true); }
+    if (tiene('kilos') && o.kilos != null && (o.kilos < 1000 || o.kilos > 60000)) nota('kilos', 'Antes: ' + this.dicho('kilos', x.kilos) + '. Revise si son kilos', true);
+    if (v('adicional') > v('cobrado')) nota('adicional', 'Es más que todo lo que se cobró', true);
+    if (tiene('kilos') && !tiene('cobrado') && x.cobrado != null) nota('cobrado', 'Cambió el peso: revise la plata', true);
+    if (!v('fecha')) nota('fecha', 'Falta la fecha', true);
+    if (!v('placa')) nota('placa', 'Falta la placa', true);
+    $('#vjxGuardar', m).disabled = !Object.keys(o).length || !v('fecha') || !v('placa') || Boolean(m._va);
+  },
+  /* Guarda y vuelve a la ventana del viaje, donde queda lo corregido. f: la función de la base; p: lo que recibe */
+  async mandar(m, btn, f, p) {
+    const x = m._vjx, sem = Rutas.lunes(x.fecha), antes = btn.innerHTML;
+    if (m._va) return;
+    Sugerir.cerrar();
+    m._va = true;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spin"></span>Guardando…';
+    let r;
+    try {
+      r = await Nube.pedir('rpc/' + f, { method: 'POST', body: JSON.stringify(Object.assign({ p_id: x.id, p_visto: x.actualizado }, p)) });
+    } catch (e) {
+      m._va = false;
+      btn.disabled = false;
+      btn.innerHTML = antes;
+      const otra = /mientras lo tenía abierto/.test(e.message);
+      if (otra) this.refrescar(true);
+      Toast.show(otra ? 'Otra persona corrigió este viaje mientras usted lo tenía abierto. Ciérrelo y ábralo otra vez para ver cómo quedó.' : e.red ? 'No hay conexión: no se guardó. Intente otra vez.' : 'No se guardó: ' + esc(e.message), 'err');
+      return;
+    }
+    this.cambiar([r]);
+    const s2 = Rutas.lunes(r.fecha), sigue = m.isConnected;
+    if (sigue) Modal.cerrar(m);
+    Router.pintar(true);
+    if (sigue) this.ver(r.id);
+    Toast.show((f === 'viaje_excel_devolver' ? 'El viaje quedó como estaba en el Excel.' : 'Viaje corregido.') + (s2 !== sem ? ' Ahora está en la semana del ' + esc(Rutas.largo(s2).toLowerCase()) + '.' : ''));
+  },
+  guardar(btn) { const m = btn.closest('.modal-bd'), p = this.cambios(m); if (Object.keys(p).length) this.mandar(m, btn, 'viaje_excel_corregir', { p }); },
+  /* Lo que hoy es distinto de como venía en el Excel */
+  distinto(x) { return x.original ? Object.keys(this.CAMPOS).filter(k => JSON.stringify(k === 'kilos' && x.original[k] != null ? +x.original[k] : x.original[k]) !== JSON.stringify(x[k])) : []; },
+  devolver(id) {
+    const x = this.porId.get(id), ks = x ? this.distinto(x) : [];
+    if (!ks.length) return;
+    const m = Modal.abrir({ titulo: '¿Dejarlo como estaba en el Excel?', sinFoco: true, sub: esc((x.placa || '') + ' · ' + Fecha.larga(x.fecha)),
+      cuerpo: '<p class="mb12">El viaje vuelve a decir:</p><div class="hx-ds">' + ks.map(k => '<div class="hx-d"><span>' + esc(this.nombreH(k, x.original)) + '</span><b>' + esc(this.dicho(k, x.original[k])) + '</b></div>').join('') + '</div>',
+      pie: '<button class="btn" data-act="vjxVolver" data-v="' + attr(id) + '">Cancelar</button><button class="btn btn-primary" data-act="vjxDevolverSi">Dejarlo como estaba</button>' });
+    m._vjx = x;
+  },
+  /* Lo corregido, lo último arriba, con lo de antes tachado */
+  historia(x) {
+    const l = (x.cambios || []).slice().reverse(), pl = GastosViaje.puede();
+    const f = c => { const d = new Date(c.cuando); return GastosViaje.diaRel(Fecha.iso(d)) + ', ' + GastosViaje.hora(d); };
+    const t = l.map(c => ({ c, ks: Object.keys(this.CAMPOS).filter(k => c.datos && c.datos[k] && (pl || !this.PLATA.includes(k))) })).filter(z => z.ks.length);
+    return t.length ? '<div class="vjx-h"><b>Lo que se ha corregido</b>' + t.map(z => '<div>' + z.ks.map(k => esc(this.nombreH(k, x)) + ': <s>' + esc(this.dicho(k, z.c.datos[k][0])) + '</s> → ' + esc(this.dicho(k, z.c.datos[k][1]))).join('<br>') +
+      '<br><small>' + esc(GastosViaje.may(f(z.c)) + ' · ' + (z.c.quien || '')) + '</small></div>').join('') + '</div>' : '';
+  },
+  /* Los viajes que cambiaron entran en la lista que ya está */
+  cambiar(filas) {
+    const m = new Map(filas.map(r => [r.id, r]));
+    this.armar(this.lista.map(x => m.get(x.id) || x));
+  },
+  _visto: 0,
+  /* Lo que se corrigió en otro equipo o en otra pestaña: al volver a Viajes o a Informes, no más de una vez por minuto */
+  async refrescar(ya) {
+    if (this.estado !== 'listo' || !this.con074() || (!ya && Date.now() - this._visto < 60000)) return;
+    this._visto = Date.now();
+    const u = this.lista.reduce((t, x) => Math.max(t, new Date(x.actualizado).getTime() || 0), 0);
+    let l;
+    try { l = await Nube.pedir('viajes_excel?select=*&actualizado=gte.' + encodeURIComponent(new Date(u - 60000).toISOString()) + '&order=fecha.asc,fila.asc&limit=1000'); } catch (e) { return; }
+    const otros = (l || []).filter(r => { const x = this.porId.get(r.id); return x && x.actualizado !== r.actualizado; });
+    if (!otros.length) return;
+    this.cambiar(otros);
+    if (Router.actual().vista === 'logistica') Router.pintar(true);
+  }
+});
+Object.assign(Acciones, {
+  vjxCorregir(el) { const v = el.dataset.v; Modal.cerrar(el); ViajesExcel.corregir(v); },
+  vjxVolver(el) { const v = el.dataset.v; Modal.cerrar(el); ViajesExcel.ver(v); },
+  vjxGuardar(el) { ViajesExcel.guardar(el); },
+  vjxDevolver(el) { const v = el.dataset.v; Modal.cerrar(el); ViajesExcel.devolver(v); },
+  vjxDevolverSi(el) { ViajesExcel.mandar(el.closest('.modal-bd'), el, 'viaje_excel_devolver', {}); }
 });
 /* La semana que se ve (su lunes; null es la de hoy), el filtro y el viaje con sus anticipos abiertos */
 UIState.viajes = { semana: null, ver: 'todos', ant: null };
@@ -45223,8 +45445,6 @@ Object.assign(Acciones, {
   rtQuitarSi(el) { Rutas.quitarSi(el); },
   rtDeshacer() { Rutas.deshacer(); },
   rtBandeja() { UIState.rutas.bandeja = UIState.rutas.bandeja === 'chica' ? '' : 'chica'; Prefs.set('rutasBandeja', UIState.rutas.bandeja); Router.pintar(true); },
-  rtCopiar() { Rutas.copiarSemana(); },
-  rtCopiarSi() { Rutas.copiarSi(); },
   rtPdf(el) { Rutas.pdf(el.dataset.f || ''); },
   rtRuta(el) { Rutas.abrirRuta(el.dataset.r || ''); },
   rtGuardarRuta(el) { Rutas.guardarRuta(el); },
@@ -48043,9 +48263,419 @@ Object.assign(Acciones, {
   pdExcelQ() { Producido.excelQ(); },
   pdPdfQ(el) { Producido.pdfQ(el); }
 });
+/* Los informes del gerente (Juan, 28/12/2026: «Sí, constrúyalo», con las tres maquetas): lo que se vendió en transporte y lo que deja cada
+   camión propio, por mes. En el Excel las ventas y los costos estaban en hojas aparte.
+   · Las ventas: en los viajes de Flota, lo mismo que en «Relación para facturar» (Facturar.item: kilos por la tarifa de ese día, más el
+     adicional y otros cobros) o, si ya se facturó, como quedó en la factura. En los de antes del 23/11/2026, lo que se cobró según el Excel
+     (flota.viajes_excel.cobrado, SQL 071): las tarifas de hoy no los cambian.
+   · Lo que dejaron los terceros: lo cobrado menos lo que se le paga al transportador (Liquidar).
+   · Los gastos de cada camión: combustible y peajes (Tanqueos y Peajes), mantenimiento con sus órdenes (Compras, Historico), viáticos
+     (anticipos de Flota y, hasta noviembre de 2026, flota.viaticos_excel, SQL 071) y conductor (Producido).
+   · Lo que aún no tiene peso o tarifa no suma: la pantalla dice cuántos viajes son.
+   Solo lee: no guarda nada */
+const Informes = {
+  /* Hasta el mes de antes, los viáticos completos están en el Excel */
+  VIA_DESDE: '2026-12-01',
+  via: [],
+  estado: 'nada',
+  _trayendo: null,
+  _reloj: null,
+  _esp: false,
+  _ya: false,
+  puede: () => GastosViaje.puede() && !Cuenta.soloGastos(),
+  /* ---- Los datos ---- */
+  pedir() {
+    ViajesExcel.pedir();
+    Peajes.pedir();
+    Historico.pedir();
+    if (Compras.estado === 'nada' || Compras.estado === 'listo') Compras.traer();
+    if (this.estado === 'nada' && !this._trayendo && Datos.unidades.length) {
+      this.estado = 'trayendo';
+      this._trayendo = Nube.pedir('viaticos_excel?select=placa,mes,valor&order=placa.asc,mes.asc&limit=1000')
+        .then(l => { this.via = l || []; this.estado = 'listo'; }, e => {
+          this.estado = e && (e.status === 404 || /PGRST205|42P01/.test(e.codigo || '')) ? 'falta' : 'error';
+          if (this.estado === 'error') setTimeout(() => { if (this.estado === 'error') this.estado = 'nada'; }, 60000);
+        })
+        .finally(() => { this._trayendo = null; });
+    }
+    /* Cada fuente llega por su lado. La primera vez se pinta una sola vez, cuando estén todas; después, si una trajo algo nuevo */
+    if (this.esperando()) {
+      const ver = () => { this._reloj = null; if (!this.aqui()) return; if (this.esperando()) this._reloj = setTimeout(ver, 300); else Router.pintar(true); };
+      if (!this._reloj) this._reloj = setTimeout(ver, 300);
+      return;
+    }
+    const xs = [ViajesExcel, Peajes, Historico, this].map(x => x._trayendo).filter(Boolean), co = Compras._trayendo;
+    if (!(xs.length || co) || this._esp) return;
+    this._esp = true;
+    Promise.allSettled([co].concat(xs)).then(rs => { this._esp = false; if ((xs.length || rs[0].value === true) && this.aqui()) Router.pintar(true); });
+  },
+  aqui() { const r = Router.actual(); return r.vista === 'logistica' && r.id === 'informes'; },
+  /* Solo la primera vez: ya con todo, una fuente que se vuelva a pedir no borra lo que se está viendo */
+  esperando() {
+    if (this._ya) return false;
+    const e = [ViajesExcel, Peajes, Historico, this].some(x => x.estado === 'nada' || x.estado === 'trayendo') || Compras.estado === 'trayendo' || !(GastosViaje.listo || GastosViaje.sinSql || GastosViaje.sinPermiso || GastosViaje.error);
+    if (!e) this._ya = true;
+    return e;
+  },
+  /* Lo que no llegó por la conexión: se dice, porque los números quedan cortos */
+  fallas() { return [[ViajesExcel, 'los viajes de antes de Flota'], [Peajes, 'los peajes'], [Historico, 'los mantenimientos viejos'], [Compras, 'las órdenes de Facturación'], [this, 'los viáticos viejos']].filter(x => x[0].estado === 'error').map(x => x[1]); },
+  sin071() { return this.estado === 'falta' || (ViajesExcel.estado === 'listo' && ViajesExcel.lista.length > 0 && ViajesExcel.lista.every(x => x.cobrado == null)); },
+
+  /* ---- Los meses: cada uno por «2026-12»; el año entero, «a2026» ---- */
+  mas: (m, n) => InformePeajes.mas(m, n),
+  finMes: m => Fecha.iso(new Date(+m.slice(0, 4), +m.slice(5, 7), 0)),
+  mesTxt: m => Fecha.mes(Fecha.parse(m + '-01')),
+  solo: m => Fecha.mes(Fecha.parse(m + '-01'), true).toLowerCase(),
+  corto: m => Fecha.parse(m + '-01').toLocaleDateString('es-CO', { month: 'short' }).replace('.', ''),
+  hoy: () => hoyISO.slice(0, 7),
+  primero(vs) { return vs.reduce((a, x) => (x.f && x.f < a ? x.f : a), hoyISO).slice(0, 7); },
+  meses(vs) { const l = [], p = this.primero(vs); for (let m = this.hoy(); m >= p && l.length < 240; m = this.mas(m, -1)) l.push(m); return l; },
+  periodo(id) {
+    if (id[0] === 'a') { const y = id.slice(1); return { id, anual: true, desde: y + '-01-01', hasta: y + '-12-31', txt: 'Año ' + y, bajo: 'el año ' + y, curso: y === hoyISO.slice(0, 4) }; }
+    return { id, anual: false, desde: id + '-01', hasta: this.finMes(id), txt: this.mesTxt(id), bajo: this.solo(id) + ' de ' + id.slice(0, 4), curso: id === this.hoy() };
+  },
+  actual(vs) { const id = UIState.informes.mes; return this.periodo(/^a\d{4}$/.test(id) || this.meses(vs).includes(id) ? id : this.hoy()); },
+  en: (p, f) => Boolean(f) && f >= p.desde && f <= p.hasta,
+  /* Con qué se compara: el mes anterior completo o, si el mes va en curso, los mismos días */
+  anterior(p) {
+    if (p.anual) return null;
+    const m = this.mas(p.id, -1), fin = this.finMes(m), d = m + '-' + hoyISO.slice(8);
+    return p.curso && d < fin ? { desde: m + '-01', hasta: d, txt: 'los mismos días de ' + this.solo(m) } : { desde: m + '-01', hasta: fin, txt: this.solo(m) };
+  },
+
+  /* ---- Los viajes, los de antes y los de Flota, con la misma forma ---- */
+  placaK: s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''),
+  /* El nombre del cliente: el de Catálogo si es el mismo (sin tildes, puntos ni S.A.S.); si no, como venía */
+  cla: s => sinTildes(s).replace(/[.,]/g, '').replace(/\s+/g, ' ').trim().replace(/ (s ?a ?s|ltda|s ?a)$/, ''),
+  nombres() { const m = new Map(); Catalogo.lista('rutas.clientes').forEach(x => { const k = this.cla(x); if (k && !m.has(k)) m.set(k, x); }); return m; },
+  viajes() {
+    const out = [], nom = this.nombres(), cli = (s, viejo) => { const t = String(s || '').trim(); return t ? nom.get(this.cla(t)) || (viejo ? ViajesExcel.bonito(t) : t) : ''; };
+    ViajesExcel.lista.forEach(x => {
+      const u = x.unidad ? Q.unidad(x.unidad) : null, ven = x.cobrado == null ? null : +x.cobrado, adic = +x.adicional || 0, ter = Boolean(x.tercero);
+      out.push({ id: x.id, viejo: true, f: x.fecha, k: u ? u.id : this.placaK(x.placa), placa: u ? UI.placaTxt(u) : String(x.placa || ''), ter, kg: x.kilos, ven, adic, cli: cli(x.cliente, true), paga: adic ? cli(x.adicional_paga, true) : '',
+        pag: ter && x.pagado != null ? +x.pagado : null, con: ter || x.conductor_valor == null ? null : +x.conductor_valor, tipo: ViajesExcel.tipo(x.carga) || ViajesExcel.bonito(x.carga), ruta: [x.origen, x.destino].map(z => ViajesExcel.bonito(z)).filter(Boolean).join(' - ') });
+    });
+    const fac = new Map(), liq = new Map(), pro = new Map();
+    Facturar.hechas().forEach(f => (f.viajes || []).forEach(x => { if (x.v) fac.set(x.v + (f.adic ? '|a' : '|c'), { tot: +x.tot || 0, quien: f.cliente }); }));
+    Liquidar.hechas().forEach(l => (l.viajes || []).forEach(x => { if (x.v) liq.set(x.v, (+x.fl || 0) + (+x.ot || 0)); }));
+    Producido.hechas().forEach(l => (l.viajes || []).forEach(x => { if (x.v) pro.set(x.v, +x.val || 0); }));
+    Datos.viajes.forEach(v => {
+      const u = Q.unidad(v.unidad);
+      if (!u || !Facturar.entra(v)) return;
+      const ter = Q.tercero(u), r = Rutas.ruta(v.ruta), fc = fac.get(v.id + '|c'), fa = fac.get(v.id + '|a'), ic = fc ? null : Facturar.item(v, false), ia = fa ? null : Facturar.item(v, true);
+      const flete = fc ? fc.tot : ic ? (ic.base == null ? null : ic.base + ic.mas) : r ? 0 : null, adic = fa ? fa.tot : ia ? ia.base : 0, rv = Rutas.rutaV(v) || {};
+      const lq = ter && !liq.has(v.id) ? Liquidar.item(v) : null, pd = ter || pro.has(v.id) ? null : Producido.item(v);
+      out.push({ id: v.id, v, viejo: false, f: v.fecha, k: u.id, placa: UI.placaTxt(u), ter, kg: v.pesoReal != null ? Rutas.kg(v.pesoReal) : null, ven: flete == null || adic == null ? null : flete + adic, adic: adic || 0,
+        cli: cli(fc ? fc.quien : ic ? ic.quien : Rutas.pagaV(v)), paga: cli(fa ? fa.quien : ia ? ia.quien : ''), pag: !ter ? null : liq.has(v.id) ? liq.get(v.id) : lq && lq.fl != null ? lq.fl + (+v.terMas || 0) : null,
+        con: ter ? null : pro.has(v.id) ? pro.get(v.id) : pd ? pd.val : null, tipo: (r || {}).tipo || '', ruta: [rv.origen, rv.destino].map(z => String(z || '').trim()).filter(Boolean).join(' - ') });
+    });
+    return out;
+  },
+  suma: (xs, k) => xs.reduce((n, x) => n + (x[k] || 0), 0),
+  resumen(vs) {
+    const P = vs.filter(x => !x.ter), T = vs.filter(x => x.ter), si = T.filter(x => x.ven != null && x.pag != null);
+    return { n: vs.length, kg: this.suma(vs, 'kg'), ven: this.suma(vs, 'ven'), pro: this.suma(P, 'ven'), ter: this.suma(T, 'ven'), nP: P.length, nT: T.length, dej: this.suma(si, 'ven') - this.suma(si, 'pag'), venT: this.suma(si, 'ven'),
+      falta: vs.filter(x => x.ven == null && !x.viejo).length, faltaT: T.filter(x => x.ven != null && x.pag == null).length, faltaC: P.filter(x => x.con == null && !x.viejo).length };
+  },
+  /* Los doce meses de la gráfica: los últimos doce o, si se escogió uno más viejo, los doce hasta ese; en un año, sus doce */
+  serie(vs, p) {
+    const fin = p.anual ? p.id.slice(1) + '-12' : p.id < this.mas(this.hoy(), -11) ? p.id : this.hoy(), ms = Array.from({ length: 12 }, (_, i) => ({ m: this.mas(fin, i - 11), pro: 0, ter: 0 })), ix = new Map(ms.map(x => [x.m, x]));
+    vs.forEach(x => { const o = ix.get((x.f || '').slice(0, 7)); if (o) o[x.ter ? 'ter' : 'pro'] += x.ven || 0; });
+    ms.forEach(x => { x.tot = x.pro + x.ter; x.este = p.anual || x.m === p.id; });
+    return ms;
+  },
+  tipos(vs) {
+    const m = new Map();
+    vs.forEach(x => { const k = Catalogo.clave(x.tipo) || '-'; if (!m.has(k)) m.set(k, { nombre: x.tipo || 'Sin tipo', n: 0, kg: 0, ven: 0 }); const o = m.get(k); o.n++; o.kg += x.kg || 0; o.ven += x.ven || 0; });
+    return [...m.values()].sort((a, b) => b.ven - a.ven || b.n - a.n);
+  },
+  /* Cada cliente con lo que se le cobró: el viaje y sus kilos cuentan en el que paga el flete, y el adicional, en el que lo paga */
+  clientes(vs) {
+    const m = new Map(), de = s => { const k = this.cla(s) || '-'; if (!m.has(k)) m.set(k, { nombre: s || 'Sin cliente todavía', n: 0, kg: 0, ven: 0, nAd: 0, ad: 0 }); return m.get(k); };
+    vs.forEach(x => {
+      const o = de(x.cli);
+      o.n++; o.kg += x.kg || 0; o.ven += x.ven == null ? 0 : x.ven - (x.adic || 0);
+      if (x.adic && x.ven != null) { const a = de(x.paga); a.nAd++; a.ad += x.adic; a.ven += x.adic; }
+    });
+    return [...m.values()].sort((a, b) => b.ven - a.ven || b.n - a.n);
+  },
+
+  /* ---- Cada camión propio ---- */
+  GASTOS: [['comb', 'Combustible'], ['peaje', 'Peajes'], ['via', 'Viáticos'], ['man', 'Mantenimiento'], ['con', 'Conductor']],
+  /* Lo gastado en el período por camión; aparte, lo de los remolques, que pasan de un camión a otro, y los viáticos sin camión */
+  gastos(p) {
+    const m = new Map(), de = k => { if (!m.has(k)) m.set(k, { comb: 0, peaje: 0, via: 0, man: 0 }); return m.get(k); }, porPlaca = new Map(Datos.unidades.filter(u => u.placa).map(u => [this.placaK(u.placa), u]));
+    let rem = 0, sin = 0;
+    Tablero.gastos().forEach(g => {
+      const u = this.en(p, g.fecha) && g.unidad ? Q.unidad(g.unidad) : null;
+      if (!u) return;
+      if (u.tipo === 'remolque') rem += +g.valor || 0;
+      else if (u.tipo === 'carga') de(u.id)[g.cat === 'combustible' ? 'comb' : g.cat === 'peajes' ? 'peaje' : 'man'] += +g.valor || 0;
+    });
+    this.via.forEach(x => { if (this.en(p, x.mes)) { const u = porPlaca.get(this.placaK(x.placa)); de(u ? u.id : this.placaK(x.placa)).via += +x.valor || 0; } });
+    GastosViaje.lista().forEach(f => {
+      if (!['girado', 'legalizado'].includes(f.estado) || !this.en(p, f.girado_fecha) || f.girado_fecha < this.VIA_DESDE) return;
+      /* La plata nueva: sin lo que ya tenía el conductor de otro viaje ni lo que devolvió */
+      const t = GastosViaje.viajeDe(f), u = (t && t.u) || Q.unidad(f.unidad_id) || porPlaca.get(this.placaK(f.placa)), n = Math.max(0, (+f.girado_valor || 0) - GastosViaje.deSaldo(f) - (+f.devuelto || 0));
+      if (u && Q.tercero(u)) return;
+      if (u) de(u.id).via += n; else sin += n;
+    });
+    return { m, rem, sin };
+  },
+  camiones(p, vs) {
+    const g = this.gastos(p), m = new Map(), de = (k, placa) => { if (!m.has(k)) { const u = Q.unidad(k); m.set(k, Object.assign({ k, placa: placa || (u ? UI.placaTxt(u) : k), n: 0, kg: 0, ven: 0, con: 0 }, g.m.get(k) || { comb: 0, peaje: 0, via: 0, man: 0 })); } return m.get(k); };
+    vs.filter(x => !x.ter).forEach(x => { const o = de(x.k, x.placa); o.n++; o.kg += x.kg || 0; o.ven += x.ven || 0; o.con += x.con || 0; });
+    [...g.m.keys()].forEach(k => de(k));
+    const nada = { n: 0, kg: 0, ven: 0, con: 0, comb: 0, peaje: 0, via: 0, man: 0 }, fin = o => { o.gas = this.GASTOS.reduce((n, x) => n + o[x[0]], 0); o.q = o.ven - o.gas; return o; };
+    const xs = [...m.values()].map(fin).filter(o => o.n || o.gas).sort((a, b) => b.q - a.q || a.placa.localeCompare(b.placa));
+    const ot = (g.rem ? [fin(Object.assign({}, nada, { placa: 'Remolques', aparte: true, man: g.rem }))] : []).concat(g.sin ? [fin(Object.assign({}, nada, { placa: 'Sin camión', aparte: true, via: g.sin }))] : []);
+    const t = fin(xs.concat(ot).reduce((a, o) => { Object.keys(nada).forEach(k => { a[k] += o[k]; }); return a; }, Object.assign({}, nada)));
+    return { xs, ot, t, hueco: this.huecos(p, vs) };
+  },
+  /* Los meses con ventas propias y sin combustible, peajes o viáticos en Flota: ahí «Quedó» sale más alto de lo que fue */
+  huecos(p, vs) {
+    const ms = [...new Set(vs.filter(x => !x.ter && x.ven).map(x => x.f.slice(0, 7)))].sort(), g = new Map(ms.map(m => [m, this.gastos(this.periodo(m)).m]));
+    return [['comb', 'combustible'], ['peaje', 'peajes'], ['via', 'viáticos']].map(([k, n]) => ({ n, ms: ms.filter(m => ![...g.get(m).values()].some(o => o[k])) })).filter(x => x.ms.length);
+  },
+  huecoTxt(h, p) { return h.map(x => 'no hay ' + x.n + (p.anual ? ' en ' + Rndc.lista(x.ms.map(m => this.solo(m))) : '')).join('; '); },
+  /* Lo que está pendiente de los viajes del período; solo lo de las áreas que ya se usan */
+  pendiente(p, vs) {
+    const out = [], usa = A => Boolean(A.desde()) || A.hechas().length > 0;
+    if (usa(Facturar)) { const xs = Facturar.pendientes().filter(x => this.en(p, x.v.fecha)); out.push(['Por facturarles a los clientes', new Set(xs.map(x => x.v.id)).size, xs.reduce((n, x) => n + (x.base == null ? 0 : x.base + x.mas), 0)]); }
+    if (usa(Liquidar)) { const xs = Liquidar.pendientes().filter(x => this.en(p, x.v.fecha)); out.push(['Por pagarles a los terceros', xs.length, xs.reduce((n, x) => n + (x.fl == null ? 0 : Liquidar.cuenta(null, x).pa), 0)]); }
+    if (!out.length) return null;
+    out.push(['Viajes sin remesa o manifiesto', vs.filter(x => x.v && Viajes.revisar(x.v).some(y => y.k === 'rndc')).length, null]);
+    return out;
+  },
+
+  /* ---- La pantalla ---- */
+  /* Desde mil millones, con el punto de los miles: «$4.902 M» */
+  c: n => (n < 0 ? '-' : '') + (Math.abs(n) >= 1e9 ? '$' + Rutas.miles(Math.round(Math.abs(n) / 1e6)) + ' M' : Money.compacto(Math.abs(n))),
+  pc: (a, b) => (b ? Math.round(a / b * 100) : 0),
+  cambio(a, b, txt) {
+    if (!b) return '';
+    const n = Math.round((a - b) / b * 100);
+    return (n > 0 ? '▲ ' + n + ' % frente a ' : n < 0 ? '▼ ' + -n + ' % frente a ' : 'Igual que ') + txt;
+  },
+  /* Todo lo del período, para la pantalla, el PDF y el Excel */
+  armar() {
+    const todos = this.viajes(), p = this.actual(todos), vs = todos.filter(x => this.en(p, x.f)), a = this.anterior(p), antes = a ? this.resumen(todos.filter(x => x.f >= a.desde && x.f <= a.hasta)) : null;
+    const r = this.resumen(vs);
+    return { p, todos, vs, r, serie: this.serie(todos, p), cambio: antes ? this.cambio(r.ven, antes.ven, a.txt) : '' };
+  },
+  selector(todos, p) {
+    const ms = this.meses(todos), ys = [...new Set(ms.map(m => m.slice(0, 4)))], op = (v, t) => '<option value="' + v + '"' + (v === p.id ? ' selected' : '') + '>' + esc(t) + '</option>';
+    return '<label class="flex aic g8"><span class="txt-2 fs12">Mes</span><select class="inp" id="ifMes" style="width:auto"><optgroup label="Un mes">' + ms.map(m => op(m, this.mesTxt(m) + (m === this.hoy() ? ' · este mes' : ''))).join('') + '</optgroup>' +
+      '<optgroup label="Todo el año">' + ys.map(y => op('a' + y, 'Año ' + y)).join('') + '</optgroup></select></label>';
+  },
+  vista() {
+    const titulo = 'Informes', sub = 'Viajes y logística', head = UI.head(titulo, 'Lo que se vendió en transporte y lo que deja cada camión'), s = UIState.informes, tab = s.tab === 'camion' ? 'camion' : 'ventas';
+    if (Sincro.sinRutas) return { titulo, sub, html: head + '<div class="alert a-warn">' + Icon('warn') + '<div><b>Todavía no se puede:</b> falta correr en Supabase el SQL 029, el de las rutas y los viajes.</div></div>' };
+    this.pedir();
+    const tabs = '<div class="tabs">' + [['ventas', 'pesos', 'Ventas'], ['camion', 'truck', 'Cada camión']].map(x => '<div class="tab tab-ic' + (x[0] === tab ? ' active' : '') + '" data-act="ifTab" data-v="' + x[0] + '">' + Icon(x[1], '', 14) + x[2] + '</div>').join('') + '</div>';
+    if (this.esperando()) return { titulo, sub, html: head + tabs + '<div class="card"><p class="if-esp">Trayendo los viajes y los gastos…</p></div>' };
+    const d = this.armar(), p = d.p, no = d.vs.length ? '' : ' disabled', av = (k, t) => '<div class="alert a-' + k + ' mb12">' + Icon(k === 'info' ? 'info' : 'warn') + '<div>' + t + '</div></div>', fa = this.fallas();
+    const barra = '<div class="toolbar">' + this.selector(d.todos, p) + '<span class="if-esq"></span><button type="button" class="btn" data-act="ifExcel"' + no + '>' + Icon('download', '', 14) + 'Descargar en Excel</button>' +
+      '<button type="button" class="btn btn-primary" data-act="ifPdf"' + no + ' title="Una hoja, para imprimir o mandar">' + Icon('pdf', '', 14) + (p.anual ? 'Informe del año' : 'Informe del mes') + '</button></div>';
+    const avisos = (fa.length ? av('warn', '<b>No se pudieron traer ' + esc(Rndc.lista(fa)) + '.</b> Los números de abajo quedan cortos. Recargue la página en un momento.') : '') +
+      (this.sin071() ? av('warn', '<b>Falta correr en Supabase el SQL 071.</b> Mientras tanto, los viajes de antes del 23 de noviembre salen sin lo que se cobró.') : '');
+    return { titulo, sub, html: head + tabs + barra + avisos + (tab === 'camion' ? this.deCamiones(d) : this.deVentas(d)), despues: () => {
+      const e = $('#ifMes');
+      if (e) e.addEventListener('change', () => { UIState.informes.mes = e.value; Router.pintar(true); });
+    } };
+  },
+  nViajes: n => Rutas.pl(n, 'viaje', 'viajes'),
+  faltan(n, t) { return n ? '<p class="if-n">' + Icon('info', '', 13) + '<span>' + (n === 1 ? 'Hay 1 viaje que ' : 'Hay ' + n + ' viajes que ') + (n === 1 ? t[0] : t[1]) + '</span></p>' : ''; },
+  deVentas(d) {
+    const { p, vs, r } = d, t = o => Viajes.tarjeta(o), c = n => esc(this.c(n)), tope = Math.max(1, ...d.serie.map(x => x.tot)), max = d.serie.reduce((a, x) => (x.tot > a.tot ? x : a));
+    const cols = '<div class="if-ley"><span><i class="p"></i>Flota propia</span><span><i class="t"></i>Terceros</span></div><div class="if-cols">' + d.serie.map(x => {
+      const al = v => Math.round(v / tope * 860) / 10;
+      return '<button type="button" class="if-col' + (x.este && !p.anual ? ' on' : '') + (x === max ? ' mx' : '') + '" data-act="ifMes" data-v="' + x.m + '"' + (x.tot ? '' : ' disabled') + ' title="' + attr(this.mesTxt(x.m) + ': ' + Money.format(x.tot) + ' · flota propia ' + Money.format(x.pro) + ' · terceros ' + Money.format(x.ter)) + '">' +
+        '<span class="v">' + (x.tot && ((x.este && !p.anual) || x === max) ? c(x.tot) : '') + '</span>' + (x.ter > 0 ? '<i class="t" style="height:' + al(x.ter) + '%"></i>' : '') + (x.pro > 0 ? '<i class="p' + (x.ter > 0 ? '' : ' s') + '" style="height:' + al(x.pro) + '%"></i>' : '') + '</button>';
+    }).join('') + '</div><div class="if-x">' + d.serie.map(x => '<span' + (x.este && !p.anual ? ' class="on"' : '') + '>' + esc(this.corto(x.m)) + '</span>').join('') + '</div>';
+    let ts = this.tipos(vs);
+    if (ts.length > 6) ts = ts.slice(0, 5).concat([ts.slice(5).reduce((a, x) => ({ nombre: 'Los demás', n: a.n + x.n, kg: a.kg + x.kg, ven: a.ven + x.ven }), { n: 0, kg: 0, ven: 0 })]);
+    const mt = Math.max(1, ...ts.map(x => x.ven)), cs = this.clientes(vs);
+    return '<div class="vjk-g if-k">' + t({ icono: 'pesos', label: 'Ventas', valor: c(r.ven), meta: d.cambio || (p.anual ? 'Antes de IVA' : 'Antes de IVA, sin mes anterior para comparar') }) + t({ icono: 'caja', label: 'Viajes', valor: String(r.n), meta: Rutas.miles(r.kg) + ' kg' }) +
+        t({ icono: 'truck', label: 'Flota propia', valor: c(r.pro), meta: this.pc(r.pro, r.ven) + ' % de las ventas · ' + this.nViajes(r.nP) }) + t({ icono: 'briefcase', label: 'Terceros', valor: c(r.ter), color: 'var(--brand-300)', meta: r.nT ? 'Dejaron ' + this.c(r.dej) + ' · ' + this.nViajes(r.nT) : 'Sin viajes de terceros' }) + '</div>' +
+      this.faltan(r.falta, ['todavía no suma: le falta el peso o la tarifa.', 'todavía no suman: les falta el peso o la tarifa.']) +
+      '<div class="if-g">' + UI.card('Ventas de cada mes', '<div class="if-c">' + cols + '</div>', { flush: true }) +
+        UI.card('Por tipo de carga', '<div class="if-c">' + (ts.length ? ts.map(x => '<div class="if-b"><span>' + esc(x.nombre) + '<small>' + this.nViajes(x.n) + '</small></span><div class="r"><i style="width:' + Math.round(x.ven / mt * 1000) / 10 + '%"></i></div><b>' + c(x.ven) + '<small>' + this.pc(x.ven, r.ven) + ' %</small></b></div>').join('') : '<p class="if-esp">Sin viajes en ' + esc(p.bajo) + '.</p>') + '</div>', { flush: true }) + '</div>' +
+      (cs.length ? UI.card('Por cliente', '<div class="if-w"><table class="if-t"><thead><tr><th>Cliente</th><th class="d">Viajes</th><th class="d">Kilos</th><th class="d">Ventas</th></tr></thead><tbody>' +
+        cs.map(x => '<tr><td>' + esc(x.nombre) + (x.nAd ? '<small>' + (x.n ? 'Con el adicional de ' : 'Solo el adicional de ') + this.nViajes(x.nAd) + ': ' + esc(Money.format(x.ad)) + '</small>' : '') + '</td><td class="d">' + (x.n || '—') + '</td><td class="d">' + (x.kg ? Rutas.miles(x.kg) : '—') + '</td><td class="d"><b>' + esc(Money.format(x.ven)) + '</b><span class="if-pc">' + this.pc(x.ven, r.ven) + ' %</span></td></tr>').join('') +
+        '</tbody><tfoot><tr><td>Total</td><td class="d">' + r.n + '</td><td class="d">' + Rutas.miles(r.kg) + '</td><td class="d">' + esc(Money.format(r.ven)) + '<span class="if-pc"></span></td></tr></tfoot></table></div>', { flush: true }) : '');
+  },
+  quedo(o) { return '<td class="d if-que' + (o.q < 0 ? ' if-mal' : '') + '">' + esc(this.c(o.q)) + '<span class="if-pc">' + (o.ven ? this.pc(o.q, o.ven) + ' %' : '') + '</span></td>'; },
+  /* Hasta qué día hay combustible, en el mes en curso: lo de después se carga con el archivo de Distracom */
+  combHasta(p) { const f = p.curso ? Tanqueos.gastos().reduce((a, g) => (this.en(p, g.fecha) && g.fecha > a ? g.fecha : a), '') : ''; return f ? 'El combustible va hasta el ' + +f.slice(8) + ' de ' + this.solo(f.slice(0, 7)) + '. ' : ''; },
+  NOTA: '«Conductor» es el producido o la comisión. Todavía falta restar los sueldos fijos, los seguros, los impuestos y la administración.',
+  deCamiones(d) {
+    const { p, r } = d, x = this.camiones(p, d.vs), t = x.t, T = o => Viajes.tarjeta(o), c = n => esc(this.c(n)), con = x.xs.filter(o => o.n), mejor = con[0], z = n => (n ? c(n) : '—');
+    if (!x.xs.length) return '<div class="card"><p class="if-esp">Los camiones propios no tienen viajes ni gastos en ' + esc(p.bajo) + '.</p></div>';
+    const fila = o => '<td class="d">' + (o.n || '—') + '</td><td class="d">' + (o.kg ? Rutas.miles(o.kg) : '—') + '</td><td class="d">' + (o.ven ? '<b>' + c(o.ven) + '</b>' : '—') + '</td>' + this.GASTOS.map(g => '<td class="d g" title="' + attr(g[1] + ': ' + Money.format(o[g[0]])) + '">' + z(o[g[0]]) + '</td>').join('') + this.quedo(o);
+    return '<div class="vjk-g if-k">' + T({ icono: 'pesos', label: 'Ventas', valor: c(t.ven), meta: con.length === 1 ? 'De 1 camión propio' : 'De ' + con.length + ' camiones propios' }) + T({ icono: 'fuel', label: 'Gastos', valor: c(t.gas), meta: t.ven ? this.pc(t.gas, t.ven) + ' % de las ventas' : 'Sin ventas' }) +
+        T({ icono: 'check', label: 'Quedó', valor: c(t.q), color: t.q < 0 ? 'var(--dang-500)' : 'var(--ok-500)', meta: t.ven ? (t.q < 0 ? 'Los gastos pasaron las ventas' : this.pc(t.q, t.ven) + ' de cada $ 100 vendidos') : 'Sin ventas' }) +
+        T({ icono: 'truck', label: 'Más dejó', valor: mejor ? esc(mejor.placa) : '—', meta: mejor ? this.c(mejor.q) + ' en ' + this.nViajes(mejor.n) : 'Sin viajes' }) + '</div>' +
+      (x.hueco.length ? '<div class="alert a-warn mb12">' + Icon('warn') + '<div><b>Faltan gastos en Flota:</b> ' + esc(this.huecoTxt(x.hueco, p)) + '. Por eso «Quedó» sale más alto de lo que fue.</div></div>' : '') +
+      this.faltan(d.vs.filter(v => !v.ter && v.ven == null && !v.viejo).length, ['todavía no suma: le falta el peso o la tarifa.', 'todavía no suman: les falta el peso o la tarifa.']) +
+      this.faltan(d.vs.filter(v => !v.ter && v.ven != null && v.con == null && !v.viejo).length, ['no tiene lo del conductor: complételo en Producido.', 'no tienen lo del conductor: complételos en Producido.']) +
+      '<div class="card if-tc"><div class="if-w"><table class="if-t if-cam"><thead><tr><th>Camión</th><th class="d">Viajes</th><th class="d">Kilos</th><th class="d">Ventas</th>' + this.GASTOS.map(g => '<th class="d">' + g[1] + '</th>').join('') + '<th class="d">Quedó</th></tr></thead><tbody>' +
+        x.xs.map(o => '<tr' + (Q.unidad(o.k) ? ' class="if-ir" data-act="irUnidad" data-u="' + attr(o.k) + '" title="Abrir la ficha de ' + attr(o.placa) + '"' : '') + '><td><b>' + esc(o.placa) + '</b></td>' + fila(o) + '</tr>').join('') + x.ot.map(o => '<tr><td class="g">' + esc(o.placa) + '</td>' + fila(o) + '</tr>').join('') +
+        '</tbody><tfoot><tr><td>Total</td>' + fila(t).replace(/<\/?b>/g, '') + '</tr></tfoot></table></div></div>' +
+      '<p class="if-n"><span>' + esc(this.combHasta(p) + this.NOTA) + '</span></p>';
+  },
+
+  /* ---- El Excel: el período por hojas y viaje por viaje ---- */
+  archivo(p, ext) { return 'Informe de transporte - ' + (p.anual ? p.id.slice(1) : this.solo(p.id) + ' ' + p.id.slice(0, 4)) + '.' + ext; },
+  excel() {
+    if (this.esperando()) return;
+    const d = this.armar(), p = d.p, r = d.r, { c, cab, tot } = Producido.XC, x = this.camiones(p, d.vs), G = this.GASTOS, pct = (a, b) => (b ? Math.round(a / b * 100) + ' %' : ''), n = this.archivo(p, 'xlsx');
+    if (!d.vs.length) return;
+    const tit = (t, s) => [[{ v: t, e: { fuente: 'titulo' } }], [{ v: 'SINUGRAVAS S.A.S. · ' + s, e: { fuente: 'gris' } }], []];
+    const mes = d.serie.map(m => { const q = this.resumen(d.todos.filter(v => (v.f || '').slice(0, 7) === m.m)); return [c(this.mesTxt(m.m)), c(q.n, 'miles'), c(q.kg, 'miles'), c(q.pro, 'pesos'), c(q.ter, 'pesos'), c(q.ven, 'pesos'), c(q.dej, 'pesos')]; });
+    const camion = o => [c(o.placa), c(o.n, 'miles'), c(o.kg, 'miles'), c(o.ven, 'pesos')].concat(G.map(g => c(o[g[0]], 'pesos')), [c(o.gas, 'pesos'), c(o.q, 'pesos'), c(pct(o.q, o.ven))]);
+    const vs = d.vs.slice().sort((a, b) => a.f.localeCompare(b.f) || a.placa.localeCompare(b.placa));
+    Xlsx.bajar(Xlsx.armar([
+      { nombre: 'Cada camión', anchos: [15, 9, 12, 16, 15, 14, 14, 16, 14, 16, 16, 9], sinRejilla: true, activa: true, filas: tit('CADA CAMIÓN PROPIO', p.txt).concat([['Camión', 'Viajes', 'Kilos', 'Ventas ($)'].concat(G.map(g => g[1] + ' ($)'), ['Gastos ($)', 'Quedó ($)', '%']).map(cab)],
+        x.xs.concat(x.ot).map(camion), [[tot('TOTAL'), tot(x.t.n, 'miles'), tot(x.t.kg, 'miles'), tot(x.t.ven, 'pesos')].concat(G.map(g => tot(x.t[g[0]], 'pesos')), [tot(x.t.gas, 'pesos'), tot(x.t.q, 'pesos'), tot(pct(x.t.q, x.t.ven))])], [[]],
+        x.hueco.length ? [[c('Ojo: ' + this.huecoTxt(x.hueco, p) + ' en Flota.', '', { fuente: 'gris' })]] : [], [[c(this.NOTA, '', { fuente: 'gris' })]]) },
+      { nombre: 'Por cliente', anchos: [36, 9, 13, 18, 18, 9], sinRejilla: true, filas: tit('VENTAS POR CLIENTE', p.txt).concat([['Cliente', 'Viajes', 'Kilos', 'De eso, adicional ($)', 'Ventas ($)', '%'].map(cab)],
+        this.clientes(d.vs).map(o => [c(o.nombre), c(o.n, 'miles'), c(o.kg, 'miles'), c(o.ad, 'pesos'), c(o.ven, 'pesos'), c(pct(o.ven, r.ven))]), [[tot('TOTAL'), tot(r.n, 'miles'), tot(r.kg, 'miles'), tot(this.suma(d.vs.filter(v => v.ven != null), 'adic'), 'pesos'), tot(r.ven, 'pesos'), tot('')]]) },
+      { nombre: 'Por tipo de carga', anchos: [26, 9, 13, 18, 9], sinRejilla: true, filas: tit('VENTAS POR TIPO DE CARGA', p.txt).concat([['Tipo', 'Viajes', 'Kilos', 'Ventas ($)', '%'].map(cab)],
+        this.tipos(d.vs).map(o => [c(o.nombre), c(o.n, 'miles'), c(o.kg, 'miles'), c(o.ven, 'pesos'), c(pct(o.ven, r.ven))]), [[tot('TOTAL'), tot(r.n, 'miles'), tot(r.kg, 'miles'), tot(r.ven, 'pesos'), tot('')]]) },
+      { nombre: 'Mes por mes', anchos: [22, 9, 13, 18, 18, 18, 24], sinRejilla: true, filas: tit('VENTAS DE CADA MES', 'Doce meses').concat([['Mes', 'Viajes', 'Kilos', 'Flota propia ($)', 'Terceros ($)', 'Ventas ($)', 'Dejaron los terceros ($)'].map(cab)], mes) },
+      { nombre: 'Viajes', anchos: [12, 11, 10, 20, 44, 32, 11, 16, 14, 24, 18, 14], congelar: true, filas: [['Fecha', 'Placa', 'Tipo', 'Carga', 'Ruta', 'Cliente', 'Kilos', 'Ventas ($)', 'Adicional ($)', 'Quién paga el adicional', 'Pago al tercero ($)', 'Conductor ($)'].map(cab)].concat(
+        vs.map(v => [c(v.f, 'fecha'), c(v.placa), c(v.ter ? 'Tercero' : 'Propio'), c(v.tipo), c(v.ruta), c(v.cli), c(v.kg == null ? '' : v.kg, 'miles'), v.ven == null ? c(v.viejo ? 'Falta el SQL 071' : v.kg == null ? 'Falta el peso' : 'Falta la tarifa') : c(v.ven, 'pesos'), c(v.adic || '', 'pesos'), c(v.adic ? v.paga : ''), c(v.pag == null ? '' : v.pag, 'pesos'), c(v.con == null ? '' : v.con, 'pesos')])) }
+    ], 'Informe de transporte'), n);
+    Toast.show('Excel descargado: <b>' + esc(n) + '</b>.' + (r.falta ? ' Ojo: ' + this.nViajes(r.falta) + ' sin peso o sin tarifa no ' + (r.falta === 1 ? 'suma.' : 'suman.') : ''), r.falta ? 'warn' : undefined);
+  }
+};
+UIState.informes = { tab: 'ventas', mes: '' };
+Object.assign(Acciones, {
+  ifTab(el) { UIState.informes.tab = el.dataset.v; Router.pintar(true); },
+  ifMes(el) { UIState.informes.mes = el.dataset.v; Router.pintar(true); },
+  ifExcel() { Informes.excel(); },
+  ifPdf(el) { InformeMes.bajar(el); }
+});
+
+/* El «Informe del mes» del gerente: una hoja carta (Juan, 28/12/2026; la maqueta que aprobó), dibujada como la de Peajes y la de
+   Combustible. Solo azul, sin rellenos en los cuadros */
+const InformeMes = {
+  CLARO: '#9fb6ea',
+  cabeza(g, d) {
+    const IR = InformeRutas, C = IR.C, M = IR.M, W = IR.W, p = d.p, img = Rutas._logo, h = 42, y0 = 38;
+    let x = M;
+    if (img && img.naturalWidth) { const w = h * img.naturalWidth / img.naturalHeight; g.drawImage(img, M, y0, w, h); x += w + 18; }
+    InformePeajes.raya(g, x - 9, y0 + 3, 1, C.linea, h - 6);
+    IR.txt(g, p.anual ? 'Informe del año' : 'Informe del mes', x, y0 + 21, C.osc, '700', 21);
+    IR.txt(g, 'Transporte de carga · ' + (p.anual ? p.id.slice(1) : p.bajo), x, y0 + 40, C.t2, '400', 13);
+    if (p.curso) IR.txt(g, 'Va hasta el ' + +hoyISO.slice(8) + ' de ' + Informes.solo(hoyISO.slice(0, 7)), W - M, y0 + 21, C.t3, '400', 10.5, 'right');
+    IR.txt(g, 'Antes de IVA', W - M, y0 + 40, C.t3, '400', 10.5, 'right');
+    InformePeajes.raya(g, M, 96, W - 2 * M, C.az, 1.5);
+    return 96;
+  },
+  meses(g, x, y, w, h, d) {
+    const IR = InformeRutas, C = IR.C, top = y + 40, base = y + h - 20, s = d.serie, tope = Math.max(1, ...s.map(m => m.tot)), slot = w / 12, cw = Math.min(32, slot * 0.56);
+    IR.seccion(g, x, y, w, 'Ventas de cada mes');
+    let lx = x + w;
+    [['Terceros', this.CLARO], ['Flota propia', C.az]].forEach(([t, col]) => { const a = IR.ancho(g, t, '400', 10); IR.txt(g, t, lx - a, y, C.t2, '400', 10); g.fillStyle = col; g.fillRect(lx - a - 13, y - 8, 8, 8); lx -= a + 28; });
+    InformePeajes.raya(g, x, base + 0.5, w, C.linea);
+    s.forEach((m, i) => {
+      const cx = x + slot * i + slot / 2, alto = base - top, hp = alto * m.pro / tope, ht = alto * m.ter / tope, este = m.este && !d.p.anual;
+      if (m.ter > 0) { g.fillStyle = C.az; if (hp > 0) g.fillRect(cx - cw / 2, base - hp, cw, hp); IR.columna(g, cx - cw / 2, base - hp - (hp > 0 ? 1.5 : 0), cw, Math.max(ht - 1.5, 1), this.CLARO); } else IR.columna(g, cx - cw / 2, base, cw, hp, C.az);
+      IR.txt(g, m.tot ? String(Math.round(m.tot / 1e6)) + ' M' : '—', cx, base - hp - ht - 6, este ? C.osc : C.t2, este ? '700' : '400', 9.5, 'center');
+      IR.txt(g, Informes.corto(m.m), cx, base + 14, este ? C.t1 : C.t3, este ? '700' : '400', 9.5, 'center');
+    });
+    return y + h;
+  },
+  /* La tabla de los camiones; fh: el alto de cada fila */
+  tabla(g, y, d, fh) {
+    const IR = InformeRutas, I = Informes, C = IR.C, M = IR.M, W = IR.W, x = d.cam, R = InformePeajes.raya, D = [150, 238, 326, 396, 466, 550, 624, 684, W - 2 * M].map(n => M + n);
+    IR.seccion(g, M, y, W - 2 * M, 'Cada camión propio');
+    y += 24;
+    ['Camión', 'Viajes', 'Ventas', 'Combustible', 'Peajes', 'Viáticos', 'Mantenimiento', 'Conductor', 'Quedó', ''].forEach((t, i) => { if (t) IR.txt(g, t, i ? D[i - 1] : M, y, C.t2, '600', 9.5, i ? 'right' : 'left'); });
+    y += 7;
+    R(g, M, y, W - 2 * M, C.claro2);
+    const fila = (o, neg) => {
+      const b = y + fh / 2 + 4, z = n => (n ? I.c(n) : '—');
+      IR.txt(g, IR.corta(g, o.placa, 92, neg || !o.aparte ? '700' : '400', 11), M, b, o.aparte ? C.t2 : C.t1, neg || !o.aparte ? '700' : '400', 11);
+      [o.n || '—', z(o.ven)].concat(I.GASTOS.map(k => z(o[k[0]]))).forEach((t, i) => IR.txt(g, String(t), D[i], b, i < 2 || neg ? C.t1 : C.t2, neg || i === 1 ? '600' : '400', 10.5, 'right'));
+      IR.txt(g, I.c(o.q), D[7], b, C.az, '700', 11, 'right');
+      IR.txt(g, o.ven ? I.pc(o.q, o.ven) + ' %' : '', D[8], b, C.t3, '400', 10, 'right');
+      y += fh;
+      R(g, M, y, W - 2 * M, neg ? C.claro2 : C.linea);
+    };
+    x.xs.concat(x.ot).forEach(o => fila(o));
+    fila(Object.assign({}, x.t, { placa: 'Total', aparte: false }), true);
+    return y;
+  },
+  /* Una lista corta: el nombre, un dato en gris y el valor */
+  lista(g, x, y, w, titulo, filas) {
+    const IR = InformeRutas, C = IR.C;
+    IR.seccion(g, x, y, w, titulo);
+    y += 8;
+    filas.forEach(f => {
+      const v = f[2] || '', a = v ? IR.ancho(g, v, '700', 11) + 12 : 0, m = f[1] || '', am = m ? IR.ancho(g, m, '400', 10) + 12 : 0;
+      y += 20;
+      IR.txt(g, IR.corta(g, f[0], w - a - am, '400', 11), x, y - 5, C.t1, '400', 11);
+      if (m) IR.txt(g, m, x + w - a, y - 5, C.t3, '400', 10, 'right');
+      if (v) IR.txt(g, v, x + w, y - 5, C.t1, '700', 11, 'right');
+      InformePeajes.raya(g, x, y + 1, w, C.linea, 0.6);
+    });
+    return y;
+  },
+  datos() {
+    const d = Informes.armar(), vs = d.vs;
+    return Object.assign(d, { cam: Informes.camiones(d.p, vs), cli: Informes.clientes(vs), tip: Informes.tipos(vs), pen: Informes.pendiente(d.p, vs) });
+  },
+  hoja(d) {
+    const IR = InformeRutas, I = Informes, C = IR.C, M = IR.M, W = IR.W, H = IR.H, { c, g } = IR.lienzo(), r = d.r, t = d.cam.t, f = d.cam.xs.length + d.cam.ot.length + 1;
+    let y = this.cabeza(g, d) + 18;
+    const cs = [['Ventas', I.c(r.ven), d.cambio], ['Viajes', String(r.n), Rutas.miles(r.kg) + ' kg'], ['Dejó la flota propia', I.c(t.q), t.ven ? I.pc(t.q, t.ven) + ' % de sus ventas' : 'Sin ventas'], ['Dejaron los terceros', I.c(r.dej), r.venT ? I.pc(r.dej, r.venT) + ' % de sus ventas' : 'Sin viajes de terceros']], gap = 10, cw = (W - 2 * M - gap * 3) / 4;
+    cs.forEach((x, i) => IR.cuadro(g, M + i * (cw + gap), y, cw, 90, x[0], x[1], '', x[2], ''));
+    y += 90 + 30;
+    const ns = [I.combHasta(d.p) + '«Conductor» es el producido o la comisión. «Quedó» es antes de los sueldos fijos, los seguros, los impuestos y la administración.'];
+    if (d.cam.hueco.length) ns.push('Faltan gastos en Flota: ' + I.huecoTxt(d.cam.hueco, d.p) + '. Por eso «Quedó» sale más alto de lo que fue.');
+    if (r.falta) ns.push((r.falta === 1 ? 'Hay 1 viaje que no suma: le falta' : 'Hay ' + r.falta + ' viajes que no suman: les falta') + ' el peso o la tarifa.');
+    IR.letra(g, '400', 9.5);
+    const notas = [].concat(...ns.map(n => Rutas.renglones(g, n, W - 2 * M, 3)));
+    /* Lo que sobra de la hoja, sin las listas ni las notas, se reparte entre la gráfica y las filas */
+    const nl = Math.max(Math.min(5, d.cli.length), d.pen ? d.pen.length : Math.min(5, d.tip.length)), fijo = 30 + 31 + 30 + 8 + nl * 20 + 20 + notas.length * 12.5, queda = H - 54 - y - fijo;
+    const fh = Math.max(15, Math.min(24, (queda - 190) / f)), hg = Math.max(130, Math.min(250, queda - fh * f));
+    y = this.meses(g, M, y, W - 2 * M, hg, d) + 30;
+    y = this.tabla(g, y, d, fh) + 30;
+    const w = (W - 2 * M - 30) / 2, cl = d.cli.slice(0, 5).map(x => [x.nombre, x.n ? I.nViajes(x.n) : 'Adicional', I.c(x.ven)]);
+    const y1 = this.lista(g, M, y, w, 'Los clientes que más compraron', cl);
+    const y2 = d.pen ? this.lista(g, M + w + 30, y, w, 'Lo que está pendiente', d.pen.map(x => [x[0], x[1] ? I.nViajes(x[1]) : 'Nada', x[1] && x[2] != null ? I.c(x[2]) : '']))
+      : this.lista(g, M + w + 30, y, w, 'Por tipo de carga', d.tip.slice(0, 5).map(x => [x.nombre, I.nViajes(x.n), I.c(x.ven)]));
+    y = Math.max(y1, y2) + 20;
+    IR.letra(g, '400', 9.5);
+    notas.forEach(l => { IR.txt(g, l, M, y, C.t3, '400', 9.5); y += 12.5; });
+    this._fin = y;
+    IR.pie(g, 1, 1);
+    return c;
+  },
+  async bajar(el) {
+    if (this._armando || Informes.esperando()) return;
+    this._armando = true;
+    const antes = el.innerHTML, d = this.datos(), n = Informes.archivo(d.p, 'pdf');
+    el.disabled = true;
+    el.textContent = 'Armando el informe…';
+    try {
+      await Rutas.logoListo();
+      Xlsx.bajar(await Rutas.pdfDeLienzos([this.hoja(d)], (d.p.anual ? 'Informe del año' : 'Informe del mes') + ' - ' + d.p.txt, { sinPerdida: true }), n);
+      Toast.show('Informe descargado: <b>' + esc(n) + '</b>.' + (d.r.falta ? ' Ojo: ' + (d.r.falta === 1 ? '1 viaje sin peso o sin tarifa no suma.' : d.r.falta + ' viajes sin peso o sin tarifa no suman.') : ''), d.r.falta ? 'warn' : undefined);
+    } catch (e) {
+      Toast.show('No se pudo armar el informe: ' + esc(e.message) + '.', 'err');
+    } finally {
+      this._armando = false;
+      if (document.body.contains(el)) { el.disabled = false; el.innerHTML = antes; }
+    }
+  }
+};
 /* «Gastos de viaje» de Rutas pasó a Viajes y logística: los enlaces viejos abren Anticipos */
 Vistas.gastos = () => GastosViaje.vistaAnt();
-Vistas.logistica = id => (id === 'anticipos' && GastosViaje.puede() ? GastosViaje.vistaAnt() : id === 'tarifas' ? Tarifas.vista() : id === 'facturar' ? Facturar.vista() : id === 'terceros' ? Liquidar.vista() : id === 'producido' ? Producido.vista() : Viajes.vista());
+Vistas.logistica = id => (id === 'anticipos' && GastosViaje.puede() ? GastosViaje.vistaAnt() : id === 'tarifas' ? Tarifas.vista() : id === 'facturar' ? Facturar.vista() : id === 'terceros' ? Liquidar.vista() : id === 'producido' ? Producido.vista() : id === 'informes' && Informes.puede() ? Informes.vista() : Viajes.vista());
 /* El número del menú: lo que está por girar */
 (() => { const c = Q.conteos; Q.conteos = function () { return Object.assign(c.call(this), { antic: GastosViaje.puede() ? GastosViaje.pendientes() : 0 }); }; })();
 Object.assign(Acciones, {
