@@ -1,6 +1,7 @@
 /* SINUGRAVAS · Sistema de Gestión de Flota · sw.js
-   La app de los conductores («?conductor») sin señal (Juan, 12/11/2026). Es el único archivo aparte del
-   index.html y se sube una sola vez: no cambia con las actualizaciones de la plataforma.
+   La app de los conductores («?conductor») sin señal (Juan, 12/11/2026) y, desde el 28/12/2026, el link
+   «?gastos», que muestra la remesa y el manifiesto. Es el único archivo aparte del index.html: no cambia
+   con las actualizaciones de la plataforma.
    1. Guarda la app para abrirla sin señal: primero la pide a internet (y la guarda); si no hay señal, o si
       tarda más de 4 segundos, abre la guardada.
    2. Entrega el manifiesto y el ícono que la app dejó guardados, para instalarla como una app.
@@ -8,7 +9,7 @@
       señal, el navegador despierta este archivo («sync») y lo manda, aunque la app esté cerrada. Cada envío
       trae sus pasos ya armados por la app (la dirección, los encabezados y el cuerpo): aquí solo se mandan,
       en orden, y el paso que ya llegó no se repite.
-   La plataforma (sin «?conductor») no pasa por aquí: todo sigue igual. */
+   La plataforma (sin «?conductor» ni «?gastos») no pasa por aquí: todo sigue igual. */
 const CACHE = 'sigf-conductor-v1';
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -20,7 +21,7 @@ self.addEventListener('fetch', e => {
   let u;
   try { u = new URL(r.url); } catch (x) { return; }
   if (u.origin !== self.location.origin) return;
-  if (r.mode === 'navigate' && u.searchParams.has('conductor')) { e.respondWith(app(e)); return; }
+  if (r.mode === 'navigate' && (u.searchParams.has('conductor') || u.searchParams.has('gastos'))) { e.respondWith(app(e)); return; }
   if (/\/conductor(\.webmanifest|-192\.png|-512\.png)$/.test(u.pathname)) {
     e.respondWith(caches.open(CACHE).then(c => c.match(r.url)).then(x => x || fetch(r)));
   }
@@ -45,7 +46,11 @@ async function app(e) {
 }
 
 self.addEventListener('sync', e => { if (e.tag === 'sigf-cola') e.waitUntil(mandar()); });
-self.addEventListener('message', e => { if (e.data && e.data.tipo === 'mandar') e.waitUntil(mandar().catch(() => null)); });
+self.addEventListener('message', e => {
+  if (e.data && e.data.tipo === 'mandar') e.waitUntil(mandar().catch(() => null));
+  /* El link «?gastos» pregunta si este archivo ya lo abre sin señal: el de antes no contesta */
+  if (e.data && e.data.tipo === 'gastos' && e.source) e.source.postMessage({ tipo: 'gastos' });
+});
 
 function base() {
   return new Promise((ok, mal) => {

@@ -2907,6 +2907,17 @@ table.tbl tbody tr.rn-dia:hover{background:none}
 .rn-parte > b{display:block;font-size:13px}
 .rn-parte > small{display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--text-2);margin-top:3px}
 .rn-flecha{display:flex;align-items:center;justify-content:center;color:var(--text-3)}
+.rn-desde{display:flex;align-items:center;gap:10px;padding:6px 14px 6px 7px;border:1px solid color-mix(in srgb,var(--ok-500) 32%,var(--border));border-radius:12px;background:color-mix(in srgb,var(--ok-500) 7%,var(--surface));cursor:default}
+.rn-desde i{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:0 0 auto;color:var(--ok-500);background:color-mix(in srgb,var(--ok-500) 15%,transparent)}
+.rn-desde small{display:block;font-size:11px;color:var(--text-3);line-height:1.25}
+.rn-desde b{display:block;font-size:13px;font-weight:600;line-height:1.3;color:var(--text)}
+@media (max-width:860px){.ph-actions:has(.rn-desde){margin-left:0}}
+.rn-pap{display:flex;align-items:center;gap:9px;margin:-2px 0 14px;padding:8px 8px 8px 12px;min-height:46px;border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text-2)}
+.rn-pap>span{flex:1;min-width:0}
+.rn-pap b{color:var(--text);font-weight:600}
+.rn-pap>svg,.rn-pap>i{flex:0 0 auto}
+.rn-pap.mal{border-color:color-mix(in srgb,var(--warn-500) 45%,var(--border))}
+.rn-pap.mal>svg{color:var(--warn-500)}
 .rn-ruta-n{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--text-3);margin:-4px 0 14px}
 .rn-campos > .field{flex:1 1 180px}
 .rn-fh{display:flex;gap:6px}
@@ -3209,6 +3220,14 @@ html[data-theme="dark"] .rn-dif:not(.rn-dif-m){color:var(--ok-500)}
 .rn-dato.rn-tq > b{font-weight:500}
 .rn-tq .inp{width:150px;max-width:100%;font-variant-numeric:tabular-nums}
 .rn-tq .inp.rn-rac{width:108px;text-align:right}
+/* Las fechas del viaje en la báscula (Juan, 28/12/2026): en el aceite y la almendra, una debajo de la otra en la tercera columna */
+.rn-fec .rn-fh{width:100%;max-width:262px}
+.rn-fec .rn-fh .inp[type=date]{flex:1 1 128px}
+.rn-fec .rn-fh .inp[type=time]{flex:0 0 104px}
+.rn-fec .rn-fh .inp{font-variant-numeric:tabular-nums}
+.rn-fec small .link{border:0;background:none;padding:0;font:inherit;font-weight:600}
+.rn-fec small svg{vertical-align:-1px;margin-right:3px}
+.rn-datos > .rn-fec.rn-f3{grid-column:3}
 /* La fruta con sus cuatro casillas en un renglón (Juan, 25/12/2026); en lo angosto, de a dos como las demás */
 .rn-datos.rn-d4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .rn-pl-m{color:var(--warn-700);font-weight:600}
@@ -3448,6 +3467,9 @@ table.tbl.rn-ctbl tr.rn-c-sub{display:none}
   .rn-ped .row > .field,.rn-ped .row > .field.rn-fcod,.rn-ped .row > .field.rn-fmun{flex:1 1 100%}
   table.tbl .rn-hc{display:none}
   .rn-datos,.rn-datos.rn-d4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rn-datos > .rn-fec,.rn-datos > .rn-fec.rn-f3{grid-column:1 / -1}
+  .rn-fec .rn-fh{max-width:none}
+  .rn-fec .rn-fh .inp[type=date],.rn-fec .rn-fh .inp[type=time]{flex:1 1 0;min-width:0}
   .rn-flujo{grid-template-columns:minmax(0,1fr)}
   .rn-flecha{transform:rotate(90deg);height:18px}
   .rn-pago{grid-template-columns:minmax(0,1fr)}
@@ -23238,8 +23260,10 @@ Object.assign(Vistas, {
           (puede ? '<input type="file" accept="image/*" hidden data-tipo-img="' + i + '">' : '') + '</label>';
       const color = !conEstilo ? '' : '<label class="cat-color" title="' + (puede ? 'Cambiar el color de sus fichas' : 'Color de sus fichas') + '">' +
         '<input type="color" value="' + Rutas.color(v) + '" data-tipo-color="' + i + '"' + (puede ? '' : ' disabled') + '></label>';
+      const link = !conEstilo ? '' : '<label class="cat-rac" title="Los conductores de la empresa ven la remesa y el manifiesto de estos viajes en su link"><input type="checkbox" data-tipo-link="' + i + '"' +
+        (Rutas.linkTipo(v) ? ' checked' : '') + (puede ? '' : ' disabled') + '>Remesa en el link</label>';
       return '<div class="cat-op' + (conEstilo ? ' cat-tipo' : '') + (l.per ? ' cat-per' : '') + '" data-k="' + attr(Catalogo.clave(v)) + '">' + estilo + '<div class="cat-v"><b>' + esc(v) + '</b><span>' +
-        (n ? Catalogo.usosTxt(l, n, v) : 'Sin uso') + (l.nom && Catalogo.nomOtra(l, v) ? ' · también en ' + Catalogo.nomOtra(l, v).titulo : '') + '</span></div>' + color + Venc.catExtras(l, v, i, puede) + Periodicos.catExtras(l, v, i, puede) +
+        (n ? Catalogo.usosTxt(l, n, v) : 'Sin uso') + (l.nom && Catalogo.nomOtra(l, v) ? ' · también en ' + Catalogo.nomOtra(l, v).titulo : '') + '</span></div>' + link + color + Venc.catExtras(l, v, i, puede) + Periodicos.catExtras(l, v, i, puede) +
         (puede ? '<div class="cat-acc">' + (img ? btn('catTipoSinImg', 'x', 'Quitar la imagen', i) : '') +
           (propio ? btn('catTipoColorBase', 'refresh', 'Volver al color de siempre', i) : '') + (l.nom ? '' : btn('catSubir', 'arriba', 'Subir', i, i ? '' : ' disabled') + btn('catBajar', 'abajo', 'Bajar', i, i < items.length - 1 ? '' : ' disabled')) +
           btn('catRenombrar', 'lapiz', 'Cambiar el nombre', i) + btn('catQuitar', 'trash', 'Quitar', i, items.length > 1 || l.ubic || l.nom ? '' : ' disabled') + '</div>' : '') + '</div>';
@@ -23281,6 +23305,11 @@ Object.assign(Vistas, {
         $$('[data-tipo-color]').forEach(c => c.addEventListener('change', () => {
           const v = Catalogo.estiloTipo(+c.dataset.tipoColor, { color: c.value });
           if (v) Toast.show('Listo: las fichas de <b>' + esc(v) + '</b> ya salen con su color nuevo.');
+        }));
+        /* La remesa y el manifiesto en el link de los conductores */
+        $$('[data-tipo-link]').forEach(c => c.addEventListener('change', () => {
+          const on = c.checked, v = Catalogo.estiloTipo(+c.dataset.tipoLink, { link: on ? 'si' : 'no' });
+          if (v) Toast.show('<b>' + esc(v) + '</b>: la remesa y el manifiesto ' + (on ? 'le salen al conductor en su link.' : 'de los que siguen ya no van al link del conductor.'));
         }));
         /* Qué se llena en cada tipo */
         Catalogo.camposBind();
@@ -30801,6 +30830,34 @@ const AppGastos = (() => {
 .gv-nota b { color: var(--tinta); }
 .grande.gv-pedir { margin: 12px 0 6px; }
 .grande.gv-pedir b { font-size: 18px; }
+.grande.gv-cl { background: #fff; color: var(--azul); border: 1.5px solid var(--borde-2); box-shadow: none; margin-top: 0; }
+.grande.gv-cl:active { background: var(--azul-cl2); }
+.grande.gv-cl .ic { background: var(--azul-cl2); }
+.gv-pa h2 { font-size: 17px; line-height: 1.3; margin: 0; color: var(--tinta); }
+.gv-pa-s { font-size: 13px; color: var(--gris); margin: 3px 0 12px; }
+.gv-pa-b { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+.gv-pa-b button { border: 0; border-radius: 14px; background: var(--azul); color: #fff; min-height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 10px; transition: opacity .25s, background .15s; }
+.gv-pa-b button:active { background: var(--azul-osc); }
+.gv-pa-b button.no { opacity: .62; }
+.gv-pa-b b { font-size: 17px; }
+.gv-pa-b span { font-size: 12.5px; opacity: .85; }
+.gv-pa-e { display: flex; align-items: center; gap: 7px; margin-top: 11px; font-size: 13px; font-weight: 600; color: var(--ok); }
+.gv-pa-e.no { color: var(--gris); font-weight: 500; }
+.gv-pa-e svg { flex: 0 0 auto; }
+#gvVisor { position: fixed; inset: 0; z-index: 60; background: #1c2333; display: flex; flex-direction: column; animation: vsEntra .18s ease-out; }
+@keyframes vsEntra { from { opacity: 0; } }
+.vs-h { display: flex; align-items: center; gap: 4px; padding: calc(6px + env(safe-area-inset-top)) 8px 6px; color: #fff; flex: 0 0 auto; }
+.vs-h > div { flex: 1; min-width: 0; padding: 0 4px; }
+.vs-h b { display: block; font-size: 16px; line-height: 1.25; }
+.vs-h span { display: block; font-size: 12px; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vs-h button { width: 46px; height: 46px; border: 0; border-radius: 12px; background: rgba(255,255,255,.1); color: #fff; font-size: 26px; line-height: 1; display: grid; place-items: center; flex: 0 0 auto; }
+.vs-h button:first-child { background: none; }
+.vs-c { flex: 1; min-height: 0; overflow: auto; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; display: flex; }
+.vs-p { width: 100%; flex: 0 0 auto; margin: auto 0; }
+.vs-p img { display: block; width: 100%; height: auto; background: #fff; margin-bottom: 8px; -webkit-user-drag: none; user-select: none; }
+.vs-p p { color: #fff; text-align: center; padding: 40px 20px; }
+.vs-f { display: flex; gap: 10px; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); flex: 0 0 auto; }
+.vs-f button { flex: 1; min-height: 52px; border: 0; border-radius: 14px; background: #fff; color: var(--azul); font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 9px; }
 `;
   const HTML = `
 <div class="app" id="gvApp">
@@ -30830,6 +30887,9 @@ const AppGastos = (() => {
     cash: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
     clip: '<path d="M21 11l-9 9a5 5 0 0 1-7-7l9-9a3.3 3.3 0 0 1 4.7 4.7l-9 9a1.6 1.6 0 0 1-2.3-2.3l8-8"/>',
     warn: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+    doc: '<path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M13 2v7h7"/><path d="M8 13h8M8 17h5"/>',
+    bajar: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+    comp: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
     lapiz: '<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>'
   };
   const ic = (n, s, w) => '<svg width="' + (s || 18) + '" height="' + (s || 18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 2) +
@@ -30867,8 +30927,8 @@ const AppGastos = (() => {
 
   /* ---- Lo que se sabe del servidor ---- */
   const encabezados = () => ({ apikey: NUBE.llave, Authorization: 'Bearer ' + NUBE.llave, 'Content-Type': 'application/json' });
-  async function rpc(nombre, args) {
-    const ctl = new AbortController(), corte = setTimeout(() => ctl.abort(), 25000);
+  async function rpc(nombre, args, ms) {
+    const ctl = new AbortController(), corte = setTimeout(() => ctl.abort(), ms || 25000);
     let r;
     try {
       r = await fetch(NUBE.url + '/rest/v1/rpc/' + nombre, { method: 'POST', headers: encabezados(), body: JSON.stringify(args), signal: ctl.signal });
@@ -30889,10 +30949,189 @@ const AppGastos = (() => {
     D = { nombre: d.nombre, hoy: d.hoy, vehiculos: d.vehiculos || [], conceptos: d.conceptos || [], lugares: d.lugares || [], cargas: d.cargas || [], solicitudes: d.solicitudes || [], viajes: d.viajes || [] };
     Local.poner('gastos.datos', D);
   }
+  /* --------------------------------------------------------------------------
+     La remesa y el manifiesto de sus viajes de aceite (Juan, 28/12/2026). Los
+     deja Flota cuando quedan en el RNDC (ver PapelesLink; SQL 075). Aquí se
+     bajan solos y quedan guardados en el celular, para mostrarlos en un retén
+     sin señal; lo que se anula o ya pasó se borra solo, y al salir, todo. Sin
+     el SQL 075, el link sigue como antes.
+     -------------------------------------------------------------------------- */
+  const Papeles = {
+    l: Local.leer('gastos.papeles', []),
+    tengo: new Set(),         // lo que ya está en el celular: «viaje|parte|radicado»
+    memo: new Map(),          // si el navegador no deja guardar, dura lo que dure la página
+    sabe: false,              // ¿ya se miró qué hay en el celular?
+    fijo: false,              // ¿el link abre sin señal? (el sw.js)
+    clave: (v, p) => [v.id, p.parte, p.radicado].join('|'),
+    nombre: p => (p.parte === 'remesa' ? 'Remesa' : 'Manifiesto'),
+    base() {
+      return this._b || (this._b = new Promise((ok, mal) => {
+        const x = indexedDB.open('sigf-papeles', 1);
+        x.onupgradeneeded = () => x.result.createObjectStore('papeles', { keyPath: 'k' });
+        x.onsuccess = () => ok(x.result);
+        x.onerror = () => mal(x.error);
+      }).catch(() => null));
+    },
+    async hacer(modo, f) {
+      const b = await this.base();
+      if (!b) return undefined;
+      return new Promise((ok, mal) => {
+        const t = b.transaction('papeles', modo), r = f(t.objectStore('papeles'));
+        t.oncomplete = () => ok(r && r.result);
+        t.onerror = t.onabort = () => mal(t.error);
+      });
+    },
+    async iniciar() {
+      try { ((await this.hacer('readonly', s => s.getAllKeys())) || []).forEach(k => this.tengo.add(k)); } catch (e) { /* sin guardado: se bajan otra vez */ }
+      this.sabe = true;
+      if (this.l.length) this.cambio();
+      this.sinSenal();
+    },
+    async leer(k) { return this.memo.get(k) || (await this.hacer('readonly', s => s.get(k)).catch(() => null)) || null; },
+    async quitar(k) { this.tengo.delete(k); this.memo.delete(k); await this.hacer('readwrite', s => s.delete(k)).catch(() => null); },
+    async vaciar() { this.l = []; this.tengo.clear(); this.memo.clear(); Local.quitar('gastos.papeles'); await this.hacer('readwrite', s => s.clear()).catch(() => null); },
+    /* Cuáles tiene hoy, según la nube */
+    async lista() {
+      const ced = CED, j = await rpc('papeles_datos', { p_cedula: ced });
+      if (ced !== CED || !j || !j.ok) return false;
+      const va = JSON.stringify(this.l);
+      this.l = j.viajes || [];
+      Local.poner('gastos.papeles', this.l);
+      if (JSON.stringify(this.l) !== va) this.cambio();
+      return true;
+    },
+    async traer() {
+      if (!CED || this._va) return;
+      this._va = true;
+      try {
+        if (!(await this.lista())) return;
+        const son = new Set([].concat(...this.l.map(v => v.papeles.map(p => this.clave(v, p)))));
+        for (const k of [...this.tengo]) if (!son.has(k)) await this.quitar(k);
+        for (const v of this.l) for (const p of v.papeles) if (!this.tengo.has(this.clave(v, p))) await this.bajar(v, p);
+      } catch (e) { /* sin señal, o la nube sin el SQL 075: con lo que haya en el celular */ }
+      finally { this._va = false; }
+    },
+    async bajar(v, p) {
+      const ced = CED, k = this.clave(v, p), j = await rpc('papeles_traer', { p_cedula: ced, p_viaje: v.id, p_parte: p.parte }, 60000);
+      if (ced !== CED || !j || !j.ok || String(j.radicado) !== String(p.radicado)) return false;
+      const x = { k, numero: j.numero, pdf: j.pdf, hojas: j.hojas || [] };
+      try { if (!(await this.base())) throw new Error('sin guardado'); await this.hacer('readwrite', s => s.put(x)); } catch (e) { this.memo.set(k, x); }
+      this.tengo.add(k);
+      this.cambio();
+      return true;
+    },
+    cambio() { if (P === 'inicio' && CED && D) pintar(); },
+    /* Los de hoy y los que vienen primero; después, los que ya pasaron */
+    html() {
+      const hoy = hoyIso(), l = this.l.slice().sort((a, b) => (a.fecha < hoy) - (b.fecha < hoy) || (a.fecha < hoy ? -1 : 1) * (a.fecha + (a.hora || '')).localeCompare(b.fecha + (b.hora || '')));
+      return l.length ? '<p class="et">Remesa y manifiesto</p>' + l.map(v => {
+        const listos = v.papeles.every(p => this.tengo.has(this.clave(v, p))), memo = v.papeles.some(p => this.memo.has(this.clave(v, p)));
+        return '<div class="tj gv-pa"><h2>' + esc(v.origen + ' → ' + v.destino) + '</h2><p class="gv-pa-s">' + esc(viajeTxt(v)) + '</p><div class="gv-pa-b">' + v.papeles.map(p => '<button type="button" data-gv="papel" data-k="' +
+          esc(this.clave(v, p)) + '"' + (this.tengo.has(this.clave(v, p)) ? '' : ' class="no"') + '>' + ic('doc', 28) + '<b>' + this.nombre(p) + '</b><span>N° ' + esc(p.numero) + '</span></button>').join('') + '</div>' +
+          '<p class="gv-pa-e' + (listos ? '' : ' no') + '">' + (this.sabe ? ic(listos ? 'check' : 'clock', 16, 2.4) : '') + '<span>' + (!this.sabe ? '&nbsp;' : !listos ? (enLinea ? 'Guardándolos en este celular…' : 'Se guardan cuando haya señal')
+            : memo ? 'Listos para abrir' : 'Guardados en este celular' + (this.fijo ? ': abren sin señal' : '')) + '</span></p></div>';
+      }).join('') : '';
+    },
+    de(k) { for (const v of this.l) for (const p of v.papeles) if (this.clave(v, p) === k) return { v, p }; return null; },
+    /* Para que el link abra sin señal: el mismo sw.js de la app de los conductores, que contesta si ya sabe del link. La página queda guardada desde la primera vez */
+    async sinSenal() {
+      if (!('serviceWorker' in navigator) || !('caches' in window)) return;
+      try {
+        navigator.serviceWorker.addEventListener('message', async e => {
+          if (!e.data || e.data.tipo !== 'gastos') return;
+          const c = await caches.open('sigf-conductor-v1');
+          if (!(await c.match('app'))) { const r = await fetch(location.pathname); if (r.ok) await c.put('app', r); }
+          this.fijo = Boolean(await c.match('app'));
+          if (this.fijo) this.cambio();
+        });
+        await navigator.serviceWorker.register('sw.js');
+        const r = await navigator.serviceWorker.ready;
+        if (navigator.serviceWorker.startMessages) navigator.serviceWorker.startMessages();
+        r.active.postMessage({ tipo: 'gastos' });
+      } catch (e) { /* sin el sw.js: funciona con la página abierta */ }
+    }
+  };
+
+  /* El documento en toda la pantalla: se acerca con dos dedos, con dos toques o con los botones, y se baja o se comparte el PDF */
+  const Visor = {
+    x: null,
+    async abrir(k) {
+      const z = Papeles.de(k);
+      if (!z || this._abre) return;
+      this._abre = true;
+      try {
+        let d = await Papeles.leer(k);
+        if (!d) {
+          aviso('<b>Trayendo ' + (z.p.parte === 'remesa' ? 'la remesa' : 'el manifiesto') + '…</b>');
+          await Papeles.bajar(z.v, z.p);
+          d = await Papeles.leer(k);
+          ocultarAviso();
+        }
+        if (!d) { aviso('<b>Ya no está.</b><span>Pregunte en la oficina: puede que lo hayan hecho otra vez.</span>', true); Papeles.traer(); return; }
+        this.x = { titulo: Papeles.nombre(z.p) + ' N° ' + z.p.numero, archivo: Papeles.nombre(z.p) + ' ' + z.p.numero + (z.v.placa ? ' ' + placaTxt(z.v.placa) : '') + '.pdf', pdf: d.pdf, z: 1 };
+        const f = this.archivo(), comp = Boolean(navigator.canShare && navigator.canShare({ files: [f] }));
+        const el = document.createElement('div');
+        el.id = 'gvVisor';
+        el.innerHTML = '<div class="vs-h"><button type="button" data-gv="visorX" aria-label="Cerrar">' + ic('x', 24, 2.2) + '</button><div><b>' + esc(this.x.titulo) + '</b><span>' + esc(z.v.origen + ' → ' + z.v.destino) + '</span></div>' +
+          '<button type="button" data-gv="visorZ" data-n="-1" aria-label="Alejar">−</button><button type="button" data-gv="visorZ" data-n="1" aria-label="Acercar">+</button></div>' +
+          '<div class="vs-c"><div class="vs-p">' + (d.hojas.length ? d.hojas.map((h, i) => '<img src="' + esc(h) + '" alt="' + esc(this.x.titulo + ', hoja ' + (i + 1)) + '" draggable="false">').join('')
+            : '<p>No se puede mostrar aquí. Bájelo para verlo.</p>') + '</div></div>' +
+          '<div class="vs-f"><button type="button" data-gv="papelBajar">' + ic('bajar', 20) + 'Bajar el PDF</button>' + (comp ? '<button type="button" data-gv="papelComp">' + ic('comp', 20) + 'Compartir</button>' : '') + '</div>';
+        document.body.appendChild(el);
+        history.pushState({ gv: 2 }, '');
+        this.dedos(el.querySelector('.vs-c'));
+      } catch (e) {
+        if (e.red) red(false);
+        aviso(e.red ? '<b>No hay señal.</b><span>Todavía no estaba guardado en este celular. Ábralo donde tenga señal.</span>' : '<b>No se pudo abrir.</b><span>' + esc(e.message) + '</span>', true);
+      } finally { this._abre = false; }
+    },
+    cerrar() { this.x = null; const el = $('gvVisor'); if (el) el.remove(); },
+    archivo() { const s = atob(this.x.pdf), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return new File([b], this.x.archivo, { type: 'application/pdf' }); },
+    bajar() {
+      const u = URL.createObjectURL(this.archivo()), a = document.createElement('a');
+      a.href = u;
+      a.download = this.x.archivo;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 60000);
+      aviso('<b>Se bajó el PDF.</b><span>Queda en las descargas del celular.</span>');
+    },
+    async compartir() { try { await navigator.share({ files: [this.archivo()], title: this.x.titulo }); } catch (e) { if (e.name !== 'AbortError') aviso('<b>No se pudo compartir.</b><span>Use «Bajar el PDF».</span>', true); } },
+    /* El tamaño, sin que se mueva el punto que se está mirando (cx, cy: en la ventana del documento) */
+    tam(n, cx, cy) {
+      const c = document.querySelector('.vs-c'), p = c && c.firstChild;
+      if (!p || !this.x) return;
+      const z = Math.max(1, Math.min(6, n)), k = z / this.x.z, x = cx == null ? c.clientWidth / 2 : cx, y = cy == null ? c.clientHeight / 2 : cy, l = (c.scrollLeft + x) * k - x, t = (c.scrollTop + y) * k - y;
+      this.x.z = z;
+      p.style.width = z * 100 + '%';
+      c.scrollLeft = l;
+      c.scrollTop = t;
+    },
+    dedos(c) {
+      let ini = null, toque = 0, quieto = null;
+      const d = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), en = (x, y) => { const r = c.getBoundingClientRect(); return [x - r.left, y - r.top]; };
+      c.addEventListener('touchstart', e => {
+        if (e.touches.length === 2) { ini = { d: d(e.touches), z: this.x.z }; quieto = null; e.preventDefault(); } else quieto = [e.touches[0].clientX, e.touches[0].clientY];
+      }, { passive: false });
+      c.addEventListener('touchmove', e => {
+        if (ini && e.touches.length === 2) { e.preventDefault(); const t = e.touches, m = en((t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2); this.tam(ini.z * d(t) / ini.d, m[0], m[1]); }
+        else if (quieto && Math.hypot(e.touches[0].clientX - quieto[0], e.touches[0].clientY - quieto[1]) > 12) quieto = null;
+      }, { passive: false });
+      c.addEventListener('touchend', e => {
+        if (e.touches.length < 2) ini = null;
+        if (!quieto || e.touches.length) return;
+        const a = Date.now(), m = en(quieto[0], quieto[1]);
+        if (a - toque < 320) { e.preventDefault(); this.tam(this.x.z > 1.2 ? 1 : 2.6, m[0], m[1]); toque = 0; } else toque = a;
+      }, { passive: false });
+    }
+  };
+
   /* Al volver a la página o cada minuto: si cambió algo de sus solicitudes, se pinta */
   async function traer() {
     if (!CED || mandando) return;
     const antes = JSON.stringify(D);
+    Papeles.traer();
     try {
       const j = await rpc('gastos_datos', { p_cedula: CED, p_llaves: llaves() });
       red(true);
@@ -30935,7 +31174,7 @@ const AppGastos = (() => {
      Las pantallas
      -------------------------------------------------------------------------- */
   function pintar() {
-    $('gvSub').textContent = CED && D ? 'Gastos de viaje · ' + Rutas.cortoNombre(D.nombre) : 'Gastos de viaje';
+    $('gvSub').textContent = CED && D ? (Papeles.l.length ? 'Conductores · ' : 'Gastos de viaje · ') + Rutas.cortoNombre(D.nombre) : 'Gastos de viaje';
     red(enLinea);
     $('gvPie').innerHTML = '';
     $('gvApp').classList.remove('con-pie');
@@ -30951,7 +31190,7 @@ const AppGastos = (() => {
     window.scrollTo(0, 0);
   }
   function pintarEntrada() {
-    $('gvCont').innerHTML = '<h1>Gastos de viaje</h1><p class="sub0" style="margin-bottom:14px">Para pedir el anticipo antes de salir de viaje. La oficina lo revisa y lo gira.</p>' +
+    $('gvCont').innerHTML = '<h1>Gastos de viaje</h1><p class="sub0" style="margin-bottom:14px">Para pedir el anticipo antes de salir de viaje. En los viajes de aceite, aquí también salen la remesa y el manifiesto.</p>' +
       '<div class="tj"><label class="lb" for="gvCed">Su cédula</label><input class="inp num" id="gvCed" inputmode="numeric" autocomplete="off" maxlength="15" placeholder="Solo los números" style="height:56px">' +
         '<div class="ayuda" id="gvCedAy">Con la cédula aparecen su nombre y su vehículo. El celular la recuerda.</div></div>' +
       '<button type="button" class="btn-p" id="gvEntrar" style="height:58px">Continuar</button>';
@@ -30980,7 +31219,9 @@ const AppGastos = (() => {
       CED = ced;
       Local.poner('gastos.cedula', ced);
       recibir(j);
-      ir(D.solicitudes.length || hayBorrador() ? 'inicio' : 'form');
+      await Papeles.lista().catch(() => null);
+      ir(D.solicitudes.length || hayBorrador() || Papeles.l.length ? 'inicio' : 'form');
+      Papeles.traer();
     } catch (e) {
       if (e.red) red(false);
       ay.textContent = e.red ? 'No hay señal. Intente otra vez donde tenga.' : 'No se pudo entrar: ' + e.message;
@@ -30994,6 +31235,8 @@ const AppGastos = (() => {
     B = null;
     P = 'inicio';
     ['gastos.cedula', 'gastos.datos', 'gastos.borrador'].forEach(k => Local.quitar(k));
+    Papeles.vaciar();
+    Visor.cerrar();
     cerrarHoja();
     pintar();
     if (porCedula) { $('gvCedAy').classList.add('mal'); $('gvCedAy').textContent = 'Su cédula ya no está en la lista de conductores. Si es un error, avísele a la oficina.'; }
@@ -31002,9 +31245,9 @@ const AppGastos = (() => {
     esc(['C.C. ' + String(CED).replace(/\B(?=(\d{3})+(?!\d))/g, '.')].concat(D.vehiculos.length === 1 ? [placaTxt(D.vehiculos[0].placa), D.vehiculos[0].clase] : []).filter(Boolean).join(' · ')) +
     '</span></span><button type="button" class="gv-no" data-gv="salir">No soy yo</button></div></div>';
   function pintarInicio() {
-    const xs = D.solicitudes;
-    $('gvCont').innerHTML = persona() +
-      '<button type="button" class="grande gv-pedir" data-gv="pedir"><span class="ic">' + ic(hayBorrador() ? 'lapiz' : 'mas', 24, 2.2) + '</span><span><b>' +
+    const xs = D.solicitudes, pa = Papeles.html();
+    $('gvCont').innerHTML = persona() + (pa ? pa + '<p class="et">Gastos de viaje</p>' : '') +
+      '<button type="button" class="grande gv-pedir' + (pa ? ' gv-cl' : '') + '" data-gv="pedir"><span class="ic">' + ic(hayBorrador() ? 'lapiz' : 'mas', 24, 2.2) + '</span><span><b>' +
         (hayBorrador() ? 'Seguir con la solicitud' : 'Pedir gastos de un viaje') + '</b><span>' + (hayBorrador() ? 'Quedó empezada en este celular' : 'Antes de salir: el día antes o el día del cargue') + '</span></span></button>' +
       (xs.length ? '<p class="et">Mis solicitudes</p>' + xs.map(fila).join('') : '') + recuerde();
   }
@@ -31284,6 +31527,11 @@ const AppGastos = (() => {
     else if (a === 'cerrar') cerrarHoja();
     else if (a === 'pedir') { borrador(); Firma.borrar(); ir('form'); }
     else if (a === 'inicio') ir('inicio');
+    else if (a === 'papel') Visor.abrir(el.dataset.k);
+    else if (a === 'visorX') history.back();
+    else if (a === 'visorZ') Visor.tam(Visor.x.z * (+el.dataset.n > 0 ? 1.5 : 1 / 1.5));
+    else if (a === 'papelBajar') Visor.bajar();
+    else if (a === 'papelComp') Visor.compartir();
     else if (a === 'viaje') { B.viaje = el.dataset.vj; $('gvVjC').classList.remove('falta'); pintarVjs(); cambio(); }
     else if (a === 'veh') { B.unidad = el.dataset.u; $('gvVehC').classList.remove('falta'); pintarVeh(); cambio(); }
     else if (a === 'dia') { B.cargue = el.dataset.f; $('gvCargue').value = B.cargue; $('gvCargue').classList.remove('falta'); pintarDias(); cambio(); }
@@ -31322,7 +31570,7 @@ const AppGastos = (() => {
       document.addEventListener('change', escribir);
       $('gvRed').addEventListener('click', traer);
       /* «Atrás»: cierra la hoja o vuelve del formulario al inicio, con lo escrito guardado */
-      window.addEventListener('popstate', () => { if (hoja) cerrarHoja(); if (P === 'form') { if (D && (D.solicitudes.length || hayBorrador())) ir('inicio', true); } });
+      window.addEventListener('popstate', () => { if (Visor.x) { Visor.cerrar(); return; } if (hoja) cerrarHoja(); if (P === 'form') { if (D && (D.solicitudes.length || hayBorrador() || Papeles.l.length)) ir('inicio', true); } });
       window.addEventListener('online', () => { red(true); traer(); });
       window.addEventListener('offline', () => red(false));
       document.addEventListener('visibilitychange', () => { if (!document.hidden) traer(); });
@@ -31330,7 +31578,7 @@ const AppGastos = (() => {
       window.addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => Firma.medir(), 150); });
       setInterval(() => { if (!document.hidden) traer(); }, 60000);
       pintar();
-      traer();
+      Papeles.iniciar().then(traer);
     }
   };
 })();
@@ -34493,6 +34741,9 @@ const Rutas = {
      nada, los que dicen aceite o almendra. Un viaje que ya está en «Papeles listos» lo sigue mostrando */
   papelesTipo(tipo) { const e = this.estilo(tipo).papeles; return e ? e === 'si' : /aceite|almendra/i.test(tipo || ''); },
   conPapeles(v) { return v.estado === 'papeles' || this.papelesTipo((this.ruta(v.ruta) || {}).tipo); },
+  /* La remesa y el manifiesto en el link del conductor (Juan, 28/12/2026: «solamente será para los cargues de aceite»): los tipos marcados en
+     Catálogo; si no se ha marcado nada, los que dicen aceite (ver PapelesLink) */
+  linkTipo(tipo) { const e = this.estilo(tipo).link; return e ? e === 'si' : /aceite/i.test(tipo || ''); },
   /* Qué se llena en los viajes de un tipo de operación (Juan, 26/12/2026: que «se pudiera configurar todo eso en alguna parte»): lo marcado
      en Catálogo, en «Qué se llena en cada viaje» (Config.tiposRuta; ver Catalogo.campoTipo). Mientras no se haya cambiado nada en su fila
      (sin e.fact), lo de siempre: los tipos con «Papeles» (aceite y almendra) lo llevan todo y se facturan con el peso de salida; los de
@@ -39293,6 +39544,22 @@ const Rndc = {
   /* Guardar lo de un viaje o de una ruta: el permiso de editar, como en Rutas */
   puedeEditar: () => Cuenta.admin || !Cuenta.rol || Cuenta.acciones.includes('editar'),
   compara() { return !this.MANDAR || !this.cfg().mandar; },
+  /* Desde cuándo se hacen en Flota (Juan, 28/12/2026: «una marca que nos diga desde cuándo iniciamos a mandar remesas y manifiestos desde el
+     programa… un avisito bonito»): el primer manifiesto que mandó Flota y recibió el RNDC. Sale del historial, no está escrito aquí */
+  desde() {
+    let x = null;
+    (Datos.rndc || []).forEach(d => (d.hist || []).forEach(h => {
+      if (h.p === 'manifiesto' && h.ok && !h.portal && !h.anular && h.f && (!x || h.f < x.f)) x = { f: h.f, n: String(h.n || d.numero || ''), v: d.viaje };
+    }));
+    return x;
+  },
+  desdeHtml() {
+    const x = this.desde(), v = x && Rutas.viaje(x.v), f = x && x.f.slice(0, 10).split('-');
+    if (!x) return '';
+    const dia = +f[2] + ' de ' + ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'][+f[1] - 1] + ' de ' + f[0];
+    return '<div class="rn-desde" title="' + attr('Los primeros que se mandaron al RNDC desde Flota: la remesa y el manifiesto ' + x.n + (v ? ', de ' + Rutas.placa(v.unidad) : '') + ', el ' + this.cuando(x.f).replace(/\.?$/, '.')) + '"><i>' +
+      Icon('shieldOk', '', 17) + '</i><span><small>Se hacen en Flota desde el</small><b>' + dia + '</b></span></div>';
+  },
   APAGADO: 'Todavía no se manda nada al RNDC desde Flota: por ahora solo se compara.',
   CUM_APAGADO: 'Los cumplidos, por ahora, se siguen haciendo en la página del RNDC.',
   /* Lo que contesta la función flota-rndc (v3) cuando NO mandó nada al RNDC. Cualquier otra cosa (se cortó, no hubo conexión, la nube
@@ -40179,9 +40446,91 @@ const Rndc = {
   TQ_NOTA: { rnTqS: 'El de la báscula al cargar', rnTqL: 'El de la báscula al descargar' },
   /* Un valor (del viaje o de lo guardado) para su casilla */
   basEsc(k, o) { return this.basPeso(k) ? Rutas.kgEsc(o[k]) : k === 'racimos' ? (o[k] == null || o[k] === '' ? '' : Rutas.miles(o[k])) : o[k] || ''; },
+  /* Las fechas del viaje en la misma sección (Juan, 28/12/2026: «dentro de ese segmento… los campos para poner, si es por ejemplo aceite, ya
+     tiene papeles, ya salió o ya llegó. Y si es fruta, en punto de carga, la fecha y la hora, o hecho»): son las mismas horas de Rutas
+     (v.tiempos). Cada casilla con su estado; al guardar, el viaje pasa a ese estado si iba más atrás (ver fecTras). En lo escrito y en lo
+     guardado van como «t_» y el estado, con «fecha|hora» */
+  FEC: { rnFp: 'papeles', rnFs: 'ruta', rnFl: 'destino', rnFc: 'cargando', rnFh: 'hecho' },
+  FEC_NOM: { papeles: 'Papeles', ruta: 'Salió', destino: 'Llegó' },
+  fecNom(k) { return this.FEC_NOM[k] || (Rutas.ESTADOS[k] || [k])[0]; },
+  fecDe(v, k) { const x = (v.tiempos || {})[k]; return x && x.f ? x.f + '|' + (x.h || '') : null; },
+  /* Una fecha a medio escribir: no cuenta como cambio y, al guardar, se pide completarla */
+  fecMal(m, id) { const f = $('#' + id + 'F', m), h = $('#' + id + 'H', m); return f.validity.badInput || h.validity.badInput || (f.value !== '' && !/^20\d\d-/.test(f.value)); },
+  fecLeer(m, id) {
+    if (this.fecMal(m, id)) return (m._basIni || {})['t_' + this.FEC[id]] || null;
+    const f = $('#' + id + 'F', m).value;
+    return f ? f + '|' + $('#' + id + 'H', m).value : null;
+  },
+  /* Las casillas con lo que trae o; dejar: sin tocar la que se está escribiendo */
+  fecPoner(m, o, dejar) {
+    Object.keys(this.FEC).forEach(id => {
+      const k = 't_' + this.FEC[id], f = $('#' + id + 'F', m), h = $('#' + id + 'H', m);
+      if (!f || !(k in o) || (dejar && [f, h].includes(document.activeElement) && this.fecMal(m, id))) return;
+      const [a, b] = String(o[k] || '|').split('|');
+      f.value = a; h.value = b;
+    });
+  },
+  /* Cómo queda el viaje con las fechas cambiadas (c): sus horas y su estado. Una fecha nueva lo adelanta a su estado; si se borra la del
+     estado en que va, vuelve al anterior que tenga fecha. En una semana liquidada o en un «No se hizo», el estado no cambia */
+  fecTras(v, c) {
+    const ti = Object.assign({}, v.tiempos), T = Rutas.TI, ks = T.filter(k => ('t_' + k) in c);
+    let e = v.estado;
+    ks.forEach(k => { const x = c['t_' + k]; if (x == null) delete ti[k]; else { const [f, h] = x.split('|'); ti[k] = { f, h }; } });
+    if (e === 'no' || Rutas.fija(v)) return { ti, e };
+    ks.forEach(k => { if (c['t_' + k] != null && T.indexOf(k) > T.indexOf(e)) e = k; });
+    if (c['t_' + e] === null) e = T.slice(0, T.indexOf(e)).reverse().find(k => ti[k] && ti[k].f) || 'prog';
+    return { ti, e };
+  },
+  /* «lun 28 dic · 2:45 p. m.» */
+  fecTxt(x) { return Rutas.diaSem(x.f).toLowerCase() + ' ' + Rutas.dia(x.f) + (x.h ? ' · ' + this.horaTxt(x.h) : ''); },
+  fecHtml(id, v, cls) {
+    const [f, hh] = (this.fecDe(v, this.FEC[id]) || '|').split('|');
+    const ed = this.puedeEditar(), n = this.fecNom(this.FEC[id]), dis = ed ? '' : ' disabled title="Necesita el permiso de editar"', d = ' aria-describedby="' + id + 'N"' + dis + '>';
+    return '<div class="rn-dato rn-fec' + (cls ? ' ' + cls : '') + '"><span><label for="' + id + 'F">' + esc(n) + '</label></span><b><span class="rn-fh">' +
+      '<input class="inp inp-sm" type="date" id="' + id + 'F" value="' + attr(f) + '" aria-label="Fecha de «' + attr(n) + '»"' + d +
+      '<input class="inp inp-sm" type="time" id="' + id + 'H" value="' + attr(hh) + '" aria-label="Hora de «' + attr(n) + '»"' + d + '</span></b><small id="' + id + 'N"></small></div>';
+  },
+  /* Debajo de cada fecha: «Poner la de ahora» si está vacía; si cambió, a qué estado pasa el viaje; si no cuadra, el aviso, sin bloquear */
+  fecPintar(m, ks) {
+    const v = Rutas.viaje(m._id), ids = Object.keys(this.FEC).filter(id => $('#' + id + 'F', m));
+    if (!v || !ids.length) return;
+    if (ks) { m._fecYa = ks; clearTimeout(m._fecT); m._fecT = setTimeout(() => { m._fecYa = null; this.fecPintar(m); }, 2500); }
+    const c = this.basCambios(m) || {}, z = this.fecTras(v, c), T = Rutas.TI, av = s => '<span class="rn-pr-av">' + s + '</span>', est = k => '«' + esc((Rutas.ESTADOS[k] || [k])[0]) + '»';
+    ids.forEach(id => {
+      const k = this.FEC[id], x = z.ti[k], cam = ('t_' + k) in c, n = $('#' + id + 'N', m);
+      let h = '';
+      if (this.fecMal(m, id)) h = av('Complete la fecha y la hora');
+      else if (m._fecYa && m._fecYa.includes('t_' + k) && !cam) h = '<span class="rn-pr-ok">' + Icon('check', '', 11) + 'Guardado</span>';
+      else if (!x) {
+        const l = k === 'destino' ? Rutas.fechas3({ tiempos: z.ti }).lle : null;
+        h = cam ? (z.e !== v.estado ? 'Al guardar vuelve a ' + est(z.e) : 'Al guardar se quita')
+          : l ? 'En Rutas, ' + est(l.k) + ': ' + esc(this.fecTxt(l))
+          : this.puedeEditar() ? '<button type="button" class="link" data-act="rnAhora" data-i="' + id + '">Poner la de ahora</button>' : 'Todavía no';
+      } else {
+        const p = T.slice(0, T.indexOf(k)).reverse().find(j => z.ti[j] && z.ti[j].f), y = p && z.ti[p];
+        const viaje = k === 'destino' ? Rutas.entre({ tiempos: z.ti }, 'ruta', 'destino') : null, luego = x.f > hoyISO || (x.f === hoyISO && x.h > ahora());
+        h = y && (x.f < y.f || (x.f === y.f && x.h && y.h && x.h < y.h)) ? av('Queda antes de «' + esc(this.fecNom(p)) + '»: revísela')
+          : cam && luego ? av('¿Seguro? Todavía no es esa ' + (x.f > hoyISO ? 'fecha' : 'hora'))
+          : cam && z.e === k && z.e !== v.estado ? 'Al guardar pasa a ' + est(k)
+          : esc(Rutas.diaSem(x.f) + (viaje != null ? ' · ' + Rutas.durTxt(viaje) + ' de viaje' : '')) +
+            (x.c ? ' · <span title="Lo marcó el conductor desde su celular">' + Icon('movil', '', 11) + 'el conductor</span>' : '');
+      }
+      if (n.innerHTML !== h) n.innerHTML = h;
+    });
+    const e = $('#rnEst', m);
+    if (e) e.textContent = (Rutas.ESTADOS[v.estado] || ['—'])[0];
+  },
+  fecAhora(m, id) {
+    const f = $('#' + id + 'F', m), h = $('#' + id + 'H', m);
+    if (!f || f.disabled) return;
+    f.value = hoyISO; h.value = ahora();
+    if (m._revisar) m._revisar();
+    h.focus();
+  },
   /* Lo del viaje, solo de las casillas que tiene la ventana */
   basDel(m, v) {
     const o = {};
+    Object.keys(this.FEC).forEach(id => { if ($('#' + id + 'F', m)) o['t_' + this.FEC[id]] = this.fecDe(v, this.FEC[id]); });
     Object.keys(this.BAS).forEach(id => { const k = this.BAS[id]; if ($('#' + id, m)) o[k] = v[k] == null || v[k] === '' ? null : v[k]; });
     return o;
   },
@@ -40191,6 +40540,7 @@ const Rndc = {
       const e = $('#' + id, m), k = this.BAS[id];
       if (e) o[k] = this.basPeso(k) ? Rutas.kgLeer(e.value) : k === 'racimos' ? Rutas.racLeer(e.value) : e.value.replace(/\s+/g, ' ').trim() || null;
     });
+    Object.keys(this.FEC).forEach(id => { if ($('#' + id + 'F', m)) o['t_' + this.FEC[id]] = this.fecLeer(m, id); });
     return o;
   },
   /* Lo que cambió desde que se abrió la ventana o desde lo último que se guardó (m._basIni; los pesos, por kilos enteros) */
@@ -40208,11 +40558,13 @@ const Rndc = {
     const c = Boolean(this.basCambios(m)), g = $('[data-act="rnBasGuardar"]', h);
     $$('.rn-bas-cambio', h).forEach(e => { e.hidden = !c; });
     if (g) g.disabled = !c || !this.puedeEditar();
+    this.fecPintar(m);
   },
   /* «Descartar»: las casillas otra vez con lo guardado */
   basDescartar(m) {
     const a = m._basIni || {};
     Object.keys(this.BAS).forEach(id => { const e = $('#' + id, m); if (e) e.value = this.basEsc(this.BAS[id], a); });
+    this.fecPoner(m, a);
     this.basPintar(m);
     this.prPintar(m);
     this.racPintar(m);
@@ -40225,6 +40577,8 @@ const Rndc = {
     if (!v) return;
     Object.keys(this.BAS).forEach(id => { const e = $('#' + id, m); if (e && document.activeElement !== e) e.value = this.basEsc(this.BAS[id], v); });
     m._basIni = this.basDel(m, v);
+    this.fecPoner(m, m._basIni, true);
+    this.fecPintar(m, ks);
     const ya = k => Boolean(ks && ks.includes(k));
     this.basPintar(m, ya('pesoLlega') || ya('pesoSale'));
     this.prPintar(m, ya('pesoReal'));
@@ -40278,26 +40632,15 @@ const Rndc = {
       'Descartar</button><button type="button" class="btn btn-sm btn-primary" data-act="rnBasGuardar" disabled' + (ed ? '' : ' title="Guardar necesita el permiso de editar"') + '>' +
       Icon('save', '', 13) + 'Guardar</button></span></div>';
     const fila = (...xs) => { const cs = xs.filter(Boolean); return cs.length ? '<div class="rn-datos' + (cs.length === 4 ? ' rn-d4' : '') + '">' + cs.join('') + '</div>' : ''; };
-    /* Sin fechas y con un solo peso, todo en un renglón */
-    if (!a.papeles && !a.salio && !a.llego && !dos) {
-      const n = (tqS ? 1 : 0) + (tqL ? 1 : 0);
-      return '<div class="rn-bas">' + h(rad || rac ? 'lo de la carga. No va al RNDC'
-          : (n > 1 ? 'los tiquetes y el peso real. Quedan' : n ? 'el tiquete y el peso real. Quedan' : 'el peso real. Queda') +
-          ' en Rutas y en Viajes; no ' + (n ? 'van' : 'va') + ' al RNDC') + fila(tqS, tqL, this.prDato(v), rad, rac) + '</div>';
-    }
-    const f = Rutas.fechas3(v);
-    /* La hora, en el mismo renglón de la fecha; los papeles, debajo en gris (Juan, 28/12/2026) */
-    const dia = x => esc(Rutas.diaSem(x.f) + ' ' + Rutas.dia(x.f) + (x.h ? ' · ' + this.horaTxt(x.h) : '')), papTxt = x => esc('Papeles: ' + Rutas.diaSem(x.f).toLowerCase() + ' ' +
-      (x.f.slice(0, 7) === (f.sal || x).f.slice(0, 7) ? +x.f.slice(8) : Rutas.dia(x.f)) + (x.h ? ' · ' + this.horaTxt(x.h) : '')), est = k => (Rutas.ESTADOS[k] || [k])[0], pap = a.papeles ? f.pap : null;
-    const viaje = f.sal && f.lle ? Rutas.entre(v, 'ruta', f.lle.k) : null;
-    const sal = !a.salio ? (a.papeles ? this.dato('Papeles', pap ? dia(pap) : '<span class="txt-3">Todavía no</span>', pap ? '' : 'Con «' + esc(est('papeles')) + '» en Rutas') : '')
-      : f.sal ? this.dato('Salió', dia(f.sal), pap ? papTxt(pap) : '')
-      : this.dato('Salió', '<span class="txt-3">Todavía no</span>', pap ? papTxt(pap) : 'Con «' + esc(est('ruta')) + '» en Rutas');
-    const lle = !a.llego ? '' : f.lle ? this.dato('Llegó', dia(f.lle), esc([viaje != null ? Rutas.durTxt(viaje) + ' de viaje' : '', f.lle.k !== 'destino' ? 'de «' + est(f.lle.k) + '»' : ''].filter(Boolean).join(' · ')))
-      : this.dato('Llegó', '<span class="txt-3">Todavía no</span>', 'Con «' + esc(est('destino')) + '» en Rutas');
+    /* La fruta y lo que no lleva papeles, salida ni llegada: «En punto de cargue» (cuando llegó a la finca) y «Hecho» */
+    const deCarga = !a.papeles && !a.salio && !a.llego ? fila(this.fecHtml('rnFc', v), this.fecHtml('rnFh', v)) : '';
+    /* Con un solo peso, todo en un renglón y las fechas debajo */
+    if (deCarga && !dos) return '<div class="rn-bas">' + h('lo de la carga. Queda en Rutas y en Viajes; no va al RNDC') + fila(tqS, tqL, this.prDato(v), rad, rac) + deCarga + '</div>';
+    /* Papeles, Salió y Llegó: en la tercera columna, al lado de lo de cada momento */
+    const pap = a.papeles ? this.fecHtml('rnFp', v, rad ? 'rn-f3' : '') : '', sal = a.salio ? this.fecHtml('rnFs', v) : '', lle = a.llego ? this.fecHtml('rnFl', v) : '';
     const pr = this.prDato(v, dos && alLlegar ? 'llegada' : ''), otro = dos ? this.otroDato(v, alLlegar) : '';
-    return '<div class="rn-bas">' + h('la salida y la llegada. Queda en Rutas y en Viajes; no va al RNDC') + fila(rad) +
-      fila(tqS, alLlegar ? otro : pr, sal) + fila(tqL, alLlegar ? pr : otro, lle, rac) + '</div>';
+    return '<div class="rn-bas">' + h('la salida y la llegada. Queda en Rutas y en Viajes; no va al RNDC') + fila(rad, pap) +
+      fila(tqS, alLlegar ? otro : pr, sal) + fila(tqL, alLlegar ? pr : otro, lle, rac) + deCarga + '</div>';
   },
   /* El otro peso, como prDato: el de llegada (rnPl) o, si se factura con el de llegada, el de salida (rnPs). Su nota dice la diferencia */
   otroDato(v, sale) {
@@ -40325,7 +40668,8 @@ const Rndc = {
   /* Guardar lo de la báscula (ver BAS), con «Deshacer». silencio: sin su aviso, porque lo da quien llama. Devuelve lo guardado
      ([qué, valor]) o null si no había nada que guardar */
   basGuardar(m, silencio) {
-    const c = this.basCambios(m), v = Rutas.viaje(m._id);
+    const c = this.basCambios(m), v = Rutas.viaje(m._id), mal = silencio ? null : Object.keys(this.FEC).find(id => $('#' + id + 'F', m) && this.fecMal(m, id));
+    if (mal) { Toast.show('Complete la fecha y la hora de «' + esc(this.fecNom(this.FEC[mal])) + '».', 'warn'); $('#' + mal + 'F', m).focus(); return null; }
     if (!c || !v) return null;
     if (!this.puedeEditar()) { Toast.show('Guardar necesita el permiso de editar.', 'warn'); return null; }
     Rutas.ultimo = { antes: [JSON.parse(JSON.stringify(v))] };
@@ -40344,11 +40688,23 @@ const Rndc = {
       if (x == null) delete v[k]; else v[k] = x;
       hecho.push([QUE[k], x == null ? null : this.basPeso(k) ? Rutas.kgTxt(x) : k === 'racimos' ? Rutas.miles(x) : x]);
     });
+    /* Las fechas, en las mismas horas de Rutas (la que se cambia aquí ya no es la del conductor), y el estado que les toca */
+    const fs = Rutas.TI.filter(k => ('t_' + k) in c), e0 = v.estado;
+    if (fs.length) {
+      const z = this.fecTras(v, c);
+      if (Object.keys(z.ti).length) v.tiempos = z.ti; else delete v.tiempos;
+      v.estado = z.e;
+      Rutas.fijarConductor(v);
+      fs.forEach(k => hecho.push([this.fecNom(k).toLowerCase(), z.ti[k] ? this.fecTxt(z.ti[k]) : null]));
+    }
+    const paso = v.estado === e0 ? '' : ' ' + (Rutas.TI.indexOf(v.estado) > Rutas.TI.indexOf(e0) ? 'Pasó' : 'Volvió') + ' a «' + esc((Rutas.ESTADOS[v.estado] || [''])[0]) + '».';
     Sincro.tocar();
     Router.pintar(true);
     if (!silencio) {
       const uno = z => z[0] + (z[1] == null ? ' quitado' : ' ' + z[1]);
-      Toast.show(esc(hecho.length > 1 ? 'Báscula guardada: ' + hecho.map(uno).join(' · ')
+      if (fs.length) Toast.show('Guardado: ' + esc(hecho.map(z => z[0] + (z[1] == null ? ' sin fecha' : ' ' + z[1])).join(' · ').replace(/\.$/, '')) + '.' + paso +
+        ' <span class="link" data-act="rtDeshacer">Deshacer</span>');
+      else Toast.show(esc(hecho.length > 1 ? 'Báscula guardada: ' + hecho.map(uno).join(' · ')
         : (hecho[0][0] + (hecho[0][0] === 'racimos' ? (hecho[0][1] == null ? ' quitados' : ' guardados: ' + hecho[0][1])
           : hecho[0][1] == null ? ' quitado' : ' guardado: ' + hecho[0][1])).replace(/^./, z => z.toUpperCase())) +
         '. <span class="link" data-act="rtDeshacer">Deshacer</span>');
@@ -40516,7 +40872,7 @@ const Rndc = {
     const FIL = { todos: () => true, hacer: v => ['sin', 'guardada', 'anulada'].includes(this.estado(v)), ok: v => this.estado(v) === 'ok', error: v => ['error', 'duda', 'anulando'].includes(this.estado(v)), dif };
     const ver = FIL[s.ver] ? s.ver : 'todos', vs = todos.filter(FIL[ver]).sort((a, b) => a.fecha.localeCompare(b.fecha) || Rutas.porTipo(a, b));
     const head = UI.head('Remesas y manifiestos', cmp ? 'Cada viaje de Rutas con su remesa y su manifiesto. Por ahora se hacen en la página del RNDC, y Flota los compara con lo que habría mandado'
-      : 'Cada viaje de Rutas con su remesa y su manifiesto. Se mandan al RNDC desde aquí, sin entrar a su página');
+      : 'Cada viaje de Rutas con su remesa y su manifiesto. Se mandan al RNDC desde aquí, sin entrar a su página', cmp ? '' : this.desdeHtml());
     /* Las tarjetas bajitas de Viajes (Juan, 21/12/2026: que no se muevan al cambiar de semana): siempre del mismo alto, con el detalle
        en una línea, recortado con «…» si no cabe y entero al pasar el mouse. Antes eran UI.kpi y crecían con el detalle */
     const kpis = '<div class="vjk-g">' +
@@ -40566,7 +40922,7 @@ const Rndc = {
         }).join('') + '</tbody></table></div>' + this.convenciones() + '</div>';
     const antes = this.listaAntes();
     return { titulo: 'Remesas y manifiestos', sub: 'RNDC', html: head + kpis + (cmp ? this.compCard(l, todos) : '') + tool + aviso + this.pesosAviso(vs) + tabla,
-      despues: () => { if (s.pesos) this.pesosDespues(); this.listaFija(antes); } };
+      despues: () => { if (s.pesos) this.pesosDespues(); this.listaFija(antes); PapelesLink.revisar(); } };
   },
   /* Los títulos de la lista se quedan arriba al bajar, como la fila que se fija en Excel (Juan, 26/12/2026). Si la tabla cabe de ancho
      (rn-fija), se pegan debajo de la barra de la página. Si no cabe (una ventana angosta, o con mucho zoom), la lista se mueve dentro de su
@@ -40861,7 +41217,7 @@ const Rndc = {
         this.dato('Sale', esc(Rutas.diaSem(v.fecha) + ' ' + Rutas.dia(v.fecha)), esc(this.horaTxt(v.hora))) +
         /* El programado de Rutas; el peso real, en la báscula de abajo (Juan, 23/12/2026; ver basHtml) */
         this.dato('Peso programado', esc(this.kgProg(v) != null ? Rutas.miles(this.kgProg(v)) + ' kg' : '—'), 'De Rutas, un estimado') +
-        this.dato('En Rutas', esc((Rutas.ESTADOS[v.estado] || ['—'])[0]), '') + '</div>' + this.basHtml(v) + '</div>';
+        this.dato('En Rutas', '<span id="rnEst">' + esc((Rutas.ESTADOS[v.estado] || ['—'])[0]) + '</span>', '') + '</div>' + this.basHtml(v) + '</div>';
 
     const parcial = r && this.estadoRuta(r) === 'parcial';
     /* Si la ruta tiene varios destinos: cuál es el de este viaje */
@@ -40947,7 +41303,7 @@ const Rndc = {
     const m = Modal.abrir({
       titulo: 'Remesa y manifiesto · ' + Rutas.placa(v.unidad) + ' · ' + Rutas.diaSem(v.fecha).toLowerCase() + ' ' + Rutas.dia(v.fecha),
       sub: esc(r ? this.nombreRuta(Rutas.rutaV(v)) : 'Sin ruta'), ancho: 'wide m-hoja', sinFoco: true,
-      cuerpo: this.estadoHtml(d, e, v) + this.compHtml(v) + '<div class="rn-pasos" id="rnPasos" hidden></div><div id="rnBloq"></div><div id="rnFaltan"></div><div id="rnAvisos"></div>' + secViaje + secRemesa + secMan + this.histHtml(v),
+      cuerpo: this.estadoHtml(d, e, v) + PapelesLink.linea(v) + this.compHtml(v) + '<div class="rn-pasos" id="rnPasos" hidden></div><div id="rnBloq"></div><div id="rnFaltan"></div><div id="rnAvisos"></div>' + secViaje + secRemesa + secMan + this.histHtml(v),
       pie
     });
     m._id = v.id;
@@ -40975,6 +41331,7 @@ const Rndc = {
     /* Lo de la báscula que se había escrito sin guardar, aunque la remesa ya esté en el RNDC */
     if (pre && pre.bas) {
       Object.keys(this.BAS).forEach(id => { const k = this.BAS[id], e = $('#' + id, m); if (e && k in pre.bas) e.value = this.basEsc(k, pre.bas); });
+      this.fecPoner(m, pre.bas);
       this.basPintar(m);
       this.prPintar(m);
     }
@@ -41017,12 +41374,14 @@ const Rndc = {
       if (el.id === 'rnPr') { Rutas.kgFormatear(el); this.prPintar(m); this.racPintar(m); }
       if (el.id === 'rnRac') { Rutas.kgFormatear(el); this.racPintar(m); }
       if (el.id === 'rnPl' || el.id === 'rnPs') { Rutas.kgFormatear(el); this.basPintar(m); }
+      /* La hora sin la fecha: la de hoy, como en Rutas; si fue antes, se cambia */
+      if (el.value && el.type === 'time' && el.matches('.rn-fec .inp')) { const f = $('#' + el.id.slice(0, -1) + 'F', m); if (!f.value && !f.validity.badInput) f.value = hoyISO; }
       if (el.id === 'rnFl') this.ttFl(m, v);
       revisar();
     });
     /* La báscula: Enter guarda lo de la báscula sin salir de la casilla, como su «Guardar» (ver basGuardar) */
     m.addEventListener('keydown', ev => {
-      if (ev.key === 'Enter' && this.BAS[ev.target.id]) { ev.preventDefault(); this.basGuardar(m); }
+      if (ev.key === 'Enter' && (this.BAS[ev.target.id] || ev.target.matches('.rn-fec .inp'))) { ev.preventDefault(); this.basGuardar(m); }
     });
     m.addEventListener('change', ev => {
       /* Otro destino: la ventana se abre otra vez con ese destino y con lo que ya se había escrito */
@@ -41320,6 +41679,8 @@ const Rndc = {
       m._mandando = false;
       if (d && !soloMan) this.plPoner(v.id, x.destino);
       Sincro.tocar();
+      /* Los dos quedaron en el RNDC: van al link del conductor (Juan, 28/12/2026) */
+      if (fin === 'ok') PapelesLink.pronto(v.id);
       Router.pintar(true);
       /* Si la ventana del camión sigue abierta, dice cómo terminó, y el viaje se abre otra vez al cerrarla («Listo»): ahí quedan los pasos.
          Si se cerró, como antes: el viaje otra vez y el aviso */
@@ -43733,6 +44094,10 @@ const Rndc = {
     return z.estado === 'ok' && /^\d{1,15}$/.test(String(z.radicado || '')) && /^[A-Za-z0-9]{1,15}$/.test(String(d.numero || ''))
       ? { d, radicado: String(z.radicado) } : null;
   },
+  /* ¿Esa remesa la mandó Flota? Solo si tiene el registro de ese mismo radicado y número */
+  hechaEnFlota(d, radicado) {
+    return (d.hist || []).some(h => h.p === 'remesa' && h.ok && !h.portal && !h.anular && String(h.rad || '') === radicado && (h.n == null || String(h.n) === String(d.numero)));
+  },
   remesaBoton(v, cls, txt) {
     const chico = /\bbtn-sm\b/.test(cls || '');
     return '<button type="button" class="btn ' + (cls || '') + '" data-act="rnRemesa" data-v="' + attr(v.id) + '"' + (this.puedeComparar()
@@ -43747,8 +44112,7 @@ const Rndc = {
     /* Lo que se usa después de esperar, tomado antes: Sincro puede cambiar los objetos mientras tanto */
     const id = v.id, numero = String(x.d.numero), placa = Rutas.placa(v.unidad), antes = el.innerHTML;
     /* ¿La mandó Flota? Solo si Flota tiene el registro de ese mismo radicado (y número): lo de la página llega con «Comparar» */
-    const hecha = (x.d.hist || []).some(h => h.p === 'remesa' && h.ok && !h.portal && !h.anular && String(h.rad || '') === x.radicado &&
-      (h.n == null || String(h.n) === numero)) ? 'flota' : 'pagina';
+    const hecha = this.hechaEnFlota(x.d, x.radicado) ? 'flota' : 'pagina';
     this._bajandoRem.add(id);
     el.disabled = true;
     el.innerHTML = '<span class="spin"></span>Bajando…';
@@ -44339,6 +44703,7 @@ Object.assign(Acciones, {
   rnGuardar(el) { Rndc.guardar(el); },
   /* «Guardar» y «Descartar» de la báscula, en la ventana del viaje */
   rnBasGuardar(el) { const m = el.closest('.modal-bd'); if (m && !el.disabled) Rndc.basGuardar(m); },
+  rnAhora(el) { const m = el.closest('.modal-bd'); if (m) Rndc.fecAhora(m, el.dataset.i); },
   rnBasDescartar(el) { const m = el.closest('.modal-bd'); if (m) Rndc.basDescartar(m); },
   rnMandar(el) { Rndc.mandar(el); },
   rnMandarYa(el) { Rndc.mandarYa(el); },
@@ -44373,6 +44738,178 @@ Object.assign(Acciones, {
   raModo(el) { Rndc.alertaModo(el); },
   rcProbar(el) { Rndc.probar(el); }
 });
+/* ==========================================================================
+   §  LA REMESA Y EL MANIFIESTO EN EL LINK DEL CONDUCTOR
+      Juan, 28/12/2026: «una vez yo haga remesa y manifiesto, ellos desde allá
+      mismo le pueden descargar». Cuando los dos quedan en el RNDC, Flota los
+      trae sola (los mismos PDF de «Bajar la remesa» y «Bajar el manifiesto»),
+      saca cada hoja como imagen y los deja en la nube (SQL 075) para el
+      conductor de ese viaje, que los ve en su link «?gastos» con su cédula.
+      «Solamente será para los cargues de aceite» y no para los terceros; los
+      tipos se marcan en Catálogo › Tipos de operación (Rutas.linkTipo). Lo
+      hace quien puede mandar al RNDC, de a uno y sin afán, para no cargarle
+      la mano. Si uno falla, se intenta otra vez solo.
+   ========================================================================== */
+const PapelesLink = {
+  DIAS: 6,            // los viajes de hace cuántos días
+  LADO: 2200,         // el lado largo de cada hoja, en puntos: se lee bien al acercarla y el QR también
+  lista: {},          // viaje → { remesa: { numero, radicado, bajado }, manifiesto: … }: lo que ya está en la nube
+  _visto: {},         // viaje → cuándo se preguntó
+  _mal: {},           // viaje → { n, t, txt }: cuántas veces falló, cuándo y por qué
+  _cola: [],
+  _va: null,          // el viaje que se está trayendo
+  _ciego: false,      // no se pudo preguntar
+  _sin: 0,            // la nube todavía no tiene el SQL 075: cuándo se supo
+  puede: () => Rndc.puedeComparar(),
+  /* Los viajes que lo llevan: de los tipos marcados, en un camión propio y de estos días (lo mismo que entrega la nube) */
+  lleva(v) {
+    if (!v || !v.unidad || !v.fecha || v.estado === 'no' || v.fecha < Rutas.mas(hoyISO, v.estado === 'hecho' ? -3 : -this.DIAS) || v.fecha > Rutas.mas(hoyISO, 10)) return false;
+    const u = Q.unidad(v.unidad);
+    return Boolean(u && !Q.tercero(u) && Rutas.linkTipo((Rutas.ruta(v.ruta) || {}).tipo));
+  },
+  /* Las dos partes, con el número y el radicado que tienen hoy en el RNDC */
+  partes(v) {
+    return [['remesa', Rndc.remesaDe(v)], ['manifiesto', Rndc.pdfDe(v)]].filter(z => z[1])
+      .map(([parte, x]) => ({ parte, numero: String(x.d.numero), radicado: x.radicado, propia: Rndc.hechaEnFlota(x.d, x.radicado) }));
+  },
+  faltan(v) { const l = this.lista[v.id] || {}; return this.partes(v).filter(p => !(l[p.parte] && l[p.parte].radicado === p.radicado)); },
+  sirve(v) { return this.lleva(v) && Rndc.estado(v) === 'ok'; },
+  /* Al entrar a Remesas y cada minuto que siga ahí: qué hay en la nube, y se trae lo que falte */
+  revisar() {
+    if (document.hidden) return;
+    const a = Date.now(), vs = Datos.viajes.filter(v => (this._visto[v.id] || 0) < a - 60000 && this.sirve(v));
+    if (vs.length) this.mirar(vs.map(v => v.id));
+  },
+  async mirar(ids) {
+    if (this._sin > Date.now() - 300000) return;
+    ids.forEach(id => { this._visto[id] = Date.now(); });
+    let r;
+    try { r = await Nube.pedir('rpc/papeles_lista', { method: 'POST', publico: true, body: JSON.stringify({ p_viajes: ids }) }); }
+    catch (e) {
+      if (e.status === 404 || e.codigo === 'PGRST202') this._sin = Date.now();
+      this._ciego = true;
+      ids.forEach(id => { this._visto[id] = Date.now() - 45000; this.pintar(id); });
+      return;
+    }
+    this._sin = 0;
+    this._ciego = false;
+    ids.forEach(id => { this.lista[id] = {}; });
+    (r || []).forEach(x => { (this.lista[x.viaje] = this.lista[x.viaje] || {})[x.parte] = { numero: x.numero, radicado: x.radicado, bajado: x.bajado }; });
+    ids.forEach(id => { this.pintar(id); this.encolar(id); });
+  },
+  /* Lo que se acaba de mandar: en unos segundos, cuando Flota ya guardó los radicados */
+  pronto(id) { setTimeout(() => { this._visto[id] = Date.now(); this.encolar(id, true); }, 4000); },
+  espera: n => (n < 2 ? 20000 : n < 4 ? 120000 : 600000),
+  encolar(id, ya) {
+    const v = Rutas.viaje(id), z = this._mal[id];
+    if (!v || !this.puede() || this._sin || !this.sirve(v) || !this.faltan(v).length || this._va === id) return;
+    if (!ya && z && Date.now() - z.t < this.espera(z.n)) return;
+    this._cola = this._cola.filter(x => x !== id);
+    if (ya) { this._cola.unshift(id); this._prisa = true; } else this._cola.push(id);
+    this.pintar(id);
+    this.trabajar();
+  },
+  async trabajar() {
+    if (this._anda) return;
+    this._anda = true;
+    try {
+      while (this._cola.length) {
+        const id = this._va = this._cola.shift();
+        this._prisa = false;
+        this.pintar(id);
+        try { await this.poner(id); delete this._mal[id]; }
+        catch (e) {
+          const n = ((this._mal[id] || {}).n || 0) + 1;
+          if (e.status === 404 || e.codigo === 'PGRST202') this._sin = Date.now();
+          else {
+            this._mal[id] = { n, t: Date.now(), txt: e.j || Rndc.ERRORES[e.codigo] ? Rndc.errorTxt(e) : e.red ? 'No hay conexión con la nube.' : (e.message || '') };
+            setTimeout(() => this.encolar(id), this.espera(n) + 500);
+          }
+        }
+        this._va = null;
+        this.pintar(id);
+        /* De a uno, con pausa: al RNDC se le pregunta pocas veces por minuto */
+        for (let i = 0; this._cola.length && !this._prisa && i < 40; i++) await new Promise(ok => setTimeout(ok, 500));
+      }
+    } finally { this._anda = false; }
+  },
+  async poner(id) {
+    const v = Rutas.viaje(id);
+    if (!v || !this.sirve(v)) return;
+    for (const p of this.faltan(v)) {
+      const pdf = p.parte === 'manifiesto' ? await this.manifiesto(p) : await this.remesa(p, id), hojas = await this.hojas(pdf);
+      const r = await Nube.pedir('rpc/papeles_guardar', { method: 'POST', publico: true,
+        body: JSON.stringify({ p: { viaje: id, parte: p.parte, numero: p.numero, radicado: p.radicado, pdf: this.base64(pdf), hojas } }) });
+      /* «radicado»: la nube todavía no tiene lo que se acaba de mandar, o ya cambió. En un momento se intenta otra vez */
+      if (!r || !r.ok) throw new Error(r && r.motivo === 'radicado' ? 'La nube todavía no tiene el radicado.' : 'La nube no los recibió.');
+      (this.lista[id] = this.lista[id] || {})[p.parte] = { numero: p.numero, radicado: p.radicado, bajado: null };
+    }
+  },
+  async manifiesto(p) {
+    const j = await Rndc.pedir({ accion: 'pdf', parte: 'manifiesto', radicado: p.radicado }), b = typeof j.pdf === 'string' ? Rndc.deBase64(j.pdf) : null;
+    if (!b) throw new Error('El RNDC no mandó el PDF del manifiesto.');
+    return b;
+  },
+  async remesa(p, id) {
+    const [jsPDF, j] = await Promise.all([RemesaPdf.cargar(), Rndc.pedir({ accion: 'imprimir', nit: Rndc.dig(Rndc.cfg().nit), numero: p.numero, radicado: p.radicado })]);
+    const t = j.terceros || {};
+    if (!j.remesa || typeof j.remesa !== 'object') throw new Error('El RNDC no mandó la remesa.');
+    /* Si no llegó la dirección de alguno, iría en blanco: se pide otra vez, y a la tercera va como llegue */
+    if (((this._mal[id] || {}).n || 0) < 2 && ['remitente', 'destinatario', 'propietario'].some(k => !(t[k] || {}).sede)) throw new Error('El RNDC no mandó completa la remesa.');
+    return new Uint8Array(RemesaPdf.pdf(jsPDF, RemesaPdf.valores(j, Rndc.cfg(), p.propia ? 'flota' : 'pagina')).output('arraybuffer'));
+  },
+  /* Cada hoja como imagen: en el celular se abre al instante, sin señal y sin otra aplicación */
+  async hojas(bytes) {
+    const lib = await PdfImagen.lib(), pdf = await lib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise, l = [];
+    try {
+      for (let i = 1; i <= Math.min(pdf.numPages, 6); i++) {
+        const pag = await pdf.getPage(i), v1 = pag.getViewport({ scale: 1 }), vp = pag.getViewport({ scale: this.LADO / Math.max(v1.width, v1.height) }), c = document.createElement('canvas');
+        c.width = Math.round(vp.width);
+        c.height = Math.round(vp.height);
+        const g = c.getContext('2d');
+        g.fillStyle = '#fff';
+        g.fillRect(0, 0, c.width, c.height);
+        await pag.render({ canvasContext: g, viewport: vp, intent: 'print' }).promise;
+        const u = c.toDataURL('image/webp', 0.82);
+        l.push(/^data:image\/webp/.test(u) ? u : c.toDataURL('image/jpeg', 0.82));
+        pag.cleanup();
+        c.width = c.height = 0;
+      }
+      return l;
+    } finally { pdf.destroy(); }
+  },
+  base64(b) { let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); return btoa(s); },
+  /* En la ventana del viaje: si el conductor ya los tiene, y desde cuándo */
+  linea(v) {
+    if (!this.sirve(v)) return '';
+    setTimeout(() => this.mirar([v.id]), 0);
+    return '<div id="rnPap" data-v="' + attr(v.id) + '">' + this.lineaHtml(v) + '</div>';
+  },
+  pintar(id) {
+    const z = $('#rnPap'), v = Rutas.viaje(id);
+    if (!z || z.dataset.v !== id || !v) return;
+    const h = this.lineaHtml(v);
+    if (z._h !== h) { z._h = h; z.innerHTML = h; }
+  },
+  lineaHtml(v) {
+    if (this._sin || !this.sirve(v)) return '';
+    const l = this.lista[v.id], mal = this._mal[v.id], c = Rutas.conductor(v);
+    const caja = (cls, ic, t, b) => '<div class="rn-pap ' + cls + '">' + ic + '<span>' + t + '</span>' + (b || '') + '</div>';
+    const link = '<button type="button" class="btn btn-sm" data-act="gvCopiar" title="El enlace para el chat de los conductores">' + Icon('copiar', '', 13) + 'Copiar el link</button>';
+    if (l && !this.faltan(v).length) {
+      const bs = Object.values(l).map(x => x.bajado).filter(Boolean).sort();
+      if (!c) return caja('mal', Icon('movil', '', 15), '<b>Ya están en el link, pero el viaje no tiene conductor.</b> Póngaselo en Rutas y a esa persona le salen.');
+      if (c.escrito || !c.cedula) return caja('mal', Icon('movil', '', 15), '<b>Ya están en el link, pero ' + esc(Rutas.cortoNombre(c.nombre)) + (c.escrito ? ' no está en Conductores.' : ' no tiene la cédula en Conductores.') + '</b> Sin eso no puede entrar.');
+      return caja('', Icon('movil', '', 15), '<b>El conductor ya los tiene en su link.</b> ' + (bs.length ? 'Le llegaron al celular: ' + esc(Rutas.cuando(bs[0]).replace(/\.$/, '')) + '.' : 'Todavía no ha entrado a verlos.'), link);
+    }
+    if (this._va === v.id) return caja('', '<i class="spin"></i>', 'Dejándolos en el link del conductor…');
+    if (mal && !this._cola.includes(v.id)) return caja('mal', Icon('warn', '', 15), '<b>Todavía no están en el link del conductor.</b> ' + esc(mal.txt) + ' Flota lo intenta otra vez sola.',
+      '<button type="button" class="btn btn-sm" data-act="rnPapeles" data-v="' + attr(v.id) + '">' + Icon('refresh', '', 13) + 'Intentar ahora</button>');
+    if (!l) return caja('', Icon('movil', '', 15), this._ciego ? 'No se pudo revisar si ya están en el link del conductor. Se intenta otra vez en un momento.' : 'Revisando el link del conductor…');
+    return caja('', Icon('movil', '', 15), this.puede() ? 'En un momento quedan en el link del conductor.' : 'Todavía no están en el link del conductor.');
+  }
+};
+
 /* ==========================================================================
    VIAJES Y LOGÍSTICA (Juan, 18/12/2026: dejar el Excel maestro de transporte y pasar a Flota, por pasos). La primera área, «Viajes»:
    cada viaje de la semana de Rutas con su remesa, su manifiesto y su peso real. Nada se digita dos veces: los viajes salen de Rutas y
@@ -48683,6 +49220,7 @@ Object.assign(Acciones, {
   gvIr(el) { Object.assign(UIState.gastos, { ver: el.dataset.v, q: '', mas: 0 }); Router.pintar(true); },
   gvMas() { UIState.gastos.mas = (UIState.gastos.mas || 0) + 60; GastosViaje.repintar(); },
   gvCopiar() { GastosViaje.copiar(); },
+  rnPapeles(el) { delete PapelesLink._mal[el.dataset.v]; PapelesLink.encolar(el.dataset.v, true); },
   gvVista(el) { UIState.gastos.vista = el.dataset.v; Router.pintar(); },
   gvConceptos() { UIState.catalogo.lista = 'gastos.conceptos'; Router.ir('catalogo'); },
   anAbrir(el) { GastosViaje.abrirViaje(el.dataset.v); },
