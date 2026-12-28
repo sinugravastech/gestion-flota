@@ -4411,6 +4411,7 @@ html[data-theme="dark"] .fac-fa{color:var(--warn-500)}
 #fcD .tar-av{margin:10px 0 2px}
 .fac-lk{border:0;background:none;padding:0;font:inherit;color:var(--text-3);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .fac-lk:hover{color:var(--text)}
+.fac-mas{display:block;font-size:12.5px;margin:-4px 0 14px 2px}
 .fac-doc{display:flex;gap:8px;margin-right:auto}
 .fac-qui{color:var(--text-3)}
 .fac-p{margin:0 0 14px;font-size:13.5px;color:var(--text-2)}
@@ -46377,7 +46378,7 @@ Object.assign(Acciones, {
    · El cliente sale de la ruta o de la planta (Rutas.pagaV), los kilos del peso con que se factura (v.pesoReal) y el valor de la tarifa del día
      en que cargó o del escrito en el viaje (Rutas.valorDe). Todo es antes de IVA.
    · Un viaje entra cuando ya tiene su peso o ya debería tenerlo; si le falta algo, la relación lo dice y no impide nada.
-   · Lo que se escribe aquí queda en el viaje, en su extra: v.oc y v.ocAd (la OC del cliente y la de quien paga el adicional), v.cobroMas (cargue y
+   · Lo que se escribe aquí queda en el viaje, en su extra: v.oc (la OC del cliente, que también va en el adicional) y v.ocAd (la del adicional, cuando es otra), v.cobroMas (cargue y
      descargue, en pesos) y v.facAp (los que se dejaron para otra factura: «c», «a» o las dos).
    · Al poner el número de la factura de SCi, la relación queda en Datos.facturas (flota.facturas_clientes, SQL 066) con una copia de cada viaje: sus
      valores ya no cambian. De ahí se sabe qué está facturado; en el viaje no se marca nada.
@@ -46533,16 +46534,20 @@ const Facturar = {
   masDe: (st, x) => (x.v.id in st.mas ? st.mas[x.v.id] || 0 : x.mas),
   total(st, x) { return x.base == null ? null : x.base + this.masDe(st, x); },
   /* La OC de un viaje: la escrita; si no, la que sigue de una escrita aquí más arriba en la misma ruta; si no, la última de esa ruta (Juan: es la
-     misma varias semanas y solo se cambia cuando llega una nueva). n: hay que guardarla */
+     misma varias semanas y solo se cambia cuando llega una nueva). El flete y el adicional de un viaje llevan la misma (Juan, 27/12/2026, como en
+     el Excel), menos si la última vez en esa ruta fueron distintas. n: hay que guardarla */
   ocs(st, xs) {
-    const c = st.ad ? 'ocAd' : 'oc', kr = v => v.ruta + '|' + ((Rutas.plantaDe(v) || {}).k || ''), ult = new Map(), nueva = new Map(), out = new Map();
-    Datos.viajes.filter(v => v[c]).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || '')).forEach(v => { const k = kr(v); if (!ult.has(k)) ult.set(k, []); ult.get(k).push(v); });
+    const a = st.ad ? 'ocAd' : 'oc', b = st.ad ? 'oc' : 'ocAd', kr = v => v.ruta + '|' + ((Rutas.plantaDe(v) || {}).k || ''), ult = new Map(), nueva = new Map(), out = new Map();
+    Datos.viajes.filter(v => v.oc || v.ocAd).sort((x, y) => (x.fecha || '').localeCompare(y.fecha || '')).forEach(v => { const k = kr(v); if (!ult.has(k)) ult.set(k, []); ult.get(k).push(v); });
     xs.forEach(x => {
       const k = kr(x.v), id = x.v.id;
       if (id in st.oc) { nueva.set(k, st.oc[id]); out.set(id, { oc: st.oc[id], n: true }); }
-      else if (x.v[c] != null) out.set(id, { oc: x.v[c], n: false });
+      else if (x.v[a] != null) out.set(id, { oc: x.v[a], n: false });
       else if (nueva.has(k)) out.set(id, { oc: nueva.get(k), n: true });
-      else { const u = (ult.get(k) || []).filter(v => v.fecha <= x.v.fecha).pop(); out.set(id, { oc: u ? u[c] : '', n: false }); }
+      else {
+        const u = (ult.get(k) || []).filter(v => v !== x.v && v.fecha <= x.v.fecha).pop(), otra = Boolean(u && u.oc && u.ocAd && u.oc !== u.ocAd);
+        out.set(id, { oc: (!otra && x.v[b]) || (u ? u[a] || u[b] : '') || '', n: false });
+      }
     });
     return out;
   },
@@ -46550,7 +46555,8 @@ const Facturar = {
     const f = this.hechas().filter(z => Boolean(z.adic) === st.ad && Catalogo.clave(z.tipo) === Catalogo.clave(st.tipo) && z.concepto).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || '')).pop();
     return f ? f.concepto : st.ad ? this.ADIC : st.tipo;
   },
-  conMas(st, xs) { const c = Rutas.camposTipo(st.tipo); return !st.ad && ((!c.papeles && !c.racimos) || xs.some(x => x.mas)); },
+  /* La columna «Cargue y descargue»: en el fertilizante, siempre (en el Excel solo lo han llevado esos); en lo demás, si ya tiene o si se pide */
+  conMas: (st, xs) => !st.ad && (st.conMas || /fertil|abono/i.test(st.tipo) || xs.some(x => x.mas)),
   dia: f => Rutas.diaSem(f).slice(0, 3).toLowerCase() + ' ' + Rutas.dia(f),
   porKilo: (t, kg) => (t != null && kg ? Tarifas.txt(Math.round(t / kg * 1000) / 1000) : '—'),
   abrir(k) {
@@ -46602,7 +46608,8 @@ const Facturar = {
           '<td class="fac-d">' + (x.kg == null ? falta(x, 'Falta', 'Falta el peso') : Rutas.miles(x.kg)) + '</td>' +
           '<td class="fac-d">' + (x.falta.includes('tarifa') ? falta(x, 'Sin tarifa', 'La ruta no tiene tarifa') : x.falta.includes('planta') ? falta(x, 'Falta la planta', 'Falta decir en cuál planta descargó') : esc(this.porKilo(x.base, x.kg))) + '</td>' +
           (mas ? '<td class="fac-d"><input class="inp fac-i-m" data-fc="mas" inputmode="numeric" autocomplete="off" placeholder="$" aria-label="Cargue y descargue, en pesos" value="' + attr(Money.campo(this.masDe(st, x) || '')) + '"' + dis + '></td>' : '') +
-          '<td class="fac-d"><b class="fac-tt"></b></td><td><input class="inp fac-i-o" data-fc="oc" autocomplete="off" maxlength="40" aria-label="OC del cliente" value="' + attr((oc.get(x.v.id) || {}).oc || '') + '"' + dis + '></td></tr>').join('') + '</tbody></table></div>';
+          '<td class="fac-d"><b class="fac-tt"></b></td><td><input class="inp fac-i-o" data-fc="oc" autocomplete="off" maxlength="40" aria-label="OC del cliente" value="' + attr((oc.get(x.v.id) || {}).oc || '') + '"' + dis + '></td></tr>').join('') + '</tbody></table></div>' +
+        (p && !st.ad && !mas ? '<button type="button" class="fac-lk fac-mas" data-act="fcMas">Agregar cargue y descargue</button>' : '');
     this.cuentas(m);
   },
   /* Al escribir una OC, las que siguen de esa ruta la toman (menos las que ya tienen la suya) */
@@ -46657,7 +46664,9 @@ const Facturar = {
     if (fac && (!van.size || !st.quien)) return;
     xs.forEach(x => {
       const v = x.v, o = oc.get(v.id);
-      if (o && (o.n || (fac && van.has(v.id)))) { if (o.oc) v[c] = o.oc; else delete v[c]; }
+      if (o && (o.n || (fac && van.has(v.id)))) { if (o.oc || v.id in st.oc) v[c] = o.oc; else delete v[c]; }
+      /* La del adicional solo se guarda aparte si es otra */
+      if (v.ocAd && v.ocAd === v.oc) delete v.ocAd;
       if (v.id in st.mas) { if (st.mas[v.id]) v.cobroMas = st.mas[v.id]; else delete v.cobroMas; }
       /* Con la factura hecha, los que quedaron por fuera vuelven a salir como cualquier otro */
       const ap = !fac && x.base != null && !this.va(st, x), otros = String(v.facAp || '').replace(letra, '');
@@ -46855,6 +46864,7 @@ Object.assign(Acciones, {
   fcViaje(el) { Facturar.irViaje(el.dataset.v, el.closest('.modal-bd')); },
   fcGuardar(el) { Facturar.guardar(el); },
   fcGuardarHecha(el) { Facturar.guardarHecha(el); },
+  fcMas(el) { const m = el.closest('.modal-bd'); m._fc.conMas = true; Facturar.pintar(m); const i = $('[data-fc="mas"]', m); if (i) i.focus(); },
   fcSinCobro(el) { Facturar.sinCobro(el); },
   fcSinCobroSi(el) { const m = el.closest('.modal-bd')._de; Facturar.guardar($('[data-act="fcGuardar"]', m), true); },
   fcQuitar(el) { Facturar.quitar(el); },
