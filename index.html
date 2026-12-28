@@ -32413,7 +32413,7 @@ const Sincro = {
     if (!forzar && !this.sucio && !this.error) return;
     if (!forzar && this.error && Date.now() < this.espera) return;
     this.sucio = false;
-    const c = this.cambios();
+    let c = this.cambios();
     if (!c.n) { this.error = null; this.pintarEstado(); return; }
     this.ocupado = true;
     this.subidas++;
@@ -32424,6 +32424,8 @@ const Sincro = {
       quitados.forEach(id => m.delete(id));
     };
     try {
+      /* Un viaje o una ruta que también cambió en otra parte: se junta con lo de aquí antes de subirlo (ver juntar) */
+      if (await this.juntar(c)) c = this.cambios();
       for (const t of this.ORDEN) {
         for (const lote of enLotes(c.sube[t], 500)) {
           /* Los del RNDC aparte: un número que ya está en la nube desde otro equipo no tranca lo demás (ver subirRndc) */
@@ -32455,7 +32457,65 @@ const Sincro = {
     } finally {
       this.ocupado = false;
       this.pintarEstado();
+      /* Lo que se juntó, a la vista apenas no interrumpa */
+      if (this._porPintar && this.activo) this.programar(700);
     }
+  },
+  /* El mismo viaje (o la misma ruta) cambiado en dos pestañas o en dos equipos (Juan, 28/12/2026: guardó la báscula en Remesas, puso las
+     horas en Rutas y «ya esos datos se habían borrado»). La fila sube entera, y la pestaña que todavía no tenía lo último lo borraba al
+     guardar lo suyo. Ahora, antes de subir una que ya estaba en la nube, se mira cómo está allá: si cambió, queda lo de los dos, dato por
+     dato, y si los dos cambiaron lo mismo, lo de aquí. Dice cuántas se juntaron */
+  JUNTAR: { viajes: 'VIAJE', rutas: 'RUTA' },
+  async juntar(c) {
+    let n = 0;
+    for (const t of Object.keys(this.JUNTAR)) {
+      const antes = this.ultimo[t] || new Map(), ids = c.sube[t].map(f => f.id).filter(id => antes.has(id));
+      for (const lote of enLotes(ids, 80)) {
+        const filas = await Nube.pedir(t + '?select=*&id=in.(' + encodeURIComponent(lote.map(x => '"' + String(x).replace(/["\\]/g, '\\$&') + '"').join(',')) + ')');
+        (filas || []).forEach(r => { if (this.juntarFila(t, r)) n++; });
+      }
+    }
+    if (n) this._porPintar = true;
+    return n;
+  },
+  /* Lo que cambió aquí desde lo último que se supo de la nube, puesto sobre lo que hay allá. Queda en el mismo objeto, porque puede haber
+     una ventana abierta con él, y también en lo que devolvería «Deshacer» */
+  juntarFila(t, r) {
+    const K = Mapa[this.JUNTAR[t]], fila = o => Fila.de(o, K), o = (Datos[t] || []).find(x => x.id === r.id), txt = (this.ultimo[t] || new Map()).get(r.id);
+    if (!o || !txt) return false;
+    const base = JSON.parse(txt), nube = fila(Fila.a(r, K));
+    if (estable(nube) === txt) return false;
+    const con = x => {
+      const y = this.tres(base, x, nube);
+      /* El número de lo que marcó el conductor sigue siendo el que se conocía aquí: con él, la base cuida lo suyo (SQL 036) */
+      if (t === 'viajes') { if ((x.extra || {}).cv === undefined) delete y.extra.cv; else y.extra.cv = x.extra.cv; }
+      return Fila.a(y, K);
+    };
+    const nuevo = con(fila(o)), u = Rutas.ultimo;
+    if (t === 'viajes' && u && u.antes) u.antes = u.antes.map(a => (a.id === r.id ? con(fila(a)) : a));
+    Object.keys(o).forEach(k => { delete o[k]; });
+    Object.assign(o, nuevo);
+    this.ultimo[t].set(r.id, estable(nube));
+    return true;
+  },
+  /* b: como estaba; m: como quedó aquí; n: como quedó en la nube. Lo que solo cambió uno, de ese; un objeto, dato por dato; una lista, cosa
+     por cosa (por su id o por lo que dice); lo demás que cambiaron los dos, lo de aquí */
+  tres(b, m, n) {
+    const e = estable, ob = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
+    if (e(m) === e(b)) return n;
+    if (e(n) === e(b) || e(n) === e(m)) return m;
+    if (ob(m) && ob(n)) {
+      const o = {}, b2 = ob(b) ? b : {};
+      new Set(Object.keys(n).concat(Object.keys(m))).forEach(k => { const x = this.tres(b2[k], m[k], n[k]); if (x !== undefined) o[k] = x; });
+      return o;
+    }
+    if (Array.isArray(m) && Array.isArray(n)) {
+      const de = x => (ob(x) && x.id != null ? 'i' + x.id : 't' + e(x)), mapa = xs => new Map((Array.isArray(xs) ? xs : []).map(x => [de(x), x]));
+      const B = mapa(b), M = mapa(m), N = mapa(n);
+      return n.filter(x => M.has(de(x)) || !B.has(de(x))).map(x => (M.has(de(x)) ? this.tres(B.get(de(x)), M.get(de(x)), x) : x))
+        .concat(m.filter(x => !N.has(de(x)) && !B.has(de(x))));
+    }
+    return m;
   },
   /* Lo que la nube puso por su cuenta en una fila que se acaba de guardar (el consecutivo, ver Numeros): la fila queda como está allá, y ese
      dato, que ya no falta (ver Fila), no se sube otra vez */
@@ -32556,8 +32616,9 @@ const Sincro = {
      también se vuelve a preguntar */
   conMargen: t => new Date(Date.parse(t) - 5000).toISOString(),
   /* La nube no tiene la función: la API lo dice con 404 (PGRST202), y la base
-     con 42883 */
-  faltaFuncion: e => e.status === 404 || e.codigo === 'PGRST202' || e.codigo === '42883',
+     con 42883. O la tiene con un error por dentro (28/12/2026: desde el SQL 066 contestaba «desde is ambiguous», 42702, y las pestañas
+     se quedaban con lo de antes sin que se notara; ver el SQL 070): se trae todo al volver a la pestaña */
+  faltaFuncion: e => e.status === 404 || e.codigo === 'PGRST202' || /^42(883|702|703|P01)$/.test(e.codigo || ''),
   async horaNube() {
     try {
       const r = await Nube._pedir('rpc/flota_cambios', { method: 'POST', publico: true, body: '{}' });
@@ -32613,13 +32674,19 @@ const Sincro = {
         if (r.formato && !Preop.borrador) { Preop.formato = null; pintar = true; }
         this.desde = this.conMargen(r.ahora);
       }
-      if (pintar) {
+      /* También con lo que se juntó de otra parte (ver juntar), aunque ahora no llegue nada nuevo */
+      if (pintar || this._porPintar) {
+        this._porPintar = false;
         Router.pintar(true);
         Guardadas.aplicar().then(n => { if (n && this.seguro()) Router.pintar(true); });
       }
     } catch (e) {
-      if (this.faltaFuncion(e)) this.sinCambios = true;
-      else if (e.sesion) Sesion.recuperar();
+      if (e.sesion) Sesion.recuperar();
+      else if (this.faltaFuncion(e) && !this.sinCambios) {
+        this.sinCambios = true;
+        this._revisando = false;
+        return await this.revisar(true);
+      }
     } finally { this._revisando = false; }
   },
   /* Todo de la nube, comparado con lo que hay */
@@ -35437,6 +35504,7 @@ const Rutas = {
     }
     this.plPintar(m, v);
     const g = $('[data-act="rtGuardar"]', m), antes = JSON.stringify(this.leer(m)), t = $('#rtT', m), pr = $('#rtPR', m);
+    m._ini = { v: JSON.parse(JSON.stringify(v)), d: JSON.parse(antes) };
     const revisar = () => {
       if (!document.body.contains(m)) return;
       /* Los racimos siguen a la ruta escogida: se ven en las de fruta (o si el viaje ya los tiene) */
@@ -35597,6 +35665,12 @@ const Rutas = {
     if (!d.ruta) { Toast.show('Escoja la ruta del viaje.', 'warn'); return; }
     let v = m._id ? this.viaje(m._id) : null;
     if (m._id && !v) { Modal.cerrar(m); Toast.show('Ese viaje ya no está: lo quitaron en otro equipo.', 'warn'); Router.pintar(true); return; }
+    /* Lo que llegó de otra parte con la ventana abierta (ver Sincro.juntar) y aquí no se tocó, queda como llegó */
+    if (v) Object.keys(d).forEach(k => {
+      if (estable(v[k]) === estable(m._ini.v[k])) return;
+      const x = Sincro.tres(m._ini.d[k], d[k], v[k] == null ? (typeof m._ini.d[k] === 'string' ? '' : null) : v[k]);
+      d[k] = x === undefined ? null : x;
+    });
     /* En una semana liquidada solo cambian el peso real y el tiquete */
     if (v && this.fija(v)) {
       this.ultimo = { antes: [JSON.parse(JSON.stringify(v))] };
