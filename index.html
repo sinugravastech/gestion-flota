@@ -4436,6 +4436,10 @@ html[data-theme="dark"] .fac-fa{color:var(--warn-500)}
 .lq-top.lq-fija{grid-template-columns:1fr auto}
 .lq-fija small{display:block;font-size:12px;color:var(--text-3);margin-top:4px}
 .lq-i-r{width:92px}
+.lq-u .inp.lq-fe{width:104px;height:24px;padding:0 5px;margin:4px 0 0 auto;font-size:11.5px;display:block;color:var(--text-2)}
+.lq-u .inp.lq-fe[hidden]{display:none}
+.fac-tot b.lq-med,.fac-v.lq-med{color:var(--text-3)}
+.lq-top .fac-tot small{display:block;font-size:12px;color:var(--warn-700)}
 .lq-u .inp.lq-fal{border-color:var(--warn-500);background:var(--warn-50)}
 html[data-theme="dark"] .lq-u .inp.lq-fal{background:transparent}
 .lq-caja{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
@@ -4457,6 +4461,7 @@ html[data-theme="dark"] .lq-u .inp.lq-fal{background:transparent}
   .lq-caja{grid-template-columns:1fr}
   .lq-f{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+.ant-l .ant-va{width:104px;text-align:right;font-size:13px;font-weight:650}
 .ant-cta{border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:14px}
 .ant-cta div{display:flex;justify-content:space-between;gap:12px;padding:8px 14px;border-bottom:1px solid var(--border);font-size:13px;font-variant-numeric:tabular-nums}
 .ant-cta div:last-child{border:0;background:var(--accent-soft);font-size:15px;font-weight:750}
@@ -45560,11 +45565,12 @@ const GastosViaje = {
   },
 
   /* ---- En Viajes: la columna «Anticipo», con su flechita, y el cuadrito que abre debajo ---- */
-  /* De un tercero, el adelanto del flete: el del manifiesto o, si se consignó otro valor, el escrito en su liquidación (v.terAnt; ver Liquidar) */
+  /* De un tercero, el anticipo: el que se escribe en Viajes o en su liquidación (v.terAnt; 0 si no se le dio). Si no hay, el del manifiesto */
   adelanto(v) {
     const d = Rndc.doc(v), man = d && !d.anulada && d.datos ? +d.datos.anticipo || 0 : 0, otro = v.terAnt != null, n = otro ? +v.terAnt : man;
-    return n > 0 ? { v: n, numero: (d && !d.anulada && d.numero) || '', otro, man } : null;
+    return n > 0 ? { v: n, numero: (d && !d.anulada && d.numero) || '', otro } : null;
   },
+  fijarValor(v, n) { delete v.terAnt; if (n != null && n !== (this.adelanto(v) || {}).v) v.terAnt = n; },
   /* El viaje al que le toca lo que un conductor tiene a favor: el próximo que tiene y al que no se le ha dado nada */
   proximo(cid) {
     const con = this._pv || (this._pv = this.porViaje());
@@ -45582,9 +45588,10 @@ const GastosViaje = {
     const xs = (this._pv || (this._pv = this.porViaje())).get(v.id) || [], tercero = Viajes.tercero(v), ter = tercero ? this.adelanto(v) : null, c = Rutas.conductor(v), t = this.deRutas(v);
     const linea = (a, b, q, val, es, bt) => '<div class="ant-l"><div><b>' + a + '</b><small>' + b + '</small></div><div class="ant-lq">' + q + '</div><div class="ant-lv">' + val + '</div><div>' + es + '</div><div class="ant-lb">' + bt + '</div></div>';
     const boton = (act, d, txt, prim) => '<button type="button" class="btn btn-sm' + (prim ? ' btn-primary' : '') + '" data-act="' + act + '" ' + d + '>' + txt + '</button>';
-    let h = ter ? linea('Adelanto del flete', ter.otro ? 'De su liquidación' : 'Del manifiesto' + (ter.numero ? ' ' + esc(ter.numero) : ''), ter.otro ? 'El que se consignó' + (ter.man ? ': en el manifiesto dice ' + esc(Money.format(ter.man)) : '') : 'Sale del manifiesto: si cambia allá, cambia aquí', esc(Money.format(ter.v)),
-        '<small style="margin:0 0 3px">Consignado el</small><input type="date" class="inp ant-fe" data-v="' + attr(v.id) + '" value="' + attr(v.antFecha || '') + '" max="' + hoyISO + '" aria-label="Cuándo se consignó el adelanto"' + (Rndc.puedeEditar() ? '' : ' disabled') + '>', boton('rnAbrir', 'data-v="' + attr(v.id) + '"', 'Ver'))
-      : tercero ? '<div class="ant-0">Es de un tercero: el adelanto del flete se escribe en su manifiesto, y sale aquí solo. <button type="button" class="ant-lk" data-act="rnAbrir" data-v="' + attr(v.id) + '">Abrir el manifiesto</button></div>' : '';
+    const dis = Rndc.puedeEditar() ? '' : ' disabled', man = ter && !ter.otro;
+    let h = tercero ? linea('Anticipo del tercero', man ? 'Del manifiesto' + (ter.numero ? ' ' + esc(ter.numero) : '') : v.terAnt != null ? (ter ? 'Escrito en Flota' : 'No se le dio') : 'Falta escribirlo', 'Lo que se le consignó, 0 si no se le dio. Sale solo en su liquidación',
+        '<input class="inp ant-va" data-v="' + attr(v.id) + '" inputmode="numeric" autocomplete="off" placeholder="$" aria-label="Anticipo del tercero, en pesos" value="' + attr(v.terAnt === 0 ? '0' : ter ? Money.campo(ter.v) : '') + '"' + dis + '>',
+        '<small style="margin:0 0 3px">Consignado el</small><input type="date" class="inp ant-fe" data-v="' + attr(v.id) + '" value="' + attr(v.antFecha || '') + '" max="' + hoyISO + '" aria-label="Cuándo se consignó el anticipo"' + dis + '>', man ? boton('rnAbrir', 'data-v="' + attr(v.id) + '"', 'Ver') : '') : '';
     xs.forEach((f, i) => {
       const e = this.est(f), us = this.deSaldo(f), otro = f.viaje_id && !this.esDe(f, t), g = f.grupo ? this.grupo(f) : null;
       const q = (f.items && f.items.length ? esc(this.itemsTxt(f)) : f.girado_nota ? esc(f.girado_nota) : 'Lo puso la oficina') + (us ? '<small>Con ' + esc(Money.format(us)) + ' que ya tenía a favor</small>' : '') +
@@ -45616,13 +45623,28 @@ const GastosViaje = {
     tr.classList.add('ant-ab');
     tr.insertAdjacentHTML('afterend', this.cajaViaje(v, true));
   },
-  /* Cuándo se consignó el adelanto de un tercero: en el viaje (v.antFecha), sin SQL */
+  /* El anticipo de un tercero, escrito en Viajes: en el viaje (v.terAnt), sin SQL. Se pinta otra vez solo su celda y su cuadrito */
+  ponerValor(id, txt) {
+    const v = Rutas.viaje(id), n = Money.leer(txt);
+    if (!v || !Rndc.puedeEditar()) return;
+    this.fijarValor(v, n);
+    Sincro.tocar();
+    Toast.show(n == null ? 'Se quitó el anticipo del tercero.' : n ? 'Anticipo del tercero guardado: <b>' + esc(Money.format(n)) + '</b>.' : 'Guardado: a este viaje no se le dio anticipo.');
+    setTimeout(() => {
+      const b = $$('.vj-tbl .ant-b').find(x => x.dataset.v === id), d = $('.vj-tbl tr.ant-det'), a = document.activeElement, c = a && a.dataset.v === id ? ['ant-va', 'ant-fe'].find(k => a.classList.contains(k)) : '';
+      if (b) b.closest('td').outerHTML = this.celdaViaje(v);
+      if (d && UIState.viajes.ant === id) d.outerHTML = this.cajaViaje(v);
+      const i = c && $('.vj-tbl tr.ant-det .' + c);
+      if (i) i.focus();
+    });
+  },
+  /* Cuándo se consignó el anticipo de un tercero: en el viaje (v.antFecha), sin SQL */
   ponerFecha(id, f) {
     const v = Rutas.viaje(id);
     if (!v || !Rndc.puedeEditar() || (f && !/^\d{4}-\d{2}-\d{2}$/.test(f))) return;
     if (f) v.antFecha = f; else delete v.antFecha;
     Sincro.tocar();
-    Toast.show(f ? 'Adelanto consignado el <b>' + esc(this.dia(f)) + '</b>.' : 'Se quitó la fecha del adelanto.');
+    Toast.show(f ? 'Anticipo consignado el <b>' + esc(this.dia(f)) + '</b>.' : 'Se quitó la fecha del anticipo.');
   },
   /* Para el Excel de Viajes: lo consignado de un viaje y la última fecha */
   excelViaje(v) {
@@ -46929,9 +46951,10 @@ Object.assign(Acciones, {
      la retención en la fuente y el ReteICA, que solo se le quita a lo que carga en Montería. Los porcentajes son los de «Datos del RNDC» ›
      «Terceros»; el FOPAT del manifiesto no se descuenta aquí, como en el Excel.
    · El transportador es «¿Quién presta el servicio?» del vehículo; si no lo tiene, el titular de su pestaña «RNDC».
-   · El anticipo sale del manifiesto (GastosViaje.adelanto). Si se consignó otro valor, se escribe aquí y queda en el viaje.
-   · Lo que se escribe aquí queda en el viaje, en su extra: v.remision, v.terAnt (el anticipo que se consignó, si no es el del manifiesto) y
-     v.terMas (otros valores en pesos: un cargue que pagó, o un descuento con el menos).
+   · El anticipo es el que se escribe en Flota, en Viajes o aquí (GastosViaje.adelanto). Si no hay uno escrito, se pide: 0 es «no se le dio».
+   · La remisión es el radicado de la finca, el mismo de Remesas (v.radSale; la columna «R-FCA / REMISIÓN» del Excel): se escribe una vez.
+   · Lo que se escribe aquí queda en el viaje, en su extra: v.radSale, v.terAnt (el anticipo que se consignó),
+     v.antFecha (cuándo se consignó) y v.terMas (otros valores en pesos: un cargue que pagó, o un descuento con el menos).
    · Al poner su factura o el día del pago, la liquidación queda en Datos.liquidaciones (flota.liquidaciones_terceros, SQL 067) con una copia de
      cada viaje: sus valores ya no cambian. No se suma a los gastos de Flota.
    · Desde qué día se liquida en Flota (Config.liquidar.desde) lo pone Juan cuando se empiece a usar */
@@ -46949,12 +46972,9 @@ const Liquidar = {
   quienDe(u) { return String((u.tercero || {}).quien || '').trim() || Rndc.ttDueno(u).nombre; },
 
   /* ---- Un viaje ---- */
-  /* El anticipo: el escrito aquí, el del manifiesto o null si no se sabe (todavía no hay manifiesto, o se hizo en la página del RNDC) */
-  anticipo(v) {
-    if (v.terAnt != null) return +v.terAnt;
-    const a = GastosViaje.adelanto(v), d = Rndc.doc(v);
-    return a ? a.v : d && !d.anulada && (d.manifiesto || {}).estado === 'ok' && Rndc.deFlota(d, 'manifiesto') ? 0 : null;
-  },
+  /* El anticipo escrito, o null si todavía no se sabe */
+  anticipo(v) { const a = GastosViaje.adelanto(v); return v.terAnt != null ? +v.terAnt : a ? a.v : null; },
+  rem0: v => String(v.radSale || v.remision || ''),
   item(v) {
     const r = Rutas.ruta(v.ruta), u = Q.unidad(v.unidad), falta = [];
     if (!r || !Q.tercero(u)) return null;
@@ -47044,7 +47064,7 @@ const Liquidar = {
           return '<tr class="row-click"' + a + '><td class="rn-ru fac-c"><b>' + esc(this.periodo(g.desde, g.hasta || g.desde)) + '</b></td>' + ce('Viajes', String(g.n), 'fac-d') + ce('Kilos', g.kilos ? Rutas.miles(g.kilos) : '', 'fac-d') +
             ce('Flete', t.fl ? esc(Money.format(t.fl)) + (t.ot ? '<small>' + (t.ot > 0 ? '+ ' : '− ') + esc(Money.format(Math.abs(t.ot))) + ' de otros</small>' : '') : '', 'fac-d') +
             ce('Anticipos', t.an ? esc(this.resta(t.an)) : '', 'fac-d') + ce('Retenciones', t.rf + t.ic ? esc(this.resta(t.rf + t.ic)) : '', 'fac-d') +
-            ce('Se le paga', t.fl || t.ot ? '<b class="fac-v">' + esc(this.men(t.pa)) + '</b>' : '', 'fac-d') + ce('Estado', this.estado(g), 'fac-es') +
+            ce('Se le paga', t.fl || t.ot ? '<b class="fac-v' + (g.falta && g.falta.anticipo ? ' lq-med" title="Sin restar los anticipos que faltan' : '') + '">' + esc(this.men(t.pa)) + '</b>' : '', 'fac-d') + ce('Estado', this.estado(g), 'fac-es') +
             '<td class="rn-bo"><button type="button" class="btn btn-sm"' + a + '>Ver</button></td></tr>';
         }).join('')).join(''));
   },
@@ -47058,10 +47078,11 @@ const Liquidar = {
   },
 
   /* ---- La ventana de una semana ---- */
-  /* m._lq: { k: la clave del transportador, quien, desde, hasta, mk: los que se quitaron, rem, an y ot: lo escrito } */
+  /* m._lq: { k: la clave del transportador, quien, desde, hasta, mk: los que se quitaron, rem, an, af y ot: lo escrito } */
   xs(st) { return this.pendientes().filter(x => Catalogo.clave(x.quien) === st.k && x.v.fecha >= st.desde && x.v.fecha <= st.hasta); },
   va: (st, x) => x.fl != null && st.mk[x.v.id] !== false,
-  remDe: (st, x) => (x.v.id in st.rem ? st.rem[x.v.id] : String(x.v.remision || '')),
+  remDe: (st, x) => (x.v.id in st.rem ? st.rem[x.v.id] : Liquidar.rem0(x.v)),
+  afDe: (st, x) => (x.v.id in st.af ? st.af[x.v.id] : x.v.antFecha || ''),
   cajas(o, dis) {
     return '<div><div class="lq-p"><h4>Su factura<span>cuando la mande</span></h4><div class="lq-f"><div class="field"><label for="lqN">N° de factura</label><input class="inp" id="lqN" autocomplete="off" maxlength="60" value="' + attr(o.factura || '') + '"' + dis + '></div>' +
         '<div class="field"><label for="lqF">Fecha</label><input class="inp" type="date" id="lqF" value="' + attr(o.facturaFecha || '') + '"' + dis + '></div>' +
@@ -47080,7 +47101,7 @@ const Liquidar = {
   abrir(k) {
     const g = this.grupos().find(x => x.k === k);
     if (!g) { Toast.show('Esa semana ya no está pendiente.', 'warn'); Router.pintar(true); return; }
-    const st = { k: Catalogo.clave(g.quien), quien: g.quien, desde: g.l, hasta: Rutas.mas(g.l, 6), mk: {}, rem: {}, an: {}, ot: {} }, p = this.puede(), dis = p ? '' : ' disabled';
+    const st = { k: Catalogo.clave(g.quien), quien: g.quien, desde: g.l, hasta: Rutas.mas(g.l, 6), mk: {}, rem: {}, an: {}, af: {}, ot: {} }, p = this.puede(), dis = p ? '' : ' disabled';
     const m = Modal.abrir({ titulo: g.quien, sub: '<span id="lqSub"></span>', ancho: 'xwide m-hoja fac-modal', sinFoco: true,
       cuerpo: '<div class="fac-top lq-top"><div class="field"><label for="lqA">Desde</label><input class="inp" type="date" id="lqA" value="' + attr(st.desde) + '"></div><div class="field"><label for="lqB">Hasta</label><input class="inp" type="date" id="lqB" value="' + attr(st.hasta) +
           '"></div><div class="fac-tot" id="lqTot"></div></div><div id="lqT"></div><div id="lqAv"></div><div class="lq-caja"><div class="lq-c" id="lqC"></div>' + this.cajas({}, dis) + '</div>',
@@ -47089,6 +47110,7 @@ const Liquidar = {
     m.addEventListener('input', ev => {
       const t = ev.target, tr = t.closest('tr[data-v]'), id = tr && tr.dataset.v;
       if (t.dataset.lq === 'rem') st.rem[id] = t.value.trim().replace(/\s+/g, ' ');
+      if (t.dataset.lq === 'af') st.af[id] = t.value;
       if (t.dataset.lq === 'an') { Money.escribir(t); st.an[id] = Money.leer(t.value); }
       if (t.dataset.lq === 'ot') { const neg = /^\s*[-−]/.test(t.value); if (neg) t.value = t.value.replace(/^[\s\-−]+/, ''); Money.escribir(t); st.ot[id] = (neg ? -1 : 1) * (Money.leer(t.value) || 0); if (neg) t.value = '−' + t.value; }
       this.escrito(m, t);
@@ -47117,13 +47139,14 @@ const Liquidar = {
     $('#lqSub', m).textContent = this.periodo(st.desde, st.hasta) + (xs.length ? ' · ' + this.placas(xs.map(x => UI.placaTxt(x.u))) : '');
     $('#lqT', m).innerHTML = !xs.length ? '<div class="fac-caja fac-nada">No hay viajes por liquidar en esos días.</div>'
       : '<div class="fac-caja"><table class="fac-u lq-u">' + this.cabeza(true, ot) + '<tbody>' + xs.map(x => {
-        const c = this.cuenta(st, x), a = x.v.antFecha;
+        const c = this.cuenta(st, x);
         return '<tr data-v="' + attr(x.v.id) + '"><td><input type="checkbox" data-lq="va" aria-label="Va en esta liquidación"' + (this.va(st, x) ? ' checked' : '') + (x.fl == null ? ' disabled' : dis) + '></td><td>' + esc(Facturar.dia(x.v.fecha)) + '</td><td><b>' + esc(UI.placaTxt(x.u)) + '</b></td>' +
-          '<td>' + this.rutaHtml(x.ruta) + '</td><td><input class="inp lq-i-r" data-lq="rem" autocomplete="off" maxlength="30" aria-label="Remisión" value="' + attr(this.remDe(st, x)) + '"' + dis + '></td><td>' + (esc(x.tq) || '—') + '</td>' +
+          '<td>' + this.rutaHtml(x.ruta) + '</td><td><input class="inp lq-i-r" data-lq="rem" autocomplete="off" maxlength="30" aria-label="Remisión, el radicado de la finca"' + (Rutas.fincaSin(x.r) ? ' placeholder="No da"' : '') + ' value="' + attr(this.remDe(st, x)) + '"' + dis + '></td><td>' + (esc(x.tq) || '—') + '</td>' +
           '<td class="fac-d">' + (x.kg == null ? fa('lqViaje', x.v.id, 'Falta', 'Falta el peso: abrir el viaje') : Rutas.miles(x.kg)) + '</td><td class="fac-d">' + (x.vk == null ? fa('lqTarifa', x.r.id, 'Sin tarifa', 'La ruta no tiene tarifa para terceros: abrir la tarifa') : esc(Tarifas.txt(x.vk))) + '</td>' +
           '<td class="fac-d">' + (x.fl == null ? '—' : esc(Money.format(x.fl))) + '</td>' +
           (ot ? '<td class="fac-d"><input class="inp fac-i-m" data-lq="ot" inputmode="text" autocomplete="off" placeholder="$" aria-label="Otros valores, en pesos" value="' + attr(c.ot ? (c.ot < 0 ? '−' : '') + Money.campo(Math.abs(c.ot)) : '') + '"' + dis + '></td>' : '') +
-          '<td class="fac-d"><input class="inp fac-i-m" data-lq="an" inputmode="numeric" autocomplete="off" placeholder="Falta" aria-label="Anticipo, en pesos" value="' + attr(c.sinAn ? '' : Money.campo(c.an)) + '"' + dis + '>' + (a ? '<small>el ' + esc(Rutas.dia(a)) + '</small>' : '') + '</td>' +
+          '<td class="fac-d"><input class="inp fac-i-m" data-lq="an" inputmode="numeric" autocomplete="off" placeholder="Falta" aria-label="Anticipo, en pesos" value="' + attr(c.sinAn ? '' : Money.campo(c.an)) + '"' + dis + '>' +
+            '<input type="date" class="inp lq-fe" data-lq="af" max="' + hoyISO + '" title="Cuándo se consignó" aria-label="Cuándo se consignó el anticipo" value="' + attr(this.afDe(st, x)) + '"' + dis + (c.an ? '' : ' hidden') + '></td>' +
           '<td class="fac-d"><b class="fac-tt"></b></td></tr>';
       }).join('') + '</tbody></table></div>' + (p && !ot ? '<button type="button" class="fac-lk fac-mas" data-act="lqOtros" title="Un cargue que pagó, un descuento…">Agregar otro valor o un descuento</button>' : '');
     this.cuentas(m);
@@ -47133,21 +47156,23 @@ const Liquidar = {
     $$('#lqT tr[data-v]', m).forEach(tr => {
       const x = xs.find(z => z.v.id === tr.dataset.v);
       if (!x) return;
-      const c = this.cuenta(st, x), i = $('[data-lq="an"]', tr);
+      const c = this.cuenta(st, x), i = $('[data-lq="an"]', tr), fe = $('[data-lq="af"]', tr);
       $('.fac-tt', tr).textContent = x.fl == null ? '—' : this.men(c.pa);
       if (i) i.classList.toggle('lq-fal', c.sinAn);
+      if (fe) fe.hidden = !c.an;
       tr.classList.toggle('fac-no', !this.va(st, x));
     });
-    $('#lqTot', m).innerHTML = esc(Rutas.pl(si.length, 'viaje', 'viajes') + ' · ' + Rutas.miles(Facturar.suma(si, 'kg')) + ' kg') + '<b>' + esc(this.men(t.pa)) + '</b>';
+    const sa = si.filter(x => this.cuenta(st, x).sinAn).length;
+    $('#lqTot', m).innerHTML = esc(Rutas.pl(si.length, 'viaje', 'viajes') + ' · ' + Rutas.miles(Facturar.suma(si, 'kg')) + ' kg') + '<b' + (sa ? ' class="lq-med"' : '') + '>' + esc(this.men(t.pa)) + '</b>' + (sa ? '<small>Sin restar ' + (sa === 1 ? 'un anticipo que falta' : 'los ' + sa + ' anticipos que faltan') + '</small>' : '');
     $('#lqC', m).innerHTML = this.cuentaHtml(t);
     const n = this.faltas(xs, st), f = this.faltaTxt(n), sin = xs.filter(x => x.fl == null).length, mu = [...new Set(xs.filter(x => x.falta.includes('mun')).map(x => x.ruta.replace(' - ', ' → ')))];
     $('#lqAv', m).innerHTML = f ? '<div class="tar-av fac-av">' + Icon('warn', '', 13) + '<span>' + esc(f + '.' + (sin ? ' ' + (sin === 1 ? 'El viaje sin flete queda' : 'Los ' + sin + ' viajes sin flete quedan') + ' para después.' : '') + (n.anticipo ? ' Escriba el anticipo, o 0 si no se le dio.' : '') +
       (mu.length ? ' En «Datos del RNDC» falta el municipio de cargue de ' + Rndc.lista(mu) + ': mientras tanto no se le quita el ReteICA.' : '')) + '</span></div>' : '';
     this.avisoFactura(m, o, t, st.quien, '');
     if (g) {
-      const cambio = Object.keys(st.rem).some(id => st.rem[id] !== String((Rutas.viaje(id) || {}).remision || '')) || Object.keys(st.an).some(id => st.an[id] !== this.anticipo(Rutas.viaje(id) || {})) || Object.keys(st.ot).some(id => st.ot[id] !== (+(Rutas.viaje(id) || {}).terMas || 0));
+      const cambio = Object.keys(st.rem).some(id => st.rem[id] !== this.rem0(Rutas.viaje(id) || {})) || Object.keys(st.af).some(id => st.af[id] !== ((Rutas.viaje(id) || {}).antFecha || '')) || Object.keys(st.an).some(id => st.an[id] !== this.anticipo(Rutas.viaje(id) || {})) || Object.keys(st.ot).some(id => st.ot[id] !== (+(Rutas.viaje(id) || {}).terMas || 0));
       const cierra = Boolean(o.factura || o.pago);
-      g.disabled = !this.bien(o) || (cierra ? !si.length : !cambio);
+      g.disabled = !this.bien(o) || Object.values(st.af).some(d => d && !Tarifas.diaBien(d)) || (cierra ? !si.length : !cambio);
       $('span', g).textContent = o.pago ? 'Guardar pago' : o.factura ? 'Guardar factura' : 'Guardar';
     }
     $$('[data-act="lqExcel"],[data-act="lqPdf"]', m).forEach(b => { b.disabled = !si.length; });
@@ -47163,7 +47188,7 @@ const Liquidar = {
   /* La liquidación como sale en el Excel, en el PDF y como se guarda */
   linea(st, x) {
     const c = this.cuenta(st, x);
-    return { v: x.v.id, f: x.v.fecha, placa: UI.placaTxt(x.u), rem: this.remDe(st, x), tq: x.tq, ruta: x.ruta, con: x.r.tipo || '', kg: x.kg, vk: x.vk, fl: c.fl, ot: c.ot, an: c.an, af: x.v.antFecha || '', rf: c.rf, ic: c.ic, pa: c.pa };
+    return { v: x.v.id, f: x.v.fecha, placa: UI.placaTxt(x.u), rem: this.remDe(st, x), tq: x.tq, ruta: x.ruta, con: x.r.tipo || '', kg: x.kg, vk: x.vk, fl: c.fl, ot: c.ot, an: c.an, af: c.an ? this.afDe(st, x) : '', rf: c.rf, ic: c.ic, pa: c.pa };
   },
   liquidacion(m) {
     const st = m._lq;
@@ -47179,10 +47204,10 @@ const Liquidar = {
     if (cierra && !x.viajes.length) return;
     this.xs(st).forEach(y => {
       const v = y.v, id = v.id;
-      if (id in st.rem) { if (st.rem[id]) v.remision = st.rem[id]; else delete v.remision; }
+      if (id in st.rem) { if (st.rem[id]) v.radSale = st.rem[id]; else delete v.radSale; delete v.remision; }
+      if (id in st.af) { if (st.af[id]) v.antFecha = st.af[id]; else delete v.antFecha; }
       if (id in st.ot) { if (st.ot[id]) v.terMas = st.ot[id]; else delete v.terMas; }
-      /* El anticipo solo se guarda aparte si no es el del manifiesto */
-      if (id in st.an) { delete v.terAnt; if (st.an[id] != null && st.an[id] !== this.anticipo(v)) v.terAnt = st.an[id]; }
+      if (id in st.an) GastosViaje.fijarValor(v, st.an[id]);
     });
     if (cierra) {
       if (x.factura && !x.facturaFecha) x.facturaFecha = hoyISO;
@@ -47284,6 +47309,7 @@ const Liquidar = {
   },
 
   /* ---- El Excel y el PDF, para mandárselos al transportador ---- */
+  ojo(el) { const m = el.closest('.modal-bd'), st = m._lq, n = st.id ? 0 : this.xs(st).filter(x => this.va(st, x) && this.cuenta(st, x).sinAn).length; return n ? ' Ojo: ' + (n === 1 ? 'falta 1 anticipo' : 'faltan ' + n + ' anticipos') + '.' : ''; },
   archivo(x, ext) { return ('Liquidación ' + x.quien + ' - ' + Fecha.num(x.desde) + ' al ' + Fecha.num(x.hasta)).replace(/\//g, '-').replace(/[\\:*?"<>|]/g, '').replace(/\s+/g, ' ').slice(0, 150) + '.' + ext; },
   excel(el) {
     const x = this.liquidacion(el.closest('.modal-bd'));
@@ -47299,7 +47325,8 @@ const Liquidar = {
         [res('Flete', x.flete)], ot ? [res('Otros', x.otros)] : [], [res('Menos anticipos', -x.anticipos), res('Menos retención en la fuente (' + this.pct(x.pRf != null ? x.pRf : cf.rete) + ')', -x.retefuente), res('Menos ReteICA (' + this.pct(x.pIc != null ? x.pIc : cf.ica) + ')', -x.reteica), res('SE LE PAGA', x.valor, true)]);
     const n = this.archivo(x, 'xlsx');
     Xlsx.bajar(Xlsx.armar([{ nombre: 'Liquidación', anchos: [15, 11, 12, 12, 42, 22, 11, 12, 15].concat(ot ? [14] : [], [15, 18, 15, 13, 16]), sinRejilla: true, activa: true, filas }], 'Liquidación de transporte'), n);
-    Toast.show('Excel descargado: <b>' + esc(n) + '</b>.');
+    const ojo = this.ojo(el);
+    Toast.show('Excel descargado: <b>' + esc(n) + '</b>.' + ojo, ojo ? 'warn' : undefined);
   },
   W: 1056, H: 816, M: 40,
   /* Las columnas de la hoja: [título en dos renglones, dónde va, a la derecha, el dato, hasta dónde llega el texto] */
@@ -47366,7 +47393,8 @@ const Liquidar = {
       await Rutas.logoListo();
       const n = this.archivo(x, 'pdf');
       Xlsx.bajar(await Rutas.pdfDeLienzos(this.hojas(x), 'Liquidación de transporte', { sinPerdida: true }), n);
-      Toast.show('PDF descargado: <b>' + esc(n) + '</b>.');
+      const ojo = this.ojo(el);
+      Toast.show('PDF descargado: <b>' + esc(n) + '</b>.' + ojo, ojo ? 'warn' : undefined);
     } catch (e) {
       Toast.show('No se pudo armar el PDF: ' + esc(e.message) + '.', 'err');
     } finally { this._armando = false; el.disabled = false; }
@@ -47469,7 +47497,8 @@ Object.assign(Acciones, {
   gvExcel() { GastosViaje.ventanaExcel(); },
   gvExcelSi(el) { GastosViaje.excel($('#gvXm', el.closest('.modal-bd')).value); }
 });
-/* «¿De cuál viaje es?» y cuándo se consignó el adelanto de un tercero */
+document.addEventListener('input', e => { if (e.target && e.target.classList && e.target.classList.contains('ant-va')) Money.escribir(e.target); });
+/* «¿De cuál viaje es?», y el anticipo de un tercero y cuándo se consignó */
 document.addEventListener('change', e => {
   const i = e.target;
   if (!i || !i.classList) return;
@@ -47480,6 +47509,7 @@ document.addEventListener('change', e => {
       if (m) GastosViaje.abrir(f.id, 'ver');
     });
   } else if (i.classList.contains('ant-fe')) GastosViaje.ponerFecha(i.dataset.v, i.value);
+  else if (i.classList.contains('ant-va')) GastosViaje.ponerValor(i.dataset.v, i.value);
 });
 
 
