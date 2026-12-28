@@ -4462,6 +4462,44 @@ html[data-theme="dark"] .lq-u .inp.lq-fal{background:transparent}
   .lq-f{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 .ant-l .ant-va{width:104px;text-align:right;font-size:13px;font-weight:650}
+/* El producido de los conductores (28/12/2026; ver Producido): la quincena, la ventana de un conductor y los porcentajes */
+.pd-q{gap:10px}
+.pd-q .pd-qt{font-size:15px;min-width:196px;text-align:center}
+.pd-u .pd-lg{display:block;font-size:11px;color:var(--text-3);margin-top:1px}
+.pd-ot{display:grid;grid-template-columns:minmax(0,1fr) 136px;gap:10px}
+.pd-ot .field{margin:0}
+.pd-ot #pdOv{text-align:right}
+.pd-nom{margin:8px 0 0;font-size:12.5px;color:var(--text-3)}
+.pd-dos{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:22px;align-items:start}
+.pd-h{margin:20px 0 8px;font-size:13.5px;font-weight:650}
+.pd-dos>div>.pd-h:first-child{margin-top:0}
+.pd-h span{font-weight:400;color:var(--text-3);font-size:12.5px;margin-left:6px}
+.pd-pc{display:inline-flex;align-items:center;gap:5px;color:var(--text-3);font-size:12.5px}
+.pd-pc .inp{color:var(--text);width:58px;height:32px;text-align:right;font-size:13px;padding:0 9px}
+.pd-pc .inp.lq-fal{border-color:var(--warn-500);background:var(--warn-50)}
+html[data-theme="dark"] .pd-pc .inp.lq-fal{background:transparent}
+.pd-c{border:1px solid var(--border);border-radius:12px;padding:4px 12px}
+.pd-c>div{display:flex;gap:10px;align-items:center;min-height:42px;font-size:13.5px;border-bottom:1px solid var(--border)}
+.pd-c>div:last-child{border-bottom:0}
+.pd-c>div>b:first-child,.pd-c>div>span:first-child{flex:1;min-width:0}
+.pd-c small{color:var(--text-3);font-size:12px}
+.pd-c .inp{height:32px;font-size:12.5px;padding:0 8px}
+.pd-c input[type="date"].inp{width:134px}
+.pd-chips{display:flex;flex-wrap:wrap;gap:7px}
+.pd-chip{display:inline-flex;gap:4px;align-items:center;border:1px solid var(--border);border-radius:99px;padding:4px 6px 4px 12px;font-size:12.5px}
+.pd-x{border:0;background:none;padding:3px;border-radius:99px;color:var(--text-3);display:inline-flex;cursor:pointer}
+.pd-x:hover{color:var(--text);background:var(--surface-2)}
+.pd-mas{margin-top:9px;max-width:330px}
+.pd-mas .inp{height:34px;font-size:13px}
+.pd-nada{font-size:13px;color:var(--text-3);margin:0}
+@media (max-width:760px){
+  .pd-q .pd-qt{min-width:0;flex:1}
+  .pd-q .tb-spacer{flex-basis:100%}
+  .pd-dos{grid-template-columns:minmax(0,1fr);gap:6px}
+  .pd-dos .fac-u th{white-space:normal;vertical-align:bottom;line-height:1.25}
+  .pd-dos .fac-u th,.pd-dos .fac-u td{padding-left:8px;padding-right:8px}
+  .pd-dos>div>.pd-h:first-child{margin-top:12px}
+}
 .ant-cta{border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:14px}
 .ant-cta div{display:flex;justify-content:space-between;gap:12px;padding:8px 14px;border-bottom:1px solid var(--border);font-size:13px;font-variant-numeric:tabular-nums}
 .ant-cta div:last-child{border:0;background:var(--accent-soft);font-size:15px;font-weight:750}
@@ -5894,6 +5932,8 @@ const Config = {
   facturar: {},
   /* La liquidación de los terceros (27/12/2026; ver Liquidar): { desde: el primer día que se liquida en Flota } */
   liquidar: {},
+  /* El producido de los conductores (28/12/2026; ver Producido): los porcentajes de cada camión, quiénes van por comisión y cuánto es de días ordinarios */
+  producido: {},
   /* Los mapas del GPS (10/12/2026; ver Mapas): { google: la llave de Google Maps, que Juan pega en Configuración }. Sin llave, los
      mapas son de OpenStreetMap */
   mapas: {},
@@ -6779,6 +6819,8 @@ const Datos = {
   facturas: [],
   /* Las liquidaciones de los terceros, con la copia de sus viajes (27/12/2026; ver Liquidar) */
   liquidaciones: [],
+  /* El producido pagado a cada conductor, con la copia de sus viajes (28/12/2026; ver Producido) */
+  producidos: [],
   /* Los conductores y proveedores que se eliminan pasan aquí: ya no salen en
      las listas, pero el historial sigue mostrando su nombre */
   archivo: { conductores: [], proveedores: [] }
@@ -8709,6 +8751,7 @@ const NAV = [
   { id: 'logistica/tarifas', icono: 'etiqueta', txt: 'Tarifas' },
   { id: 'logistica/facturar', icono: 'file', txt: 'Relación para facturar' },
   { id: 'logistica/terceros', icono: 'briefcase', txt: 'Liquidación de terceros' },
+  { id: 'logistica/producido', icono: 'personas', txt: 'Producido' },
   { sec: 'Registros' },
   { id: 'conductores', icono: 'personas', txt: 'Conductores', badge: 'conductores' },
   { id: 'proveedores', icono: 'briefcase', txt: 'Proveedores' },
@@ -31942,7 +31985,8 @@ const Mapa = {
     facturas_clientes: { id: null, cliente: '', concepto: '', adicional: false, desde: null, hasta: null, numero: '', fecha: null, sin_cobro: false, viajes: [],
       kilos: 0, valor: 0, extra: {} },
     liquidaciones_terceros: { id: null, transportador: '', desde: null, hasta: null, factura: '', factura_fecha: null, factura_valor: null, pago_fecha: null, viajes: [],
-      kilos: 0, flete: 0, otros: 0, anticipos: 0, retefuente: 0, reteica: 0, valor: 0, extra: {} }
+      kilos: 0, flete: 0, otros: 0, anticipos: 0, retefuente: 0, reteica: 0, valor: 0, extra: {} },
+    producidos: { id: null, conductor_id: null, conductor: '', tipo: 'producido', desde: null, hasta: null, pago_fecha: null, viajes: [], kilos: 0, base: 0, otros: 0, valor: 0, extra: {} }
   },
   CONDUCTOR: [['id', 'id'], ['nombre', 'nombre', '', aTexto], ['corto', 'corto', '', aTexto], ['cedula', 'cedula', '', aTexto],
     ['cat', 'categoria', '', aTexto], ['rh', 'rh_id', null, aNumero, aNumero], ['rhTipo', 'tipo', '', aTexto], ['fotoRh', 'foto_path', null, aNulo]],
@@ -31992,6 +32036,10 @@ const Mapa = {
   FACTURA: [['id', 'id'], ['cliente', 'cliente', '', aTexto], ['concepto', 'concepto', '', aTexto], ['adic', 'adicional', false, Boolean, Boolean], ['desde', 'desde', null, aNulo],
     ['hasta', 'hasta', null, aNulo], ['numero', 'numero', '', aTexto], ['fecha', 'fecha', null, aNulo], ['sinCobro', 'sin_cobro', false, Boolean, Boolean], ['viajes', 'viajes', [], x => x || [], x => x || []],
     ['kilos', 'kilos', 0, x => +x || 0, x => +x || 0], ['valor', 'valor', 0, x => +x || 0, x => +x || 0]],
+  /* El producido pagado a un conductor (ver Producido y el SQL 069) */
+  PRODUCIDO: [['id', 'id'], ['c', 'conductor_id', null, aNulo], ['quien', 'conductor', '', aTexto], ['tipo', 'tipo', 'producido', aTexto], ['desde', 'desde', null, aNulo], ['hasta', 'hasta', null, aNulo],
+    ['pago', 'pago_fecha', null, aNulo], ['viajes', 'viajes', [], x => x || [], x => x || []],
+    ['kilos', 'kilos', 0, x => +x || 0, x => +x || 0], ['base', 'base', 0, x => +x || 0, x => +x || 0], ['otros', 'otros', 0, x => +x || 0, x => +x || 0], ['valor', 'valor', 0, x => +x || 0, x => +x || 0]],
   /* Una liquidación de un tercero (ver Liquidar y el SQL 067) */
   LIQUIDACION: [['id', 'id'], ['quien', 'transportador', '', aTexto], ['desde', 'desde', null, aNulo], ['hasta', 'hasta', null, aNulo], ['factura', 'factura', '', aTexto], ['facturaFecha', 'factura_fecha', null, aNulo],
     ['facturaValor', 'factura_valor', null, x => (x == null ? null : +x), x => (x == null ? null : +x)], ['pago', 'pago_fecha', null, aNulo], ['viajes', 'viajes', [], x => x || [], x => x || []],
@@ -32063,6 +32111,7 @@ const Mapa = {
     (datos.rndc || []).forEach(x => { const r = this.rndcFila(x, hayViaje); if (r) poner('rndc_documentos', r); });
     (datos.facturas || []).forEach(x => poner('facturas_clientes', Fila.de(x, this.FACTURA)));
     (datos.liquidaciones || []).forEach(x => poner('liquidaciones_terceros', Fila.de(x, this.LIQUIDACION)));
+    (datos.producidos || []).forEach(x => poner('producidos', Fila.de(x, this.PRODUCIDO)));
 
     /* Los informes de comparendos: el del mes en curso («enviado» hoy) y los
        de los meses anteriores, cada uno con su mes */
@@ -32091,6 +32140,7 @@ const Mapa = {
     if (Object.keys(config.gastosViaje || {}).length) poner('configuracion', { clave: 'gastos_viaje', valor: config.gastosViaje });
     if (Object.keys(config.facturar || {}).length) poner('configuracion', { clave: 'facturar', valor: config.facturar });
     if (Object.keys(config.liquidar || {}).length) poner('configuracion', { clave: 'liquidar', valor: config.liquidar });
+    if (Object.keys(config.producido || {}).length) poner('configuracion', { clave: 'producido', valor: config.producido });
     if (Object.keys(config.mapas || {}).length) poner('configuracion', { clave: 'mapas', valor: config.mapas });
     if (Object.keys(config.rndc || {}).length) poner('configuracion', { clave: 'rndc', valor: config.rndc });
     poner('configuracion', { clave: 'documentos_obligatorios', valor: config.req });
@@ -32108,7 +32158,7 @@ const Mapa = {
   /* Las filas de cada tabla → Datos y Config (sin ponerlos todavía) */
   aDatos(filas) {
     const d = { conductores: [], proveedores: [], unidades: [], mantenimientos: [], ocs: [], accidentes: [], inspecciones: [],
-      informes: [], lecturas: [], actividad: [], tanqueos: [], rutas: [], viajes: [], rndc: [], facturas: [], liquidaciones: [], archivo: { conductores: [], proveedores: [] } };
+      informes: [], lecturas: [], actividad: [], tanqueos: [], rutas: [], viajes: [], rndc: [], facturas: [], liquidaciones: [], producidos: [], archivo: { conductores: [], proveedores: [] } };
     const de = { u: {}, c: {}, p: {} };
     (filas.documentos || []).forEach(r => {
       const k = r.unidad_id ? de.u : r.conductor_id ? de.c : de.p, id = r.unidad_id || r.conductor_id || r.proveedor_id;
@@ -32159,6 +32209,7 @@ const Mapa = {
     d.rndc = (filas.rndc_documentos || []).map(r => this.rndcDe(r));
     d.facturas = (filas.facturas_clientes || []).map(r => Fila.a(r, this.FACTURA));
     d.liquidaciones = (filas.liquidaciones_terceros || []).map(r => Fila.a(r, this.LIQUIDACION));
+    d.producidos = (filas.producidos || []).map(r => Fila.a(r, this.PRODUCIDO));
 
     const hoy = Fecha.parse(mesISO(HOY));
     (filas.informes_comparendos || []).forEach(r => {
@@ -32184,6 +32235,7 @@ const Mapa = {
       gastosViaje: cfg.gastos_viaje && typeof cfg.gastos_viaje === 'object' ? cfg.gastos_viaje : {},
       facturar: cfg.facturar && typeof cfg.facturar === 'object' ? cfg.facturar : {},
       liquidar: cfg.liquidar && typeof cfg.liquidar === 'object' ? cfg.liquidar : {},
+      producido: cfg.producido && typeof cfg.producido === 'object' ? cfg.producido : {},
       mapas: cfg.mapas && typeof cfg.mapas === 'object' ? cfg.mapas : {},
       rndc: cfg.rndc && typeof cfg.rndc === 'object' ? cfg.rndc : {},
       /* Lo guardado en la nube manda sobre los valores de siempre */
@@ -32244,7 +32296,7 @@ const mesISO = d => Fecha.iso(new Date(d.getFullYear(), d.getMonth(), 1));
 const Sincro = {
   ORDEN: ['conductores', 'proveedores', 'unidades', 'documentos', 'fotos', 'mantenimientos', 'inspecciones', 'accidentes',
     'ordenes_compra', 'lecturas', 'actividad', 'informes_comparendos', 'configuracion', 'tanqueos', 'rutas', 'viajes',
-    'rndc_documentos', 'facturas_clientes', 'liquidaciones_terceros'],
+    'rndc_documentos', 'facturas_clientes', 'liquidaciones_terceros', 'producidos'],
   /* Sin el SQL 023 no existe la tabla de los tanqueos, y sin el 029 las de
      las rutas y los viajes: lo demás sigue igual */
   sinTanqueos: false,
@@ -32255,6 +32307,8 @@ const Sincro = {
   sinFacturas: false,
   /* Sin el SQL 067 no existe la de las liquidaciones: lo avisa Liquidación de terceros */
   sinLiquida: false,
+  /* Sin el SQL 069 no existe la del producido pagado: lo avisa Producido */
+  sinProducido: false,
   CLAVE: { configuracion: 'clave' },
   ultimo: {},
   activo: false,
@@ -32315,14 +32369,16 @@ const Sincro = {
           if (t === 'rndc_documentos') this.sinRndc = false;
           if (t === 'facturas_clientes') this.sinFacturas = false;
           if (t === 'liquidaciones_terceros') this.sinLiquida = false;
+          if (t === 'producidos') this.sinProducido = false;
         } catch (e) {
-          const nueva = t === 'tanqueos' || t === 'rutas' || t === 'viajes' || t === 'rndc_documentos' || t === 'facturas_clientes' || t === 'liquidaciones_terceros';
+          const nueva = t === 'tanqueos' || t === 'rutas' || t === 'viajes' || t === 'rndc_documentos' || t === 'facturas_clientes' || t === 'liquidaciones_terceros' || t === 'producidos';
           if (!nueva || !(e.status === 404 || /PGRST205|42P01/.test(e.codigo || ''))) throw e;
           filas[t] = [];
           if (t === 'tanqueos') this.sinTanqueos = true;
           else if (t === 'rndc_documentos') this.sinRndc = true;
           else if (t === 'facturas_clientes') this.sinFacturas = true;
           else if (t === 'liquidaciones_terceros') this.sinLiquida = true;
+          else if (t === 'producidos') this.sinProducido = true;
           else this.sinRutas = true;
         }
         listas++;
@@ -47424,9 +47480,498 @@ Object.assign(Acciones, {
   lqExcel(el) { Liquidar.excel(el); },
   lqPdf(el) { Liquidar.pdf(el); }
 });
+/* El producido de los conductores (Juan, 28/12/2026: «Sí, constrúyalo»): las hojas LIQ PRODUCIDOS y PARAMETROS del Excel. Flota arma sola,
+   por quincena (del 1 al 15 y del 16 a fin de mes, por el día en que cargó), lo que se gana cada conductor:
+   · Los kilos con que se factura (v.pesoReal) por la base propia de la ruta ese día (r.tarPropio, en Tarifas), por el porcentaje del camión.
+     Solo los camiones propios. El adicional de la finca y los gastos adicionales no entran, como en el Excel.
+   · El viaje es del conductor que lo hizo (Rutas.conductor), en cualquier camión propio.
+   · Los que tienen contrato de comisión no reciben la quincena: su comisión va a la nómina, con otro porcentaje, que es menor si la ruta es
+     larga (r.larga: el conductor duerme en la ruta), y se parte en días ordinarios y dominicales y festivos (Config.producido.ord).
+   · Los porcentajes, los de comisión y las rutas largas se cambian en «Porcentajes»: Config.producido = { pct: { camión: [producido, comisión
+     en ruta corta, comisión en ruta larga] }, com: [{ c: conductor, desde }], ord }. Mueven lo que falte por pagar; lo pagado, no.
+   · Al poner la fecha del pago, queda en Datos.producidos (flota.producidos, SQL 069) con una copia de cada viaje: sus valores ya no cambian.
+     No se suma a los gastos de Flota */
+const Producido = {
+  SIN: 'Los pagos los pone quien puede editar.',
+  puede: () => Rndc.puedeEditar(),
+  cfg: () => Config.producido || {},
+  hechas: () => Datos.producidos || [],
+  hecha(id) { return this.hechas().find(x => x.id === id) || null; },
+  men: n => Liquidar.men(n),
+  pc: n => (n == null ? '—' : Liquidar.pct(n)),
+
+  /* ---- Las quincenas: cada una es su primer día ---- */
+  de: f => f.slice(0, 8) + (+f.slice(8, 10) <= 15 ? '01' : '16'),
+  finMes: f => Fecha.iso(new Date(+f.slice(0, 4), +f.slice(5, 7), 0)),
+  hasta(q) { return q.slice(8) === '01' ? q.slice(0, 8) + '15' : this.finMes(q); },
+  otra(q, n) { return this.de(Rutas.mas(n > 0 ? this.hasta(q) : q, n)); },
+  txt(q) { return (q.slice(8) === '01' ? '1' : '16') + ' al ' + +this.hasta(q).slice(8) + ' de ' + Fecha.mes(Fecha.parse(q), true).toLowerCase() + (q.slice(0, 4) !== hoyISO.slice(0, 4) ? ' de ' + q.slice(0, 4) : ''); },
+  curso(q) { return this.hasta(q) >= hoyISO; },
+  /* La comisión de la primera quincena va en la nómina de fin de mes; la de la segunda, en la del 15 del mes siguiente (como en el Excel) */
+  nomina(q) { return q.slice(8) === '01' ? this.finMes(q) : Rutas.mas(this.hasta(q), 15); },
+  primero() { return Datos.viajes.reduce((m, v) => (v.fecha && v.estado !== 'no' && (!m || v.fecha < m) ? v.fecha : m), ''); },
+  /* La que se ve: la que se escogió; si no, la última que ya cerró mientras le falte alguien, y si no, la de hoy */
+  actual() {
+    const s = UIState.producido.q, hoy = this.de(hoyISO), a = this.otra(hoy, -1);
+    return s || (this.grupos(a).length ? a : hoy);
+  },
+
+  /* ---- Un viaje ---- */
+  propios: () => Rutas.camiones().filter(u => !Q.tercero(u)),
+  /* El contrato de comisión de un conductor, si ya regía ese día */
+  comision(c, f) { return c ? (this.cfg().com || []).find(x => x.c === c.id && (!x.desde || x.desde <= f)) || null : null; },
+  item(v) {
+    const r = Rutas.ruta(v.ruta), u = Q.unidad(v.unidad), falta = [];
+    if (!r || !u || Q.tercero(u)) return null;
+    const c = Rutas.conductor(v), com = Boolean(this.comision(c, v.fecha)), kg = v.pesoReal != null ? Rutas.kg(v.pesoReal) : null, t = Tarifas.en(r, v.fecha).propio, ps = (this.cfg().pct || {})[u.id] || [], lg = Boolean(r.larga), p = ps[com ? (lg ? 2 : 1) : 0], rv = Rutas.rutaV(v);
+    if (!c) falta.push('cond');
+    if (kg == null) falta.push('peso');
+    if (!t) falta.push('tarifa');
+    if (p == null) falta.push('pct');
+    const base = kg != null && t ? Math.round(kg * t.valor) : null;
+    return { v, r, u, c, com, kg, vk: t ? t.valor : null, base, p: p == null ? null : +p, lg, val: base != null && p != null && c ? Math.round(base * p / 100) : null, falta, ruta: [rv.origen, rv.destino].map(x => String(x || '').trim()).join(' - ') };
+  },
+  clave: x => (x.c ? x.c.id : '') + '|' + (x.com ? 'comision' : 'producido'),
+  /* Lo que falta por pagar de una quincena, un renglón por viaje */
+  pendientes(q) {
+    const ya = new Set([].concat(...this.hechas().map(x => (x.viajes || []).map(z => z.v)))), b = this.hasta(q);
+    return Datos.viajes.filter(v => v.fecha >= q && v.fecha <= b && !ya.has(v.id) && Facturar.entra(v)).map(v => this.item(v)).filter(Boolean).sort((a, z) => a.v.fecha.localeCompare(z.v.fecha) || Rutas.enOrden(a.v, z.v));
+  },
+  grupos(q) {
+    const m = new Map();
+    this.pendientes(q).forEach(x => {
+      const k = this.clave(x);
+      if (!m.has(k)) m.set(k, { k, q, com: x.com, quien: x.c ? x.c.nombre : 'Sin conductor', sin: !x.c, xs: [] });
+      m.get(k).xs.push(x);
+    });
+    return [...m.values()].map(g => Object.assign(g, { n: g.xs.length, placas: g.xs.map(x => UI.placaTxt(x.u)), kilos: Facturar.suma(g.xs, 'kg'), base: Facturar.suma(g.xs, 'base'), val: Facturar.suma(g.xs, 'val'), falta: this.faltas(g.xs) }));
+  },
+  comoGrupo: x => ({ hecha: x, k: x.id, com: x.tipo === 'comision', quien: x.quien, n: (x.viajes || []).length, placas: (x.viajes || []).map(z => z.placa), kilos: x.kilos, base: x.base, val: x.valor, ot: x.otros }),
+  deQuincena(q) { return this.grupos(q).concat(this.hechas().filter(x => x.desde === q).map(x => this.comoGrupo(x))); },
+  FALTA: { cond: ['1 conductor', 'conductores'], peso: ['1 peso', 'pesos'], tarifa: ['1 tarifa', 'tarifas'], pct: ['1 porcentaje', 'porcentajes'] },
+  /* La tarifa se cuenta por ruta y el porcentaje, por camión: se ponen una sola vez */
+  faltas(xs) { const n = {}; Object.keys(this.FALTA).forEach(f => { const s = new Set(xs.filter(x => x.falta.includes(f)).map(x => (f === 'tarifa' ? x.r.id : f === 'pct' ? x.u.id : x.v.id))); if (s.size) n[f] = s.size; }); return n; },
+  faltaTxt(n) {
+    const ks = Object.keys(this.FALTA).filter(k => n[k]);
+    return ks.length ? (ks.length > 1 || n[ks[0]] > 1 ? 'Faltan ' : 'Falta ') + Rndc.lista(ks.map(k => (n[k] > 1 ? n[k] + ' ' + this.FALTA[k][1] : this.FALTA[k][0]))) : '';
+  },
+  /* La comisión, partida como va a la nómina; null si no se ha dicho cuánto es de días ordinarios */
+  parte(n, ord) { const o = ord != null ? +ord : this.cfg().ord; if (o == null || o === '') return null; const a = Math.round(n * o / 100); return { o: +o, a, b: n - a, p: Math.round((100 - o) * 100) / 100 }; },
+
+  /* ---- La quincena ---- */
+  vista() {
+    const titulo = 'Producido', sub = 'Viajes y logística', head = UI.head(titulo, 'Lo que se gana cada conductor por los viajes de la quincena');
+    const no = Sincro.sinRutas ? '029, el de las rutas y los viajes' : Sincro.sinProducido ? '069, el del producido de los conductores' : '';
+    if (no) return { titulo, sub, html: head + '<div class="alert a-warn">' + Icon('warn') + '<div><b>Todavía no se puede:</b> falta correr en Supabase el SQL ' + no + '.</div></div>' };
+    const q = this.actual(), gs = this.deQuincena(q), ini = this.primero(), ph = gs.filter(g => !g.com), ch = gs.filter(g => g.com), por = ph.filter(g => !g.hecha), pag = ph.filter(g => g.hecha), sinE = ch.filter(g => !g.hecha), f = this.faltaTxt(this.faltas([].concat(...por.map(g => g.xs)))), su = xs => Facturar.suma(xs, 'val'), cn = n => Rutas.pl(n, 'conductor', 'conductores');
+    const kpis = '<div class="vjk-g fac-k">' +
+      Viajes.tarjeta({ label: 'Por pagar', valor: this.men(su(por)), icono: 'pesos', meta: por.length ? cn(por.filter(g => !g.sin).length) + (f ? ' · ' + f.toLowerCase() : '') : 'Nada por pagar' }) +
+      Viajes.tarjeta({ label: 'Para la nómina', valor: this.men(su(ch)), icono: 'clock', color: 'var(--warn-500)', meta: !ch.length ? 'Nadie con comisión' : cn(ch.length) + ' con comisión' + (sinE.length ? '' : ' · ya se entregó') }) +
+      Viajes.tarjeta({ label: 'Pagado', valor: this.men(su(pag)), icono: 'check', color: 'var(--ok-500)', meta: pag.length ? cn(pag.length) : 'Nadie todavía' }) + '</div>';
+    const fl = (n, ic, t, si) => '<button type="button" class="btn btn-sm btn-icon" data-act="pdIr" data-v="' + this.otra(q, n) + '" title="' + t + '" aria-label="' + t + '"' + (si ? '' : ' disabled') + '>' + Icon(ic, '', 14) + '</button>', dis = gs.some(g => g.val) ? '' : ' disabled';
+    const tool = '<div class="toolbar vj-tool pd-q">' + fl(-1, 'back', 'Quincena anterior', ini && this.de(ini) < q) + '<b class="pd-qt">' + esc(this.txt(q)) + '</b>' + fl(1, 'chevR', 'Quincena siguiente', q < this.de(hoyISO)) + '<span class="tb-spacer"></span>' +
+      '<button type="button" class="btn" data-act="pdExcelQ" title="Todos los conductores de la quincena"' + dis + '>' + Icon('download', '', 14) + 'Excel</button><button type="button" class="btn" data-act="pdPdfQ" title="Todos los conductores de la quincena"' + dis + '>' + Icon('file', '', 14) + 'PDF</button>' +
+      '<button type="button" class="btn" data-act="pdPct" title="Los porcentajes de cada camión, los conductores con comisión y las rutas largas">' + Icon('cog', '', 14) + 'Porcentajes</button></div>';
+    /* Una quincena que ya se empezó a pagar en Flota y a la que le quedó alguien */
+    const olv = [...new Set(this.hechas().map(x => x.desde))].filter(d => d && d !== q && d < this.de(hoyISO)).sort().map(d => ({ d, n: this.grupos(d).filter(g => g.val).length })).find(x => x.n);
+    const av = (ic, t, b) => '<div class="alert a-info mb12">' + Icon(ic) + '<div>' + t + '</div>' + (b || '') + '</div>';
+    const avisos = (ini > q && this.de(ini) === q ? av('info', '<b>Esta quincena no está completa aquí.</b> Flota tiene los viajes desde el ' + esc(Rndc.ttDia(ini)) + '; los de antes están en el Excel.') : '') +
+      (olv ? av('info', '<b>' + (olv.n === 1 ? 'Falta un conductor' : 'Faltan ' + olv.n + ' conductores') + '</b> en la quincena del ' + esc(this.txt(olv.d)) + '. <button type="button" class="fac-lk" data-act="pdIr" data-v="' + olv.d + '">Verla</button>') : '');
+    const antes = Rndc.listaAntes();
+    return { titulo, sub, html: head + kpis + tool + avisos + this.tabla(q, ph, ch), despues: () => Rndc.listaFija(antes) };
+  },
+  estado(g, q) {
+    const x = g.hecha, f = x ? '' : this.faltaTxt(g.falta);
+    if (x) return UI.pill('ok', (g.com ? 'Entregada el ' : 'Pagado el ') + Rutas.dia(x.pago));
+    return f ? UI.pill('warn', f) : this.curso(q) ? UI.pill('miss', 'Quincena en curso') : UI.pill('miss', g.com ? 'Por entregar' : 'Por pagar');
+  },
+  tabla(q, ph, ch) {
+    if (!ph.length && !ch.length) return '<div class="card">' + UI.empty('personas', 'Nada en esta quincena', 'Los viajes de los camiones propios salen aquí cuando ya tienen su peso o ya deberían tenerlo.') + '</div>';
+    const ce = Rndc.celdaLista, orden = (a, b) => Boolean(a.sin) - Boolean(b.sin) || a.quien.localeCompare(b.quien, 'es') || Boolean(a.hecha) - Boolean(b.hecha);
+    const parte = (t, gs, nom) => (gs.length ? '<tr class="rn-dia"><td colspan="7"><div>' + t + '<span>' + esc(this.men(Facturar.suma(gs, 'val'))) + '</span></div></td></tr>' : '') + gs.sort(orden).map(g => {
+      const a = ' data-act="' + (g.hecha ? 'pdHecha' : 'pdAbrir') + '" data-v="' + attr(g.k) + '"';
+      return '<tr class="row-click"' + a + '><td class="rn-ru fac-c"><b>' + (g.sin ? '<span class="nom-f">' + esc(g.quien) + '</span>' : esc(g.quien)) + '</b></td>' + ce('Viajes', String(g.n), 'fac-d') + ce('Camión', esc(Liquidar.placas(g.placas))) + ce('Base', g.base ? esc(Money.format(g.base)) : '', 'fac-d') +
+        ce(nom, g.val || g.hecha ? '<b class="fac-v">' + esc(this.men(g.val)) + '</b>' + (g.ot ? '<small>' + (g.ot > 0 ? '+ ' : '− ') + esc(Money.format(Math.abs(g.ot))) + ' de otros</small>' : '') : '', 'fac-d') + ce('Estado', this.estado(g, q), 'fac-es') + '<td class="rn-bo"><button type="button" class="btn btn-sm"' + a + '>Ver</button></td></tr>';
+    }).join('');
+    return Facturar.tabla('pd ' + q, [['Conductor'], ['Viajes', 1], ['Camión'], ['Base', 1], ['Producido', 1], ['Estado'], ['']], parte('Producido: se les paga la quincena', ph, 'Producido') + parte('Comisión: va a la nómina', ch, 'Comisión'));
+  },
+
+  /* ---- La ventana de un conductor ---- */
+  /* m._pd: { q, k: la clave del grupo, quien, com, ov y ot: el otro valor y qué es } */
+  xs(st) { return this.pendientes(st.q).filter(x => this.clave(x) === st.k); },
+  cabeza: com => '<thead><tr><th>Fecha</th><th>Placa</th><th>Ruta</th><th class="fac-d">Kilos</th><th class="fac-d">Por kilo</th><th class="fac-d">Base</th><th class="fac-d">%</th><th class="fac-d">' + (com ? 'Comisión' : 'Producido') + '</th></tr></thead>',
+  cajas(x, com, q, dis) {
+    return '<div class="lq-p"><h4>' + (com ? 'La nómina<span>cuando se entregue' : 'El pago<span>cuando se le consigne') + '</span></h4><div class="lq-f"><div class="field"><label for="pdP">' + (com ? 'Fecha de entrega' : 'Fecha de pago') + '</label><input class="inp" type="date" id="pdP" value="' + attr((x && x.pago) || '') + '"' + dis + '></div></div>' +
+      (com ? '<p class="pd-nom">Se paga en la nómina del ' + esc(Rndc.ttDia(this.nomina(q))) + '.</p>' : '') + '</div>';
+  },
+  cuentaHtml(t) {
+    const f = (a, b) => '<div><span>' + a + '</span><b>' + esc(b) + '</b></div>', y = t.com ? this.parte(t.val, t.ord) : null;
+    return f('Viajes', String(t.n)) + f('Base', Money.format(t.base)) + (t.ov ? f('Producido', Money.format(t.val)) + f(esc(t.ot || (t.ov > 0 ? 'Otro valor' : 'Descuento')), this.men(t.ov)) : '') +
+      (y ? f('Días ordinarios (' + this.pc(y.o) + ')', Money.format(y.a)) + f('Dominicales y festivos (' + this.pc(y.p) + ')', Money.format(y.b)) : '') + f(t.com ? 'Comisión' : t.val + (t.ov || 0) < 0 ? 'Queda debiendo' : 'Se le paga', Money.format(Math.abs(t.val + (t.ov || 0))));
+  },
+  abrir(k) {
+    const q = this.actual(), g = this.grupos(q).find(x => x.k === k);
+    if (!g) { Toast.show('Ese conductor ya no tiene viajes por pagar en esta quincena.', 'warn'); Router.pintar(true); return; }
+    const p = this.puede() && !g.sin, st = { q, k, quien: g.quien, com: g.com, sin: g.sin, ov: 0, ot: '' };
+    const m = Modal.abrir({ titulo: g.quien, sub: '<span id="pdSub"></span>', ancho: 'xwide m-hoja fac-modal', sinFoco: true,
+      cuerpo: '<div id="pdT"></div><div id="pdAv"></div><div class="lq-caja"><div><div class="lq-c" id="pdC"></div><div id="pdO"></div></div>' + (g.sin ? '' : this.cajas(null, g.com, q, p ? '' : ' disabled')) + '</div>',
+      pie: Liquidar.pieDoc().replace('lqExcel', 'pdExcel').replace('lqPdf', 'pdPdf') + '<button type="button" class="btn" data-act="cerrarModal">Cerrar</button>' + (p ? '<button type="button" class="btn btn-primary" data-act="pdGuardar" disabled>' + Icon('check', '', 14) + '<span>Guardar</span></button>' : '') });
+    m._pd = st;
+    m.addEventListener('input', ev => {
+      const t = ev.target;
+      if (t.id === 'pdOt') st.ot = t.value.trim().replace(/\s+/g, ' ');
+      if (t.id === 'pdOv') { const neg = /^\s*[-−]/.test(t.value); if (neg) t.value = t.value.replace(/^[\s\-−]+/, ''); Money.escribir(t); st.ov = (neg ? -1 : 1) * (Money.leer(t.value) || 0); if (neg) t.value = '−' + t.value; }
+      this.cuentas(m);
+    });
+    this.pintar(m);
+  },
+  pintar(m) {
+    const st = m._pd, xs = this.xs(st), p = this.puede(), fa = (act, d, k, t) => '<button type="button" class="fac-fa" data-act="' + act + '" data-v="' + attr(d) + '" title="' + attr(t) + '">' + Icon('clock', '', 13) + k + '</button>';
+    $('#pdSub', m).textContent = this.txt(st.q) + (xs.length ? ' · ' + Liquidar.placas(xs.map(x => UI.placaTxt(x.u))) : '');
+    $('#pdT', m).innerHTML = !xs.length ? '<div class="fac-caja fac-nada">Ya no tiene viajes por pagar en esta quincena.</div>'
+      : '<div class="fac-caja"><table class="fac-u fac-fija pd-u">' + this.cabeza(st.com) + '<tbody>' + xs.map(x => '<tr' + (x.val == null ? ' class="fac-no"' : '') + '><td>' + esc(Facturar.dia(x.v.fecha)) + '</td><td><b>' + esc(UI.placaTxt(x.u)) + '</b></td><td>' + Liquidar.rutaHtml(x.ruta) + '</td>' +
+          '<td class="fac-d">' + (x.kg == null ? fa('pdViaje', x.v.id, 'Falta', 'Falta el peso: abrir el viaje') : Rutas.miles(x.kg)) + '</td><td class="fac-d">' + (x.vk == null ? fa('pdTarifa', x.r.id, 'Sin tarifa', 'La ruta no tiene la base del camión propio: abrir la tarifa') : esc(Tarifas.txt(x.vk))) + '</td>' +
+          '<td class="fac-d">' + (x.base == null ? '—' : esc(Money.format(x.base))) + '</td><td class="fac-d">' + (x.p == null ? fa('pdPctDe', x.u.id, 'Falta', 'El camión no tiene su porcentaje: abrir los porcentajes') : esc(this.pc(x.p)) + (st.com ? '<span class="pd-lg">ruta ' + (x.lg ? 'larga' : 'corta') + '</span>' : '')) + '</td>' +
+          '<td class="fac-d">' + (x.c ? '<b>' + (x.val == null ? '—' : esc(Money.format(x.val))) + '</b>' : fa('pdViaje', x.v.id, 'Sin conductor', 'Abrir el viaje para ponerle el conductor')) + '</td></tr>').join('') + '</tbody></table></div>';
+    if (!st.com && !st.sin && p && !$('#pdOv', m)) $('#pdO', m).innerHTML = st.conOt ? '<div class="lq-p" style="margin-top:10px"><div class="pd-ot"><div class="field"><label for="pdOt">¿Qué es?</label><input class="inp" id="pdOt" autocomplete="off" maxlength="80"></div><div class="field"><label for="pdOv">Valor</label>' +
+        '<input class="inp" id="pdOv" inputmode="text" autocomplete="off" placeholder="$" title="Con el signo menos si se le descuenta"></div></div><p class="pd-nom">Con el signo menos (−) si se le descuenta.</p></div>'
+      : '<button type="button" class="fac-lk fac-mas" style="margin:9px 0 0 2px" data-act="pdOtro">Agregar otro valor o un descuento</button>';
+    this.cuentas(m);
+  },
+  cuentas(m) {
+    const st = m._pd, xs = this.xs(st), si = xs.filter(x => x.val != null), g = $('[data-act="pdGuardar"]', m), n = this.faltas(xs), f = this.faltaTxt(n), sin = xs.length - si.length;
+    $('#pdC', m).innerHTML = this.cuentaHtml({ com: st.com, n: si.length, base: Facturar.suma(si, 'base'), val: Facturar.suma(si, 'val'), ov: st.ov, ot: st.ot });
+    $('#pdAv', m).innerHTML = f ? '<div class="tar-av fac-av">' + Icon('warn', '', 13) + '<span>' + esc(f + '. ' + (sin === 1 ? 'Ese viaje no suma' : 'Esos ' + sin + ' viajes no suman') + ' todavía' + (st.sin ? '.' : ': si se paga así, ' + (sin === 1 ? 'queda' : 'quedan') + ' para después.')) + '</span></div>' : '';
+    if (g) {
+      const d = $('#pdP', m).value;
+      g.disabled = !si.length || !d || !Tarifas.diaBien(d);
+      $('span', g).textContent = !d ? 'Guardar' : st.com ? 'Guardar entrega' : 'Guardar pago';
+    }
+    $$('[data-act="pdExcel"],[data-act="pdPdf"]', m).forEach(b => { b.disabled = !si.length; });
+  },
+  /* Cómo queda guardado, y como sale en el Excel y en el PDF */
+  linea: x => ({ v: x.v.id, f: x.v.fecha, placa: UI.placaTxt(x.u), ruta: x.ruta, con: x.r.tipo || '', kg: x.kg, vk: x.vk, base: x.base, p: x.p, lg: x.com ? (x.lg ? 1 : 0) : undefined, val: x.val }),
+  armar(q, xs, quien, com, mas) {
+    const vs = xs.filter(x => x.val != null).map(x => this.linea(x)), val = Facturar.suma(vs, 'val'), y = com ? this.parte(val) : null;
+    return Object.assign({ c: xs.length && xs[0].c ? xs[0].c.id : null, quien, tipo: com ? 'comision' : 'producido', desde: q, hasta: this.hasta(q), pago: null, viajes: vs, kilos: Facturar.suma(vs, 'kg'), base: Facturar.suma(vs, 'base'), otros: 0, valor: val }, y ? { ord: y.o } : {}, mas && mas.otros ? { otros: mas.otros, otrosTxt: mas.txt || '', valor: val + mas.otros } : {});
+  },
+  deVentana(m) {
+    const st = m._pd;
+    return st.id ? this.hecha(st.id) : Object.assign(this.armar(st.q, this.xs(st), st.quien, st.com, { otros: st.ov, txt: st.ot }), { pago: ($('#pdP', m) || {}).value || null });
+  },
+  guardar(el) {
+    const m = el.closest('.modal-bd'), st = m && m._pd;
+    if (!st || el.disabled) return;
+    if (!this.puede()) { Toast.show(this.SIN, 'warn'); return; }
+    const x = this.deVentana(m);
+    if (!x.pago || !x.viajes.length) return;
+    if (!Datos.producidos) Datos.producidos = [];
+    Datos.producidos.push(Object.assign({ id: Rutas.nuevoId('pd') }, x));
+    UIState.producido.q = st.q;
+    Sincro.tocar();
+    Modal.cerrarTodo();
+    Router.pintar(true);
+    Toast.show((st.com ? 'Entregada a la nómina: <b>' : 'Pagado: <b>') + esc(x.quien) + '</b>, ' + esc(this.men(x.valor)) + '.');
+  },
+  /* Abrir encima lo que falta (el viaje, la tarifa o los porcentajes). Al cerrarlo, la ventana se pone al día sin perder lo escrito */
+  encima(m, abre) {
+    abre();
+    const n = $$('#modals .modal-bd').pop();
+    if (!m || !n || n === m) return;
+    const antes = n._alCerrar;
+    n._alCerrar = () => { if (antes) antes(); if (document.body.contains(m) && m._pd && !m._pd.id) this.pintar(m); };
+  },
+
+  /* ---- Uno pagado: sus valores no cambian; solo la fecha ---- */
+  abrirHecha(id) {
+    const x = this.hecha(id), p = this.puede(), com = x && x.tipo === 'comision';
+    if (!x) { Toast.show('Ese pago ya no está.', 'warn'); Router.pintar(true); return; }
+    const vs = x.viajes || [], cam = this.cambiaron(x);
+    const m = Modal.abrir({ titulo: x.quien, sub: esc(this.txt(x.desde) + ' · ' + Liquidar.placas(vs.map(z => z.placa))), ancho: 'xwide m-hoja fac-modal', sinFoco: true,
+      cuerpo: '<div class="fac-top lq-top lq-fija"><div>' + this.estado(this.comoGrupo(x), x.desde) + '</div><div class="fac-tot">' + esc(Rutas.pl(vs.length, 'viaje', 'viajes') + ' · ' + Rutas.miles(x.kilos) + ' kg') + '<b>' + esc(this.men(x.valor)) + '</b></div></div>' +
+        '<div class="fac-caja"><table class="fac-u fac-fija pd-u">' + this.cabeza(com) + '<tbody>' + vs.map(z => '<tr><td>' + esc(Facturar.dia(z.f)) + '</td><td><b>' + esc(z.placa) + '</b></td><td>' + Liquidar.rutaHtml(z.ruta) + '</td><td class="fac-d">' + Rutas.miles(z.kg) + '</td><td class="fac-d">' + esc(Tarifas.txt(z.vk)) + '</td>' +
+          '<td class="fac-d">' + esc(Money.format(z.base)) + '</td><td class="fac-d">' + esc(this.pc(z.p)) + (com ? '<span class="pd-lg">ruta ' + (z.lg ? 'larga' : 'corta') + '</span>' : '') + '</td><td class="fac-d"><b>' + esc(Money.format(z.val)) + '</b></td></tr>').join('') + '</tbody></table></div>' +
+        (cam.length ? '<div class="tar-av fac-av">' + Icon('warn', '', 13) + '<span><b>Cambió después de ' + (com ? 'entregarla' : 'pagarlo') + '.</b> ' + esc(cam.join(' ')) + ' ' + (com ? 'Lo entregado' : 'Lo pagado') + ' sigue como se hizo.</span></div>' : '') +
+        '<div class="lq-caja"><div class="lq-c">' + this.cuentaHtml({ com, n: vs.length, base: x.base, val: x.valor - (x.otros || 0), ov: x.otros, ot: x.otrosTxt, ord: x.ord }) + '</div>' + this.cajas(x, com, x.desde, p ? '' : ' disabled') + '</div>',
+      pie: Liquidar.pieDoc().replace('lqExcel', 'pdExcel').replace('lqPdf', 'pdPdf') + (p ? '<button type="button" class="btn btn-ghost fac-qui" data-act="pdQuitar">' + Icon('back', '', 14) + 'Volver a liquidarlo</button>' : '') + '<button type="button" class="btn" data-act="cerrarModal">Cerrar</button>' +
+        (p ? '<button type="button" class="btn btn-primary" data-act="pdGuardarHecha" disabled>' + Icon('check', '', 14) + 'Guardar</button>' : '') });
+    m._pd = { id };
+    m.addEventListener('input', () => { const y = this.hecha(id), d = $('#pdP', m).value, g = $('[data-act="pdGuardarHecha"]', m); if (g) g.disabled = !y || !d || !Tarifas.diaBien(d) || d === y.pago; });
+  },
+  guardarHecha(el) {
+    const m = el.closest('.modal-bd'), x = m && this.hecha(m._pd.id);
+    if (!x || el.disabled || !this.puede()) return;
+    x.pago = $('#pdP', m).value;
+    Sincro.tocar();
+    Modal.cerrar(m);
+    Router.pintar(true);
+    Toast.show('Fecha guardada: <b>' + esc(x.quien) + '</b>, el ' + esc(Rutas.dia(x.pago)) + '.');
+  },
+  /* Lo que cambió en sus viajes después de pagado */
+  cambiaron(x) {
+    return (x.viajes || []).map(z => {
+      const v = Rutas.viaje(z.v), y = v && this.item(v), t = z.placa + ' del ' + Facturar.dia(z.f);
+      if (!v || v.estado === 'no') return t + ': el viaje ya no está.';
+      return y && x.c && y.c && y.c.id !== x.c ? t + ': ahora es de ' + y.c.nombre + '.' : y && y.kg != null && y.kg !== z.kg ? t + ': ahora pesa ' + Rutas.miles(y.kg) + ' kg y no ' + Rutas.miles(z.kg) + '.'
+        : y && y.val != null && y.val !== z.val ? t + ': ahora serían ' + Money.format(y.val) + ' y no ' + Money.format(z.val) + '.' : '';
+    }).filter(Boolean);
+  },
+  quitar(el) {
+    const m = el.closest('.modal-bd'), x = m && this.hecha(m._pd.id), n = x ? (x.viajes || []).length : 0;
+    if (!x) return;
+    Modal.abrir({ titulo: '¿Volver a liquidarlo?', sub: esc(x.quien + ' · ' + this.txt(x.desde)), cuerpo: '<p>Se borra ' + (x.tipo === 'comision' ? 'la entrega a la nómina' : 'el pago') + ' del ' + esc(Rutas.dia(x.pago)) + ', y ' + (n === 1 ? 'su viaje vuelve' : 'sus ' + n + ' viajes vuelven') + ' a salir por ' + (x.tipo === 'comision' ? 'entregar' : 'pagar') + ' con los valores de hoy.</p>',
+      pie: '<button type="button" class="btn" data-act="cerrarModal">Cancelar</button><button type="button" class="btn btn-danger" data-act="pdQuitarSi" data-v="' + attr(x.id) + '">Volver a liquidarlo</button>' });
+  },
+  quitarSi(id) {
+    const i = this.hechas().findIndex(x => x.id === id);
+    if (i < 0 || !this.puede()) return;
+    UIState.producido.q = this.hechas()[i].desde;
+    Datos.producidos.splice(i, 1);
+    Sincro.tocar();
+    Modal.cerrarTodo();
+    Router.pintar(true);
+    Toast.show('Sus viajes están otra vez por pagar.');
+  },
+
+  /* ---- Los porcentajes ---- */
+  /* m._pp: { pct: { camión: [tres textos] }, com: [{ c, desde }], lar: los ids de las rutas largas, ord: el texto } */
+  num(s) { const n = Tarifas.num(s); return n == null || n > 100 ? null : n; },
+  campo: n => (n == null ? '' : String(n).replace('.', ',')),
+  abrirPct(foco) {
+    const c = this.cfg(), p = Rndc.puedeTarifas(), us = this.propios();
+    const m = Modal.abrir({ titulo: 'Porcentajes', sub: 'Con qué se saca el producido y la comisión', ancho: 'xwide m-hoja fac-modal', sinFoco: true, cuerpo: '<div class="pd-dos"><div id="pdPa"></div><div id="pdPb"></div></div>',
+      pie: '<button type="button" class="btn" data-act="cerrarModal">' + (p ? 'Cancelar' : 'Cerrar') + '</button>' + (p ? '<button type="button" class="btn btn-primary" data-act="pdPctSi" disabled>' + Icon('check', '', 14) + 'Guardar</button>' : '') });
+    m._pp = { pct: Object.fromEntries(us.map(u => [u.id, [0, 1, 2].map(i => this.campo(((c.pct || {})[u.id] || [])[i]))])), com: (c.com || []).map(x => ({ c: x.c, desde: x.desde || '' })), lar: Datos.rutas.filter(r => r.larga).map(r => r.id), ord: this.campo(c.ord) };
+    m._pp0 = JSON.stringify(m._pp);
+    const caja = (v, d, t) => '<span class="pd-pc"><input class="inp" inputmode="decimal" autocomplete="off" maxlength="6" ' + d + ' aria-label="' + attr(t) + '" value="' + attr(v) + '"' + (p ? '' : ' disabled') + '>%</span>', NO = ['producido', 'comisión en ruta corta', 'comisión en ruta larga'];
+    $('#pdPa', m).innerHTML = '<h4 class="pd-h">Cada camión</h4><div class="fac-caja"><table class="fac-u"><thead><tr><th>Placa</th><th class="fac-d">Producido</th><th class="fac-d">Comisión, ruta corta</th><th class="fac-d">Comisión, ruta larga</th></tr></thead><tbody>' +
+      us.map(u => '<tr><td><b>' + esc(UI.placaTxt(u)) + '</b></td>' + [0, 1, 2].map(i => '<td class="fac-d">' + caja(m._pp.pct[u.id][i], 'data-pp="' + i + '" data-u="' + attr(u.id) + '"', UI.placaTxt(u) + ', ' + NO[i]) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' +
+      '<p class="pd-nom" style="margin:-2px 2px 0">Cambian lo que falte por pagar. Lo ya pagado queda como se hizo.</p>';
+    m.addEventListener('input', ev => {
+      const t = ev.target;
+      if (t.dataset.pp) m._pp.pct[t.dataset.u][+t.dataset.pp] = t.value.trim();
+      if (t.dataset.pd != null) m._pp.com[+t.dataset.pd].desde = t.value;
+      if (t.id === 'pdOr') m._pp.ord = t.value.trim();
+      this.verPct(m);
+    });
+    m.addEventListener('change', ev => {
+      const t = ev.target;
+      if (t.id === 'pdNc' && t.value) { m._pp.com.push({ c: t.value, desde: this.de(hoyISO) }); this.pintarPct(m); }
+      if (t.id === 'pdNr' && t.value) { m._pp.lar.push(t.value); this.pintarPct(m); }
+    });
+    m.addEventListener('click', ev => {
+      const b = ev.target.closest('.pd-x');
+      if (!b) return;
+      if (b.dataset.c != null) m._pp.com.splice(+b.dataset.c, 1); else m._pp.lar = m._pp.lar.filter(id => id !== b.dataset.r);
+      this.pintarPct(m);
+    });
+    this.pintarPct(m);
+    const i = foco && $$('input[data-u]', m).find(z => z.dataset.u === foco && !z.value);
+    if (i) i.focus();
+  },
+  pintarPct(m) {
+    const s = m._pp, p = Rndc.puedeTarifas(), dis = p ? '' : ' disabled', x = (d, t) => (p ? '<button type="button" class="pd-x" ' + d + ' title="Quitar" aria-label="' + attr('Quitar ' + t) + '">' + Icon('x', '', 12) + '</button>' : ''), nom = r => r.origen + ' → ' + r.destino;
+    const ya = new Set(s.com.map(z => z.c)), cs = Datos.conductores.filter(c => !ya.has(c.id)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')), rs = Datos.rutas.filter(r => s.lar.includes(r.id)), otras = Datos.rutas.filter(r => r.activa !== false && !s.lar.includes(r.id)), por = (a, b) => nom(a).localeCompare(nom(b), 'es');
+    const tipo = r => (Datos.rutas.filter(z => nom(z) === nom(r)).length > 1 ? ' (' + (r.tipo || 'sin tipo').toLowerCase() + ')' : '');
+    $('#pdPb', m).innerHTML = '<h4 class="pd-h">Conductores con comisión<span>los demás van por producido</span></h4>' +
+      (s.com.length ? '<div class="pd-c">' + s.com.map((z, i) => { const c = Q.conductor(z.c), n = c ? c.nombre : 'Un conductor que ya no está'; return '<div><b>' + esc(n) + '</b><small>desde</small><input type="date" class="inp" data-pd="' + i + '" aria-label="' + attr('Desde cuándo va por comisión ' + n) + '" value="' + attr(z.desde) + '"' + dis + '>' + x('data-c="' + i + '"', n) + '</div>'; }).join('') + '</div>' : '<p class="pd-nada">Ninguno.</p>') +
+      (p && cs.length ? '<div class="pd-mas"><select id="pdNc" aria-label="Agregar un conductor con comisión"><option value="">Agregar un conductor…</option>' + cs.map(c => '<option value="' + attr(c.id) + '">' + esc(c.nombre) + '</option>').join('') + '</select></div>' : '') +
+      '<h4 class="pd-h">Rutas largas<span>el conductor duerme en la ruta</span></h4>' + (rs.length ? '<div class="pd-chips">' + rs.sort(por).map(r => '<span class="pd-chip">' + esc(nom(r) + tipo(r)) + (x('data-r="' + attr(r.id) + '"', nom(r)) || '&nbsp;') + '</span>').join('') + '</div>' : '<p class="pd-nada">Ninguna.</p>') +
+      (p && otras.length ? '<div class="pd-mas"><select id="pdNr" aria-label="Agregar una ruta larga"><option value="">Agregar una ruta…</option>' + otras.sort(por).map(r => '<option value="' + attr(r.id) + '">' + esc(nom(r) + tipo(r)) + '</option>').join('') + '</select></div>' : '') +
+      '<h4 class="pd-h">La comisión, en la nómina</h4><div class="pd-c"><div><span>Días ordinarios</span><span class="pd-pc"><input class="inp" id="pdOr" inputmode="decimal" autocomplete="off" maxlength="6" aria-label="Porcentaje de días ordinarios" value="' + attr(s.ord) + '"' + dis + '>%</span></div><div><span>Dominicales y festivos</span><b id="pdDo"></b></div></div>';
+    ['pdNc', 'pdNr'].forEach(id => { const e = $('#' + id, m); if (e) Buscador.poner(e); });
+    this.verPct(m);
+  },
+  verPct(m) {
+    const s = m._pp, g = $('[data-act="pdPctSi"]', m), mal = t => t !== '' && this.num(t) == null, o = this.num(s.ord);
+    $$('input[data-u]', m).forEach(i => i.classList.toggle('lq-fal', mal(i.value.trim()) || !i.value.trim()));
+    $('#pdDo', m).textContent = o == null ? '—' : this.pc(Math.round((100 - o) * 100) / 100);
+    if (g) g.disabled = JSON.stringify(s) === m._pp0 || mal(s.ord) || Object.values(s.pct).some(xs => xs.some(mal)) || s.com.some(z => !z.desde || !Tarifas.diaBien(z.desde));
+  },
+  guardarPct(el) {
+    const m = el.closest('.modal-bd'), s = m && m._pp;
+    if (!s || el.disabled || !Rndc.puedeTarifas()) return;
+    const pct = Object.assign({}, this.cfg().pct);
+    Object.keys(s.pct).forEach(id => { const xs = s.pct[id].map(t => this.num(t)); if (xs.some(n => n != null)) pct[id] = xs; else delete pct[id]; });
+    Config.producido = Object.assign({}, this.cfg(), { pct, com: s.com.map(x => ({ c: x.c, desde: x.desde })), ord: this.num(s.ord) });
+    Datos.rutas.forEach(r => { const si = s.lar.includes(r.id); if (si !== Boolean(r.larga)) { if (si) r.larga = true; else delete r.larga; } });
+    Sincro.tocar();
+    Modal.cerrar(m);
+    Router.pintar(true);
+    Toast.show('Porcentajes guardados.');
+  },
+
+  /* ---- El Excel y el PDF: el de un conductor, para dárselo, y el de toda la quincena ---- */
+  limpio: s => s.replace(/\//g, '-').replace(/[\\:*?"<>|]/g, '').replace(/\s+/g, ' ').slice(0, 150),
+  archivo(x, ext) { return this.limpio((x.tipo === 'comision' ? 'Comisión ' : 'Producido ') + x.quien + ' - ' + this.txt(x.desde)) + '.' + ext; },
+  /* Las celdas del Excel */
+  XC: { c: (v, f, e) => ({ v, e: Object.assign({ f }, e) }), cab: v => ({ v, e: { fuente: 'cab', relleno: true, borde: 'abajo' } }), tot: (v, f) => ({ v, e: { f, fuente: 'cab', borde: 'arriba' } }), z: { v: '', e: {} } },
+  filaViaje(v, com) {
+    const { c } = this.XC;
+    return [c(v.f, 'fecha'), c(v.placa), c(v.ruta), c(v.con), c(v.kg, 'miles'), c(v.vk, v.vk % 1 ? 'pesos2' : 'pesos'), c(v.base, 'pesos'), c(this.pc(v.p))].concat(com ? [c(v.lg == null ? '' : v.lg ? 'Larga' : 'Corta')] : [], [c(v.val, 'pesos')]);
+  },
+  excel(el) {
+    const x = this.deVentana(el.closest('.modal-bd'));
+    if (!x || !x.viajes.length) return;
+    const { c, cab, tot, z } = this.XC, com = x.tipo === 'comision', y = com ? this.parte(x.valor, x.ord) : null, val = x.valor - (x.otros || 0), n = com ? 8 : 7, res = (t, v, b) => [...Array(6).fill(z), b ? tot(t) : c(t), ...Array(n - 6).fill(b ? tot('') : z), b ? tot(v, 'pesos') : c(v, 'pesos')];
+    const filas = [[{ v: com ? 'COMISIÓN DE LA QUINCENA' : 'PRODUCIDO DE LA QUINCENA', e: { fuente: 'titulo' } }], [{ v: 'SINUGRAVAS S.A.S. · Viaje por viaje', e: { fuente: 'gris' } }], [],
+      [c('Conductor', '', { fuente: 'cab' }), c(x.quien)], [c('Quincena', '', { fuente: 'cab' }), c(this.txt(x.desde))]].concat(x.pago ? [[c(com ? 'Entregada' : 'Pagado', '', { fuente: 'cab' }), c(x.pago, 'fecha')]] : [], [[]],
+        [['Fecha', 'Placa', 'Ruta', 'Concepto', 'Kilos', 'Valor kl ($)', 'Base ($)', '%'].concat(com ? ['Ruta larga o corta'] : [], [com ? 'Comisión ($)' : 'Producido ($)']).map(cab)], x.viajes.map(v => this.filaViaje(v, com)),
+        [[tot('TOTAL'), tot(''), tot(''), tot(Rutas.pl(x.viajes.length, 'viaje', 'viajes')), tot(x.kilos, 'miles'), tot(''), tot(x.base, 'pesos'), tot('')].concat(com ? [tot('')] : [], [tot(val, 'pesos')])], [],
+        x.otros ? [res('Producido', val), res(x.otrosTxt || (x.otros > 0 ? 'Otro valor' : 'Descuento'), x.otros), res('SE LE PAGA', x.valor, true)] : [],
+        y ? [res('Días ordinarios (' + this.pc(y.o) + ')', y.a), res('Dominicales y festivos (' + this.pc(y.p) + ')', y.b), res('COMISIÓN', x.valor, true)] : []);
+    const a = this.archivo(x, 'xlsx');
+    Xlsx.bajar(Xlsx.armar([{ nombre: com ? 'Comisión' : 'Producido', anchos: [13, 11, 42, 22, 11, 12, 16, 9].concat(com ? [18] : [], [16]), sinRejilla: true, activa: true, filas }], com ? 'Comisión de la quincena' : 'Producido de la quincena'), a);
+    Toast.show('Excel descargado: <b>' + esc(a) + '</b>.');
+  },
+  /* Toda la quincena: lo pagado como se pagó y lo demás con los valores de hoy */
+  deTodos(q) {
+    const f = this.faltaTxt(this.faltas([].concat(...this.grupos(q).map(g => g.xs))));
+    const xs = this.grupos(q).filter(g => g.val != null && g.xs.some(x => x.val != null)).map(g => this.armar(q, g.xs, g.quien, g.com)).concat(this.hechas().filter(x => x.desde === q));
+    return { q, falta: f, xs: xs.sort((a, b) => a.quien.localeCompare(b.quien, 'es') || Boolean(b.pago) - Boolean(a.pago)) };
+  },
+  excelQ() {
+    const d = this.deTodos(this.actual()), { c, cab, tot } = this.XC, P = d.xs.filter(x => x.tipo !== 'comision'), C = d.xs.filter(x => x.tipo === 'comision'), su = Facturar.suma, pl = x => Liquidar.placas(x.viajes.map(v => v.placa)), sub = t => [c(t, '', { fuente: 'cab' })];
+    if (!d.xs.length) return;
+    const ot = P.some(x => x.otros), y = C.map(x => this.parte(x.valor, x.ord)), par = y.some(Boolean);
+    const filas = [[{ v: 'PRODUCIDO DE LOS CONDUCTORES', e: { fuente: 'titulo' } }], [{ v: 'SINUGRAVAS S.A.S. · ' + this.txt(d.q), e: { fuente: 'gris' } }], []].concat(
+      P.length ? [sub('Producido: se les paga la quincena'), ['Conductor', 'Viajes', 'Camión', 'Kilos', 'Base ($)', 'Producido ($)'].concat(ot ? ['Otros ($)', 'Se le paga ($)'] : [], ['Pagado el']).map(cab)].concat(
+        P.map(x => [c(x.quien), c(x.viajes.length, 'miles'), c(pl(x)), c(x.kilos, 'miles'), c(x.base, 'pesos'), c(x.valor - (x.otros || 0), 'pesos')].concat(ot ? [c(x.otros || 0, 'pesos'), c(x.valor, 'pesos')] : [], [x.pago ? c(x.pago, 'fecha') : c('Por pagar')])),
+        [[tot('TOTAL'), tot(P.reduce((n, x) => n + x.viajes.length, 0), 'miles'), tot(''), tot(su(P, 'kilos'), 'miles'), tot(su(P, 'base'), 'pesos'), tot(su(P, 'valor') - su(P, 'otros'), 'pesos')].concat(ot ? [tot(su(P, 'otros'), 'pesos'), tot(su(P, 'valor'), 'pesos')] : [], [tot('')])], [[]]) : [],
+      C.length ? [sub('Comisión: para la nómina del ' + Fecha.num(this.nomina(d.q))), ['Conductor', 'Viajes', 'Camión', 'Kilos', 'Base ($)', 'Comisión ($)'].concat(par ? ['Días ordinarios ($)', 'Dominicales y festivos ($)'] : [], ['Entregada el']).map(cab)].concat(
+        C.map((x, i) => [c(x.quien), c(x.viajes.length, 'miles'), c(pl(x)), c(x.kilos, 'miles'), c(x.base, 'pesos'), c(x.valor, 'pesos')].concat(par ? [c(y[i] ? y[i].a : '', 'pesos'), c(y[i] ? y[i].b : '', 'pesos')] : [], [x.pago ? c(x.pago, 'fecha') : c('Por entregar')])),
+        [[tot('TOTAL'), tot(C.reduce((n, x) => n + x.viajes.length, 0), 'miles'), tot(''), tot(su(C, 'kilos'), 'miles'), tot(su(C, 'base'), 'pesos'), tot(su(C, 'valor'), 'pesos')].concat(par ? [tot(y.reduce((n, z) => n + (z ? z.a : 0), 0), 'pesos'), tot(y.reduce((n, z) => n + (z ? z.b : 0), 0), 'pesos')] : [], [tot('')])]) : []);
+    const vs = [].concat(...d.xs.map(x => x.viajes.map(v => [c(x.quien)].concat(this.filaViaje(v, true))))), a = this.limpio('Producido - ' + this.txt(d.q)) + '.xlsx';
+    Xlsx.bajar(Xlsx.armar([{ nombre: 'Quincena', anchos: [34, 9, 24, 12, 17, 16, 18, 24, 14], sinRejilla: true, activa: true, filas },
+      { nombre: 'Viajes', anchos: [34, 13, 11, 42, 22, 11, 12, 16, 9, 18, 16], congelar: true, filas: [['Conductor', 'Fecha', 'Placa', 'Ruta', 'Concepto', 'Kilos', 'Valor kl ($)', 'Base ($)', '%', 'Ruta larga o corta', 'Producido o comisión ($)'].map(cab)].concat(vs) }], 'Producido de los conductores'), a);
+    Toast.show('Excel descargado: <b>' + esc(a) + '</b>.' + (d.falta ? ' Ojo: ' + esc(d.falta.toLowerCase()) + '.' : ''), d.falta ? 'warn' : undefined);
+  },
+  W: 1056, H: 816, M: 40,
+  /* La cabeza de una hoja: devuelve el lienzo y desde dónde sigue */
+  papel(titulo, datos, der) {
+    const IR = InformeRutas, C = IR.C, W = this.W, M = this.M, { c, g } = IR.lienzo(W, this.H, [792, 612]), img = Rutas._logo;
+    let q = M, y = 92;
+    if (img && img.naturalWidth) { const w = 42 * img.naturalWidth / img.naturalHeight; g.drawImage(img, M, 34, w, 42); q += w + 16; }
+    IR.txt(g, titulo, q, 54, C.osc, '700', 19);
+    IR.txt(g, 'SINUGRAVAS S.A.S.', q, 72, C.t2, '400', 11.5);
+    if (der) IR.txt(g, der, W - M, 54, C.t1, '600', 11.5, 'right');
+    g.fillStyle = C.az;
+    g.fillRect(M, y, W - 2 * M, 1.5);
+    q = M;
+    datos.forEach(z => {
+      const t = IR.corta(g, z[1], 420, '600', 13);
+      IR.txt(g, z[0], q, y + 22, C.t3, '600', 9);
+      IR.txt(g, t, q, y + 39, C.t1, '600', 13);
+      q += Math.max(IR.ancho(g, t, '600', 13), 60) + 34;
+    });
+    return { c, g, y: y + 74 };
+  },
+  /* Una tabla: cols = [título, dónde va, a la derecha, el dato, hasta dónde llega]. tot: la fila del total, en azul. Devuelve dónde terminó */
+  pinta(g, y, cols, xs, tot) {
+    const IR = InformeRutas, C = IR.C, M = this.M, raya = (q, col, h) => { g.fillStyle = col; g.fillRect(M, q, this.W - 2 * M, h); }, alto = 23;
+    cols.forEach(k => IR.txt(g, k[0], k[1], y, C.az, '600', 9.5, k[2] ? 'right' : 'left'));
+    y += 7;
+    raya(y, C.az, 1);
+    const fila = (v, f) => { y += alto; cols.forEach((k, i) => { const t = String((f ? tot[i] : k[3](v)) || (f ? '' : '—')); IR.txt(g, k[4] ? IR.corta(g, t, k[4], f ? '700' : '400', 10.5) : t, k[1], y - alto * 0.32, f ? C.az : C.t1, f ? '700' : '400', 10.5, k[2] ? 'right' : 'left'); }); if (!f) raya(y, C.linea, 0.7); };
+    xs.forEach(v => fila(v));
+    if (tot) fila(null, true);
+    return y;
+  },
+  pieHoja(g, i, de) { if (de > 1) InformeRutas.txt(g, 'Hoja ' + i + ' de ' + de, this.W - this.M, this.H - 26, InformeRutas.C.t3, '400', 9.5, 'right'); },
+  /* De un conductor: 24 renglones por hoja, y la cuenta en la última */
+  hojas(x) {
+    const vs = x.viajes, com = x.tipo === 'comision', por = 24, cabe = 18, de = Math.max(1, Math.ceil(vs.length / por)), n = de + (vs.length - (de - 1) * por > cabe ? 1 : 0), m = Money.format.bind(Money), IR = InformeRutas, C = IR.C, W = this.W, M = this.M, val = x.valor - (x.otros || 0), y0 = com ? this.parte(x.valor, x.ord) : null;
+    const cols = [['Fecha', 40, 0, v => Fecha.num(v.f), 70], ['Placa', 122, 0, v => v.placa, 64], ['Ruta', 196, 0, v => v.ruta, 370], ['Kilos', 640, 1, v => Rutas.miles(v.kg)], ['Valor kl', 712, 1, v => Tarifas.txt(v.vk)], ['Base', 816, 1, v => m(v.base)], ['%', 888, 1, v => this.pc(v.p) + (com ? (v.lg ? ' larga' : ' corta') : '')], [com ? 'Comisión' : 'Producido', 1016, 1, v => m(v.val)]];
+    return Array.from({ length: n }, (_, i) => {
+      const p = this.papel(com ? 'Comisión de la quincena' : 'Producido de la quincena', [['CONDUCTOR', x.quien], ['QUINCENA', this.txt(x.desde)], ['CAMIÓN', Liquidar.placas(vs.map(v => v.placa))]], x.pago ? (com ? 'Entregada el ' : 'Pagado el ') + Fecha.num(x.pago) : ''), g = p.g, ys = vs.slice(i * por, i * por + por);
+      let y = ys.length ? this.pinta(g, p.y, cols, ys) : p.y;
+      if (i === n - 1) {
+        y += 30;
+        const a = 640, fila = (t, v, f) => { IR.txt(g, IR.corta(g, t, 250, f ? '700' : '400', f ? 13.5 : 11.5), a, y, f ? C.az : C.t1, f ? '700' : '400', f ? 13.5 : 11.5); IR.txt(g, v, W - M, y, f ? C.az : C.t1, f ? '700' : '600', f ? 15 : 11.5, 'right'); y += 21; };
+        IR.txt(g, Rutas.pl(vs.length, 'viaje', 'viajes') + ' · ' + Rutas.miles(x.kilos) + ' kilos', M, y, C.t1, '700', 12);
+        if (com) IR.txt(g, 'Se paga en la nómina del ' + Rndc.ttDia(this.nomina(x.desde)), M, y + 18, C.t2, '400', 11);
+        fila('Base', m(x.base));
+        if (x.otros) { fila('Producido', m(val)); fila(x.otrosTxt || (x.otros > 0 ? 'Otro valor' : 'Descuento'), this.men(x.otros)); }
+        if (y0) { fila('Días ordinarios (' + this.pc(y0.o) + ')', m(y0.a)); fila('Dominicales y festivos (' + this.pc(y0.p) + ')', m(y0.b)); }
+        g.fillStyle = C.az;
+        g.fillRect(a, y - 11, W - M - a, 1);
+        y += 9;
+        fila(com ? 'Comisión' : x.valor < 0 ? 'Queda debiendo' : 'Se le paga', m(Math.abs(x.valor)), true);
+      }
+      this.pieHoja(g, i + 1, n);
+      return p.c;
+    });
+  },
+  /* De toda la quincena: los de producido y, aparte, los de comisión para la nómina */
+  hojasQ(d) {
+    const P = d.xs.filter(x => x.tipo !== 'comision'), C = d.xs.filter(x => x.tipo === 'comision'), m = Money.format.bind(Money), IR = InformeRutas, su = Facturar.suma, n0 = xs => String(xs.reduce((n, x) => n + x.viajes.length, 0)), cs = [];
+    const com = [['Conductor', 40, 0, x => x.quien, 226], ['Viajes', 306, 1, x => String(x.viajes.length)], ['Camión', 328, 0, x => Liquidar.placas(x.viajes.map(v => v.placa)), 176]], y = x => this.parte(x.valor, x.ord);
+    const ot = P.some(x => x.otros), cP = com.concat([['Kilos', 580, 1, x => Rutas.miles(x.kilos)], ['Base', 690, 1, x => m(x.base)], ['Producido', 790, 1, x => m(x.valor - (x.otros || 0))]], ot ? [['Otros', 868, 1, x => (x.otros ? this.men(x.otros) : '—')]] : [], [['Se le paga', 960, 1, x => this.men(x.valor)], ['Pagado', 1016, 1, x => (x.pago ? Rutas.dia(x.pago) : '')]]);
+    const cC = com.concat([['Kilos', 580, 1, x => Rutas.miles(x.kilos)], ['Base', 690, 1, x => m(x.base)], ['Días ordinarios', 790, 1, x => (y(x) ? m(y(x).a) : '')], ['Dom. y festivos', 882, 1, x => (y(x) ? m(y(x).b) : '')], ['Comisión', 960, 1, x => m(x.valor)], ['Entregada', 1016, 1, x => (x.pago ? Rutas.dia(x.pago) : '')]]);
+    let p = null, y1 = 0, van = 0;
+    const abre = () => { p = this.papel('Producido de los conductores', [['QUINCENA', this.txt(d.q)], ['CONDUCTORES', String(new Set(d.xs.map(x => x.quien)).size)], ['VIAJES', n0(d.xs)]]); cs.push(p); y1 = p.y; van = 0; };
+    const bloque = (t, xs, cols, tot) => {
+      let i = 0;
+      while (i < xs.length) {
+        if (!p || van > 17) abre();
+        if (van) y1 += 44;
+        IR.txt(p.g, t + (i ? ' (sigue)' : ''), this.M, y1, IR.C.osc, '700', 13);
+        const cabe = Math.max(1, 22 - van - 3), ys = xs.slice(i, i + cabe);
+        i += ys.length;
+        y1 = this.pinta(p.g, y1 + 24, cols, ys, i >= xs.length ? tot : null);
+        van += ys.length + 4;
+      }
+    };
+    const val = su(P, 'valor');
+    bloque('Producido: se les paga la quincena', P, cP, ['Total', n0(P), '', Rutas.miles(su(P, 'kilos')), m(su(P, 'base')), m(val - su(P, 'otros'))].concat(ot ? [this.men(su(P, 'otros'))] : [], [this.men(val), '']));
+    bloque('Comisión: para la nómina del ' + Rndc.ttDia(this.nomina(d.q)), C, cC, ['Total', n0(C), '', Rutas.miles(su(C, 'kilos')), m(su(C, 'base')), m(C.reduce((n, x) => n + (y(x) ? y(x).a : 0), 0)), m(C.reduce((n, x) => n + (y(x) ? y(x).b : 0), 0)), m(su(C, 'valor')), '']);
+    cs.forEach((c, i) => this.pieHoja(c.g, i + 1, cs.length));
+    return cs.map(c => c.c);
+  },
+  async bajarPdf(el, hojas, titulo, n, ojo) {
+    if (this._armando) return;
+    this._armando = true;
+    el.disabled = true;
+    try {
+      await Rutas.logoListo();
+      Xlsx.bajar(await Rutas.pdfDeLienzos(hojas(), titulo, { sinPerdida: true }), n);
+      Toast.show('PDF descargado: <b>' + esc(n) + '</b>.' + (ojo ? ' Ojo: ' + esc(ojo.toLowerCase()) + '.' : ''), ojo ? 'warn' : undefined);
+    } catch (e) {
+      Toast.show('No se pudo armar el PDF: ' + esc(e.message) + '.', 'err');
+    } finally { this._armando = false; el.disabled = false; }
+  },
+  async pdf(el) {
+    const x = this.deVentana(el.closest('.modal-bd'));
+    if (x && x.viajes.length) await this.bajarPdf(el, () => this.hojas(x), x.tipo === 'comision' ? 'Comisión de la quincena' : 'Producido de la quincena', this.archivo(x, 'pdf'));
+  },
+  async pdfQ(el) {
+    const d = this.deTodos(this.actual());
+    if (d.xs.length) await this.bajarPdf(el, () => this.hojasQ(d), 'Producido de los conductores', this.limpio('Producido - ' + this.txt(d.q)) + '.pdf', d.falta);
+  }
+};
+UIState.producido = { q: '' };
+Object.assign(Acciones, {
+  pdIr(el) { UIState.producido.q = el.dataset.v; Router.pintar(true); },
+  pdAbrir(el) { Producido.abrir(el.dataset.v); },
+  pdHecha(el) { Producido.abrirHecha(el.dataset.v); },
+  pdViaje(el) { Producido.encima(el.closest('.modal-bd'), () => Rutas.abrir(el.dataset.v)); },
+  pdTarifa(el) { Producido.encima(el.closest('.modal-bd'), () => Tarifas.abrir(el.dataset.v)); },
+  pdPctDe(el) { Producido.encima(el.closest('.modal-bd'), () => Producido.abrirPct(el.dataset.v)); },
+  pdOtro(el) { const m = el.closest('.modal-bd'); m._pd.conOt = true; Producido.pintar(m); const i = $('#pdOt', m); if (i) i.focus(); },
+  pdGuardar(el) { Producido.guardar(el); },
+  pdGuardarHecha(el) { Producido.guardarHecha(el); },
+  pdQuitar(el) { Producido.quitar(el); },
+  pdQuitarSi(el) { Producido.quitarSi(el.dataset.v); },
+  pdPct() { Producido.abrirPct(); },
+  pdPctSi(el) { Producido.guardarPct(el); },
+  pdExcel(el) { Producido.excel(el); },
+  pdPdf(el) { Producido.pdf(el); },
+  pdExcelQ() { Producido.excelQ(); },
+  pdPdfQ(el) { Producido.pdfQ(el); }
+});
 /* «Gastos de viaje» de Rutas pasó a Viajes y logística: los enlaces viejos abren Anticipos */
 Vistas.gastos = () => GastosViaje.vistaAnt();
-Vistas.logistica = id => (id === 'anticipos' && GastosViaje.puede() ? GastosViaje.vistaAnt() : id === 'tarifas' ? Tarifas.vista() : id === 'facturar' ? Facturar.vista() : id === 'terceros' ? Liquidar.vista() : Viajes.vista());
+Vistas.logistica = id => (id === 'anticipos' && GastosViaje.puede() ? GastosViaje.vistaAnt() : id === 'tarifas' ? Tarifas.vista() : id === 'facturar' ? Facturar.vista() : id === 'terceros' ? Liquidar.vista() : id === 'producido' ? Producido.vista() : Viajes.vista());
 /* El número del menú: lo que está por girar */
 (() => { const c = Q.conteos; Q.conteos = function () { return Object.assign(c.call(this), { antic: GastosViaje.puede() ? GastosViaje.pendientes() : 0 }); }; })();
 Object.assign(Acciones, {
