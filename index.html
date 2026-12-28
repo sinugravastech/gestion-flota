@@ -44365,7 +44365,7 @@ const Viajes = {
     /* Con los viajes del Excel de transporte de la semana (ver ViajesExcel): en gris, con «Del Excel» y unas columnas más al final */
     const l = this.semana(), vs = this.deSemana(l), ex = ViajesExcel.deSemana(l);
     /* El peso de salida de los que se facturan con el de llegada y llevan los dos (ver Rutas.pesosDe): su columna, al final y solo si hay */
-    const ps = vs.some(v => v.pesoSale != null), an = vs.length > 0 && GastosViaje.enViajes() && GastosViaje.listo, C = (ex.length ? this.COLS.concat(ViajesExcel.COLS_MAS) : this.COLS).concat(ps ? [['Peso salida (kg)', 18, 'miles']] : [], an ? [['Anticipo', 14, 'pesos'], ['Fecha del anticipo', 20, 'fecha']] : []);
+    const ps = vs.some(v => v.pesoSale != null), an = (vs.length > 0 && GastosViaje.enViajes() && GastosViaje.listo) || ViajesExcel.conAnticipo(ex), C = (ex.length ? this.COLS.concat(ViajesExcel.COLS_MAS) : this.COLS).concat(ps ? [['Peso salida (kg)', 18, 'miles']] : [], an ? [['Anticipo', 14, 'pesos'], ['Fecha del anticipo', 20, 'fecha']] : []);
     if (!vs.length && !ex.length) { Toast.show('No hay viajes esta semana.', 'warn'); return; }
     const mas = ex.length ? ViajesExcel.COLS_MAS.map(() => '') : [];
     if (an) GastosViaje._pv = GastosViaje.porViaje();
@@ -44377,7 +44377,7 @@ const Viajes = {
         (Rutas.ESTADOS[v.estado] || [v.estado])[0], this.progKg(v), v.pesoReal != null ? Rutas.kg(v.pesoReal) : null, ...this.basExcel(v), this.revisar(v).map(x => x.t).join('; ')].concat(mas, ps ? [v.pesoSale != null ? Rutas.kg(v.pesoSale) : null] : [], an ? GastosViaje.excelViaje(v) : []) };
     })
       /* En su día; dentro del día, primero los de Rutas (sort no cambia el orden de los iguales) */
-      .concat(ex.map(x => ({ f: x.fecha, v: ViajesExcel.filaExcel(x).concat(ps ? [null] : [], an ? [null, null] : []), gris: true }))).sort((a, b) => a.f.localeCompare(b.f));
+      .concat(ex.map(x => ({ f: x.fecha, v: ViajesExcel.filaExcel(x).concat(ps ? [null] : [], an ? (ViajesExcel.conAnticipo([x]) ? [x.anticipo, x.anticipo_fecha || null] : [null, null]) : []), gris: true }))).sort((a, b) => a.f.localeCompare(b.f));
     /* El total, debajo de una fila vacía y por fuera del filtro: suma solo lo que se ve (si se filtra, lo filtrado) */
     const fin = filas.length + 1, ip = C.findIndex(x => x[0] === 'Peso programado (kg)'), ir = C.findIndex(x => x[0] === 'Peso real (kg)');
     const il = C.findIndex(x => x[0] === 'Peso llegada (kg)'), id = C.findIndex(x => x[0] === 'Diferencia (kg)'), ia = C.findIndex(x => x[0] === 'Anticipo');
@@ -44411,8 +44411,9 @@ const Viajes = {
    hace varios meses, me lo siga permitiendo hacer este módulo»): la hoja CONTROL TRANSPORTE del Excel de transporte, hasta el
    08/11/2026, en flota.viajes_excel (SQL 058), un viaje por fila y con el texto como estaba escrito. Rutas empezó el 09/11/2026.
    Solo se consultan, en Viajes, semana por semana y con su ventana: no pasan a Rutas ni a Remesas y manifiestos, y no se pueden mandar
-   al RNDC. Se traen una vez, la primera vez que se abre Viajes (como Historico). La plata del Excel (tarifas, anticipos, facturas,
-   viáticos) no vino: va después, con el tarifario. Quedan listos para las estadísticas (por mes, camión, cliente, ruta y carga) */
+   al RNDC. Se traen una vez, la primera vez que se abre Viajes (como Historico). De la plata del Excel vino el
+   anticipo de los terceros (SQL 068; Juan, 27/12/2026: «pon todos los anticipos que estén en el Excel»). Las tarifas, las facturas y los
+   viáticos, no. Quedan listos para las estadísticas (por mes, camión, cliente, ruta y carga) */
 const ViajesExcel = {
   lista: [],
   estado: 'nada',
@@ -44497,16 +44498,18 @@ const ViajesExcel = {
   },
   /* La tabla, con el estilo de la de Viajes y lo que trae el Excel. k: la semana y el filtro */
   tabla(vex, k) {
-    const dias = [...new Set(vex.map(x => x.fecha))].sort().reverse();
+    const dias = [...new Set(vex.map(x => x.fecha))].sort().reverse(), an = this.conAnticipo(vex);
     return '<div class="card rn-lc"><div class="tbl-wrap rn-lw" data-k="' + attr('vx ' + k) + '"><table class="tbl rn-tbl rn-lista vj-tbl vj-xtbl">' +
       Rndc.titulos([['Vehículo', 'truck', [['Placa y conductor', '']]], ['Operación', 'pin', [['Ruta', '']]], ['Peso', 'medidor', [['Kilos', 'Los kilos del Excel', 'rn-ce']]],
-        ['RNDC', 'file', [['Nº', 'Nuestro número'], ['Remesa', 'El radicado de la remesa']]]]) + '<tbody>' + dias.map(f => {
+        ['RNDC', 'file', [['Nº', 'Nuestro número'], ['Remesa', 'El radicado de la remesa']]]].concat(an ? [['Anticipo', 'pesos', [['Valor', 'Lo que se le consignó al transportador, según el Excel']]]] : [])) + '<tbody>' + dias.map(f => {
         const ys = vex.filter(x => x.fecha === f);
-        return '<tr class="rn-dia"><td colspan="5"><div>' + esc(Rutas.largo(f)) + '<span>' + Rutas.pl(ys.length, 'viaje', 'viajes') + '</span></div></td></tr>' + ys.map(x => this.fila(x)).join('');
+        return '<tr class="rn-dia"><td colspan="' + (an ? 6 : 5) + '"><div>' + esc(Rutas.largo(f)) + '<span>' + Rutas.pl(ys.length, 'viaje', 'viajes') + '</span></div></td></tr>' + ys.map(x => this.fila(x, an)).join('');
       }).join('') + '</tbody></table></div></div>';
   },
-  /* Una fila: el clic abre su ventana (ver) */
-  fila(x) {
+  /* Los anticipos del Excel los ve quien ve los de Flota (ver GastosViaje.puede) */
+  conAnticipo: xs => GastosViaje.puede() && xs.some(x => x.anticipo),
+  /* Una fila: el clic abre su ventana (ver). an: con la columna del anticipo */
+  fila(x, an) {
     const u = x.unidad && Q.unidad(x.unidad), cn = this.conductor(x), tr = this.bonito(x.transportador), raro = x.kilos != null && x.kilos < 1000;
     const c = (...z) => Rndc.celdaLista(...z), ruta = [x.origen, x.destino].map(z => this.bonito(z)).filter(Boolean).join(' → ');
     const sub = [this.bonito(x.carga), this.bonito(x.cliente)].filter(Boolean).join(' · ');
@@ -44519,7 +44522,9 @@ const ViajesExcel = {
         (sub ? '<div class="rn-sub">' + esc(sub) + '</div>' : '') + '</td>' +
       c('Kilos', x.kilos == null ? '' : '<span class="rn-pz' + (raro ? ' rn-pz-f rn-pz-m">' + Icon('warn', '', 13) : '">') + Rutas.miles(x.kilos) + '</span>', 'rn-gr rn-g1 rn-ce', raro ? 'Así viene en el Excel' : 'Los kilos del Excel') +
       c('Nº', x.remesa != null ? esc(String(x.remesa)) : '', 'rn-gr rn-g1') +
-      c('Remesa', x.radicado_remesa ? '<span class="rn-entro">' + Icon('check', '', 13) + esc(x.radicado_remesa) + '</span>' : '<span class="txt-3" title="Sin remesa en el Excel">Sin remesa</span>') + '</tr>';
+      c('Remesa', x.radicado_remesa ? '<span class="rn-entro">' + Icon('check', '', 13) + esc(x.radicado_remesa) + '</span>' : '<span class="txt-3" title="Sin remesa en el Excel">Sin remesa</span>') +
+      (an ? c('Anticipo', x.anticipo ? '<span class="ant-n">' + esc(Money.format(x.anticipo)) + '</span>' + (x.anticipo_fecha ? '<small>' + esc(GastosViaje.may(GastosViaje.dia(x.anticipo_fecha))) + '</small>' : '') : '', 'rn-gr rn-g1',
+        x.anticipo_fecha ? 'Cuándo se consignó, según el Excel' : 'El Excel no trae cuándo se consignó') : '') + '</tr>';
   },
   /* La ventana de un viaje del Excel: todo lo que trae, solo para leer */
   ver(id) {
@@ -44541,6 +44546,7 @@ const ViajesExcel = {
           dato('Nº de manifiesto', x.manifiesto != null ? esc(String(x.manifiesto)) : '') + dato('Radicado de la remesa', esc(x.radicado_remesa || '')) +
           dato('Fecha de cumplido', x.cumplido ? esc(Fecha.larga(x.cumplido)) + (raroC ? ' <span class="vj-x-raro">· antes del cargue: así viene en el Excel</span>' : '') : '') +
           dato('Remisión', esc(x.remision || '')) + dato('Nº de tiquete', esc(x.tiquete || '')) + dato('Nº de OC', esc(x.oc || '')) +
+          (this.conAnticipo([x]) ? dato('Anticipo', esc(Money.format(x.anticipo)) + (x.anticipo_fecha ? ' · ' + esc(GastosViaje.dia(x.anticipo_fecha)) : ' <span class="txt-3">· sin fecha en el Excel</span>')) : '') +
           dato('Observación', esc(x.observacion || ''), 'vj-x-ancho') + '</div>' +
         '<div class="vj-x-pie">Fila ' + x.fila + ' del Excel · ' + esc(x.id) + '</div>',
       pie: '<button class="btn btn-primary" data-act="cerrarModal">Cerrar</button>'
