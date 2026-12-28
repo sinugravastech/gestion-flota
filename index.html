@@ -2907,11 +2907,14 @@ table.tbl tbody tr.rn-dia:hover{background:none}
 .rn-parte > b{display:block;font-size:13px}
 .rn-parte > small{display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--text-2);margin-top:3px}
 .rn-flecha{display:flex;align-items:center;justify-content:center;color:var(--text-3)}
-.rn-desde{display:flex;align-items:center;gap:10px;padding:6px 14px 6px 7px;border:1px solid color-mix(in srgb,var(--ok-500) 32%,var(--border));border-radius:12px;background:color-mix(in srgb,var(--ok-500) 7%,var(--surface));cursor:default}
-.rn-desde i{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:0 0 auto;color:var(--ok-500);background:color-mix(in srgb,var(--ok-500) 15%,transparent)}
-.rn-desde small{display:block;font-size:11px;color:var(--text-3);line-height:1.25}
-.rn-desde b{display:block;font-size:13px;font-weight:600;line-height:1.3;color:var(--text)}
-@media (max-width:860px){.ph-actions:has(.rn-desde){margin-left:0}}
+/* Desde cuándo se hacen en Flota: un sello pequeño al lado del título; al pasar el mouse (o al tocarlo, en el celular) sale la fecha */
+.page-head h1:has(.rn-desde){position:relative}
+.rn-desde{display:inline-grid;place-items:center;width:22px;height:22px;margin-left:5px;vertical-align:-4px;border-radius:50%;color:var(--ok-500);cursor:default;outline-offset:1px}
+.rn-desde > span{position:absolute;left:0;top:calc(100% + 6px);z-index:30;width:max-content;max-width:min(360px,86vw);padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);
+  box-shadow:0 8px 24px rgba(15,23,42,.14);font-size:12.5px;font-weight:600;letter-spacing:0;line-height:1.4;color:var(--text);opacity:0;visibility:hidden;transform:translateY(-3px);
+  transition:opacity .16s ease,transform .16s ease,visibility .16s}
+.rn-desde small{display:block;font-size:11.5px;font-weight:500;color:var(--text-3);margin-top:1px}
+.rn-desde:hover > span,.rn-desde:focus > span{opacity:1;visibility:visible;transform:none}
 .rn-pap{display:flex;align-items:center;gap:9px;margin:-2px 0 14px;padding:8px 8px 8px 12px;min-height:46px;border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text-2)}
 .rn-pap>span{flex:1;min-width:0}
 .rn-pap b{color:var(--text);font-weight:600}
@@ -3225,6 +3228,7 @@ html[data-theme="dark"] .rn-dif:not(.rn-dif-m){color:var(--ok-500)}
 .rn-fec .rn-fh .inp[type=date]{flex:1 1 128px}
 .rn-fec .rn-fh .inp[type=time]{flex:0 0 104px}
 .rn-fec .rn-fh .inp{font-variant-numeric:tabular-nums}
+.rn-fec > span svg{vertical-align:-1px;margin-right:5px;color:var(--accent)}
 .rn-fec small .link{border:0;background:none;padding:0;font:inherit;font-weight:600}
 .rn-fec small svg{vertical-align:-1px;margin-right:3px}
 .rn-datos > .rn-fec.rn-f3{grid-column:3}
@@ -5554,6 +5558,7 @@ const Icon = (() => {
     refresh: '<path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>',
     cog: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6 1.65 1.65 0 0 0 10 3.09V3a2 2 0 0 1 4 0v.09A1.65 1.65 0 0 0 15 4.6a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.13.31.4.53.73.6H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
     shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+    sello: '<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76z"/><path d="M9 12l2 2 4-4"/>',
     shieldOk: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>',
     clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
     calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
@@ -6494,9 +6499,9 @@ const Catalogo = {
   /* «Qué se llena en cada viaje» (Juan, 26/12/2026), debajo de los tipos de operación: una fila por tipo, con las columnas de Remesas y
      manifiestos; lo que no se llena, en gris y con rayitas, como allá. [dato, título, nombre completo, aviso]. Ver Rutas.camposTipo */
   CAMPOS: [['papeles', 'Papeles', 'Papeles', 'Sus viajes pasan por «Papeles listos», con la hoja para anotar la entrega de papeles'],
-    ['salio', 'Salió', 'Salió', 'Cuándo salió, con «En ruta»'], ['pesoSale', 'Peso', 'Peso al salir', 'El peso real de la báscula al cargar'],
+    ['salio', 'Salió', 'Salió', 'Cuándo salió: la de «Salió» en Rutas'], ['pesoSale', 'Peso', 'Peso al salir', 'El peso real de la báscula al cargar'],
     ['tqSale', 'Tiquete', 'Tiquete de salida', 'El número del tiquete de la báscula al cargar'], ['radicado', 'Radicado', 'Radicado', 'El de la factura con que sale la carga'],
-    ['llego', 'Llegó', 'Llegó', 'Cuándo llegó, con «Esperando descargue»'], ['pesoLlega', 'Peso', 'Peso al llegar', 'El peso real de la báscula al descargar'],
+    ['llego', 'Llegó', 'Llegó', 'Cuándo llegó: la de «Hecho» o, si la marcaron, la de «Esperando descargue»'], ['pesoLlega', 'Peso', 'Peso al llegar', 'El peso real de la báscula al descargar'],
     ['tqLlega', 'Tiquete', 'Tiquete de llegada', 'El número del tiquete de la báscula al descargar'], ['racimos', 'Racimos', 'Racimos', 'El número de racimos, junto al peso']],
   camposCard(puede) {
     const T = this.lista('rutas.tipos'), dis = puede ? '' : ' disabled', cab = (a, b) => this.CAMPOS.slice(a, b).map(x => [x[1], x[3], 'rn-ce']);
@@ -29904,7 +29909,7 @@ h1 { font-size: 20px; letter-spacing: -.02em; line-height: 1.2; }
   /* «Papeles listos» (Juan, 22/12/2026; SQL 064), entre Cargado y En ruta: lo marca la oficina; el conductor lo ve en su barra y lo puede
      marcar con «Otro estado» (ver siguiente) */
   const ORDEN = ['prog', 'sitio', 'cargando', 'carg', 'papeles', 'ruta', 'destino', 'desc', 'hecho'];
-  const NOMBRE = { prog: 'Programado', sitio: 'Esperando cargue', cargando: 'En punto de cargue', carg: 'Cargado', papeles: 'Papeles listos', ruta: 'En ruta', destino: 'Esperando descargue',
+  const NOMBRE = { prog: 'Programado', sitio: 'Esperando cargue', cargando: 'En punto de cargue', carg: 'Cargado', papeles: 'Papeles listos', ruta: 'Salió', destino: 'Esperando descargue',
     desc: 'En punto de descargue', hecho: 'Hecho' };
   const BOT = {
     sitio: ['Llegué a cargar', 'Toque apenas llegue al sitio de cargue', 'pin'],
@@ -30275,7 +30280,7 @@ h1 { font-size: 20px; letter-spacing: -.02em; line-height: 1.2; }
     if (e === 'cargando') return '<b>En punto de cargue</b>' + (h('cargando') ? ' desde las ' + h('cargando') : '') + (x('sitio', 'cargando') ? ' · esperó ' + x('sitio', 'cargando') : '');
     if (e === 'carg') return '<b>Cargado</b>' + (h('carg') ? ' a las ' + h('carg') : '') + (x('cargando', 'carg') ? ' · cargó en ' + x('cargando', 'carg') : '');
     if (e === 'papeles') return '<b>Papeles listos</b>' + (h('papeles') ? ' a las ' + h('papeles') : '') + (x('carg', 'papeles') ? ' · tardaron ' + x('carg', 'papeles') : '');
-    if (e === 'ruta') return '<b>En ruta</b>' + (h('ruta') ? ' desde las ' + h('ruta') : '');
+    if (e === 'ruta') return '<b>Salió</b>' + (h('ruta') ? ' a las ' + h('ruta') : '');
     if (e === 'destino') return '<b>Esperando descargue</b>' + (h('destino') ? ' desde las ' + h('destino') : '') + (x('ruta', 'destino') ? ' · el viaje duró ' + x('ruta', 'destino') : '');
     if (e === 'desc') return '<b>En punto de descargue</b>' + (h('desc') ? ' desde las ' + h('desc') : '') + (x('destino', 'desc') ? ' · esperó ' + x('destino', 'desc') : '');
     return '<b>Hecho</b>' + (h('hecho') ? ' a las ' + h('hecho') : '');
@@ -34619,9 +34624,10 @@ const Rutas = {
   /* Los estados del viaje, en su orden (Juan, 11/11/2026; SQL 033, 034 y 035). Los nombres (Juan, 26/11/2026): primero «Esperando…»,
      cuando llega a la extractora o a la finca y espera turno, y después «En punto de…», cuando ya está donde lo cargan o lo descargan.
      Las claves no cambian. «No se hizo» va en gris y no sale en lo de los conductores. «Papeles listos» (Juan, 22/12/2026; SQL 064), entre
-     Cargado y En ruta: «que esté entre cargado y en ruta, y que se llame papeles listos» */
+     Cargado y Salió: «que esté entre cargado y en ruta, y que se llame papeles listos». «Salió» se llamaba «En ruta» (Juan, 28/12/2026: «vamos
+     a cambiarlo por salió») */
   ESTADOS: { prog: ['Programado', 'info'], sitio: ['Esperando cargue', 'teal'], cargando: ['En punto de cargue', 'violet'], carg: ['Cargado', 'violet'],
-    papeles: ['Papeles listos', 'violet'], ruta: ['En ruta', 'warn'], destino: ['Esperando descargue', 'teal'], desc: ['En punto de descargue', 'rosa'], hecho: ['Hecho', 'ok'], no: ['No se hizo', 'nr'] },
+    papeles: ['Papeles listos', 'violet'], ruta: ['Salió', 'warn'], destino: ['Esperando descargue', 'teal'], desc: ['En punto de descargue', 'rosa'], hecho: ['Hecho', 'ok'], no: ['No se hizo', 'nr'] },
   DIAS: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'],
   MES: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
   /* Lo último que se hizo, para «Deshacer»: viajes nuevos (copia), cómo
@@ -35271,7 +35277,7 @@ const Rutas = {
      en medio, la raya sola */
   salida(v, s, f, act) {
     const pap = s.k === 'papeles', cuando = this.diaSem(s.f).toLowerCase() + ' ' + this.dia(s.f) + (s.h ? ' a las ' + s.h : '');
-    const tt = (pap ? 'Le dieron los papeles el ' + cuando + ' (la fecha de «Papeles listos»)' : 'Salió el ' + cuando + ' (la fecha de «En ruta»)') +
+    const tt = (pap ? 'Le dieron los papeles el ' + cuando + ' (la fecha de «Papeles listos»)' : 'Salió el ' + cuando + ' (la fecha de «Salió»)') +
       '. El viaje está el ' + this.diaSem(v.fecha).toLowerCase() + ' ' + this.dia(v.fecha) + ': toque aquí para abrirlo';
     const txt = (pap ? 'papeles' : 'salió') + (s.h ? ' · ' + s.h : '');
     return '<div class="rt-cola sale' + (s.f > f ? ' pasa' : '') + '" style="--k:' + this.salColor(s) + '" data-act="' + act + '" data-v="' + attr(v.id) + '" title="' + attr(tt) + '"><s></s>' +
@@ -35427,7 +35433,7 @@ const Rutas = {
   leyenda() {
     return '<div class="rt-ley">' + this.tipos().map(t => '<span>' + this.punto(t) + esc(t) + '</span>').join('') +
       '<span class="rt-ley-sep"></span><span>' + Icon('clock', '', 11) + 'Esperando cargue</span><span>' + Icon('upload', '', 11) + 'En punto de cargue</span>' +
-      '<span>' + Icon('caja', '', 11) + 'Cargado</span><span>' + Icon('file', '', 11) + 'Papeles listos</span><span>' + Icon('truck', '', 11) + 'En ruta</span><span>' + Icon('pin', '', 11) + 'Esperando descargue</span>' +
+      '<span>' + Icon('caja', '', 11) + 'Cargado</span><span>' + Icon('file', '', 11) + 'Papeles listos</span><span>' + Icon('truck', '', 11) + 'Salió</span><span>' + Icon('pin', '', 11) + 'Esperando descargue</span>' +
       '<span>' + Icon('download', '', 11) + 'En punto de descargue</span><span>' + Icon('check', '', 11) + 'Hecho</span>' +
       '<span>' + Icon('clock', '', 11) + 'En la ficha, desde qué hora espera y, ya en el punto de cargue, cuánto esperó</span>' +
       '<span>' + Icon('movil', '', 11) + 'Lo marcó el conductor desde su celular</span>' +
@@ -35439,7 +35445,7 @@ const Rutas = {
         (this.papelesTipos() ? ' (solo en ' + esc(this.papelesTipos()) + ')' : '') + '</span>' +
       '<span class="rt-ley-sal">' + Icon('truck', '', 11) + 'Salió: la ficha dice cuándo («salió sáb 19 · 17:00»; si fue después del domingo, «salió lun 21 · 05:30»)</span>' +
       '<span class="rt-ley-hec">' + Icon('check', '', 11) + 'Hecho: la ficha dice cuándo («hecho dom 20 · 16:20»)</span>' +
-      '<span><i class="rt-ley-fl sale"></i>Salió otro día de la misma semana: la flecha sale de la ficha y llega a ese día, con la hora (la de «En ruta»)</span>' +
+      '<span><i class="rt-ley-fl sale"></i>Salió otro día de la misma semana: la flecha sale de la ficha y llega a ese día, con la hora (la de «Salió»)</span>' +
       '<span><i class="rt-ley-fl"></i>Papeles otro día de la misma semana: si todavía no ha salido, la flecha morada llega a ese día</span>' +
       '<span><i class="rt-ley-fl"></i>Viene del día anterior: la flecha sale del día en que quedó esperando cargue, en punto de cargue o cargado, y llega a la ficha</span>' +
       '<span class="rt-ley-sep"></span><span>' + Icon('mover', '', 11) +
@@ -35651,7 +35657,7 @@ const Rutas = {
         UI.kpi({ label: 'Hechos', valor: n('hecho') + '<small> de ' + vs.length + '</small>', icono: 'check', color: 'var(--ok-500)',
           meta: [n('sitio') ? n('sitio') + ' esperando cargue' : '', n('cargando') ? n('cargando') + ' en punto de cargue' : '',
             n('carg') ? n('carg') + (n('carg') === 1 ? ' cargado' : ' cargados') : '', n('papeles') ? n('papeles') + ' con papeles listos' : '',
-            n('ruta') ? n('ruta') + ' en ruta' : '', n('destino') ? n('destino') + ' esperando descargue' : '', n('desc') ? n('desc') + ' en punto de descargue' : '',
+            n('ruta') ? n('ruta') + (n('ruta') === 1 ? ' ya salió' : ' ya salieron') : '', n('destino') ? n('destino') + ' esperando descargue' : '', n('desc') ? n('desc') + ' en punto de descargue' : '',
             n('no') ? n('no') + ' no se ' + (n('no') === 1 ? 'hizo' : 'hicieron') : ''].filter(Boolean).join(' · ') ||
             'Se marcan en la ventana de cada viaje' }) +
         UI.kpi({ label: 'Toneladas programadas', valor: ton.toLocaleString('es-CO'), icono: 'truck', meta: lista ? esc(lista.charAt(0).toUpperCase() + lista.slice(1)) : 'Sin viajes esta semana' }) +
@@ -36397,7 +36403,7 @@ const Rutas = {
       ['Valor ($)', 14, 'pesos'], ['Tiquete', 30], ['Nota', 36],
       ['Liquidada el', 12, 'fecha'],
       /* Las horas de cada estado y los tiempos (Juan, 11/11/2026), al final: las columnas de los resúmenes no se mueven */
-      ['Esperando cargue', 18, 'fechaHora'], ['En punto de cargue', 19, 'fechaHora'], ['Cargado', 16, 'fechaHora'], ['Papeles listos', 16, 'fechaHora'], ['En ruta', 16, 'fechaHora'],
+      ['Esperando cargue', 18, 'fechaHora'], ['En punto de cargue', 19, 'fechaHora'], ['Cargado', 16, 'fechaHora'], ['Papeles listos', 16, 'fechaHora'], ['Salió', 16, 'fechaHora'],
       ['Esperando descargue', 20, 'fechaHora'], ['En punto de descargue', 21, 'fechaHora'], ['Hecho (hora)', 16, 'fechaHora']].concat(Object.keys(this.MED).map(k => [this.MED[k].n, 13, 'duracion']));
     const dia = f => (f ? Fecha.iso(new Date(f)) : '');
     const filas = vs.map((v, k) => {
@@ -36459,7 +36465,7 @@ const Rutas = {
       ['Semanas: lo mismo por cada semana liquidada. Una semana que cae en dos meses sale en cada mes con sus días.'], [''], ['Lo que hay que saber', 'cab'],
       ['El peso real es el de la báscula, escrito en cada viaje, en kilos. Lo programado va en toneladas. La diferencia, en kilos, es el peso real menos lo programado, solo en los viajes que tienen los dos.'],
       ['Los racimos son los de la fruta, escritos en cada viaje junto al peso de báscula. «Kg por racimo» es el peso real entre los racimos, en los viajes que tienen los dos.'],
-      ['Las horas de cada estado (Esperando cargue, En punto de cargue, Cargado, Papeles listos, En ruta, Esperando descargue, En punto de descargue y Hecho) son las que se pusieron en Flota al marcarlo. Los tiempos van al final, en horas y minutos, solo en los viajes que tienen sus dos horas: la espera para cargar (de Esperando cargue a En punto de cargue), el cargue (de En punto de cargue a Cargado), el total en el sitio de cargue (de Esperando cargue a Cargado), lo que tardaron los papeles (de Cargado a Papeles listos), el viaje (de En ruta a Esperando descargue), la espera para descargar (de Esperando descargue a En punto de descargue), el descargue (de En punto de descargue a Hecho) y el total en el destino (de Esperando descargue a Hecho).'],
+      ['Las horas de cada estado (Esperando cargue, En punto de cargue, Cargado, Papeles listos, Salió, Esperando descargue, En punto de descargue y Hecho) son las que se pusieron en Flota al marcarlo. Los tiempos van al final, en horas y minutos, solo en los viajes que tienen sus dos horas: la espera para cargar (de Esperando cargue a En punto de cargue), el cargue (de En punto de cargue a Cargado), el total en el sitio de cargue (de Esperando cargue a Cargado), lo que tardaron los papeles (de Cargado a Papeles listos), el viaje (de Salió a Esperando descargue), la espera para descargar (de Esperando descargue a En punto de descargue), el descargue (de En punto de descargue a Hecho) y el total en el destino (de Esperando descargue a Hecho).'],
       ['El valor es lo que pagan por cada viaje: el de su ruta ese día o el escrito en el viaje. «Valor por» dice cómo se paga y «Tarifa», cuánto. Por tonelada, la columna Valor multiplica la tarifa por el peso real; si el viaje no lo tiene, por las toneladas programadas (estimado). Los «No se hizo» no tienen valor.'],
       ['Los tiquetes no van en el Excel: la columna Tiquete dice cuál tiene cada viaje, y se ven en Flota, abriendo el viaje.'],
       ['Es una foto del momento: lo que se corrija aquí no vuelve a Flota. Las correcciones se hacen en Flota.']];
@@ -39545,7 +39551,8 @@ const Rndc = {
   puedeEditar: () => Cuenta.admin || !Cuenta.rol || Cuenta.acciones.includes('editar'),
   compara() { return !this.MANDAR || !this.cfg().mandar; },
   /* Desde cuándo se hacen en Flota (Juan, 28/12/2026: «una marca que nos diga desde cuándo iniciamos a mandar remesas y manifiestos desde el
-     programa… un avisito bonito»): el primer manifiesto que mandó Flota y recibió el RNDC. Sale del historial, no está escrito aquí */
+     programa… un avisito bonito»; y, ya publicada: «más sutil y pequeño… solamente un icono pequeñito, en donde si uno pone el cursor pues se
+     sabe desde cuándo»): el primer manifiesto que mandó Flota y recibió el RNDC. Sale del historial, no está escrito aquí */
   desde() {
     let x = null;
     (Datos.rndc || []).forEach(d => (d.hist || []).forEach(h => {
@@ -39557,8 +39564,8 @@ const Rndc = {
     const x = this.desde(), v = x && Rutas.viaje(x.v), f = x && x.f.slice(0, 10).split('-');
     if (!x) return '';
     const dia = +f[2] + ' de ' + ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'][+f[1] - 1] + ' de ' + f[0];
-    return '<div class="rn-desde" title="' + attr('Los primeros que se mandaron al RNDC desde Flota: la remesa y el manifiesto ' + x.n + (v ? ', de ' + Rutas.placa(v.unidad) : '') + ', el ' + this.cuando(x.f).replace(/\.?$/, '.')) + '"><i>' +
-      Icon('shieldOk', '', 17) + '</i><span><small>Se hacen en Flota desde el</small><b>' + dia + '</b></span></div>';
+    return '<span class="rn-desde" tabindex="0">' + Icon('sello', '', 17) + '<span>Se hacen en Flota desde el ' + dia +
+      '<small>Las primeras: ' + esc(x.n) + (v ? ' · ' + esc(Rutas.placa(v.unidad)) : '') + '</small></span></span>';
   },
   APAGADO: 'Todavía no se manda nada al RNDC desde Flota: por ahora solo se compara.',
   CUM_APAGADO: 'Los cumplidos, por ahora, se siguen haciendo en la página del RNDC.',
@@ -40378,7 +40385,7 @@ const Rndc = {
     /* Cargó un día y en el RNDC la cita quedó otro (Juan, 14/12/2026): por qué Flota los juntó */
     const sal = ((v.tiempos || {}).ruta || {}).f, dTxt = f => Rutas.diaSem(f).toLowerCase() + ' ' + Rutas.dia(f);
     const otroDia = e.dia ? this.alerta('a-info', 'truck', '<b>En el RNDC la cita de cargue quedó el ' + esc(dTxt(e.dia)) + '.</b> En Rutas este viaje está el ' +
-      esc(dTxt(v.fecha)) + ', el día que cargó' + (sal === e.dia ? ', y salió el ' + esc(dTxt(sal)) + ' (así está en «En ruta»)' : '') +
+      esc(dTxt(v.fecha)) + ', el día que cargó' + (sal === e.dia ? ', y salió el ' + esc(dTxt(sal)) + ' (así está en «Salió»)' : '') +
       '. Flota los juntó porque es el mismo camión.', 'mb12') : '';
     /* Varios viajes del camión ese día y Flota no pudo saber por la ruta cuál número es de cuál (Juan, 15/12/2026) */
     const zd = this.dudaDe(v), duda = zd ? this.alerta('a-warn', 'warn', this.dudaTxt(zd), 'mb12') : '';
@@ -40449,10 +40456,11 @@ const Rndc = {
   /* Las fechas del viaje en la misma sección (Juan, 28/12/2026: «dentro de ese segmento… los campos para poner, si es por ejemplo aceite, ya
      tiene papeles, ya salió o ya llegó. Y si es fruta, en punto de carga, la fecha y la hora, o hecho»): son las mismas horas de Rutas
      (v.tiempos). Cada casilla con su estado; al guardar, el viaje pasa a ese estado si iba más atrás (ver fecTras). En lo escrito y en lo
-     guardado van como «t_» y el estado, con «fecha|hora» */
-  FEC: { rnFp: 'papeles', rnFs: 'ruta', rnFl: 'destino', rnFc: 'cargando', rnFh: 'hecho' },
-  FEC_NOM: { papeles: 'Papeles', ruta: 'Salió', destino: 'Llegó' },
-  fecNom(k) { return this.FEC_NOM[k] || (Rutas.ESTADOS[k] || [k])[0]; },
+     guardado van como «t_» y el estado, con «fecha|hora». Se llaman igual que en Rutas y con su iconito (Juan, 28/12/2026: «ojalá que fueran
+     los mismos nombres que se encuentran ya en el área de ruta… Así no nos confundimos con diferentes estados») */
+  FEC: { rnFp: 'papeles', rnFs: 'ruta', rnFc: 'cargando', rnFh: 'hecho' },
+  FEC_QUE: { papeles: 'Cuándo le entregaron los papeles', ruta: 'Cuándo salió', cargando: 'Cuándo llegó a cargar', hecho: 'Cuándo quedó hecho el viaje' },
+  fecNom(k) { return (Rutas.ESTADOS[k] || [k])[0]; },
   fecDe(v, k) { const x = (v.tiempos || {})[k]; return x && x.f ? x.f + '|' + (x.h || '') : null; },
   /* Una fecha a medio escribir: no cuenta como cambio y, al guardar, se pide completarla */
   fecMal(m, id) { const f = $('#' + id + 'F', m), h = $('#' + id + 'H', m); return f.validity.badInput || h.validity.badInput || (f.value !== '' && !/^20\d\d-/.test(f.value)); },
@@ -40486,7 +40494,7 @@ const Rndc = {
   fecHtml(id, v, cls) {
     const [f, hh] = (this.fecDe(v, this.FEC[id]) || '|').split('|');
     const ed = this.puedeEditar(), n = this.fecNom(this.FEC[id]), dis = ed ? '' : ' disabled title="Necesita el permiso de editar"', d = ' aria-describedby="' + id + 'N"' + dis + '>';
-    return '<div class="rn-dato rn-fec' + (cls ? ' ' + cls : '') + '"><span><label for="' + id + 'F">' + esc(n) + '</label></span><b><span class="rn-fh">' +
+    return '<div class="rn-dato rn-fec' + (cls ? ' ' + cls : '') + '"><span title="' + attr(this.FEC_QUE[this.FEC[id]]) + '">' + Rutas.estIc(this.FEC[id]) + '<label for="' + id + 'F">' + esc(n) + '</label></span><b><span class="rn-fh">' +
       '<input class="inp inp-sm" type="date" id="' + id + 'F" value="' + attr(f) + '" aria-label="Fecha de «' + attr(n) + '»"' + d +
       '<input class="inp inp-sm" type="time" id="' + id + 'H" value="' + attr(hh) + '" aria-label="Hora de «' + attr(n) + '»"' + d + '</span></b><small id="' + id + 'N"></small></div>';
   },
@@ -40502,17 +40510,15 @@ const Rndc = {
       if (this.fecMal(m, id)) h = av('Complete la fecha y la hora');
       else if (m._fecYa && m._fecYa.includes('t_' + k) && !cam) h = '<span class="rn-pr-ok">' + Icon('check', '', 11) + 'Guardado</span>';
       else if (!x) {
-        const l = k === 'destino' ? Rutas.fechas3({ tiempos: z.ti }).lle : null;
         h = cam ? (z.e !== v.estado ? 'Al guardar vuelve a ' + est(z.e) : 'Al guardar se quita')
-          : l ? 'En Rutas, ' + est(l.k) + ': ' + esc(this.fecTxt(l))
           : this.puedeEditar() ? '<button type="button" class="link" data-act="rnAhora" data-i="' + id + '">Poner la de ahora</button>' : 'Todavía no';
       } else {
         const p = T.slice(0, T.indexOf(k)).reverse().find(j => z.ti[j] && z.ti[j].f), y = p && z.ti[p];
-        const viaje = k === 'destino' ? Rutas.entre({ tiempos: z.ti }, 'ruta', 'destino') : null, luego = x.f > hoyISO || (x.f === hoyISO && x.h > ahora());
+        const luego = x.f > hoyISO || (x.f === hoyISO && x.h > ahora());
         h = y && (x.f < y.f || (x.f === y.f && x.h && y.h && x.h < y.h)) ? av('Queda antes de «' + esc(this.fecNom(p)) + '»: revísela')
           : cam && luego ? av('¿Seguro? Todavía no es esa ' + (x.f > hoyISO ? 'fecha' : 'hora'))
           : cam && z.e === k && z.e !== v.estado ? 'Al guardar pasa a ' + est(k)
-          : esc(Rutas.diaSem(x.f) + (viaje != null ? ' · ' + Rutas.durTxt(viaje) + ' de viaje' : '')) +
+          : esc(Rutas.diaSem(x.f)) +
             (x.c ? ' · <span title="Lo marcó el conductor desde su celular">' + Icon('movil', '', 11) + 'el conductor</span>' : '');
       }
       if (n.innerHTML !== h) n.innerHTML = h;
@@ -40632,12 +40638,14 @@ const Rndc = {
       'Descartar</button><button type="button" class="btn btn-sm btn-primary" data-act="rnBasGuardar" disabled' + (ed ? '' : ' title="Guardar necesita el permiso de editar"') + '>' +
       Icon('save', '', 13) + 'Guardar</button></span></div>';
     const fila = (...xs) => { const cs = xs.filter(Boolean); return cs.length ? '<div class="rn-datos' + (cs.length === 4 ? ' rn-d4' : '') + '">' + cs.join('') + '</div>' : ''; };
-    /* La fruta y lo que no lleva papeles, salida ni llegada: «En punto de cargue» (cuando llegó a la finca) y «Hecho» */
-    const deCarga = !a.papeles && !a.salio && !a.llego ? fila(this.fecHtml('rnFc', v), this.fecHtml('rnFh', v)) : '';
+    /* La fruta y lo que no lleva «Papeles listos»: «En punto de cargue» (cuando llegó a la finca) y «Hecho» (cuando ya descargó en la
+       extractora). En el aceite y la almendra: «Papeles listos», «Salió» y «Hecho» (Juan, 28/12/2026: «en aceite son tres estados… El
+       tercero es hecho. Esperando descarga… eso es otro»), en la tercera columna, al lado de lo de cada momento. «Llegó», en las listas, es
+       la de «Hecho» si no se marcó «Esperando descargue» (ver Rutas.fechas3) */
+    const conPap = Rutas.conPapeles(v), deCarga = conPap ? '' : fila(this.fecHtml('rnFc', v), a.salio ? this.fecHtml('rnFs', v) : '', this.fecHtml('rnFh', v));
     /* Con un solo peso, todo en un renglón y las fechas debajo */
     if (deCarga && !dos) return '<div class="rn-bas">' + h('lo de la carga. Queda en Rutas y en Viajes; no va al RNDC') + fila(tqS, tqL, this.prDato(v), rad, rac) + deCarga + '</div>';
-    /* Papeles, Salió y Llegó: en la tercera columna, al lado de lo de cada momento */
-    const pap = a.papeles ? this.fecHtml('rnFp', v, rad ? 'rn-f3' : '') : '', sal = a.salio ? this.fecHtml('rnFs', v) : '', lle = a.llego ? this.fecHtml('rnFl', v) : '';
+    const pap = conPap ? this.fecHtml('rnFp', v, rad ? 'rn-f3' : '') : '', sal = conPap && a.salio ? this.fecHtml('rnFs', v) : '', lle = conPap ? this.fecHtml('rnFh', v) : '';
     const pr = this.prDato(v, dos && alLlegar ? 'llegada' : ''), otro = dos ? this.otroDato(v, alLlegar) : '';
     return '<div class="rn-bas">' + h('la salida y la llegada. Queda en Rutas y en Viajes; no va al RNDC') + fila(rad, pap) +
       fila(tqS, alLlegar ? otro : pr, sal) + fila(tqL, alLlegar ? pr : otro, lle, rac) + deCarga + '</div>';
@@ -40695,9 +40703,9 @@ const Rndc = {
       if (Object.keys(z.ti).length) v.tiempos = z.ti; else delete v.tiempos;
       v.estado = z.e;
       Rutas.fijarConductor(v);
-      fs.forEach(k => hecho.push([this.fecNom(k).toLowerCase(), z.ti[k] ? this.fecTxt(z.ti[k]) : null]));
+      fs.forEach(k => hecho.push([(k === v.estado && k !== e0 ? 'pasó a ' : '') + '«' + this.fecNom(k) + '»', z.ti[k] ? this.fecTxt(z.ti[k]) : null]));
     }
-    const paso = v.estado === e0 ? '' : ' ' + (Rutas.TI.indexOf(v.estado) > Rutas.TI.indexOf(e0) ? 'Pasó' : 'Volvió') + ' a «' + esc((Rutas.ESTADOS[v.estado] || [''])[0]) + '».';
+    const paso = Rutas.TI.indexOf(v.estado) >= Rutas.TI.indexOf(e0) ? '' : ' Volvió a «' + esc((Rutas.ESTADOS[v.estado] || [''])[0]) + '».';
     Sincro.tocar();
     Router.pintar(true);
     if (!silencio) {
@@ -40772,9 +40780,9 @@ const Rndc = {
      el nombre de cada columna: [nombre, aviso, clase] */
   titulosLista(cmp) {
     const G = [['Vehículo', 'truck', [['Placa y conductor', '']]], ['Operación', 'pin', [['Ruta', '']]],
-      ['Salida', 'upload', [['Papeles', 'Cuándo quedaron listos los papeles'], ['Salió', 'Cuándo salió, con «En ruta»'], ['Peso (kg)', 'El peso real de la báscula al cargar. En verde, con el que se factura', 'rn-ce'],
+      ['Salida', 'upload', [['Papeles', 'Cuándo quedaron listos los papeles'], ['Salió', 'Cuándo salió: la de «Salió» en Rutas'], ['Peso (kg)', 'El peso real de la báscula al cargar. En verde, con el que se factura', 'rn-ce'],
         ['Tiquete', 'El número del tiquete de la báscula al cargar'], ['Radicado', 'El de la factura con que sale la carga; en la fruta, el de cargue en la finca']]],
-      ['Llegada', 'download', [['Llegó', 'Cuándo llegó, con «Esperando descargue»'], ['Peso (kg)', 'El peso real de la báscula al descargar y la diferencia; en la fruta, los racimos. En verde, con el que se factura', 'rn-ce'],
+      ['Llegada', 'download', [['Llegó', 'Cuándo llegó: la de «Hecho» o, si la marcaron, la de «Esperando descargue»'], ['Peso (kg)', 'El peso real de la báscula al descargar y la diferencia; en la fruta, los racimos. En verde, con el que se factura', 'rn-ce'],
         ['Tiquete', 'El número del tiquete de la báscula al descargar']]],
       ['RNDC', 'file', [['Nº', 'Nuestro número'], ['Remesa', 'El radicado de la remesa'], ['Manifiesto', 'El radicado del manifiesto']].concat(cmp ? [['Comparado', '']] : [], [['', '']])]];
     return this.titulos(G);
@@ -40820,7 +40828,7 @@ const Rndc = {
       '<span><i class="rn-c-pe">' + Icon('clock', '', 13) + '</i>Pendiente: ya debería estar lleno</span><span class="rn-c-pc"><i class="rn-c-na"></i>No aplica en ese viaje</span></div>';
   },
   /* De cuál estado es la fecha de llegada, si no es la de «Esperando descargue» (ver Rutas.fechas3) */
-  lleAviso(f) { const est = k => (Rutas.ESTADOS[k] || [k])[0]; return f.lle && f.lle.k !== 'destino' ? 'No marcaron «' + est('destino') + '»: es la de «' + est(f.lle.k) + '»' : ''; },
+  lleAviso(f) { const est = k => (Rutas.ESTADOS[k] || [k])[0]; return f.lle && f.lle.k !== 'destino' ? 'La de «' + est(f.lle.k) + '»' : ''; },
   /* «mar 22» y, debajo, la hora */
   fechaLista(x) { return x ? esc(Rutas.fhCorta({ f: x.f })) + (x.h ? '<small>' + esc(x.h) + '</small>' : '') : ''; },
   /* El peso real en la lista o, con «Poner pesos reales», su casilla. Es con el que se factura (el de salida del aceite y la almendra y el de
@@ -40872,7 +40880,7 @@ const Rndc = {
     const FIL = { todos: () => true, hacer: v => ['sin', 'guardada', 'anulada'].includes(this.estado(v)), ok: v => this.estado(v) === 'ok', error: v => ['error', 'duda', 'anulando'].includes(this.estado(v)), dif };
     const ver = FIL[s.ver] ? s.ver : 'todos', vs = todos.filter(FIL[ver]).sort((a, b) => a.fecha.localeCompare(b.fecha) || Rutas.porTipo(a, b));
     const head = UI.head('Remesas y manifiestos', cmp ? 'Cada viaje de Rutas con su remesa y su manifiesto. Por ahora se hacen en la página del RNDC, y Flota los compara con lo que habría mandado'
-      : 'Cada viaje de Rutas con su remesa y su manifiesto. Se mandan al RNDC desde aquí, sin entrar a su página', cmp ? '' : this.desdeHtml());
+      : 'Cada viaje de Rutas con su remesa y su manifiesto. Se mandan al RNDC desde aquí, sin entrar a su página').replace('</h1>', (cmp ? '' : this.desdeHtml()) + '</h1>');
     /* Las tarjetas bajitas de Viajes (Juan, 21/12/2026: que no se muevan al cambiar de semana): siempre del mismo alto, con el detalle
        en una línea, recortado con «…» si no cabe y entero al pasar el mouse. Antes eran UI.kpi y crecían con el detalle */
     const kpis = '<div class="vjk-g">' +
@@ -45028,7 +45036,7 @@ const Viajes = {
      de la llegada está en Remesas y manifiestos y en el Excel de la semana */
   titulosLista() {
     return Rndc.titulos([['Vehículo', 'truck', [['Placa y conductor', '']]], ['Operación', 'pin', [['Ruta', '']]],
-      ['Tiempos', 'clock', [['Papeles', 'Cuándo quedaron listos los papeles'], ['Salió', 'Cuándo salió, con «En ruta»'], ['Llegó', 'Cuándo llegó, con «Esperando descargue»']]],
+      ['Tiempos', 'clock', [['Papeles', 'Cuándo quedaron listos los papeles'], ['Salió', 'Cuándo salió: la de «Salió» en Rutas'], ['Llegó', 'Cuándo llegó: la de «Hecho» o, si la marcaron, la de «Esperando descargue»']]],
       ['Carga', 'medidor', [['Peso (kg)', 'El peso real con el que se factura: el de salida o, en la fruta, el de llegada, con sus racimos', 'rn-ce'],
         ['Tiquete', 'El de la báscula con ese peso: el de salida o, en la fruta, el que dan al llegar'], ['Radicado', 'El de la factura con que sale la carga; en la fruta, el que da la finca']]],
       ['RNDC', 'file', [['Nº', 'Nuestro número'], ['Remesa', 'El radicado de la remesa']]]].concat(GastosViaje.enViajes() ? [['Anticipo', 'pesos', [['Solicitudes', 'Lo que pidió el conductor para ese viaje: la flechita lo abre']]]] : []));
@@ -45103,7 +45111,7 @@ const Viajes = {
       ['El peso real es el de la báscula, en kilos: el mismo de Rutas y de Remesas y manifiestos. Lo programado también va en kilos, para compararlo.'],
       ['Nº es el consecutivo de la remesa y del manifiesto. Los radicados salen cuando el RNDC los recibió.'],
       ['La báscula, según el tipo de viaje (en Catálogo, «Tipos de operación», está qué se llena en cada uno): los tiquetes y los pesos se ponen en la ventana de la remesa. ' +
-        'Las fechas salen de Rutas: Papeles es «Papeles listos», Salió es «En ruta» y Llegó es «Esperando descargue» o, si no se marcó, «En punto de descargue» o «Hecho». ' +
+        'Las fechas salen de Rutas: Papeles es «Papeles listos», Salió es el mismo de Rutas y Llegó es «Esperando descargue» o, si no se marcó, «En punto de descargue» o «Hecho». ' +
         'La diferencia es el peso de llegada menos el de salida: negativa si llegó con menos.' + (ps ? ' En los que tienen «Peso salida (kg)», al final, el peso real es el de llegada.' : '')],
       ['Para revisar: falta el peso real (en los hechos o de un día que ya pasó); falta la remesa o el manifiesto (de un viaje que ya salió o de un día que ya pasó), o el RNDC los rechazó o quedaron anulados.'],
       ...(ex.length ? [['Los de estado «Del Excel» vienen del Excel de transporte (hoja CONTROL TRANSPORTE), con el texto como estaba escrito: son de antes de Flota ' +
