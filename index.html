@@ -2428,6 +2428,7 @@ html[data-theme="dark"] .per-t.on{box-shadow:0 0 0 3px var(--accent-soft)}
 .hor-b{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .hor-b .btn{gap:5px}
 .hor-tipo{display:flex;gap:6px;flex-wrap:wrap}
+.hor-tipo .zchip:disabled{opacity:.45;cursor:default}
 .hor-tipo .zchip.on{background:var(--brand-50);border-color:var(--brand-400);color:var(--brand-700);font-weight:600}
 html[data-theme="dark"] .hor-tipo .zchip.on{background:var(--accent-soft);color:var(--brand-300)}
 .hor-art{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12.5px}
@@ -3065,6 +3066,17 @@ table.tbl tbody tr.rn-dia:hover{background:none}
 .rd-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;max-width:1040px}
 .rd-angosto{max-width:640px}
 @media (max-width:760px){ .rd-2{grid-template-columns:minmax(0,1fr);gap:18px} }
+/* Configuración, con las mismas pestañas (Juan, 29/12/2026; ver Ajustes) */
+.cf-p{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;container-type:inline-size}
+.cf-p > .card,.cf-2 > .card{margin:0}
+.cf-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.cf-2.cf-anc{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}
+@container (max-width:1080px){.cf-2.cf-anc{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:760px){.cf-2{grid-template-columns:minmax(0,1fr)}}
+.cf-num .field{margin:0}
+.cf-comp{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;margin-top:18px;padding-top:15px;border-top:1px solid var(--border);font-size:13px}
+.cf-comp b{font-size:12px;font-weight:600;color:var(--text-2)}
+.cf-comp label{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
 /* En el celular, las cinco pestañas a la vista: sin el dibujito y más juntas */
 @media (max-width:600px){ .rd-tabs{gap:0} .rd-tabs .tab{flex:1 0 auto;justify-content:center;padding:9px 6px} .rd-tabs .tab > svg{display:none} }
 /* Viajes y logística → «Viajes» (Juan, 18/12/2026): la semana con sus documentos y su peso real */
@@ -4195,6 +4207,8 @@ html[data-theme="dark"] .el-oc-t{color:var(--warn-500)}
   .m-hoja .modal-f .rn-pie-pdf{display:none}
   .m-hoja .modal-f .btn{height:46px;font-size:14px}
   .m-hoja .modal-f .btn-primary{flex:1}
+  /* Los de la orden, que dicen más («Crear la OS de SINUGRAVAS en Facturación»): en dos renglones, para que «Cancelar» no se corte */
+  .m-hoja .modal-f :is(#mcGuardar,#lcGuardar,.btn-primary:has(#hoBt)){min-width:0;white-space:normal;line-height:1.2}
   /* Sin zoom al escribir: el iPhone lo hace con letra de menos de 16 */
   .m-hoja .inp,.m-hoja .foto input{font-size:16px}
   .m-hoja .inp:not(textarea){height:42px}
@@ -8073,13 +8087,15 @@ const Firma = {
     out.getContext('2d').drawImage(c, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
     return new Promise(ok => out.toBlob(ok, 'image/png'));
   },
+  /* Lo escrito sin guardar en su tarjeta, para no perderlo si la página se pinta otra vez (ver Ajustes) */
+  borrador: null,
   /* La tarjeta de Configuración: los datos y la firma. Guardar se prende solo
      si algo cambió. */
   montar() {
     const caja = $('#cfgResp');
     if (!caja) return;
     const r = this.datos();
-    const est = { nombre: r.nombre || '', cedula: r.cedula || '', profesion: r.profesion || '', nueva: null, quitar: false };
+    const est = this.borrador || { nombre: r.nombre || '', cedula: r.cedula || '', profesion: r.profesion || '', nueva: null, quitar: false };
     const cambio = () => est.nombre !== (r.nombre || '') || est.cedula !== (r.cedula || '') || est.profesion !== (r.profesion || '') ||
       Boolean(est.nueva) || (est.quitar && Boolean(r.firma));
     const campo = (id, l, v, ph) => '<div class="field"><label>' + l + '</label><input class="inp" id="' + id + '" value="' + attr(v) + '" placeholder="' + attr(ph) + '"></div>';
@@ -8098,9 +8114,10 @@ const Firma = {
         '<div class="flex aic jcsb mt12" style="gap:12px;flex-wrap:wrap"><span class="txt-3 fs12">Sale sobre la línea de «Responsable de flota» en la hoja de vida, ' +
           'el correctivo, la orden de compra y el informe de comparendos.</span>' +
           '<button type="button" class="btn btn-primary" id="frGuardar"' + (cambio() ? '' : ' disabled') + '>' + Icon('save', '', 14) + 'Guardar</button></div>';
-      const boton = $('#frGuardar', caja);
+      const boton = $('#frGuardar', caja), anotar = () => { this.borrador = cambio() ? est : null; Ajustes.marcar(); };
+      anotar();
       [['frN', 'nombre'], ['frC', 'cedula'], ['frP', 'profesion']].forEach(([id, k]) =>
-        $('#' + id, caja).addEventListener('input', e => { est[k] = e.target.value; boton.disabled = !cambio(); }));
+        $('#' + id, caja).addEventListener('input', e => { est[k] = e.target.value; boton.disabled = !cambio(); anotar(); }));
       const recibir = files => {
         const f = files[0];
         if (!f || !/^image\//.test(f.type)) { Toast.show('La firma tiene que ser una imagen, PNG o JPG.', 'err'); return; }
@@ -8126,6 +8143,7 @@ const Firma = {
       Nube.subir(this.CLAVE, est.nueva.blob, { ts: firma.ts });
     } else if (est.quitar && r.firma) Nube.quitar(this.CLAVE);
     Config.responsable = { nombre: est.nombre.trim(), cedula: est.cedula.trim(), profesion: est.profesion.trim(), firma };
+    this.borrador = null;
     Sincro.tocar();
     Toast.show('Quedó guardado. Así sale el responsable de flota en los formatos que se imprimen.');
     Router.pintar(true);
@@ -8995,6 +9013,8 @@ const UIState = {
   flota: { tipo: 'todas', estado: 'todos', q: '', modo: 'fotos', sel: null, prop: 'todas', ubic: 'todas' },
   /* El período del dashboard: mes, trimestre o año */
   dash: 'mes',
+  /* Configuración (ver Ajustes): la pestaña abierta, lo escrito sin guardar (campo → valor) y los colores escogidos del camión */
+  cfg: { parte: 'empresa', b: {}, veh: null },
   /* El filtro de Cambios de aceite: todos, bad, warn, ok o nr */
   aceite: 'todos',
   docs: { k: 'todos', t: 'todos', quien: 'todos' },
@@ -12194,7 +12214,7 @@ const Mapas = {
   topeHtml(k) {
     if (!k) return '';
     return '<div class="field mb0 mt12"><label for="cfgGmTope">Tope de mapas de Google por día</label><div class="flex aic g8" style="flex-wrap:wrap">' +
-        '<input class="inp" type="number" min="1" max="100000" step="1" id="cfgGmTope" value="' + this.tope() + '" style="width:110px">' +
+        Ajustes.num('tope', 'cfgGmTope', 110, 1) +
         '<span class="txt-2">Hoy van <b id="cfgGmHoy">' + (this._sinCuenta ? '—' : this.cupo ? this.num(this.cupo.hoy) : '…') + '</b></span></div>' +
       '<div class="hint">El mismo número que quedó en Google Cloud («Map loads per day»). En el área GPS se ve cuántos van y cuántos quedan.</div></div>';
   },
@@ -12300,14 +12320,13 @@ const Mapas = {
     if (f === 'tiempo') return 'Google Maps no respondió a tiempo.';
     return 'Google Maps respondió con un error' + (c ? ' (' + c + ')' : '') + '.';
   },
-  /* El bloque «Mapas» de Configuración: Juan pega la llave; «Guardar» se prende solo si escribió otra. La casilla nunca trae la
+  /* El bloque «Mapas» de Configuración: Juan pega la llave; «Guardar» se prende solo si escribió otra o cambió un tope (ver Ajustes). La casilla nunca trae la
      llave guardada (que no quede entera en la pantalla ni en las fotos de la pantalla): solo se dice en qué termina */
   cfgHtml() {
     const k = this.llave();
     return UI.card('Mapas', '<div class="field mb0"><label for="cfgGmaps">Llave de Google Maps</label>' +
         '<div class="flex aic g8" style="flex-wrap:wrap"><input class="inp mono" id="cfgGmaps" type="text" autocomplete="off" spellcheck="false" ' +
-          'placeholder="' + (k ? 'Pegue aquí otra llave para cambiarla' : 'Pegue aquí la llave') + '" style="flex:1 1 300px;max-width:460px">' +
-          '<button type="button" class="btn btn-primary" id="cfgGmapsGuardar" disabled>Guardar</button>' +
+          'placeholder="' + (k ? 'Pegue aquí otra llave para cambiarla' : 'Pegue aquí la llave') + '" data-cf="llave" value="' + attr(UIState.cfg.b.llave || '') + '" style="flex:1 1 300px;max-width:460px">' +
           (k ? '<button type="button" class="btn" id="cfgGmapsQuitar">Quitar la llave</button>' : '') + '</div>' +
         (k ? '<div class="hint">Hay una llave guardada, que termina en <b class="mono">' + esc(k.slice(-4)) + '</b>.</div>' : '') +
         (k && this._fallo ? '<div class="hint tx-warn">En esta página Google Maps no cargó. ' + esc(this.porque()) + '</div>' : '') +
@@ -12315,28 +12334,18 @@ const Mapas = {
           'Revise que esté completa; igual se puede guardar.</div>' +
         '<div class="hint">Sin la llave, los mapas del GPS siguen con OpenStreetMap. En Google Cloud, la llave debe quedar restringida a ' +
           'flota.sinugravas.com.</div></div>' + this.topeHtml(k) + Falta.topeHtml(k),
-      { cls: 'mb16', sub: 'Con qué se ven los mapas del área GPS' });
+      { sub: 'Con qué se ven los mapas del área GPS', pie: Ajustes.pie('mapas') });
   },
   cfgMontar() {
-    const inp = $('#cfgGmaps'), btn = $('#cfgGmapsGuardar'), raro = $('#cfgGmapsRaro'), quitar = $('#cfgGmapsQuitar');
+    const inp = $('#cfgGmaps'), raro = $('#cfgGmapsRaro'), quitar = $('#cfgGmapsQuitar');
     if (!inp) return;
-    const ver = () => { const v = inp.value.trim(); btn.disabled = !v || v === this.llave(); raro.hidden = !v || this.pareceLlave(v); };
+    const ver = () => { const v = inp.value.trim(); raro.hidden = !v || this.pareceLlave(v); };
     inp.addEventListener('input', ver);
-    inp.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !btn.disabled) btn.click(); });
-    btn.addEventListener('click', () => this.guardarLlave(inp.value));
-    if (quitar) quitar.addEventListener('click', () => this.guardarLlave(''));
+    inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') Ajustes.guardar('mapas'); });
+    if (quitar) quitar.addEventListener('click', () => { delete UIState.cfg.b.llave; this.guardarLlave(''); });
     ver();
-    /* El tope del día: se guarda al cambiarlo, como lo demás de Configuración */
-    const tp = $('#cfgGmTope');
-    if (tp) {
-      tp.addEventListener('change', () => {
-        const v = Math.max(1, Math.min(100000, Math.round(+tp.value) || 300));
-        tp.value = v;
-        if (v === this.tope()) return;
-        Config.mapas = Object.assign({}, Config.mapas, { tope: v });
-        Sincro.tocar();
-        Toast.show('Listo: el contador del área GPS cuenta sobre <b>' + this.num(v) + '</b> mapas por día.');
-      });
+    /* El tope del día se guarda con el «Guardar» de la tarjeta */
+    if ($('#cfgGmTope')) {
       if (!this._sinCuenta && !(this.cupo && Date.now() - this.cupo.hora < 60000)) this.preguntar();
     }
     /* El tope de las rutas de Google, debajo (ver Falta.topeHtml) */
@@ -14537,7 +14546,7 @@ const Falta = {
       sin_056: ['Falta el SQL 056.', 'Falta correr en Supabase el SQL 056, el que cuenta las rutas de Google: sin contarlas, Flota no le pregunta a Google.'],
       cuenta_red: ['No se pudo contar la ruta.', 'No se pudo contar la ruta en Supabase (revise el internet): sin contarla, Flota no le pregunta a Google. Escoja el destino otra vez para intentarlo.'],
       tope: ['Ya se usaron las ' + t + ' rutas de Google de hoy.', 'Ya se usaron las ' + t + ' rutas de Google de hoy.' + (h ? ' El cupo vuelve a las ' + h + (/\.$/.test(h) ? '' : '.') : '') +
-        ' El tope se cambia en Configuración → Mapas.'],
+        ' El tope se cambia en Configuración → GPS.'],
       permiso: ['Google no dejó calcular la ruta.', 'Google no dejó calcular la ruta: falta activar la Routes API o agregarla a la llave.'],
       cuota: ['Google no dejó calcular la ruta.', 'Google no dejó calcular la ruta: se llegó al tope de rutas que tiene Google Cloud.'],
       sin_ruta: ['Google no encontró la ruta.', 'Google no encontró una ruta por carretera hasta ese destino.'],
@@ -14744,7 +14753,7 @@ const Falta = {
   topeHtml(k) {
     if (!k) return '';
     return '<div class="field mb0 mt12"><label for="cfgGmTopeR">Tope de rutas de Google por día</label><div class="flex aic g8" style="flex-wrap:wrap">' +
-        '<input class="inp" type="number" min="1" max="100000" step="1" id="cfgGmTopeR" value="' + this.tope() + '" style="width:110px">' +
+        Ajustes.num('topeRutas', 'cfgGmTopeR', 110, 1) +
         '<span class="txt-2">Hoy van <b id="cfgGmHoyR">' + (this._sinCuenta ? '—' : this.cupo ? Mapas.num(this.cupo.hoy) : '…') + '</b></span></div>' +
       '<div class="hint tx-warn" id="cfgGmSinR"' + (this._sinCuenta ? '' : ' hidden') + '>Falta correr en Supabase el SQL 056: mientras tanto, «¿Cuánto le falta?» calcula ' +
         'aproximado, sin preguntarle a Google.</div>' +
@@ -14752,17 +14761,7 @@ const Falta = {
         'aproximado. En Google Cloud conviene poner el mismo tope a la Routes API.</div></div>';
   },
   cfgMontar() {
-    const tp = $('#cfgGmTopeR');
-    if (!tp) return;
-    tp.addEventListener('change', () => {
-      const v = Math.max(1, Math.min(100000, Math.round(+tp.value) || 300));
-      tp.value = v;
-      if (v === this.tope()) return;
-      Config.mapas = Object.assign({}, Config.mapas, { topeRutas: v });
-      Sincro.tocar();
-      Toast.show('Listo: «¿Cuánto le falta?» le pregunta a Google hasta <b>' + Mapas.num(v) + '</b> rutas por día.');
-      this.pintarCupo();
-    });
+    if (!$('#cfgGmTopeR')) return;
     if (!this._sinCuenta && !(this.cupo && Date.now() - this.cupo.hora < 60000)) this.preguntar();
   }
 };
@@ -16447,13 +16446,13 @@ const LlantasCambio = {
           (r ? '' : '<div class="field"><label>' + (prev ? '¿Por qué se hizo?' : '¿Qué pasó?') + ' <span class="txt-3">(opcional)</span></label>' +
             '<textarea class="inp" id="lcF" rows="2" placeholder="' + (prev ? 'Ej.: la rotación de cada 20.000 km' : 'Ej.: llantas lisas, una reventada') + '"></textarea></div>' +
           '<div class="field"><label>Taller <span class="txt-3">(opcional)</span></label><select class="inp" id="lcP"><option value="">Sin taller registrado</option>' +
-            ProvFact.opciones('') + ProvFact.opcionNuevo() + '</select></div>') +
+            ProvFact.opciones('') + ProvFact.opcionNuevo() + '</select></div>' + OrdenAbrir.html('lc')) +
           '<div class="field mb0"><label>Fotos <span class="txt-3">(opcional)</span></label>' + Dz.camara('lcDz') +
             Dz.html('lcDz', '<span class="solo-web">Arrastre aquí las fotos de las llantas</span><span class="solo-cel">Escoger de la galería</span>',
               '<span class="solo-web">Puede soltar varias a la vez: el serial, el sello, cómo quedaron</span>', 'image/*', true) +
             '<div class="fotos" id="lcFotos"></div></div>' +
         '</div></div>',
-      pie: '<span class="txt-3 fs12 mf-left">' + (r ? 'Las órdenes y los valores, en el caso.' : 'Las órdenes y los valores van después, en el caso.') + '</span>' +
+      pie: '<span class="txt-3 fs12 mf-left">' + (r ? 'Las órdenes y los valores, en el caso.' : 'Los valores van después, en el caso.') + '</span>' +
         '<button class="btn" data-act="cerrarModal">Cancelar</button><button class="btn btn-primary" id="lcGuardar" data-act="guardarLlantasCambio" disabled>' +
         Icon('save', '', 14) + 'Guardar</button>'
     });
@@ -16484,6 +16483,10 @@ const LlantasCambio = {
     /* Las fotos, a 1.600 px, como las del arreglo (ver Politica) */
     Dz.bind('lcDz', files => Promise.all(files.filter(f => /^image\//.test(f.type)).map(f => Archivos.preparar(f, 'arreglo')))
       .then(l => { l.forEach(a => m._fotos.push({ id: a.id, src: Archivos.vistos.get(a.id).url, txt: '' })); m._pintarFotos(); }));
+    /* La OS o la OC de una vez (ver OrdenAbrir). Con llantas de varios días queda un caso por día: cada orden se hace en el suyo */
+    if (!r) OrdenAbrir.montar(m, 'lc', { u: () => m._u, boton: '#lcGuardar', ic: () => (m._donde === 'taller' ? 'tool' : 'save'),
+      base: () => [m._donde === 'taller' ? 'Abrir' : 'Guardar', m._lcBase || 'Guardar'],
+      no: () => (m._donde !== 'taller' && this.dias(m).length > 1 ? 'Queda un ' + (prev ? 'preventivo' : 'caso') + ' por día: la orden se hace después, en el que corresponda.' : '') });
     if (donde) {
       this.donde(m, 'cerrado');
       ['#lcE', '#lcEH'].forEach(s => $(s, m).addEventListener('input', () => this.resumen(m)));
@@ -16669,7 +16672,8 @@ const LlantasCambio = {
         : 'Queda un caso abierto en el taller' + (nt ? ', con ' + (nt === 1 ? 'un avance' : nt + ' avances, uno por tanda') + ' (' + ll(n) + ')'
           : ', todavía sin llantas: se ponen en el caso, con «Llantas puestas»') + '. En el caso van los avances, «Esperando repuestos» y «Terminar arreglo».') + this.antes(m, r) + '</span>';
       g.disabled = r ? !n : false;
-      g.innerHTML = Icon(r ? 'save' : 'tool', '', 14) + (r ? 'Anotar ' + (n ? ll(n) + ' ' : '') + 'en el caso' : 'Abrir caso' + (n ? ' con ' + ll(n) : ''));
+      if (r) g.innerHTML = Icon('save', '', 14) + 'Anotar ' + (n ? ll(n) + ' ' : '') + 'en el caso';
+      else { m._lcBase = 'Abrir caso' + (n ? ' con ' + ll(n) : ''); OrdenAbrir.pintar(m); }
       return;
     }
     $('#lcRes', m).innerHTML = !d.length ? '' : Icon('check', '', 13) + '<span>' + (d.length === 1 ? 'Queda un ' + uno + ' del ' + esc(Fecha.corta(d[0].f)) + ' con ' +
@@ -16677,7 +16681,8 @@ const LlantasCambio = {
       : 'Quedan ' + d.length + ' ' + uno + 's, uno por día: ' + d.map(x => esc(Fecha.corta(x.f)) + ' (' + ll(x.n) + ')').join(' y ') + '.' +
         (m._fotos.length ? ' Las fotos van en el primero.' : '')) + '</span>';
     g.disabled = !n;
-    g.innerHTML = Icon('save', '', 14) + (n ? 'Guardar ' + (m._prev ? 'arreglo de ' : 'cambio de ') + ll(n) : 'Guardar');
+    m._lcBase = n ? 'Guardar ' + (m._prev ? 'arreglo de ' : 'cambio de ') + ll(n) : 'Guardar';
+    OrdenAbrir.pintar(m);
   },
   /* Lo de «¿Qué se le hizo?» de una tanda, con «Otra cosa» */
   que: t => t.que.concat(String(t.otro || '').trim() ? [Catalogo.limpio(t.otro)] : []),
@@ -16711,7 +16716,7 @@ const LlantasCambio = {
   guardar(m) {
     if (!m || !m._lc) return;
     if (m._caso) { this.alCaso(m); return; }
-    const u = m._u, prev = m._prev, dias = this.dias(m);
+    const u = m._u, prev = m._prev, dias = this.dias(m), ords = OrdenAbrir.de(m);
     const prov = ProvFact.leer($('#lcP', m).value), falla = $('#lcF', m).value.trim();
     const parte = Plano.visibles(Plano.clave(u)).filter(p => p.k === 'llantas').map(p => ({ k: p.k, n: p.n }));
     const comun = { unidad: u.id, partes: parte.length ? parte : [{ k: 'llantas', n: 'Llantas y rines' }], componente: 'Llantas', componentes: ['Llantas'] };
@@ -16736,6 +16741,7 @@ const LlantasCambio = {
         '.<br>Sigue en el taller: los avances, las llantas que falten y «Terminar arreglo» van en el caso.' + ojo);
       Router.pintar(true);
       Numeros.traer([r]);
+      OrdenAbrir.seguir(r.id, ords);
       return;
     }
     if (!dias.length) { Toast.show('Toque las llantas en el dibujo y agréguelas como una tanda.', 'err'); return; }
@@ -16759,9 +16765,10 @@ const LlantasCambio = {
     const n = dias.reduce((s, d) => s + d.n, 0);
     Toast.show((hechos.length === 1 ? (prev ? 'Preventivo <b>' : 'Correctivo <b>') + Numeros.marca(hechos[0]) + '</b> guardado'
       : 'Se guardaron ' + hechos.length + (prev ? ' preventivos' : ' correctivos') + ', uno por día,') +
-      ' en <b>' + esc(UI.placaTxt(u)) + '</b>, con ' + (n === 1 ? 'la llanta' : 'las ' + n + ' llantas') + '.<br>Las órdenes y los valores se ponen en el caso.' + ojo);
+      ' en <b>' + esc(UI.placaTxt(u)) + '</b>, con ' + (n === 1 ? 'la llanta' : 'las ' + n + ' llantas') + '.<br>' + (ords.length ? 'Los valores' : 'Las órdenes y los valores') + ' se ponen en el caso.' + ojo);
     Router.pintar(true);
     Numeros.traer(hechos);
+    OrdenAbrir.seguir(hechos[0].id, ords);
   },
   /* Las llantas que se pusieron en un caso abierto («Llantas puestas»): cada tanda, un avance del caso; lo que se puso queda en su posición */
   alCaso(m) {
@@ -19241,6 +19248,144 @@ const PlanoForm = {
   }
 };
 
+/* Configuración en pestañas, como «Datos del RNDC» (Juan, 29/12/2026: «ya se ve todo muy enredado»). Los campos con data-cf se guardan con el
+   «Guardar» de su tarjeta, que se prende solo con cambios. Lo escrito sin guardar queda en UIState.cfg.b y sigue ahí si la página se pinta otra
+   vez o se sale y se vuelve */
+const Ajustes = {
+  PARTES: [
+    { k: 'empresa', t: 'Empresa', ic: 'briefcase' },
+    { k: 'avisos', t: 'Avisos', ic: 'aviso' },
+    { k: 'gps', t: 'GPS', ic: 'pin' },
+    { k: 'planos', t: 'Planos', ic: 'tool' },
+    { k: 'copias', t: 'Copias', ic: 'nube' }
+  ],
+  /* Los números: g, su tarjeta; de, lo guardado; entre cuánto y cuánto; r, en cuántas partes se redondea la unidad */
+  NUM: {
+    dias: { g: 'avisos', de: () => Config.diasAviso, min: 1, max: 120, r: 1 },
+    km: { g: 'avisos', de: () => Config.kmDia, min: 100, max: 5000, r: 1 },
+    rinMin: { g: 'avisos', de: () => Config.rendimiento.min, min: 1, max: 40, r: 2 },
+    rinMax: { g: 'avisos', de: () => Config.rendimiento.max, min: 1, max: 40, r: 2 },
+    limite: { g: 'gps', de: () => Config.gps.limite, min: 30, max: 150, r: 10 },
+    ralentiGal: { g: 'gps', de: () => Config.gps.ralentiGal, min: 0, max: 5, r: 10 },
+    paradaMin: { g: 'gps', de: () => Config.gps.paradaMin, min: 10, max: 240, r: 10 },
+    tope: { g: 'mapas', de: () => Mapas.tope(), min: 1, max: 100000, r: 1 },
+    topeRutas: { g: 'mapas', de: () => Falta.tope(), min: 1, max: 100000, r: 1 }
+  },
+  /* La pestaña de cada tarjeta que se guarda aquí */
+  EN: { avisos: 'avisos', docs: 'avisos', gps: 'gps', mapas: 'gps' },
+  abierta() { const k = UIState.cfg.parte; return this.PARTES.some(p => p.k === k) ? k : 'empresa'; },
+  /* Los demás campos: «comp|carga» (se revisa en comparendos), «doc|carga|soat» (obligatorio) y «llave» (la de Google Maps, que nunca se muestra) */
+  grupo(k) { return this.NUM[k] ? this.NUM[k].g : k.startsWith('comp|') ? 'avisos' : k.startsWith('doc|') ? 'docs' : k === 'llave' ? 'mapas' : ''; },
+  de(k) {
+    const p = k.split('|');
+    return this.NUM[k] ? this.NUM[k].de() : p[0] === 'comp' ? Config.comparendos.includes(p[1]) : p[0] === 'doc' ? (Config.req[p[1]] || []).includes(p[2]) : '';
+  },
+  val(k) { const b = UIState.cfg.b; return k in b ? b[k] : this.de(k); },
+  /* Si lo escrito es lo mismo que está guardado. Una casilla vacía no cambia nada */
+  igual(k, v) {
+    if (k === 'llave') return !v.trim() || v.trim() === Mapas.llave();
+    if (typeof v === 'boolean') return v === this.de(k);
+    const n = parseFloat(String(v).replace(',', '.'));
+    return !isFinite(n) || n === +this.de(k);
+  },
+  numero(k) {
+    const z = this.NUM[k], n = parseFloat(String(this.val(k)).replace(',', '.'));
+    return isFinite(n) ? Math.max(z.min, Math.min(z.max, Math.round(n * z.r) / z.r)) : z.de();
+  },
+  /* Un campo de número y una casilla, con lo escrito sin guardar si lo hay */
+  num(k, id, ancho, paso) {
+    const z = this.NUM[k];
+    return '<input class="inp" type="number" min="' + z.min + '" max="' + z.max + '" step="' + paso + '" id="' + id + '" data-cf="' + k + '" value="' + attr(this.val(k)) + '" style="width:' + ancho + 'px">';
+  },
+  casilla(k, extra) { return '<input type="checkbox" data-cf="' + attr(k) + '"' + (this.val(k) ? ' checked' : '') + (extra || '') + '>'; },
+  pie(g, txt) {
+    return '<div class="rn-pie">' + (txt ? '<span class="txt-3 fs12" style="margin-right:auto">' + txt + '</span>' : '') + '<span class="txt-3 fs12" data-cfg-sg="' + g + '" hidden>Hay cambios sin guardar</span>' +
+      '<button type="button" class="btn btn-primary" data-act="cfgGuardar" data-g="' + g + '" disabled>' + Icon('save', '', 14) + 'Guardar</button></div>';
+  },
+  tabs() {
+    const ab = this.abierta();
+    return '<div class="tabs rd-tabs">' + this.PARTES.map(p => '<div class="tab tab-ic' + (p.k === ab ? ' active' : '') + '" data-act="cfgParte" data-v="' + p.k + '">' + Icon(p.ic, '', 14) + p.t +
+      '<span class="rd-m" data-cfg-est="' + p.k + '"></span></div>').join('') + '</div>';
+  },
+  parte(k, cuerpo) { return '<div class="rd-parte cf-p" data-cfg-p="' + k + '"' + (k === this.abierta() ? '' : ' hidden') + '>' + cuerpo + '</div>'; },
+  /* Cambiar de pestaña sin pintar la página otra vez */
+  ir(k) {
+    const v = $('#cfgVista');
+    if (!v || !this.PARTES.some(p => p.k === k)) return;
+    UIState.cfg.parte = k;
+    $$('[data-cfg-p]', v).forEach(el => { el.hidden = el.dataset.cfgP !== k; });
+    $$('.rd-tabs [data-v]', v).forEach(el => el.classList.toggle('active', el.dataset.v === k));
+  },
+  montar() {
+    const v = $('#cfgVista');
+    if (!v) return;
+    const luego = () => setTimeout(() => this.marcar(), 0);
+    v.addEventListener('input', e => {
+      const i = e.target, k = i.dataset.cf;
+      if (k) { const x = i.type === 'checkbox' ? i.checked : i.value, b = UIState.cfg.b; if (this.igual(k, x)) delete b[k]; else b[k] = x; }
+      luego();
+    });
+    /* Un número que se deja vacío vuelve al guardado */
+    v.addEventListener('change', e => { const i = e.target, k = i.dataset.cf; if (this.NUM[k] && !String(i.value).trim()) i.value = this.de(k); luego(); });
+    v.addEventListener('click', luego);
+    this.marcar();
+  },
+  /* El punto de las pestañas y el «Guardar» de cada tarjeta */
+  marcar() {
+    const v = $('#cfgVista');
+    if (!v) return;
+    const b = UIState.cfg.b;
+    /* Lo que ya quedó igual a lo guardado (se cambió en otro equipo) deja de contar */
+    Object.keys(b).forEach(k => { if (this.igual(k, b[k])) delete b[k]; });
+    const gs = new Set(Object.keys(b).map(k => this.grupo(k))), ps = new Set([...gs].map(g => this.EN[g]));
+    if (Firma.borrador || UIState.cfg.veh) ps.add('empresa');
+    if (PlanoCfg.sucio()) ps.add('planos');
+    $$('[data-act="cfgGuardar"]', v).forEach(x => { x.disabled = !gs.has(x.dataset.g); });
+    $$('[data-cfg-sg]', v).forEach(x => { x.hidden = !gs.has(x.dataset.cfgSg); });
+    $$('[data-cfg-est]', v).forEach(x => { const h = ps.has(x.dataset.cfgEst) ? '<span class="rd-dot" title="Hay cambios sin guardar"></span>' : ''; if (x.innerHTML !== h) x.innerHTML = h; });
+  },
+  guardar(g) {
+    const b = UIState.cfg.b, ks = Object.keys(b).filter(k => this.grupo(k) === g), n = k => this.numero(k), v = $('#cfgVista');
+    if (!ks.length) return;
+    let txt = 'Avisos y revisiones guardados.';
+    /* Pone o quita x de una lista, siempre en el orden de la pantalla */
+    const poner = (l, x, si, orden) => l.filter(y => y !== x).concat(si ? [x] : []).sort((p, s) => orden.indexOf(p) - orden.indexOf(s));
+    if (g === 'avisos') {
+      const min = n('rinMin'), max = n('rinMax');
+      if (min >= max) { Toast.show('En el rendimiento del combustible, el mínimo tiene que ser menor que el máximo.', 'err'); return; }
+      Config.diasAviso = n('dias');
+      Config.kmDia = n('km');
+      Config.rendimiento = { min, max };
+      ks.filter(k => k.startsWith('comp|')).forEach(k => {
+        const tp = k.slice(5);
+        Config.comparendos = poner(Config.comparendos, tp, b[k], ORDEN);
+        Datos.unidades.filter(u => u.tipo === tp).forEach(u => { if (b[k] && u.comp.estado === 'na') u.comp = { estado: 'pend', mes: Comparendos.mes() }; });
+      });
+    } else if (g === 'docs') {
+      ks.forEach(k => { const [, tp, d] = k.split('|'); Config.req[tp] = poner(Config.req[tp] || [], d, b[k], DOCS_UNIDAD); });
+      txt = 'Documentos obligatorios guardados. La flota y los avisos ya se recalcularon.';
+    } else if (g === 'gps') {
+      Config.gps = Object.assign({}, Config.gps, { limite: n('limite'), ralentiGal: n('ralentiGal'), paradaMin: n('paradaMin') });
+      txt = 'Límites del GPS guardados.';
+    } else {
+      const m = {}, llave = b.llave;
+      ['tope', 'topeRutas'].forEach(k => { if (k in b) m[k] = n(k); });
+      if (Object.keys(m).length) Config.mapas = Object.assign({}, Config.mapas, m);
+      txt = 'Mapas guardados.';
+      if ('topeRutas' in m) Falta.pintarCupo();
+      /* La llave se pone al final: pinta la página otra vez y da su propio aviso */
+      if (llave) { ks.forEach(k => { delete b[k]; }); Mapas.guardarLlave(llave); return; }
+    }
+    ks.forEach(k => { delete b[k]; });
+    /* Los números salen como quedaron (redondeados y dentro de sus topes) */
+    if (v) $$('[data-cf]', v).forEach(i => { if (this.NUM[i.dataset.cf] && this.grupo(i.dataset.cf) === g) i.value = this.de(i.dataset.cf); });
+    Sincro.tocar();
+    Shell.nav('configuracion');
+    this.marcar();
+    Toast.show(txt);
+  }
+};
+
 const Vistas = {
   /* ------------------------------------------------------------- Dashboard
      Lo que el jefe mira para decidir: el estado de la operación en números,
@@ -20076,7 +20221,7 @@ const Vistas = {
               ? (DOC_TIPOS[t].duda ? '<span class="mx-q" title="' + attr(DOC_TIPOS[t].duda) + '">?</span>' : '<span class="mx-si">' + Icon('check', '', 13) + '</span>')
               : '<span class="mx-no">—</span>') + '</td>').join('') + '</tr>').join('') +
         '</tbody></table></div>',
-        { flush: true, sub: 'Lo que se sabe hoy', act: '<button class="btn btn-sm" data-ir="configuracion">' + Icon('cog', '', 12) + 'Configurar</button>',
+        { flush: true, sub: 'Lo que se sabe hoy', act: '<button class="btn btn-sm" data-ir="configuracion/avisos">' + Icon('cog', '', 12) + 'Configurar</button>',
           pie: Icon('info', '', 13) + '<span>La póliza solo se pide a los vehículos de carga y los remolques solo piden la tarjeta de registro.</span>' });
     return {
       titulo: 'Documentos', sub: 'Vencimientos de unidades y conductores', html,
@@ -23165,47 +23310,57 @@ Object.assign(Vistas, {
   },
 
   /* --------------------------------------------------------- Configuración */
-  configuracion() {
-    const mx = DOCS_UNIDAD;
-    const html =
-      UI.head('Configuración', 'Lo que hoy se sabe de la flota; se ajusta sin tocar el programa') +
-      '<div class="grid g32 mb16">' +
-        UI.card('Documentos obligatorios por tipo de unidad', '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tipo</th>' +
-            mx.map(t => '<th class="tc">' + esc(DOC_TIPOS[t].nombre) + '</th>').join('') + '</tr></thead><tbody>' +
-            ORDEN.map(tp => '<tr><td><span class="who">' + Icon(TIPOS[tp].icono, '', 16) + '<b style="font-weight:600">' + esc(TIPOS[tp].plural) + '</b>' + Apartado.tambien(tp) + '</span></td>' +
-              mx.map(t => '<td class="tc"><input type="checkbox" data-act="cfgDoc" data-tp="' + tp + '" data-t="' + t + '"' + (Config.req[tp].includes(t) ? ' checked' : '') +
-                ' aria-label="' + attr(DOC_TIPOS[t].nombre + ' para ' + TIPOS[tp].plural) + '"></td>').join('') + '</tr>').join('') +
-          '</tbody></table></div>',
-          { flush: true, sub: 'Marque lo que pide cada tipo', pie: Icon('info', '', 13) + '<span>Al cambiar algo aquí, la flota, los documentos y los avisos se recalculan solos.</span>' }) +
-        UI.card('Avisos y revisiones',
-          '<div class="field"><label>Avisar los vencimientos con</label><div class="flex aic g8"><input class="inp" type="number" min="1" max="120" id="cfgDias" value="' +
-            Config.diasAviso + '" style="width:90px"><span class="txt-2">días de anticipación</span></div></div>' +
-          '<div class="field"><label>Kilometraje raro del preoperacional</label><div class="flex aic g8"><span class="txt-2">Más de</span>' +
-            '<input class="inp" type="number" min="100" max="5000" step="50" id="cfgKmDia" value="' + Config.kmDia + '" style="width:100px"><span class="txt-2">km por día</span></div>' +
-            '<div class="hint">Si sube más que eso, o si baja, queda para revisar en Cambios de aceite. En las máquinas, más de 24 horas por día.</div></div>' +
-          '<div class="field"><label>Rendimiento normal del combustible</label><div class="flex aic g8"><span class="txt-2">Entre</span>' +
-            '<input class="inp" type="number" min="1" max="40" step="0.5" id="cfgRinMin" value="' + Config.rendimiento.min + '" style="width:80px"><span class="txt-2">y</span>' +
-            '<input class="inp" type="number" min="1" max="40" step="0.5" id="cfgRinMax" value="' + Config.rendimiento.max + '" style="width:80px"><span class="txt-2">km por galón</span></div>' +
-            '<div class="hint">Un tanqueo de Distracom que rinda menos o más se marca como raro y no entra en los promedios de Combustible.</div></div>' +
-          '<div class="field mb0"><label>Se revisan en comparendos</label>' + ORDEN.filter(tp => tp !== 'equipo').map(tp => '<label class="flex aic g8 mt8" style="cursor:pointer;font-size:13px">' +
-            '<input type="checkbox" data-act="cfgComp" data-tp="' + tp + '"' + (Config.comparendos.includes(tp) ? ' checked' : '') + '>' + esc(TIPOS[tp].plural) + Apartado.tambien(tp) + '</label>').join('') + '</div>') +
-      '</div>' +
-      /* El GPS (ver GPS): el límite de velocidad lo pone Flota (Juan, 02/11/2026) */
-      UI.card('GPS', '<div class="grid g3">' +
-          '<div class="field mb0"><label>Límite de velocidad</label><div class="flex aic g8"><input class="inp" type="number" min="30" max="150" step="5" id="cfgGpsLim" value="' +
-            Config.gps.limite + '" style="width:90px"><span class="txt-2">km/h</span></div><div class="hint">Lo que pase de aquí sale en rojo en el área GPS.</div></div>' +
-          '<div class="field mb0"><label>Ralentí</label><div class="flex aic g8"><input class="inp" type="number" min="0" max="5" step="0.1" id="cfgGpsGal" value="' +
-            Config.gps.ralentiGal + '" style="width:90px"><span class="txt-2">galones por hora</span></div>' +
-            '<div class="hint">Para estimar lo que cuesta el tiempo con el motor encendido sin moverse.</div></div>' +
-          '<div class="field mb0"><label>Parada larga</label><div class="flex aic g8"><input class="inp" type="number" min="10" max="240" step="5" id="cfgGpsPar" value="' +
-            Config.gps.paradaMin + '" style="width:90px"><span class="txt-2">minutos o más</span></div>' +
-            '<div class="hint">Las que cuentan en «Dónde paran». En los lugares con nombre, desde 10 minutos.</div></div>' +
-        '</div>', { cls: 'mb16', sub: 'Los recorridos que se cargan en el área GPS' }) +
-      /* Con qué se ven los mapas del GPS: Google Maps con la llave, OpenStreetMap sin ella (ver Mapas) */
-      Mapas.cfgHtml() +
+  /* En cinco pestañas (Juan, 29/12/2026; ver Ajustes). id: la pestaña con que se abre desde otra área («configuracion/avisos») */
+  configuracion(id) {
+    const mx = DOCS_UNIDAD, A = Ajustes;
+    if (A.PARTES.some(p => p.k === id)) UIState.cfg.parte = id;
+    const campo = (l, dentro, nota) => '<div class="field"><label>' + l + '</label><div class="flex aic g8">' + dentro + '</div>' + (nota ? '<div class="hint">' + nota + '</div>' : '') + '</div>';
+    const tx = x => '<span class="txt-2">' + x + '</span>';
+    /* Quien firma los formatos (ver Firma), los colores del camión del envío (ver Rndc.vehiculo) y el logo */
+    const pEmpresa = UI.card('Responsable de flota', '<div id="cfgResp"></div>', { sub: 'Su firma y sus datos salen en los formatos que se imprimen' }) +
+      '<div class="cf-2 cf-anc">' + Rndc.vehCfgHtml() +
+        UI.card('Empresa', (MARCA.ok ? '<div class="logo-plate"><img src="' + MARCA.logo + '" alt="Logo de SINUGRAVAS S.A.S."></div>'
+            : '<div class="flex aic g12"><div class="sb-logo" style="width:46px;height:46px;font-size:16px;border-radius:11px">SG</div>' +
+              '<div><b>SINUGRAVAS</b><div class="txt-3 fs12">Sistema de Gestión de Flota</div></div></div>') +
+          '<div class="alert a-info mt16">' + Icon('info') + '<div>El logo sale en la barra lateral, en la pestaña del navegador y en los formatos que se imprimen. ' +
+            'El color de la plataforma es el azul de su «S».</div></div>') + '</div>';
+    const pAvisos = UI.card('Avisos y revisiones', '<div class="grid g3 cf-num">' +
+          campo('Avisar los vencimientos con', A.num('dias', 'cfgDias', 90, 1) + tx('días de anticipación')) +
+          campo('Kilometraje raro del preoperacional', tx('Más de') + A.num('km', 'cfgKmDia', 100, 50) + tx('km por día'),
+            'Si sube más que eso, o si baja, queda para revisar en Cambios de aceite. En las máquinas, más de 24 horas por día.') +
+          campo('Rendimiento normal del combustible', tx('Entre') + A.num('rinMin', 'cfgRinMin', 80, 0.5) + tx('y') + A.num('rinMax', 'cfgRinMax', 80, 0.5) + tx('km por galón'),
+            'Un tanqueo de Distracom que rinda menos o más se marca como raro y no entra en los promedios de Combustible.') + '</div>' +
+        '<div class="cf-comp"><b>Se revisan en comparendos</b>' + ORDEN.filter(tp => tp !== 'equipo').map(tp => '<label>' + A.casilla('comp|' + tp) + '<span>' + esc(TIPOS[tp].plural) + Apartado.tambien(tp) +
+          '</span></label>').join('') + '</div>', { pie: A.pie('avisos') }) +
+      UI.card('Documentos obligatorios por tipo de unidad', '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tipo</th>' +
+          mx.map(t => '<th class="tc">' + esc(DOC_TIPOS[t].nombre) + '</th>').join('') + '</tr></thead><tbody>' +
+          ORDEN.map(tp => '<tr><td><span class="who">' + Icon(TIPOS[tp].icono, '', 16) + '<b style="font-weight:600">' + esc(TIPOS[tp].plural) + '</b>' + Apartado.tambien(tp) + '</span></td>' +
+            mx.map(t => '<td class="tc">' + A.casilla('doc|' + tp + '|' + t, ' aria-label="' + attr(DOC_TIPOS[t].nombre + ' para ' + TIPOS[tp].plural) + '"') + '</td>').join('') + '</tr>').join('') +
+        '</tbody></table></div>', { flush: true, sub: 'Marque lo que pide cada tipo', pie: A.pie('docs', 'Al guardar, la flota, los documentos y los avisos se recalculan solos.') });
+    /* El GPS (ver GPS): el límite de velocidad lo pone Flota (Juan, 02/11/2026). Y con qué se ven sus mapas: Google Maps con la llave,
+       OpenStreetMap sin ella (ver Mapas) */
+    const pGps = UI.card('GPS', '<div class="grid g3 cf-num">' +
+          campo('Límite de velocidad', A.num('limite', 'cfgGpsLim', 90, 5) + tx('km/h'), 'Lo que pase de aquí sale en rojo en el área GPS.') +
+          campo('Ralentí', A.num('ralentiGal', 'cfgGpsGal', 90, 0.1) + tx('galones por hora'), 'Para estimar lo que cuesta el tiempo con el motor encendido sin moverse.') +
+          campo('Parada larga', A.num('paradaMin', 'cfgGpsPar', 90, 5) + tx('minutos o más'), 'Las que cuentan en «Dónde paran». En los lugares con nombre, desde 10 minutos.') + '</div>',
+        { sub: 'Los recorridos que se cargan en el área GPS', pie: A.pie('gps') }) + Mapas.cfgHtml();
+    const pPlanos =
       /* Las partes de cada dibujo del plano de mantenimiento (ver PlanoCfg) */
       UI.card('Planos de mantenimiento', '<div id="cfgPlanos"></div>',
-        { cls: 'mb16', sub: 'Las partes de cada dibujo, la parte de cada pregunta del preoperacional y el dibujo de cada clase' }) +
+        { sub: 'Las partes de cada dibujo, la parte de cada pregunta del preoperacional y el dibujo de cada clase' });
+    const pCopias = '<div class="cf-2">' +
+      /* Todo vive en la nube; la copia es para tenerlo además fuera de ella */
+      (() => {
+        const ultima = Prefs.get('ultimaCopia');
+        return UI.card('Datos y copias de seguridad',
+          '<p class="txt-2 mb12">Todo lo que registra queda guardado en la nube (Supabase) y se ve igual desde cualquier equipo con su cuenta. ' +
+            'Si quiere tenerlo además fuera de la nube, descargue una copia de vez en cuando: trae los datos, las fotos y los documentos.</p>' +
+          '<div class="flex g8" style="flex-wrap:wrap"><button class="btn btn-primary" data-act="descargarCopia">' + Icon('download', '', 14) + 'Descargar copia de seguridad</button></div>' +
+          '<div class="txt-3 fs12 mt8">' + (ultima ? 'Última copia descargada el ' + esc(Fecha.larga(ultima)) + '.' : 'Todavía no ha descargado ninguna copia.') + '</div>',
+          { sub: 'En la nube' });
+      })() +
+      /* Cuánto ocupa el proyecto en el plan gratis (ver Espacio) */
+      UI.card('Espacio en la nube', '<div id="cfgEspacio"></div>', { sub: 'Plan gratis de Supabase, compartido con las otras plataformas' }) + '</div>' +
       UI.card('Política de archivos', '<ul class="ul-check ul-pol">' + [
           ['Foto de la unidad', 'Se achica a 1.600 px y se guarda en JPEG (calidad 82 %), con una miniatura de 480 px para las listas.'],
           ['Documentos de las unidades y de los conductores', 'Se guardan tal cual, sin comprimir, en foto o en PDF: los de Documentos y la tarjeta del ' +
@@ -23215,79 +23370,20 @@ Object.assign(Vistas, {
           ['Los demás PDF', 'Compresión ligera: bajan entre el 20 y el 30 % sin tocar la resolución. Los que tienen firma digital se guardan tal cual.'],
           ['Lo que se baja de la nube', 'Al entrar solo bajan las miniaturas; lo demás, cuando se abre, y queda guardado en este equipo para no volver a bajarlo.']
         ].map(r => '<li>' + Icon('check', '', 15) + '<div><b>' + esc(r[0]) + '.</b> ' + esc(r[1]) + '</div></li>').join('') + '</ul>',
-        { sub: 'Se aplica sola al adjuntar', cls: 'mb16' }) +
-      /* Cuánto ocupa el proyecto en el plan gratis (ver Espacio) */
-      UI.card('Espacio en la nube', '<div id="cfgEspacio"></div>', { sub: 'Plan gratis de Supabase, compartido con las otras plataformas', cls: 'mb16' }) +
-      /* Todo vive en la nube; la copia es para tenerlo además fuera de ella */
-      (() => {
-        const ultima = Prefs.get('ultimaCopia');
-        return UI.card('Datos y copias de seguridad',
-          '<p class="txt-2 mb12">Todo lo que registra queda guardado en la nube (Supabase) y se ve igual desde cualquier equipo con su cuenta. ' +
-            'Si quiere tenerlo además fuera de la nube, descargue una copia de vez en cuando: trae los datos, las fotos y los documentos.</p>' +
-          '<div class="flex g8" style="flex-wrap:wrap"><button class="btn btn-primary" data-act="descargarCopia">' + Icon('download', '', 14) + 'Descargar copia de seguridad</button></div>' +
-          '<div class="txt-3 fs12 mt8">' + (ultima ? 'Última copia descargada el ' + esc(Fecha.larga(ultima)) + '.' : 'Todavía no ha descargado ninguna copia.') + '</div>',
-          { sub: 'En la nube', cls: 'mb16' });
-      })() +
-      /* Los colores del camión del envío (ver Rndc.vehiculo) */
-      Rndc.vehCfgHtml() +
-      /* Quien firma los formatos (ver Firma) */
-      UI.card('Responsable de flota', '<div id="cfgResp"></div>', { cls: 'mb16', sub: 'Su firma y sus datos salen en los formatos que se imprimen' }) +
-      '<div class="grid g2">' +
-        UI.card('Por confirmar con el ingeniero', '<ul class="ul-check ul-q">' + [
-          '¿A la maquinaria y a los remolques también se les revisan comparendos?'
-        ].map(q => '<li>' + Icon('info', '', 15) + esc(q) + '</li>').join('') + '</ul>') +
-        UI.card('Empresa', (MARCA.ok ? '<div class="logo-plate"><img src="' + MARCA.logo + '" alt="Logo de SINUGRAVAS S.A.S."></div>'
-            : '<div class="flex aic g12"><div class="sb-logo" style="width:46px;height:46px;font-size:16px;border-radius:11px">SG</div>' +
-              '<div><b>SINUGRAVAS</b><div class="txt-3 fs12">Sistema de Gestión de Flota</div></div></div>') +
-          '<div class="alert a-info mt16">' + Icon('info') + '<div>El logo sale en la barra lateral, en la pestaña del navegador y en los formatos que se imprimen. ' +
-            'El color de la plataforma es el azul de su «S».</div></div>') +
-      '</div>';
+        { sub: 'Se aplica sola al adjuntar' });
+    const html = UI.head('Configuración', 'Lo que hoy se sabe de la flota; se ajusta sin tocar el programa') + '<div id="cfgVista">' + A.tabs() +
+      A.parte('empresa', pEmpresa) + A.parte('avisos', pAvisos) + A.parte('gps', pGps) + A.parte('planos', pPlanos) + A.parte('copias', pCopias) + '</div>';
     return {
       titulo: 'Configuración', sub: 'Documentos, avisos y empresa', html,
       despues: () => {
+        /* La dirección queda sin la pestaña: al pintar otra vez se sigue en la que esté abierta */
+        if (id) history.replaceState(null, '', '#/configuracion');
         PlanoCfg.montar();
         Espacio.montar();
         Firma.montar();
         Mapas.cfgMontar();
         Rndc.vehMontar();
-        $('#cfgDias').addEventListener('change', e => {
-          const v = Math.max(1, Math.min(120, Math.round(+e.target.value) || 30));
-          Config.diasAviso = v;
-          e.target.value = v;
-          Shell.nav('configuracion');
-          Toast.show('Ahora se avisa con <b>' + v + ' días</b> de anticipación.');
-        });
-        $('#cfgKmDia').addEventListener('change', e => {
-          const v = Math.max(100, Math.min(5000, Math.round(+e.target.value) || 1000));
-          Config.kmDia = v;
-          e.target.value = v;
-          Shell.nav('configuracion');
-          Toast.show('Ahora queda para revisar el kilometraje que suba más de <b>' + esc(v.toLocaleString('es-CO')) + ' km</b> por día.');
-        });
-        /* El GPS: se guarda al cambiar, como lo demás de esta tarjeta */
-        [['#cfgGpsLim', 'limite', 30, 150, 80, v => 'Ahora el límite de velocidad es <b>' + v + ' km/h</b>.'],
-          ['#cfgGpsGal', 'ralentiGal', 0, 5, 0.8, v => 'Ahora el ralentí gasta <b>' + String(v).replace('.', ',') + ' galones por hora</b>.'],
-          ['#cfgGpsPar', 'paradaMin', 10, 240, 45, v => 'Ahora una parada es larga desde <b>' + v + ' minutos</b>.']].forEach(([sel, k, min, max, def, txt]) =>
-          $(sel).addEventListener('change', e => {
-            const n = parseFloat(String(e.target.value).replace(',', '.'));
-            const v = isFinite(n) ? Math.max(min, Math.min(max, Math.round(n * 10) / 10)) : def;
-            e.target.value = v;
-            Config.gps = Object.assign({}, Config.gps, { [k]: v });
-            Toast.show(txt(v));
-          }));
-        ['#cfgRinMin', '#cfgRinMax'].forEach(sel => $(sel).addEventListener('change', () => {
-          const lee = (s, def) => { const v = Math.round(+$(s).value * 2) / 2; return v >= 1 && v <= 40 ? v : def; };
-          const min = lee('#cfgRinMin', Config.rendimiento.min), max = lee('#cfgRinMax', Config.rendimiento.max);
-          if (min >= max) {
-            Toast.show('El mínimo tiene que ser menor que el máximo.', 'err');
-            $('#cfgRinMin').value = Config.rendimiento.min;
-            $('#cfgRinMax').value = Config.rendimiento.max;
-            return;
-          }
-          Config.rendimiento = { min, max };
-          Shell.nav('configuracion');
-          Toast.show('Ahora el rendimiento normal va de <b>' + esc(min) + '</b> a <b>' + esc(max) + ' km por galón</b>.');
-        }));
+        Ajustes.montar();
       }
     };
   },
@@ -23688,7 +23784,7 @@ Object.assign(Ventanas, {
       titulo: r0 ? (r0.estado === 'cerrado' ? (prev ? 'Editar preventivo · ' : 'Editar arreglo · ') : 'Editar el caso · ') + UI.placaTxt(u0)
         : o.cambio ? 'Cambio de llanta · ' + UI.placaTxt(u0) : (prev ? 'Abrir preventivo' : 'Abrir caso') + (fijo ? ' · ' + UI.placaTxt(u0) : ''),
       sub: r0 ? esc([r0.numero, u0.clase, UI.nombre(u0)].filter(Boolean).join(' · ')) : fijo ? esc([u0.clase, UI.nombre(u0)].filter(Boolean).join(' · '))
-        : 'Lo mínimo para abrirlo: los avances, las órdenes y los valores van después', ancho: (rapido ? 'wide' : 'xwide') + ' m-hoja',
+        : 'Lo mínimo para abrirlo: los avances y los valores van después', ancho: (rapido ? 'wide' : 'xwide') + ' m-hoja',
       /* Arriba, «Cambio de llantas» o «Arreglo de llantas» (ver LlantasCambio); no desde una novedad ni desde Periódicos */
       cuerpo: (r0 ? MantRemolque.banda(r0) : '') + (rapido && !o.nov && !o.periodico ? LlantasCambio.tipoSeg(prev, false, fijo) : '') + '<div class="reg"><div>' +
           (fijo ? '' : '<div class="field"><label>Unidad</label><select class="inp" id="mcU">' + Opc.unidades(u0.id) + '</select></div>') +
@@ -23748,7 +23844,7 @@ Object.assign(Ventanas, {
               '<span class="solo-web">PDF o foto del documento; las fotos ' + (prev ? 'del mantenimiento' : 'del arreglo') + ' van a la derecha</span>', 'application/pdf,image/*', true) +
             '</div>' +
         '</div></div>',
-      pie: (rapido ? '<span class="txt-3 fs12 mf-left" id="mcPieT">Las órdenes, los valores y las llantas van después.</span>'
+      pie: (rapido ? '<span class="txt-3 fs12 mf-left" id="mcPieT">Los valores y las llantas van después.</span>'
           : '<span class="mf-left flex g8">' + (r0 ? Ventanas.botonEliminar(r0) : '') +
             '<button class="btn" data-act="vistaCorrectivo">' + Icon('eye', '', 14) + 'Vista previa del PDF</button></span>') +
         '<button class="btn" data-act="cerrarModal">Cancelar</button><button class="btn btn-primary" id="mcGuardar" data-act="guardarCorrectivo">' + Icon('save', '', 14) +
@@ -23772,6 +23868,8 @@ Object.assign(Ventanas, {
       const tf = $('#mcP', m).closest('.field');
       $('label', tf).innerHTML = 'Taller <span class="txt-3">(opcional)</span>';
       $('#mcFotosL', m).closest('.field').insertAdjacentElement('beforebegin', tf);
+      /* Y debajo, la OS o la OC, si se quiere hacer de una vez (ver OrdenAbrir) */
+      tf.insertAdjacentHTML('afterend', OrdenAbrir.html('mc'));
       /* Los componentes, a la izquierda debajo del plano (Juan, 06/11/2026: «se
          ve muy enredado… del lado derecho… mejor… del lado izquierdo justo
          debajo de la maqueta del vehículo») */
@@ -23858,8 +23956,7 @@ Object.assign(Ventanas, {
       m.classList.toggle('mc-rec', rec);
       /* Ya quedó listo: las llantas se escogen aquí, porque no hay caso ni «Terminar» después (ver .mc-listo) */
       m.classList.toggle('mc-listo', v === 'cerrado' && !rec);
-      if ($('#mcPieT', m)) $('#mcPieT', m).textContent = v === 'cerrado' ? 'Las órdenes y los valores van después, con «Editar todo».'
-        : 'Las órdenes, los valores y las llantas van después.';
+      if ($('#mcPieT', m)) $('#mcPieT', m).textContent = v === 'cerrado' ? 'Los valores van después, con «Editar todo».' : 'Los valores y las llantas van después.';
       $$('#mcEst button', m).forEach(x => x.classList.toggle('on', x === b));
       $('#mcSal', m).classList.toggle('hidden', abierto || rec);
       $('#mcTC', m).classList.toggle('hidden', abierto || rec);
@@ -23868,8 +23965,7 @@ Object.assign(Ventanas, {
         : abierto ? 'Fotos de cómo llegó <span class="txt-3">(opcional)</span>' : prev ? 'Fotos del mantenimiento' : 'Fotos del arreglo';
       Programado.campos(m, v === 'programado');
       /* En el registro corto, el botón dice lo que va a pasar */
-      if (rapido) $('#mcGuardar', m).innerHTML = Icon('save', '', 14) + (v === 'cerrado' ? (prev ? 'Guardar preventivo' : 'Guardar arreglo') : v === 'programado' ? 'Programar'
-        : prev ? 'Abrir preventivo' : 'Abrir caso');
+      if (rapido) OrdenAbrir.pintar(m);
       /* Lo que ya se escribió pasa al otro lado (ver AvancesForm.pasar) */
       if (abierto !== antes) AvancesForm.pasar(m, $('#mcT', m), abierto);
       /* Con «Recurrente», lo que se le hace se escribe de una vez: sin el cambio de aceite que trae de entrada, si no se cambió */
@@ -23886,6 +23982,10 @@ Object.assign(Ventanas, {
       sal.addEventListener('input', () => { m._sTocada = true; });
       ent.addEventListener('input', () => { if (!m._sTocada) sal.value = ent.value; });
     }
+    /* La orden de una vez (ver OrdenAbrir): el botón de guardar dice lo que va a pasar */
+    if (rapido) OrdenAbrir.montar(m, 'mc', { u: () => PlanoForm.u(m), boton: '#mcGuardar', ic: () => 'save',
+      base: () => (m._estado === 'cerrado' ? ['Guardar', prev ? 'Guardar preventivo' : 'Guardar arreglo'] : m._estado === 'programado' ? ['Programar', 'Programar']
+        : ['Abrir', prev ? 'Abrir preventivo' : 'Abrir caso']) });
     /* Abrir caso (también desde la pestaña Novedades): en el taller, para ir anotando los avances */
     if (rapido) $('#mcEst button[data-v="taller"]', m).click();
     const pintar = () => {
@@ -26226,7 +26326,7 @@ Object.assign(Acciones, {
     const x = d.remolque && Q.unidad(d.remolque) ? MantRemolque.crear(r, d.remolque) : null;
     /* Con las fotos, si el botón quedó hundido (ver FotosPar) */
     if (x) { if (FotosPar.on(m, 'mc')) MantRemolque.fotos(x, MantRemolque.fotosDe(r)); Datos.mantenimientos.push(x); }
-    const conOd = Boolean(x && $('#mcOd', m) && $('#mcOd', m).checked);
+    const conOd = Boolean(x && $('#mcOd', m) && $('#mcOd', m).checked), ords = conOd ? [] : OrdenAbrir.de(m);
     /* El preventivo: el periódico también en el del remolque, y el cambio de aceite (ver Periodicos.alGuardarPrev y Prev) */
     if (prev) Periodicos.alGuardarPrev(r, x, m);
     const acT = prev ? Prev.aceite(r, null) : '';
@@ -26239,7 +26339,9 @@ Object.assign(Acciones, {
       (x ? '<br>' + (prev ? Prev.remolque(x, Boolean(d.programado), conOd) : MantRemolque.aviso(x)) + (x.fotos ? ' Las fotos quedaron en los dos.' : '') : '') + acT);
     Router.pintar(true);
     Numeros.traer([r, x]);
-    Venc.trasArreglo(r);
+    /* La OS o la OC que se marcó, ya con el mantenimiento guardado (ver OrdenAbrir); lo demás, después de ella */
+    if (ords.length) OrdenAbrir.seguir(r.id, ords, y => Venc.trasArreglo(y));
+    else Venc.trasArreglo(r);
   },
   /* PDF de un correctivo ya registrado. Los de ejemplo no tienen fotos reales:
      se ve dónde irían. */
@@ -26954,20 +27056,8 @@ Object.assign(Acciones, {
     location.reload();
   },
 
-  cfgDoc(el) {
-    const lista = Config.req[el.dataset.tp], t = el.dataset.t;
-    if (el.checked && !lista.includes(t)) lista.push(t);
-    if (!el.checked) Config.req[el.dataset.tp] = lista.filter(x => x !== t);
-    Shell.nav('configuracion');
-    Toast.show(DOC_TIPOS[t].nombre + (el.checked ? ' ahora es obligatorio' : ' ya no es obligatorio') + ' para ' + esc(TIPOS[el.dataset.tp].plural.toLowerCase()) + '.');
-  },
-  cfgComp(el) {
-    const tp = el.dataset.tp;
-    Config.comparendos = el.checked ? Config.comparendos.concat([tp]) : Config.comparendos.filter(x => x !== tp);
-    Datos.unidades.filter(u => u.tipo === tp).forEach(u => { if (el.checked && u.comp.estado === 'na') u.comp = { estado: 'pend', mes: Comparendos.mes() }; });
-    Shell.nav('configuracion');
-    Toast.show(TIPOS[tp].plural + (el.checked ? ' ahora se revisan' : ' ya no se revisan') + ' en comparendos.');
-  },
+  cfgParte(el) { Ajustes.ir(el.dataset.v); },
+  cfgGuardar(el) { if (!el.disabled) Ajustes.guardar(el.dataset.g); },
 
   /* --------------------------------------------------------- Catálogo */
   /* Los síntomas del taller en Catálogo (ver Sintomas y Ventanas.sintoma) */
@@ -33027,7 +33117,7 @@ const Sincro = {
   seguro() {
     const a = document.activeElement, v = $('#vista');
     const escribiendo = Boolean(a && v && v.contains(a) && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable));
-    return !Modal.abierto() && !escribiendo && !$('#cfgVeh.sin-guardar') && !$('.uh-ph.ajustando') && !document.documentElement.classList.contains('arrastrando') &&
+    return !Modal.abierto() && !escribiendo && !$('.uh-ph.ajustando') && !document.documentElement.classList.contains('arrastrando') &&
       !this.trabajos && !Nube.pendientes() && !this.ocupado && Date.now() - this._toque > 500 && !this.cambios().n;
   },
   async revisar(regreso) {
@@ -38604,7 +38694,9 @@ const HacerOrden = {
     const comps = (r.componentes || (r.componente ? [r.componente] : [])).filter(Boolean).join(', ');
     /* En un preventivo de antes, lo primero de «¿Qué se hizo?» */
     const t = r.tipo !== 'preventivo' ? '' : String(r.trabajo || '').replace(/\s+/g, ' ').trim().split(/[.!?;]\s/)[0].replace(/[\s.!?;:,]+$/, '') || 'Mantenimiento preventivo';
-    return String(per || f || comps || t || 'Arreglo').slice(0, 90);
+    /* Las llantas de «Cambio de llantas»: «Cambio de 4 llantas», no solo «Llantas» */
+    const ll = comps === 'Llantas' && (r.llantas || []).length ? r.trabajo : '';
+    return String(per || f || ll || comps || t || 'Arreglo').slice(0, 90);
   },
   /* El proveedor que se propone, de la lista de Facturación: el taller del caso para la OS; para la OC, quien puso los repuestos (el
      taller, si fue el mismo) */
@@ -38644,12 +38736,16 @@ const HacerOrden = {
     return { tipo: m._tipo, x: px && px.activo ? x : null, items,
       nota: $('#hoN', m).value.replace(/\s+/g, ' ').trim().slice(0, 500) };
   },
-  abrir(r, t, caso) {
+  /* paso: «1 de 2», si se van a hacer la OS y la OC, una después de la otra (ver OrdenAbrir) */
+  abrir(r, t, caso, paso) {
     const u = r && Q.unidad(r.unidad);
     if (!u) return;
     const que = this.que(r);
     const m = Modal.abrir({
-      titulo: 'Hacer la orden en Facturación', sub: esc([r.numero || (r.form ? 'Preventivo' : ''), UI.placaTxt(u), u.clase].filter(Boolean).join(' · ')), sinFoco: true, ancho: 'm-hoja',
+      titulo: 'Hacer la orden en Facturación' + (paso ? ' · ' + paso : ''),
+      /* Recién guardado, el consecutivo se llena solo cuando llegue (ver Numeros.marca) */
+      sub: r.id && !r.numero ? esc(UI.placaTxt(u)) + Numeros.marca(r, 'num-par') + (u.clase ? ' · ' + esc(u.clase) : '')
+        : esc([r.numero || (r.form ? 'Preventivo' : ''), UI.placaTxt(u), u.clase].filter(Boolean).join(' · ')), sinFoco: true, ancho: 'm-hoja',
       cuerpo: '<div id="hoEmp">' + this.lineaEmp(u) + '</div>' +
         '<div class="field"><label>¿Qué orden?</label><div class="hor-tipo" id="hoT">' + Object.keys(this.TIPOS).map(k =>
           '<button type="button" class="zchip" data-v="' + k + '" aria-pressed="false"></button>').join('') + '</div></div>' +
@@ -38733,6 +38829,7 @@ const HacerOrden = {
       }
       revisar();
     });
+    return m;
   },
   /* «Copiar» de cada orden del caso (Juan, 23/11/2026): lo mismo que «Copiar consecutivo» de Facturación, lo que el proveedor pone en su
      factura: «Orden: OC-304-26» y debajo «Placa: THX523». Sin placa, el vehículo */
@@ -38794,6 +38891,8 @@ const HacerOrden = {
   },
   /* Como en «Relacionar» (ver Acciones.casoOrdenesSi): si al caso le falta el taller o el proveedor de repuestos, el de la orden */
   relacionar(r, id, d) {
+    /* Mientras se creaba, Sincro pudo cambiar el objeto (al llegar su consecutivo): se vuelve a tomar */
+    r = Datos.mantenimientos.find(x => x.id === r.id) || r;
     Compras.ponerOrdenes(r, (r.ordenes || []).filter(x => x !== id).concat(id));
     if (d.tipo === 'SERVICIO') {
       if (!r.provFact && !r.prov) { ProvFact.poner(r, d.x); r.tallerDeOrden = id; }
@@ -38801,6 +38900,72 @@ const HacerOrden = {
       if (d.x.id === r.provFact) ProvFact.ponerRep(r, null, true); else ProvFact.ponerRep(r, d.x, false);
       r.repDeOrden = id;
     }
+    return r;
+  }
+};
+
+/* ---- La orden al abrir el preventivo o el caso (Juan, 29/12/2026: «al momento de yo ir al área de cambio de aceite y registrar un cambio,
+   se me abre un preventivo… pero no me deja crear desde ahí mismo las órdenes de compra o de servicio»; «hazla tanto en preventivo como en
+   correctivo»). Debajo de «Taller», «Hacer la OS» y «Hacer la OC»: una, las dos o ninguna. Al guardar queda primero el mantenimiento y
+   enseguida sale la ventana de siempre (ver HacerOrden), ya llena: así la orden nace relacionada con él y no quedan órdenes sueltas en
+   Facturación. Con las dos, una después de la otra. Si se cancela, el mantenimiento queda y la orden se hace después, en el caso.
+   Con el remolque, «Hacer las órdenes de los dos al abrirlo» (ver OrdenesDos) y estos botones no van a la vez ---- */
+const OrdenAbrir = {
+  T: { SERVICIO: 'taller', COMPRA: 'repuestos' },
+  html: pre => '<div class="field" id="' + pre + 'Or"><label>Orden en Facturación <span class="txt-3">(opcional)</span></label><div class="hor-tipo"></div><div class="hint"></div></div>',
+  /* o.u: el vehículo; o.boton: el de guardar; o.ic: su ícono; o.base: lo que hace («Abrir») y lo que dice sin órdenes («Abrir caso»);
+     o.no (opcional): por qué ahora no se pueden hacer */
+  montar(m, pre, o) {
+    const c = $('#' + pre + 'Or', m);
+    if (!c) return;
+    m._oa = Object.assign({ c, l: [] }, o);
+    $('.hor-tipo', c).addEventListener('click', e => {
+      const b = e.target.closest('.zchip'), v = b && b.dataset.v, a = m._oa;
+      if (!v || b.disabled) return;
+      a.l = a.l.includes(v) ? a.l.filter(x => x !== v) : a.l.concat(v);
+      if (a.l.length && $('#mcOd', m)) $('#mcOd', m).checked = false;
+      this.pintar(m);
+      const f = $('.zchip[data-v="' + v + '"]', c);
+      if (f) f.focus({ preventScroll: true });
+    });
+    m.addEventListener('change', e => {
+      if (e.target.id === 'mcOd' && e.target.checked) m._oa.l = [];
+      if (['mcOd', 'mcRem', 'mcU'].includes(e.target.id)) this.pintar(m);
+    });
+    this.pintar(m);
+  },
+  no: m => (m._oa && m._oa.no ? m._oa.no() : ''),
+  /* Las marcadas, primero la del taller */
+  de(m) { return m._oa && !this.no(m) ? Object.keys(this.T).filter(k => m._oa.l.includes(k)) : []; },
+  /* Las del camión y su remolque, con su casilla */
+  dos: m => Boolean($('#mcOd', m) && $('#mcOd', m).checked && MantRemolque.leer(m, 'mc')),
+  pintar(m) {
+    const a = m && m._oa;
+    if (!a) return;
+    const u = a.u(), no = this.no(m), l = this.de(m), b = a.base(), que = k => 'la ' + HacerOrden.sigla(k, u);
+    $('.hor-tipo', a.c).innerHTML = Object.keys(this.T).map(k => {
+      const on = l.includes(k);
+      return '<button type="button" class="zchip' + (on ? ' on' : '') + '" data-v="' + k + '" aria-pressed="' + on + '"' + (no ? ' disabled' : '') + '>' + (on ? Icon('check', '', 11) : '') +
+        'Hacer ' + que(k) + ' · ' + this.T[k] + '</button>';
+    }).join('');
+    $('.hint', a.c).textContent = no || (l.length > 1 ? 'Apenas guarde salen las dos ventanas, una después de la otra, ya llenas.'
+      : l.length ? 'Apenas guarde sale la ventana de la orden, ya llena.' : 'Se puede hacer de una vez, o después en el caso.');
+    $(a.boton, m).innerHTML = Icon(a.ic(), '', 14) + esc(l.length ? b[0] + ' y hacer ' + l.map(que).join(' y ') : this.dos(m) ? b[0] + ' y hacer las órdenes' : b[1]);
+  },
+  /* Ya guardado: la ventana de cada una. Al cerrarse una (hecha o cancelada), la que sigue; al terminar, fin(r) */
+  seguir(id, l, fin, n, de) {
+    const r = Datos.mantenimientos.find(x => x.id === id);
+    if (!r) return;
+    if (!l.length) { if (fin) fin(r); return; }
+    de = de || l.length;
+    n = n || 1;
+    const m = HacerOrden.abrir(r, l[0], null, de > 1 ? n + ' de ' + de : '');
+    if (!m) return;
+    m._alCerrar = () => {
+      /* La que se hizo puede no ser la que tocaba, si se cambió arriba en «¿Qué orden?» */
+      const h = m._hecha || (m._creando ? m._tipo : l[0]);
+      this.seguir(id, l.length > 1 ? l.filter(x => x !== h) : [], fin, n + 1, de);
+    };
   }
 };
 
@@ -39146,7 +39311,9 @@ Object.assign(Acciones, {
     else Toast.show('El navegador no dejó copiarlo. Selecciónelo aquí y cópielo:' + ver, 'warn');
   },
   async hacerOrdenSi(el) {
-    const m = el.closest('.modal-bd'), r = m && (m._prev || Datos.mantenimientos.find(x => x.id === m._r)), u = r && Q.unidad(r.unidad);
+    const m = el.closest('.modal-bd');
+    let r = m && (m._prev || Datos.mantenimientos.find(x => x.id === m._r));
+    const u = r && Q.unidad(r.unidad);
     if (!u || el.disabled || m._creando) return;
     const d = HacerOrden.leer(m);
     if (!d.x || !d.items.length) return;
@@ -39167,7 +39334,9 @@ Object.assign(Acciones, {
     const llego = await HacerOrden.traerCon(res.orden_id).catch(() => false);
     /* Desde el preventivo: queda marcada en su lista, sin guardar nada todavía */
     if (m._prev) { HacerOrden.hechaPrev(m, r, u, res, llego); return; }
-    HacerOrden.relacionar(r, res.orden_id, d);
+    r = HacerOrden.relacionar(r, res.orden_id, d);
+    /* Si sigue otra (ver OrdenAbrir), se sabe cuál quedó hecha */
+    m._hecha = d.tipo;
     if (document.body.contains(m)) Modal.cerrar(m);
     if (m._caso && document.body.contains(m._caso) && m._caso._pintarCaso) m._caso._pintarCaso();
     const o = Compras.porId(res.orden_id), cod = ((o && o.codigo) || res.codigo || 'la orden') + (res.empresa === 'JDPR' ? ' (JDPR)' : '');
@@ -41781,12 +41950,12 @@ const Rndc = {
   vehClaro(h) { const c = this.vehRgb(h); return (c[0] * 299 + c[1] * 587 + c[2] * 114) / 1000 > 165; },
   /* Su tarjeta de Configuración: los colores a un lado y, al otro, cómo quedan. Guardar se prende solo con cambios */
   vehCfgHtml() {
-    return UI.card('El camión del envío al RNDC', '<div id="cfgVeh"></div>', { cls: 'mb16', sub: 'Los colores del que sale mientras se mandan la remesa y el manifiesto' });
+    return UI.card('El camión del envío al RNDC', '<div id="cfgVeh"></div>', { sub: 'Los colores del que sale mientras se mandan la remesa y el manifiesto' });
   },
   vehMontar() {
     const caja = $('#cfgVeh');
     if (!caja) return;
-    const puede = this.puedeTarifas(), ini = this.vehColores(), co = Object.assign({}, ini);
+    const puede = this.puedeTarifas(), ini = this.vehColores(), co = Object.assign({}, ini, UIState.cfg.veh);
     const via = t => '<div class="rn-via"><div class="rn-carretera"><svg aria-hidden="true"><line x1="0" y1="50%" x2="100%" y2="50%"/></svg></div><div class="rn-camion" data-t="' + t + '"></div></div>';
     caja.innerHTML = '<div class="veh-g"><div>' + this.VEH_P.map(([k, t, s]) => '<div class="veh-f"><input type="color" id="veh_' + k + '" data-k="' + k + '" value="' + attr(co[k]) + '"' + (puede ? '' : ' disabled') + '>' +
         '<label for="veh_' + k + '"><b>' + t + '</b><span>' + s + '</span></label>' +
@@ -41797,8 +41966,8 @@ const Rndc = {
       const cambio = this.VEH_P.some(([k]) => !this.vehIgual(co[k], ini[k]));
       $$('.rn-camion', caja).forEach(x => { x.innerHTML = this.vehiculo(x.dataset.t, co); });
       $$('[data-v]', caja).forEach(b => { b.hidden = this.vehIgual(co[b.dataset.v], this.VEH[b.dataset.v]); });
-      /* Con algo sin guardar, el refresco de cada 10 s no vuelve a pintar la pantalla (ver Sincro.seguro) */
-      caja.classList.toggle('sin-guardar', cambio);
+      /* Lo escogido sin guardar, para no perderlo si la página se pinta otra vez (ver Ajustes) */
+      UIState.cfg.veh = cambio ? Object.assign({}, co) : null;
       if (puede) $('#vehGuardar', caja).disabled = !cambio;
     };
     caja.addEventListener('input', e => { const k = e.target.dataset.k; if (k) { co[k] = e.target.value; ver(); } });
@@ -41807,7 +41976,7 @@ const Rndc = {
       if (b) { const k = b.dataset.v; co[k] = this.VEH[k]; $('#veh_' + k, caja).value = co[k]; ver(); return; }
       if (!e.target.closest('#vehGuardar') || !this.puedeTarifas()) return;
       Config.envio = Object.fromEntries(Object.keys(this.VEH).filter(k => !this.vehIgual(co[k], this.VEH[k])).map(k => [k, co[k]]));
-      caja.classList.remove('sin-guardar');
+      UIState.cfg.veh = null;
       Sincro.tocar();
       Router.pintar(true);
       Toast.show('Quedó guardado. Así sale el camión cuando se manden la remesa y el manifiesto.');
