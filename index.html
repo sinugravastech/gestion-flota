@@ -3446,6 +3446,16 @@ html[data-theme="dark"] .rn-dif:not(.rn-dif-m){color:var(--ok-500)}
 .rn-hora .rn-ci-h{flex:0 0 124px}
 .rn-hora .rn-fh .inp[type=time]{flex:0 0 124px}
 .rn-tope{color:var(--dang-700);font-weight:600}
+.rn-min{margin-top:10px;padding-top:9px;border-top:1px dashed var(--border);font-size:12px;color:var(--text-3)}
+.rn-min b{font-weight:600;color:var(--ok-700)}
+.rn-min.pasa b{color:var(--warn-700)}
+.rn-min-b{height:4px;border-radius:4px;background:var(--border);overflow:hidden;margin-bottom:6px}
+.rn-min-b i{display:block;height:100%;width:0;border-radius:4px;background:var(--ok-500);transition:width .35s ease,background-color .35s ease}
+.rn-min.pasa .rn-min-b i{background:var(--warn-500)}
+.rn-cam-c{margin-top:12px}
+.rn-cam-d{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 18px}
+.rn-cam-d .rn-dato.poco small{color:var(--warn-700);font-weight:600}
+.rn-cam-d .rn-dato.bien small{color:var(--ok-700)}
 .rn-tarde{display:flex;align-items:center;gap:4px;color:var(--dang-700);font-weight:600}
 .rn-pronto{color:var(--warn-700);font-weight:600}
 .rn-rev-t{margin-left:4px}
@@ -11664,6 +11674,130 @@ const GPS = {
   },
   horas(s) { const h = s / 3600; return (h >= 10 ? Math.round(h) : Math.round(h * 10) / 10).toLocaleString('es-CO') + ' h'; },
   hm(s) { const m = Math.round(s / 60), h = Math.floor(m / 60), r = m % 60; return h ? h + ' h' + (r ? ' ' + r + ' min' : '') : r + ' min'; }
+};
+/* ---------------- El camino de cada ruta, según el GPS (Juan, 29/12/2026: «que me saliera el tiempo promedio del punto A al punto B… si es
+   fruta, el tiempo promedio de la finca a la extractora. Y si es aceite, de la extractora a Santa Marta en general») ----------------
+   Para la ventana del cumplido. De los últimos 20 viajes de la misma ruta (los del aceite a Santa Marta van juntos, sin mirar la planta) se
+   leen en el GPS las paradas de cada camión propio ese día y los siguientes, y se mide de la última parada en el cargue a la primera en el
+   descargue. Los sitios salen de los Lugares del GPS; la finca que no está ahí se aprende sola: donde más de esos viajes pararon 25 minutos
+   o más, de día (lo que cruza la madrugada es donde durmió el camión). Un viaje con 3 horas o más detenido en el camino va aparte: juntos, el
+   promedio no sería el de ninguno. Se pide una vez por ruta mientras Flota esté abierta. No guarda nada ni cambia ninguna hora. */
+const Camino = {
+  VIAJES: 20, CARGA: 25 * 60, LARGA: 3 * 3600, ALLA: 5 * 60, RADIO: 2.5, TOPE: 40 * 3600,
+  _c: new Map(),
+  SOBRAN: ['ext', 'extractora', 'fca', 'finca', 'fincas', 'planta', 'centro', 'logistico', 'inv', 'ci', 'sa', 'sas', 'el', 'la', 'los', 'las', 'de', 'del', 'al', 'sur', 'norte'],
+  palabras(t) {
+    return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().split(' ')
+      .map(p => (p === 'sta' ? 'santa' : p === 'nva' ? 'nueva' : p)).filter(p => p && !this.SOBRAN.includes(p));
+  },
+  /* El Lugar del GPS que nombra un texto: el que tiene todas sus palabras y, de esos, el de más palabras */
+  lugar(txt, tipos) {
+    const ps = this.palabras(txt);
+    let m = null;
+    GPS.lugares().forEach(l => {
+      if (!tipos.includes(l.tipo) || l.la == null) return;
+      const w = this.palabras(l.n);
+      if (w.length && w.every(p => ps.includes(p)) && (!m || w.length > m.w)) m = { w: w.length, l };
+    });
+    return m ? { la: +m.l.la, lo: +m.l.lo, r: Math.max(1, +m.l.r || 1), k: m.l.id } : null;
+  },
+  /* De dónde a dónde va un viaje: cada punto, el Lugar del GPS o null (se aprende). Sin nombre conocido, el descargue es el Lugar de
+     entrega de esa carga (la almendra, Tequendama) */
+  puntos(v) {
+    const r = Rutas.rutaV(v);
+    if (!r) return null;
+    const T = ['Planta', 'Entrega', 'Finca', 'Otro'], e = GPS.lugares().find(l => l.tipo === 'Entrega' && l.carga && l.la != null && this.palabras(l.carga).join() === this.palabras(r.tipo).join());
+    return { o: this.lugar(r.origen, T), d: this.lugar(r.destino, T) || (e ? { la: +e.la, lo: +e.lo, r: +e.r || 1, k: e.id } : null),
+      k: [this.palabras(r.tipo).join(' '), this.palabras(r.origen).join(' ')].join('|') };
+  },
+  clave(v) { const p = this.puntos(v); return p && p.d ? p.k + '|' + p.d.k : ''; },
+  dias: v => (/fruta/i.test((Rutas.ruta(v.ruta) || {}).tipo || '') ? 1.5 : 3),
+  /* Lo ya calculado de la ruta de un viaje, o null */
+  de(v) { const c = this._c.get(this.clave(v)); return c && c.x ? c.x : null; },
+  fallo(v) { const c = this._c.get(this.clave(v)); return Boolean(c && c.error); },
+  traer(v) {
+    const k = this.clave(v), c = this._c.get(k);
+    if (!k) return Promise.resolve(null);
+    /* Si este viaje no quedó en lo ya pedido (es de antes de los últimos 20), se vuelve a pedir con él */
+    if (c && !c.error && (c.con.has(v.id) || c.p)) return c.p || Promise.resolve(c.x);
+    const n = { con: new Set(), x: null, error: false };
+    n.p = this.calcular(v, k, n).then(x => { n.x = x; }).catch(() => { n.error = true; }).then(() => { n.p = null; return n.x; });
+    this._c.set(k, n);
+    return n.p;
+  },
+  async calcular(v, k, n) {
+    const propio = z => { const u = Q.unidad(z.unidad); return Boolean(u) && !Q.tercero(u); };
+    const vs = Datos.viajes.filter(z => z.fecha && z.fecha <= hoyISO && propio(z) && this.clave(z) === k).sort((a, b) => (a.fecha < b.fecha ? 1 : -1)).slice(0, this.VIAJES);
+    if (propio(v) && !vs.some(z => z.id === v.id)) vs.push(v);
+    vs.forEach(z => n.con.add(z.id));
+    n.con.add(v.id);
+    /* Los días de cada camión, juntando los que se tocan, y sus paradas */
+    const ven = [];
+    vs.map(z => ({ u: z.unidad, a: GPS.medianoche(z.fecha) - 6 * 3600, b: GPS.medianoche(z.fecha) + this.dias(z) * 86400 })).sort((x, y) => (x.u === y.u ? x.a - y.a : x.u < y.u ? -1 : 1))
+      .forEach(w => { const p = ven[ven.length - 1]; if (p && p.u === w.u && w.a <= p.b) p.b = Math.max(p.b, w.b); else ven.push(w); });
+    for (let i = 0; i < ven.length; i += 5) {
+      await Promise.all(ven.slice(i, i + 5).map(async w => {
+        w.t = (await GPS.leerTodo('gps_tramos?select=id,unidad_id,tipo,inicio,fin,lat,lng&tipo=eq.stop&unidad_id=eq.' + encodeURIComponent(w.u) +
+          '&fin=gt.' + GPS.iso(w.a) + '&inicio=lt.' + GPS.iso(w.b) + '&order=inicio,id')).map(r => GPS.deFila(r)).filter(t => t.la != null);
+      }));
+    }
+    return this.medir(v, vs, ven);
+  },
+  noche(t) { const a = GPS.medianoche(GPS.dia(t.a)); return t.a < a + 4 * 3600 || t.b > a + 86400; },
+  /* Puede ser una finca: no es la base, la planta, una entrega, un tanqueo, un descanso ni el taller (sí puede estar en un Lugar grande de
+     fincas, como «Fincas al sur de Montería») */
+  puede(t) { const l = GPS.lugarDe(t.la, t.lo); return !l || l.tipo === 'Finca' || l.tipo === 'Otro'; },
+  /* La finca que no está en los Lugares: donde pararon más viajes, de día. Tiene que salir en dos viajes o más y en 4 de cada 10 */
+  aprender(vs, ven, d) {
+    const c = [];
+    vs.forEach((z, i) => {
+      const a = GPS.medianoche(z.fecha);
+      ven.filter(w => w.u === z.unidad).forEach(w => w.t.forEach(t => {
+        if (t.a >= a && t.a < a + 86400 && t.b - t.a >= this.CARGA && !this.noche(t) && this.puede(t) && GPS.dist(t.la, t.lo, d.la, d.lo) > d.r) c.push({ i, t });
+      }));
+    });
+    let m = null;
+    c.forEach(x => { const cerca = c.filter(y => GPS.dist(x.t.la, x.t.lo, y.t.la, y.t.lo) <= 2), n = new Set(cerca.map(y => y.i)).size; if (!m || n > m.n) m = { n, cerca }; });
+    const con = new Set(c.map(x => x.i)).size, med = xs => { const o = xs.slice().sort((a, b) => a - b), k = o.length >> 1; return o.length % 2 ? o[k] : (o[k - 1] + o[k]) / 2; };
+    return m && m.n >= 2 && m.n >= con * .4 ? { la: med(m.cerca.map(y => y.t.la)), lo: med(m.cerca.map(y => y.t.lo)), r: this.RADIO, aprendido: m.n } : null;
+  },
+  medir(v, vs, ven) {
+    const p = this.puntos(v), d = p.d, o = p.o || this.aprender(vs, ven, d);
+    if (!o) return { n: 0, viajes: [] };
+    const en = (t, z) => GPS.dist(t.la, t.lo, z.la, z.lo) <= z.r, ida = [];
+    ven.forEach(w => {
+      let llegaC = null, sale = null, quieto = 0, ult = null, an = null;
+      w.t.forEach(t => {
+        /* A veces el GPS da «andando» a un camión casi quieto (ver GPS.resumen): entre dos paradas, más de media hora a menos de 15 km/h
+           cuenta como detenido, menos lo que gastaría ese tramo a 40 km/h (la línea recta y un cuarto más) */
+        if (an && sale != null) { const g = t.a - an.b, km = GPS.dist(an.la, an.lo, t.la, t.lo) * 1.25; if (g > 1800 && km / g * 3600 < 15) quieto += g - km * 90; }
+        an = t;
+        if (en(t, o)) {
+          /* Sigue en el cargue: si solo se alejó un rato, la llegada es la misma */
+          if (sale == null || t.a - sale > 3600) llegaC = t.a;
+          sale = t.b; quieto = 0; ult = null;
+        } else if (en(t, d)) {
+          if (sale != null && t.b - t.a >= this.ALLA) {
+            const s = t.a - sale;
+            if (s > 0 && s <= this.TOPE) ida.push(ult = { u: w.u, llegaC, sale, llega: t.a, saleD: t.b, s, larga: quieto >= this.LARGA });
+            sale = null;
+          } else if (ult && t.a - ult.saleD <= 3600) ult.saleD = t.b;
+        } else if (sale != null) quieto += t.b - t.a;
+      });
+    });
+    const res = xs => (xs.length ? { n: xs.length, prom: xs.reduce((a, x) => a + x.s, 0) / xs.length, min: Math.min(...xs.map(x => x.s)), max: Math.max(...xs.map(x => x.s)) } : null);
+    return { n: ida.length, viajes: ida, directos: res(ida.filter(x => !x.larga)), largos: res(ida.filter(x => x.larga)), min: ida.length ? Math.min(...ida.map(x => x.s)) : null,
+      max: ida.length ? Math.max(...ida.map(x => x.s)) : null, sitio: o };
+  },
+  /* El de este viaje: el del mismo camión que salió ese día (si ese día hizo dos de la misma ruta, en su orden) */
+  este(v, x) {
+    if (!x || !x.viajes) return null;
+    const a = GPS.medianoche(v.fecha), k = this.clave(v), van = Datos.viajes.filter(z => z.unidad === v.unidad && z.fecha === v.fecha && this.clave(z) === k)
+      .sort((p, q) => (p.hora || '') < (q.hora || '') ? -1 : 1), i = Math.max(0, van.findIndex(z => z.id === v.id));
+    return x.viajes.filter(z => z.u === v.unidad && z.sale >= a && z.sale < a + (this.dias(v) + .5) * 86400 - 43200).sort((p, q) => p.sale - q.sale)[i] || null;
+  },
+  /* «3 h 44 min» */
+  hm: s => GPS.hm(s)
 };
 /* La semana o el mes del GPS, en el área y en la ficha */
 document.addEventListener('change', e => {
@@ -42511,6 +42645,55 @@ const Rndc = {
     Sincro.tocar();
     pinta();
   },
+  /* De dónde a dónde va el viaje, qué lleva y de quién es, como lo muestra la página del RNDC en «Cumplir remesa» (Juan, 29/12/2026: «no me
+     dice de qué municipio a qué municipio… para que así yo me pueda guiar para poner las horas»). Sale de los datos del RNDC de la ruta, con
+     el destino de este viaje; sin ellos, solo los nombres de la ruta */
+  sitiosCum(v) {
+    const dr = this.drMandar(v, this.valores(v)) || {}, r = Rutas.rutaV(v) || {}, p = dr.producto || {}, gen = this.gen(dr) || {};
+    const uno = (z, lugar) => { const mun = String((z || {}).mun || '').trim(); return { mun, corto: mun.replace(/\s*[(·].*$/, ''), lugar: String(lugar || (z || {}).sede || '').trim() }; };
+    return { c: uno(dr.remitente, r.origen), d: uno(dr.destinatario, r.destino), producto: String(p.nombre || r.tipo || '').trim(), dueno: String(gen.nombre || Rutas.cli(r) || '').trim() };
+  },
+  /* Los minutos pactados que se van gastando mientras se escriben las horas (Juan, 29/12/2026: «no hay como un avisito de que faltan tantos…
+     eso me da una idea a mí de que las horas yo las he puesto bien»). Se cuentan desde la llegada hasta la salida, como los «tiempos
+     ejecutados» del cumplido del 2449 en el PDF del RNDC (8:00 a 13:00: 300; 15:00 a 16:45: 105). Si llegó antes de la cita, la espera
+     cuenta desde la cita (la resolución de 2026, en «Horas de espera para el cargue»), y si además entró antes de la cita, desde la entrada. ks: la llegada, la entrada y la salida; q: la cita con sus minutos */
+  minCum(x, ks, q) {
+    const t = k => (x[k + 'F'] && x[k + 'H'] ? new Date(x[k + 'F'] + 'T' + x[k + 'H'] + ':00').getTime() : null), [a, b, c] = ks.map(t), min = q.min;
+    const de = min != null ? ' de ' + Rutas.miles(min) : '', mins = n => Rutas.miles(n) + (n === 1 ? ' minuto' : ' minutos');
+    if (a == null) return { p: 0, t: min != null ? 'Los ' + mins(min) + ' cuentan desde la llegada' : 'El tiempo cuenta desde la llegada' };
+    if ((b != null && b < a) || (c != null && (c < a || (b != null && c < b)))) return { p: 0, t: 'Las horas no van en orden' };
+    const ci = q.f && q.h ? new Date(q.f + 'T' + q.h + ':00').getTime() : null, d0 = ci == null || ci <= a ? a : b != null && b < ci ? b : ci,
+      [f0, h0] = d0 === a ? [x[ks[0] + 'F'], x[ks[0] + 'H']] : d0 === ci ? [q.f, q.h] : [x[ks[1] + 'F'], x[ks[1] + 'H']];
+    const usa = Math.max(0, Math.round(((c != null ? c : b != null ? b : d0) - d0) / 6e4)), cita = d0 === a ? '' : d0 === ci ? ' (desde la cita)' : ' (desde la entrada)', queda = min != null ? min - usa : null, p = min ? Math.min(100, usa / min * 100) : 0;
+    if (c != null) return { p, pasa: queda < 0, t: 'Usó ' + (min != null ? Rutas.miles(usa) + de + ' minutos' : mins(usa)) + (queda == null ? '' : queda < 0 ? ' · <b>se pasa por ' + Rutas.miles(-queda) + '</b>' : queda ? ' · <b>' + (queda === 1 ? 'queda 1' : 'quedan ' + Rutas.miles(queda)) + '</b>' : ' · <b>justos</b>') + cita };
+    if (queda == null) return { p, t: usa ? 'Van ' + mins(usa) : 'El tiempo cuenta desde la llegada' };
+    if (queda < 0) return { p, pasa: true, t: 'Van ' + Rutas.miles(usa) + de + ' minutos · <b>se pasa por ' + Rutas.miles(-queda) + '</b>' };
+    const s = this.sumar(f0, h0, min / 60);
+    return { p, t: '<b>' + (queda === 1 ? 'Queda 1' : 'Quedan ' + Rutas.miles(queda)) + '</b>' + de + ' minutos: salida hasta ' + (+s.h.slice(0, 2) % 12 === 1 ? 'la ' : 'las ') + esc(this.horaTxt(s.h)) + (s.f !== x[ks[0] + 'F'] ? ' del ' + esc(Rutas.dia(s.f)) : '') + cita };
+  },
+  /* Lo que se demoró en el camino con las horas que van escritas, en segundos: de la salida del cargue a la llegada al descargue */
+  viaSeg(x) {
+    if (!x.cargF || !x.cargH || !x.destinoF || !x.destinoH) return null;
+    const n = Math.round((new Date(x.destinoF + 'T' + x.destinoH + ':00') - new Date(x.cargF + 'T' + x.cargH + ':00')) / 1000);
+    return n < 0 ? null : n;
+  },
+  /* Muy poco: menos de lo que ha gastado cualquiera de los viajes de la ruta en el GPS (con un 10 % de holgura). Con menos de tres, no se dice */
+  viaPoca(v, x) { const n = this.viaSeg(x), z = Camino.de(v); return n != null && z && z.n >= 3 && n < z.min * .9 ? { n, z } : null; },
+  /* El camino: con las horas escritas, el promedio del GPS y, si está, el de este mismo viaje (ver Camino) */
+  viaCum(v, x, trae) {
+    const n = this.viaSeg(x), z = Camino.de(v), hm = Camino.hm, d = (cls, t, b, s) => this.dato(t, b, s).replace('class="rn-dato"', 'class="rn-dato' + (cls ? ' ' + cls : '') + '"');
+    const poca = this.viaPoca(v, x), hay = z && z.n, vs = k => k + (k === 1 ? ' viaje' : ' viajes');
+    const mio = n == null ? d('', 'Con las horas que puso', '<span class="txt-3">—</span>', 'De la salida del cargue a la llegada al descargue')
+      : d(poca ? 'poco' : hay && z.n >= 3 && n <= z.max * 1.1 ? 'bien' : '', 'Con las horas que puso', esc(hm(n)),
+        poca ? 'Muy poco: ninguno ha bajado de ' + esc(hm(z.min)) : hay && z.n >= 3 ? (n <= z.max * 1.1 ? 'Dentro de lo normal' : 'Más de lo que se ha demorado cualquiera') : '');
+    if (trae) return mio + d('', 'Promedio del GPS', '<span class="spin"></span>', 'Buscando los viajes de esta ruta…');
+    if (!hay) return mio + d('', 'Promedio del GPS', '<span class="txt-3">—</span>', Camino.fallo(v) ? 'No se pudo leer el GPS: cierre y vuelva a abrir' : 'Todavía no hay viajes de esta ruta en el GPS');
+    const D = z.directos, L = z.largos, e = Camino.este(v, z), h = t => esc(this.horaTxt(GPS.hhmm(t)));
+    const dia = t => (GPS.dia(t) !== v.fecha ? ' del ' + esc(Rutas.dia(GPS.dia(t))) : '');
+    return mio + (D ? d('', 'Promedio del GPS', esc(hm(D.prom)), vs(D.n) + (D.n > 1 ? ', de ' + esc(hm(D.min)) + ' a ' + esc(hm(D.max)) : '')) : '') +
+      (L ? d('', D ? 'Si para a dormir' : 'Promedio, con parada larga', esc(hm(L.prom)), vs(L.n) + ' con 3 horas o más detenido') : '') +
+      (e ? d('', 'Este viaje, según el GPS', esc(hm(e.s)), 'Salió ' + h(e.sale) + dia(e.sale) + ' y llegó ' + h(e.llega) + dia(e.llega)) : '');
+  },
   /* La cita de cada hora: las tres primeras, la del cargue; las otras, la del descargue */
   citaDe(ci, k) { return this.HORAS.findIndex(h => h[0] === k) < 3 ? ci.c : ci.d; },
   /* Lo entregado: la báscula, sin pasar de lo que dice la remesa («siempre y cuando no se pase de la cantidad que ya sale preestablecida
@@ -42591,6 +42774,8 @@ const Rndc = {
     const ya = this.ahora().slice(0, 16), aun = this.HORAS.filter(([k]) => x[k + 'F'] && x[k + 'H'] && x[k + 'F'] + 'T' + x[k + 'H'] > ya).map(h => h[2]);
     if (aun.length) a.push('Todavía no ' + (aun.length === 1 ? 'llega' : 'llegan') + ' ' + aun.join(', ') + ': el RNDC no recibe horas que no han pasado.');
     if (x.docF && x.hechoF && x.docF < x.hechoF) a.push('La entrega de los documentos queda antes de la salida del descargue.');
+    const poca = this.viaPoca(v, x);
+    if (poca) a.push('En el camino quedan ' + Camino.hm(poca.n) + ', y en el GPS ningún viaje de esta ruta ha bajado de ' + Camino.hm(poca.z.min) + '.');
     return a;
   },
   cumplidosVista() {
@@ -42666,8 +42851,10 @@ const Rndc = {
     };
     /* Como en la página del RNDC: arriba la cita de la remesa, que no se cambia, y debajo la llegada, la entrada y la salida */
     const ci = this.citas(v), fijo = (t, cls) => '<div class="inp inp-fijo ' + cls + '"><span>' + esc(t || '—') + '</span>' + Icon('lock', '', 13) + '</div>';
-    const grupo = (t, ic, xs, q) => '<div class="rn-horas-c"><div class="rn-horas-t">' + Icon(ic, '', 13) + t + (q.min != null ? '<small>' + q.min + ' minutos pactados</small>' : '') + '</div>' +
-      '<div class="rn-hora"><span>Cita</span><div class="rn-fh">' + fijo(q.f.split('-').reverse().join('/'), 'rn-ci-f') + fijo(q.h && this.horaTxt(q.h), 'rn-ci-h') + '</div></div>' + xs.map(hora).join('') + '</div>';
+    const si = this.sitiosCum(v);
+    const grupo = (t, ic, xs, q, z, id) => '<div class="rn-horas-c"><div class="rn-horas-t">' + Icon(ic, '', 13) + '<span>' + t + (z.corto ? ' · ' + esc(z.corto) : '') + '</span>' + (q.min != null ? '<small>' + q.min + ' minutos pactados</small>' : '') + '</div>' +
+      '<div class="rn-hora"><span>Cita</span><div class="rn-fh">' + fijo(q.f.split('-').reverse().join('/'), 'rn-ci-f') + fijo(q.h && this.horaTxt(q.h), 'rn-ci-h') + '</div></div>' + xs.map(hora).join('') +
+      '<div class="rn-min" id="' + id + '"><div class="rn-min-b"><i></i></div><span aria-live="polite"></span></div></div>';
     let alerta = '';
     if (e === 'ok') alerta = this.alerta('a-ok', 'check', '<b>' + (c.portal ? 'Cumplido en la página del RNDC' : 'Cumplido en el RNDC') + (c.manifiesto.f ? ' el ' + esc(this.cuando(c.manifiesto.f)) : '') + '.</b> Remesa ' +
       esc(d.numero) + ': radicado ' + esc(c.remesa.radicado) + ' · Manifiesto ' + esc(d.numero) + ': radicado ' + esc(c.manifiesto.radicado) + '.' +
@@ -42687,6 +42874,11 @@ const Rndc = {
     const secViaje = '<div class="rn-sec rn-sec1">' + this.secH('truck', 'El viaje', '',
         '<button type="button" class="btn btn-sm" data-act="rnEnRutas" data-v="' + attr(v.id) + '">' + Icon('ruta', '', 13) + 'Abrir en Rutas</button>') +
       '<div class="rn-datos rn-d4">' +
+        this.dato('Cargue en', esc(si.c.mun || si.c.lugar || '—'), si.c.mun ? esc(si.c.lugar) : '') +
+        this.dato('Descargue en', esc(si.d.mun || si.d.lugar || '—'), si.d.mun ? esc(si.d.lugar) : '') +
+        this.dato('Producto', esc(si.producto || '—'), '') +
+        this.dato('Dueño de la carga', esc(si.dueno || '—'), '') + '</div>' +
+      '<div class="rn-datos rn-d4">' +
         this.dato('Remesa y manifiesto', 'Nº ' + esc(d.numero), 'Radicados ' + esc(d.remesa.radicado) + ' y ' + esc(d.manifiesto.radicado)) +
         this.dato('Camión', u ? esc(UI.placaTxt(u)) + (ter ? ' ' + UI.pillTercero(u) : '') : '—', rem ? 'Remolque ' + esc(UI.placaTxt(rem)) : '') +
         this.dato('Conductor', co ? esc(co.nombre) : '<span class="txt-3">Sin conductor</span>', '') +
@@ -42698,9 +42890,10 @@ const Rndc = {
         this.campo('Kilogramos cargados', '<div class="inp inp-fijo"><span>' + esc(kgR != null ? Rutas.miles(kgR) : '—') + '</span>' + Icon('lock', '', 13) + '</div>', 'Los de la remesa') +
         this.campo('Kilogramos entregados', '<input class="inp" id="ckEnt" inputmode="numeric" autocomplete="off" value="' + attr(x.ent != null ? Rutas.miles(x.ent) : '') + '"' + disR + '>',
           '<span id="ckEntT"></span>') + '</div>' +
-      '<div class="rn-horas">' + grupo('En el cargue', 'upload', this.HORAS.slice(0, 3), ci.c) + grupo('En el descargue', 'download', this.HORAS.slice(3), ci.d) + '</div>' +
+      '<div class="rn-horas">' + grupo('En el cargue', 'upload', this.HORAS.slice(0, 3), ci.c, si.c, 'ckMinC') + grupo('En el descargue', 'download', this.HORAS.slice(3), ci.d, si.d, 'ckMinD') + '</div>' +
       '<div class="rn-hint">' + (trae ? '<span class="spin"></span> Trayendo del RNDC las citas de la remesa…' : disR && !quieto ? 'El cumplido de la remesa ya está en el RNDC: esto ya no se cambia.' : quieto || this.baseCum(v).sinCitas ? '' : 'Las fechas ya vienen de las citas de la remesa. Usted escribe las horas.') +
-      '</div></div>';
+      '</div><div class="rn-horas-c rn-cam-c"><div class="rn-horas-t">' + Icon('ruta', '', 13) + '<span>En el camino' + (si.c.corto && si.d.corto ? ' · ' + esc(si.c.corto) + ' a ' + esc(si.d.corto) : '') + '</span></div>' +
+        '<div class="rn-cam-d" id="ckVia" aria-live="polite"></div></div></div>';
     const ds = this.valores(v), k = this.cuenta(ds), rtC = this.reteCum(v);
     const plata = n => '<div class="inp inp-fijo"><span>' + (n == null ? '<span class="txt-3">La del RNDC</span>' : esc(Money.format(+n || 0))) + '</span>' + Icon('lock', '', 13) + '</div>';
     const secMan = '<div class="rn-sec">' + this.secH('clipboard', 'Cumplido del manifiesto', 'Como en la página del RNDC', '<span id="ckPillM">' + pillC('manifiesto') + '</span>') +
@@ -42734,6 +42927,16 @@ const Rndc = {
       if (g && !m._mandando) g.disabled = !cambio || !edita;
       $('#ckEntT', m).innerHTML = trae ? '' : this.entTxt(v, y.ent);
       $('#ckDocT', m).innerHTML = trae ? '' : this.docsTxt(y);
+      /* Los minutos pactados que quedan en cada sitio y lo que se demoró en el camino */
+      const ks = this.HORAS.map(h => h[0]);
+      [['#ckMinC', ks.slice(0, 3), ci.c], ['#ckMinD', ks.slice(3), ci.d]].forEach(([s, k3, q]) => {
+        const e = $(s, m), z = this.minCum(y, k3, q);
+        e.hidden = trae;
+        e.classList.toggle('pasa', Boolean(z.pasa));
+        $('i', e).style.width = z.p + '%';
+        $('span', e).innerHTML = z.t;
+      });
+      $('#ckVia', m).innerHTML = this.viaCum(v, y, m._camino);
       if (quieto) { if (t) t.hidden = !cambio; return; }
       const f = this.faltanCum(y), b = $('[data-act="rnMandarCum"]', m), o = this.desorden(y), pasa = this.pasaCum(v, y), sin = Boolean(this.baseCum(v).sinCitas);
       if (b && !m._mandando) {
@@ -42758,7 +42961,10 @@ const Rndc = {
       revisar();
     });
     m._docs = this.docsF(x.hechoF);
+    /* El promedio de la ruta llega del GPS: mientras tanto la ventana ya se puede llenar */
+    m._camino = !Camino.de(v);
     revisar();
+    Camino.traer(v).then(() => { m._camino = false; if (m.isConnected) revisar(); });
     return m;
   },
   guardarCum(el) {
