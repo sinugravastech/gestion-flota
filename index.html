@@ -2806,6 +2806,13 @@ table.tbl.cq-tb td{height:46px}
 .rt-v .rt-pap[data-act]:hover i{text-decoration:underline}
 /* Cuándo quedó hecho (Juan, 23/12/2026: «cuando yo coloque el estado hecho, que también salga en la ficha»), con el chulito verde */
 .rt-v .rt-hec svg{color:var(--ok-500)}
+/* Cuándo llegó a la finca, en la fruta (Juan, 29/12/2026): «en punto de cargue mié 23 · 06:10»; en una ficha angosta,
+   «en punto mié 23 · 06:10» (Juan: «mejor que diga en punto y fecha y hora»); en la más angosta, sin el punto del medio, para que quede en un renglón */
+.rt-v .rt-car{container-type:inline-size}
+.rt-v .rt-car svg{color:var(--violet-500)}
+.rt-v .rt-car u{text-decoration:none}
+@container (max-width:17.2em){.rt-v .rt-car u:first-child{display:none}}
+@container (max-width:12.4em){.rt-v .rt-car u{display:none}.rt-v .rt-car svg{margin-right:-2px}.rt-v .rt-car i{letter-spacing:-.025em}}
 /* El botoncito de la entrega de papeles (Juan, 22/12/2026: «un botoncito especial solo para la entrega de papeles… darle clic sin tener
    que abrir la ficha»): la hoja morada, punteada, arriba a la derecha, en las fichas que todavía no tienen papeles */
 .rt-v .rt-pb,.rt-ley .rt-pb{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:17px;height:17px;border-radius:4px;border:1px dashed color-mix(in srgb,var(--violet-500) 60%,transparent);color:var(--violet-500)}
@@ -2867,6 +2874,7 @@ html.arrastrando .toasts{pointer-events:none}
 .rt-ley .rt-ley-sal svg{color:var(--warn-500)}
 .rt-ley .rt-ley-pap svg{color:var(--violet-500)}
 .rt-ley .rt-ley-hec svg{color:var(--ok-500)}
+.rt-ley .rt-ley-car svg{color:var(--violet-500)}
 .rt-tool .rt-sem{display:flex;align-items:center;gap:8px}
 .rt-sem b{font-size:13.5px;padding:0 4px}
 /* Remesas y manifiestos (RNDC): la lista de la semana, como Rutas, y la ventana de cada viaje */
@@ -3203,7 +3211,8 @@ table.tbl.rn-lista td.vj-tm .rn-pend{width:auto;height:auto;background:none;opac
 /* En el celular, lo vacío y lo que no aplica no salen */
 @media (max-width:760px){.rn-conv .rn-c-pc{display:none}}
 .rn-dif{display:block;width:max-content;margin:3px auto 0;padding:0 7px;border-radius:6px;font-size:11.5px;line-height:17px;font-weight:600;background:var(--ok-50);color:var(--ok-700)}
-.rn-dif-m{background:var(--warn-50);color:var(--warn-700)}
+/* En rojo si llegó con menos de lo normal (Juan, 29/12/2026: «si supera el 0,3 %… que salga en rojo»); lo normal, en Catálogo */
+.rn-dif-m{background:var(--dang-50);color:var(--dang-700)}
 html[data-theme="dark"] .rn-dif:not(.rn-dif-m){color:var(--ok-500)}
 .rn-entro{display:inline-flex;align-items:center;gap:4px}
 .rn-entro svg{color:var(--ok-500)}
@@ -3259,7 +3268,7 @@ html[data-theme="dark"] .rn-dif:not(.rn-dif-m){color:var(--ok-500)}
 .rn-datos > .rn-fec.rn-f3{grid-column:3}
 /* La fruta con sus cuatro casillas en un renglón (Juan, 25/12/2026); en lo angosto, de a dos como las demás */
 .rn-datos.rn-d4{grid-template-columns:repeat(4,minmax(0,1fr))}
-.rn-pl-m{color:var(--warn-700);font-weight:600}
+.rn-pl-m{color:var(--dang-700);font-weight:600}
 /* Lo escrito en la ventana de la remesa, oscuro y en negrilla como los demás datos (Juan, 23/12/2026: «se ve muy transparente o muy
    suave el color de lo que se digita en los campos»): el peso tomaba el gris de su etiqueta */
 .rn-dato .inp{color:var(--text);font-weight:600}
@@ -35668,6 +35677,10 @@ const Rutas = {
     /* Cuándo quedó hecho (Juan, 23/12/2026: «cuando yo coloque el estado hecho, que también salga en la ficha, por favor»): la fecha y la
        hora de «Hecho», debajo de «salió…». Los que pasaron a «Hecho» al liquidar la semana, sin hora, siguen solo con el chulito de arriba */
     const hec = v.estado === 'hecho' && ti.hecho && /^\d{4}-\d\d-\d\d$/.test(ti.hecho.f || '') ? ti.hecho : null;
+    /* Cuándo llegó al punto de cargue (Juan, 29/12/2026: «cuando es fruta, no solamente salga el estado de hecho, también… en punto de cargue,
+       que es básicamente cuando llega, pues, a la finca»): en los viajes sin papeles, como en Remesas (ver Rndc.FEC), desde que se pone.
+       Si llegó un día antes del de la ficha, ya lo dicen la flecha o la línea «desde…» */
+    const car = v.fecha && v.estado !== 'no' && !this.conPapeles(v) && ti.cargando && /^\d{4}-\d\d-\d\d$/.test(ti.cargando.f || '') && !(ant && ant.k === 'cargando') ? ti.cargando : null;
     /* La nota (Juan, 23/12/2026: «que salga como un icono… de exclamación… y si uno sobrepone el cursor ahí, se puede ver en una burbujita lo
        que está escrito»). La burbujita la pone notaVer; el title vacío quita el globo del navegador (el de la ficha) encima de ella */
     const nota = rx ? '' : String(v.nota || '').trim();
@@ -35680,6 +35693,7 @@ const Rutas = {
       (v.pesoReal != null ? ' · Peso real: ' + this.kgTxt(v.pesoReal) + (v.ton != null ? ' (programadas ' + this.tonTxt(v.ton) + ')' : '') : '') +
       (v.racimos != null ? ' · ' + this.racTxt(v.racimos) : '') + (v.tiquete ? ' · con tiquete' : '') + this.appTit(v) + (al.length ? ' · Revisar: ' + al.join('; ') : '') +
       (pap ? ' · Le dieron los papeles el ' + this.diaSem(pap.f).toLowerCase() + ' ' + this.dia(pap.f) + (pap.h ? ' a las ' + pap.h : '') : '') +
+      (car ? ' · En punto de cargue el ' + this.diaSem(car.f).toLowerCase() + ' ' + this.dia(car.f) + (car.h ? ' a las ' + car.h : '') : '') +
       (sal ? ' · ' + (sal.f === v.fecha ? 'Salió ese mismo día' : 'Cargó el ' + this.diaSem(v.fecha).toLowerCase() + ' ' + this.dia(v.fecha) + ' y salió el ' +
         this.diaSem(sal.f).toLowerCase() + ' ' + this.dia(sal.f)) + (sal.h ? ' a las ' + sal.h : '') : '') +
       (hec ? ' · Hecho el ' + this.diaSem(hec.f).toLowerCase() + ' ' + this.dia(hec.f) + (hec.h ? ' a las ' + hec.h : '') : '') +
@@ -35699,6 +35713,7 @@ const Rutas = {
       '</span>' + (ant && !flecha ? '<span class="rt-ant">' + Icon(this.EST_IC[ant.k], '', 10) + '<i>' + esc('desde ' + this.diaSem(ant.f).slice(0, 3).toLowerCase() + ' ' +
         +ant.f.slice(8) + (ant.h ? ' · ' + ant.h : '')) + '</i></span>' : '') +
       (linea ? '<span class="rt-esp">' + Icon('clock', '', 10) + '<i>' + esc(linea) + '</i></span>' : '') +
+      (car ? '<span class="rt-sal rt-car">' + Icon('upload', '', 10) + '<i>en punto<u> de cargue</u> ' + esc(this.diaFicha(car.f)) + (car.h ? '<u> ·</u> ' + esc(car.h) : '') + '</i></span>' : '') +
       (pap ? '<span class="rt-sal rt-pap"' + (papAbre ? ' data-act="rtPapeles" data-v="' + attr(v.id) + '" title="Cambiar cuándo le dieron los papeles"' : '') + '>' +
         Icon('file', '', 10) + '<i>' + esc('papeles ' + this.diaFicha(pap.f) + (pap.h ? ' · ' + pap.h : '')) + '</i></span>' : '') +
       (sal && !salFl ? '<span class="rt-sal">' + Icon('truck', '', 10) + '<i>' + esc(salTxt) + '</i></span>' : '') +
@@ -35733,6 +35748,7 @@ const Rutas = {
       '<span><i class="rt-pb">' + Icon('file', '', 10) + '</i>Sin papeles: toque la hoja punteada para anotar la entrega, sin abrir el viaje' +
         (this.papelesTipos() ? ' (solo en ' + esc(this.papelesTipos()) + ')' : '') + '</span>' +
       '<span class="rt-ley-sal">' + Icon('truck', '', 11) + 'Salió: la ficha dice cuándo («salió sáb 19 · 17:00»; si fue después del domingo, «salió lun 21 · 05:30»)</span>' +
+      '<span class="rt-ley-car">' + Icon('upload', '', 11) + 'En punto de cargue: en la fruta, la ficha dice cuándo llegó a la finca («en punto de cargue dom 20 · 06:10»)</span>' +
       '<span class="rt-ley-hec">' + Icon('check', '', 11) + 'Hecho: la ficha dice cuándo («hecho dom 20 · 16:20»)</span>' +
       '<span><i class="rt-ley-fl sale"></i>Salió otro día de la misma semana: la flecha sale de la ficha y llega a ese día, con la hora (la de «Salió»)</span>' +
       '<span><i class="rt-ley-fl"></i>Papeles otro día de la misma semana: si todavía no ha salido, la flecha morada llega a ese día</span>' +
@@ -40059,16 +40075,25 @@ const Rndc = {
     if (a === 'enviando' || b === 'enviando') return 'duda';
     return a === 'error' || b === 'error' ? 'error' : a === 'ok' && b === 'ok' ? 'ok' : 'guardada';
   },
-  /* El cumplido de uno que ya está en el RNDC: ok · duda (se cortó mientras se mandaba: no se sabe si llegó) · error · listo (el viaje
-     terminó) · viaje (todavía no) */
+  /* El cumplido de uno que ya está en el RNDC: ok · duda (se cortó mientras se mandaba: no se sabe si llegó) · error · listo (para cumplir)
+     · viaje (su cita de descargue todavía no llega; también se puede cumplir) · no (en Rutas quedó «No se hizo»).
+     No mira si en Rutas quedó «Salió» o «Hecho» (Juan, 29/12/2026: «en rutas viejas yo no era tan aplicado para poner todos los estados…
+     mejor que no tome esos estados, sino que tome si se hizo su remesa y su manifiesto… quiere decir que ese viaje se realizó y por lo
+     tanto se debe cumplir») */
+  cumOk(v) { const c = (this.doc(v) || {}).cumplido || {}; return (c.remesa || {}).estado === 'ok' && (c.manifiesto || {}).estado === 'ok'; },
   cumEstado(v) {
     const c = (this.doc(v) || {}).cumplido || {};
-    if ((c.remesa || {}).estado === 'ok' && (c.manifiesto || {}).estado === 'ok') return 'ok';
+    if (this.cumOk(v)) return 'ok';
     if ((c.remesa || {}).estado === 'cumpliendo' || (c.manifiesto || {}).estado === 'cumpliendo') return 'duda';
     if ((c.remesa || {}).estado === 'error' || (c.manifiesto || {}).estado === 'error') return 'error';
-    return v.estado === 'hecho' ? 'listo' : 'viaje';
+    return v.estado === 'no' ? 'no' : v.estado !== 'hecho' && this.sinDescargar(v) ? 'viaje' : 'listo';
   },
-  porCumplir(v) { return this.estado(v) === 'ok' && this.cumEstado(v) !== 'ok'; },
+  /* ¿La cita de descargue de la remesa todavía no llega? Sin las citas (las de una hecha en la página del RNDC), si el viaje es de hoy o de después */
+  sinDescargar(v) {
+    const d = this.citas(v).d;
+    return !d.f ? (v.fecha || '') >= hoyISO : d.h ? d.f + 'T' + d.h > this.ahora().slice(0, 16) : d.f > hoyISO;
+  },
+  porCumplir(v) { return this.estado(v) === 'ok' && !this.cumOk(v); },
   /* ¿Tiene algo del cumplido en el RNDC, o se está mandando? Entonces no se anula: el RNDC no anula lo cumplido */
   algoCumplido(v) { const c = (this.doc(v) || {}).cumplido || {}; return ['remesa', 'manifiesto'].some(p => ['ok', 'cumpliendo'].includes((c[p] || {}).estado)); },
   /* ¿El cumplido de la parte p lo mandó Flota (o lo tomó del RNDC al mandarlo)? Lo hecho en la página del RNDC llega con «Revisar en el RNDC» */
@@ -42779,14 +42804,15 @@ const Rndc = {
     return a;
   },
   cumplidosVista() {
-    const s = UIState.rndc, todos = Datos.viajes.filter(v => this.estado(v) === 'ok'), ce = v => this.cumEstado(v), n = k => todos.filter(v => ce(v) === k).length;
+    const s = UIState.rndc, todos = Datos.viajes.filter(v => this.estado(v) === 'ok'), est = new Map(todos.map(v => [v, this.cumEstado(v)])), ce = v => est.get(v),
+      n = k => todos.filter(v => ce(v) === k).length;
     const FIL = { pend: v => ce(v) !== 'ok', error: v => ce(v) === 'error', hechos: v => ce(v) === 'ok' };
     const ver = FIL[s.verCum] ? s.verCum : 'pend', vs = todos.filter(FIL[ver]);
     const head = UI.head('Cumplidos', 'Cuando el viaje termina, se cumplen en el RNDC la remesa y el manifiesto. Las fechas salen de las citas de la remesa');
     const kpis = '<div class="grid g4 mb16">' +
       UI.kpi({ label: 'Listos para cumplir', valor: n('listo'), icono: 'shieldOk', color: 'var(--warn-500)', vcolor: n('listo') ? 'var(--warn-500)' : '', act: 'rnVerCum', v: 'pend',
-        meta: n('listo') ? 'El viaje ya terminó en Rutas' : 'Nada pendiente' }) +
-      UI.kpi({ label: 'Todavía en viaje', valor: n('viaje'), icono: 'truck', color: 'var(--info-500)', act: 'rnVerCum', v: 'pend', meta: 'Se cumplen cuando terminen' }) +
+        meta: n('listo') ? 'Con la remesa y el manifiesto en el RNDC' : 'Nada pendiente' }) +
+      UI.kpi({ label: 'Por descargar', valor: n('viaje'), icono: 'truck', color: 'var(--info-500)', act: 'rnVerCum', v: 'pend', meta: 'Su cita de descargue todavía no llega' }) +
       UI.kpi({ label: 'Con error', valor: n('error'), icono: 'warn', color: 'var(--dang-500)', vcolor: n('error') ? 'var(--dang-500)' : '', act: 'rnVerCum', v: 'error',
         meta: n('error') ? 'El RNDC no los recibió: revisar y mandar otra vez' : 'Ninguno' }) +
       UI.kpi({ label: 'Cumplidos', valor: n('ok'), icono: 'check', color: 'var(--ok-500)', act: 'rnVerCum', v: 'hechos', meta: 'Con el radicado de los dos cumplidos' }) + '</div>';
@@ -42818,13 +42844,14 @@ const Rndc = {
     const est = e === 'ok' ? UI.pill('ok', 'Cumplido') : e === 'error' ? UI.pill('bad', 'Rechazado')
       : e === 'duda' ? '<span title="Se cortó mientras se mandaba: no se sabe si llegó">' + UI.pill('warn', '¿Llegó?') + '</span>'
       : c.datos ? '<span title="Guardado en Flota: todavía no está en el RNDC">' + UI.pill('info', 'Guardado') + '</span>'
-      : e === 'listo' ? UI.pill('warn', 'Por cumplir') : '<span title="El viaje todavía no termina en Rutas">' + UI.pill('nr', (Rutas.ESTADOS[v.estado] || ['En viaje'])[0]) + '</span>';
+      : e === 'listo' ? UI.pill('warn', 'Por cumplir') : e === 'viaje' ? '<span title="La cita de descargue de la remesa todavía no llega">' + UI.pill('nr', 'Por descargar') + '</span>'
+      : '<span title="Así quedó el viaje en Rutas">' + UI.pill('nr', Rutas.ESTADOS.no[0]) + '</span>';
     /* Hasta cuándo hay para cumplirlo (5 días hábiles desde que descargó) o, si ya está, de dónde salió */
     const pz = e === 'ok' ? null : this.plazoCum(v), manana = Rutas.mas(hoyISO, 1);
     const plazo = e === 'ok' ? '<div class="rn-sub">' + (c.portal ? 'En la página del RNDC' : 'Desde Flota') + '</div>'
       : !pz ? '' : hoyISO > pz ? '<div class="rn-sub rn-tarde">' + Icon('warn', '', 11) + 'Atrasado: venció el ' + esc(this.diaTxt(pz)) + '</div>'
       : '<div class="rn-sub' + (pz <= manana ? ' rn-pronto' : '') + '">' + (pz === hoyISO ? 'Vence hoy' : pz === manana ? 'Vence mañana' : 'Hasta el ' + esc(this.diaTxt(pz))) + '</div>';
-    const b = e === 'ok' || this.compara() || !this.CUMPLIR ? ['Ver', 'btn-ghost'] : e === 'error' || e === 'duda' ? ['Revisar', ''] : e === 'listo' ? [c.datos ? 'Seguir' : 'Cumplir', 'btn-primary'] : ['Ver', 'btn-ghost'];
+    const b = e === 'ok' || this.compara() || !this.CUMPLIR ? ['Ver', 'btn-ghost'] : e === 'error' || e === 'duda' ? ['Revisar', ''] : e === 'listo' || e === 'viaje' ? [c.datos ? 'Seguir' : 'Cumplir', e === 'listo' ? 'btn-primary' : ''] : ['Ver', 'btn-ghost'];
     const hace = fin.f ? Math.round((Fecha.parse(hoyISO) - Fecha.parse(fin.f)) / 864e5) : null;
     return '<tr class="row-click" data-act="rnCumplir" data-v="' + attr(v.id) + '">' +
       '<td class="rn-num">' + esc(d.numero) + '</td>' +
@@ -42868,8 +42895,10 @@ const Rndc = {
       alerta = '<div class="alert a-err mb12">' + Icon('warn') + '<div><b>El RNDC no recibió el cumplido ' + (p === 'remesa' ? 'de la remesa' : 'del manifiesto') + '.</b> Contestó: «' + esc(c[p].msg) + '»<br>' +
         (p === 'remesa' ? 'El del manifiesto no se mandó: va después. Corrija y use «Mandar otra vez».' : 'El de la remesa sí quedó: al mandarlo otra vez solo va el del manifiesto.') + '</div></div>';
     } else if (c.datos) alerta = this.alerta('a-info', 'info', '<b>Guardado en Flota' + (c.f ? ' el ' + esc(this.cuando(c.f)) : '') + '.</b> Todavía no está en el RNDC.');
-    if (e === 'viaje') alerta += this.alerta('a-info', 'truck', '<b>El viaje todavía va en «' + esc((Rutas.ESTADOS[v.estado] || ['—'])[0]) + '» en Rutas.</b> ' +
-      'Se cumple cuando termine.');
+    const cd = this.citas(v).d;
+    if (e === 'viaje' && cd.f) alerta += this.alerta('a-info', 'truck', '<b>La cita de descargue es el ' + esc(this.diaTxt(cd.f) + (cd.h ? ' a las ' + this.horaTxt(cd.h) : '')) + ' y todavía no llega.</b> ' +
+      'Cúmplalo cuando el camión haya descargado.');
+    if (e === 'no') alerta += this.alerta('a-warn', 'warn', '<b>En Rutas este viaje quedó como «' + esc(Rutas.ESTADOS.no[0]) + '».</b> Si no se hizo, no se cumple: se anulan la remesa y el manifiesto.');
 
     const secViaje = '<div class="rn-sec rn-sec1">' + this.secH('truck', 'El viaje', '',
         '<button type="button" class="btn btn-sm" data-act="rnEnRutas" data-v="' + attr(v.id) + '">' + Icon('ruta', '', 13) + 'Abrir en Rutas</button>') +
@@ -43227,7 +43256,7 @@ const Rndc = {
     const f = this.cumValores(v).hechoF || this.valores(v).cdF || v.fecha;
     return /^\d{4}-\d{2}-\d{2}$/.test(f || '') ? Habiles.sumar(f, 5) : null;
   },
-  atrasado(v) { const p = this.cumEstado(v) !== 'ok' && this.plazoCum(v); return Boolean(p) && hoyISO > p; },
+  atrasado(v) { const p = !this.cumOk(v) && this.plazoCum(v); return Boolean(p) && hoyISO > p; },
   /* Los atrasados frente a los manifiestos de los últimos 30 días: si pasan del 20 %, el RNDC no deja hacer manifiestos nuevos */
   regla20() {
     const desde = Rutas.mas(hoyISO, -30);
