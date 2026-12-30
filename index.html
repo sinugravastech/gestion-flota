@@ -3045,21 +3045,23 @@ table.tbl tbody tr.rn-dia:hover{background:none}
 .rn-cumple .rn-parada::after{height:69px}
 .rn-planta{position:absolute;bottom:12px;width:calc(var(--cam) * .4231);margin-left:calc(var(--cam) * -.86)}
 .rn-planta svg{display:block;width:100%;height:auto;overflow:visible}
-.rn-caja{transform-box:view-box;transform-origin:8px 34px;transition:transform .9s cubic-bezier(.45,.05,.3,1)}
-.rn-carga{transition:transform .9s ease-in .35s,opacity .35s ease-in .95s}
+/* --r: cuánto dura el descargue (1 = 2,25 s): lo pone Rndc.descargue según lo que se demora el RNDC */
+.rn-caja{transform-box:view-box;transform-origin:8px 34px;transition:transform calc(.9s * var(--r,1)) cubic-bezier(.45,.05,.3,1)}
+.rn-carga{transition:transform calc(.9s * var(--r,1)) ease-in calc(.35s * var(--r,1)),opacity calc(.35s * var(--r,1)) ease-in calc(.95s * var(--r,1))}
 .rn-gato,.rn-manga{opacity:0;transition:opacity .3s}
-.rn-monton{transform:translateY(19px);transition:transform 1.2s ease-out .75s}
-.rn-nivel{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(.1);transition:transform 1.8s ease-in-out .15s}
+.rn-monton{transform:translateY(19px);transition:transform calc(1.2s * var(--r,1)) ease-out calc(.75s * var(--r,1))}
+.rn-nivel{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(.1);transition:transform calc(1.8s * var(--r,1)) ease-in-out calc(.15s * var(--r,1))}
 .rn-cae > g{opacity:0}
 .rn-descarga .rn-caja{transform:rotate(-30deg)}
 .rn-descarga .rn-carga{transform:translateX(-30px);opacity:0}
 .rn-descarga .rn-gato,.rn-descarga .rn-manga{opacity:1}
-.rn-descarga .rn-cae > g{animation:rnCae .75s ease-in both;animation-delay:calc(.55s + var(--i) * .11s)}
+.rn-descarga .rn-cae > g{animation:rnCae calc(.75s * var(--r,1)) ease-in both;animation-delay:calc((.55s + var(--i) * .11s) * var(--r,1))}
 .rn-descarga .rn-flujo{animation:rnFlujo .5s linear infinite}
 .rn-descarga .rn-monton,.rn-vacio .rn-monton{transform:none}
 .rn-descarga .rn-nivel,.rn-vacio .rn-nivel{transform:none}
 .rn-vacio .rn-carga{transition:none;transform:translateX(-30px);opacity:0}
-.rn-vacio .rn-caja{transition-duration:.7s}
+.rn-vacio .rn-caja{transition-duration:calc(.7s * var(--r,1))}
+.rn-ya .rn-monton,.rn-ya .rn-nivel{transition:none}
 .rn-cumple .rn-parada[data-k="rndc"].ok .rn-pt{animation:rnSella .5s cubic-bezier(.3,1.3,.5,1)}
 @keyframes rnCae{0%{transform:none;opacity:0}15%{opacity:1}55%{transform:translate(-11px,1px)}80%{opacity:1}100%{transform:translate(-18px,4px);opacity:0}}
 @keyframes rnFlujo{to{stroke-dashoffset:-8}}
@@ -42140,6 +42142,21 @@ const Rndc = {
      viaje, como antes */
   PARADAS: [['numero', 'Número', 'numeral', 0.16], ['remesa', 'Remesa', 'file', 0.42], ['manifiesto', 'Manifiesto', 'clipboard', 0.68], ['rndc', 'RNDC', 'rndcEdif', 0.94]],
   LENTO: 20000,
+  /* Al ritmo del RNDC (Juan, 30/12/2026): «no puede demorar más la animación que lo que demore el cumplido de la remesa y manifiesto». El
+     camión va a la velocidad de las últimas veces: se guarda, en este equipo, cuánto se demoraron los últimos cinco envíos de cada paso y se
+     toma el del medio. Cuando el RNDC contesta el último, la ventana queda lista en ese momento y el camión solo da el último tirón
+     (ULTIMO), sin que haya que esperarlo. RITMO: con qué empieza un equipo que todavía no ha mandado */
+  RITMO: { numero: 900, remesa: 2500, manifiesto: 2500, cumRemesa: 2500, cumManifiesto: 2500 },
+  ULTIMO: 400,
+  ritmo(k) {
+    const g = (Prefs.get('rndc.ritmo') || {})[k], u = (Array.isArray(g) ? g : []).filter(x => x > 0).sort((a, b) => a - b);
+    return Math.min(20000, Math.max(300, u.length ? u[Math.floor(u.length / 2)] : this.RITMO[k]));
+  },
+  ritmoPoner(k, ms) {
+    const g = Object.assign({}, Prefs.get('rndc.ritmo'));
+    g[k] = [ms].concat(Array.isArray(g[k]) ? g[k] : []).slice(0, 5);
+    Prefs.set('rndc.ritmo', g);
+  },
   /* Los colores del vehículo (Juan, 28/12/2026: «agrega en el apartado de configuraciones para uno cambiarle el color al carrito… El color
      del cabezote y el trailer»): Config.envio, solo con los que cambiaron. Se escoge uno por parte; las sombras salen de él */
   VEH: { cab: '#2a53b0', volco: '#2a8f59', tanque: '#c3cdd7' },
@@ -42256,7 +42273,7 @@ const Rndc = {
   camion(cm, n, soloMan, radRem, tipo) {
     const b = cm && cm.isConnected && $('.modal-b', cm), f = cm && $('.modal-f', cm);
     if (!b || !f) return { paso() {}, ok() {}, mal() {}, fin: () => false };
-    const h = $('.modal-h h3', cm), P = {}, pos = p => 'calc(33px + (100% - 66px) * ' + p + ')', lentoMs = this.LENTO;
+    const h = $('.modal-h h3', cm), P = {}, pos = p => 'calc(33px + (100% - 66px) * ' + p + ')', R = this;
     this.PARADAS.forEach(z => { P[z[0]] = z[3]; });
     if (h) h.textContent = 'Mandando ' + (soloMan ? 'el manifiesto ' : 'la remesa y el manifiesto ') + n;
     b.innerHTML = '<div class="rn-envio"><div class="rn-via">' +
@@ -42272,8 +42289,8 @@ const Rndc = {
     const env = $('.rn-envio', b), cam = $('.rn-camion', b), est = $('.rn-estado', b), reloj = $('.rn-reloj', b), lento = $('.rn-lento', b);
     const pd = k => $('.rn-parada[data-k="' + k + '"]', b), t0 = Date.now(), vivo = () => cm.isConnected;
     const mmss = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-    /* actual: el paso que espera respuesta; libre: cuándo termina de llegar a la parada de antes (sale de ahí después) */
-    let actual = null, libre = 0, listo = false, tLento = 0, tSigue = 0, tSale = 0;
+    /* actual: el paso que espera respuesta, y desde cuándo; libre: cuándo termina de llegar a la parada de antes (sale de ahí después) */
+    let actual = null, desde = 0, libre = 0, listo = false, tLento = 0, tSigue = 0, tSale = 0;
     const tic = setInterval(() => { if (listo || !vivo()) clearInterval(tic); else reloj.textContent = 'Lleva ' + mmss(Date.now() - t0); }, 500);
     const ir = (p, ms, curva) => { cam.style.transition = 'left ' + ms + 'ms ' + curva; cam.style.left = pos(p); };
     const luego = fn => { const ms = libre - Date.now(); if (ms > 0) tSale = setTimeout(fn, ms); else fn(); };
@@ -42296,25 +42313,28 @@ const Rndc = {
         if (!vivo()) return;
         quietos();
         actual = k;
+        desde = Date.now();
         marcar(k, 'va');
         env.classList.add('anda');
         decir('', '<span class="spin"></span>', t);
-        /* Se acerca rápido y después, despacio, sin llegar: llega cuando el RNDC conteste */
+        /* Va a la velocidad de las últimas veces (ritmo) y, si el RNDC se demora más, sigue despacio, sin llegar: llega cuando conteste */
         luego(() => {
           if (actual !== k || !vivo()) return;
-          ir(P[k] - 0.07, 2600, 'cubic-bezier(.25,.8,.4,1)');
-          tSigue = setTimeout(() => { if (actual === k && vivo()) ir(P[k] - 0.03, 45000, 'linear'); }, 2600);
+          const ms = Math.max(200, R.ritmo(k) - (Date.now() - desde));
+          ir(P[k] - 0.05, ms, 'cubic-bezier(.35,.4,.6,1)');
+          tSigue = setTimeout(() => { if (actual === k && vivo()) ir(P[k] - 0.02, 45000, 'linear'); }, ms);
         });
-        tLento = setTimeout(() => { if (actual === k && vivo()) lento.hidden = false; }, lentoMs);
+        tLento = setTimeout(() => { if (actual === k && vivo()) lento.hidden = false; }, R.LENTO);
       },
       ok(k, t, sub) {
         if (!vivo()) return;
         quietos();
         actual = null;
+        R.ritmoPoner(k, Date.now() - desde);
         marcar(k, 'ok', 'check', sub);
         decir('bien', Icon('check', '', 16), t);
-        ir(P[k], 450, 'ease-out');
-        libre = Date.now() + 700;
+        ir(P[k], 200, 'linear');
+        libre = Date.now() + 200;
       },
       mal(k, t) {
         if (!vivo()) return;
@@ -42336,22 +42356,14 @@ const Rndc = {
           $('.btn', f).focus();
         };
         if (pd('manifiesto').classList.contains('ok')) {
-          /* Llegó: el camión termina de llegar a la parada del manifiesto y sigue hasta el RNDC */
-          luego(() => {
-            if (!vivo()) return;
-            marcar('rndc', 'va');
-            env.classList.add('anda');
-            ir(P.rndc, 1100, 'ease-in-out');
-            setTimeout(() => {
-              if (!vivo()) return;
-              env.classList.remove('anda');
-              marcar('rndc', 'ok', 'check');
-              decir('ok', Icon('check', '', 16), soloMan ? 'El manifiesto ' + n + ' quedó en el RNDC' : 'La remesa y el manifiesto ' + n + ' quedaron en el RNDC');
-              reloj.textContent = tardo;
-              if (h) h.textContent = titulo;
-              pie('Listo', 'check');
-            }, 1100);
-          });
+          /* Quedó: la ventana lo dice ya, y el camión da el último tirón hasta el RNDC */
+          marcar('rndc', 'ok', 'check');
+          decir('ok', Icon('check', '', 16), soloMan ? 'El manifiesto ' + n + ' quedó en el RNDC' : 'La remesa y el manifiesto ' + n + ' quedaron en el RNDC');
+          reloj.textContent = tardo;
+          if (h) h.textContent = titulo;
+          pie('Listo', 'check');
+          ir(P.rndc, R.ULTIMO, 'ease-out');
+          setTimeout(() => env.classList.remove('anda'), R.ULTIMO);
         } else {
           /* Algo no salió: el camión se queda donde iba. Si se cortó sin decir en qué paso, se dice aquí */
           parar();
@@ -42367,8 +42379,9 @@ const Rndc = {
   /* ---------------- Cumpliendo en el RNDC: el descargue (Juan, 29/12/2026) ---------------- */
   /* «¿No sería malo que crearas algún tipo de animación para lo que son los cumplidos, para que sea un poquito más interactivo?». El mismo
      camión, con sus colores y su carga, llega a la planta: cuando el RNDC recibe el cumplido de la remesa, descarga; cuando recibe el del
-     manifiesto, sigue vacío hasta «Cumplido». Como en camion, solo avanza con lo que contesta el RNDC. Lo que se manda no espera a los
-     dibujos: van en fila (turno), y lo que llegue mientras descarga se muestra después. Devuelve lo mismo que camion: paso, ok, mal y fin */
+     manifiesto, sigue vacío hasta «Cumplido». Como en camion, solo avanza con lo que contesta el RNDC, y a su ritmo (Juan, 30/12/2026; ver
+     RITMO): descarga mientras se manda el del manifiesto, y si contesta antes, el descargue se corta ahí. Devuelve lo mismo que camion:
+     paso, ok, mal y fin */
   PARADAS_CUM: [['remesa', 'Remesa', 'file', 0.36], ['manifiesto', 'Manifiesto', 'clipboard', 0.67], ['rndc', 'Cumplido', 'shieldOk', 0.94]],
   descargue(cm, n, soloMan, radRem, tipo) {
     const b = cm && cm.isConnected && $('.modal-b', cm), f = cm && $('.modal-f', cm);
@@ -42387,77 +42400,73 @@ const Rndc = {
     f.innerHTML = '<span class="txt-3 fs12 mf-left">No cierre Flota mientras se manda</span><button type="button" class="btn btn-primary" disabled><span class="spin"></span>Cumpliendo…</button>';
     const env = $('.rn-envio', b), cam = $('.rn-camion', b), est = $('.rn-estado', b), reloj = $('.rn-reloj', b), lento = $('.rn-lento', b), t0 = Date.now(), vivo = () => cm.isConnected;
     const pd = k => $('.rn-parada[data-k="' + k + '"]', b), mmss = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-    const esperar = ms => new Promise(z => setTimeout(z, sinMov ? Math.min(ms, 60) : ms));
-    /* pend: el paso que espera respuesta; hecho: ya quedó el manifiesto; va: el paso que se está dibujando */
-    let cola = Promise.resolve(), pend = null, hecho = false, listo = false, va = null, tLento = 0, tSigue = 0;
-    const turno = fn => { cola = cola.then(() => (vivo() ? fn() : null)).catch(e => console.error(e)); };
+    /* pend: el paso que espera respuesta, y desde cuándo; hecho: ya quedó el manifiesto; carga: todavía va cargado; libre: cuándo llega a la planta */
+    let pend = null, desde = 0, hecho = false, listo = false, carga = !soloMan, libre = 0, tLento = 0, tSigue = [];
     const tic = setInterval(() => { if (listo || !vivo()) clearInterval(tic); else reloj.textContent = 'Lleva ' + mmss(Date.now() - t0); }, 500);
     const ir = (p, ms, curva) => { cam.style.transition = sinMov ? 'none' : 'left ' + ms + 'ms ' + curva; cam.style.left = pos(p); };
     const parar = () => { const x = getComputedStyle(cam).left; cam.style.transition = 'none'; cam.style.left = x; env.classList.remove('anda'); };
     const decir = (cls, ic, t) => { est.className = 'rn-estado' + (cls ? ' ' + cls : ''); $('.rn-ic', est).innerHTML = ic; $('.rn-tx', est).textContent = t; };
     const marcar = (k, cls, ic, sub) => { const z = pd(k); z.className = 'rn-parada ' + cls; if (ic) $('.rn-pt', z).innerHTML = Icon(ic, '', 15); if (sub != null) $('small', z).innerHTML = sub; };
-    const quietos = () => { va = null; clearTimeout(tLento); clearTimeout(tSigue); lento.hidden = true; };
-    const mal = (k, t) => { quietos(); parar(); marcar(k, 'mal', 'warn'); decir('mal', Icon('warn', '', 16), t); };
+    const quietos = () => { clearTimeout(tLento); tSigue.forEach(clearTimeout); tSigue = []; lento.hidden = true; };
+    const luego = (ms, fn) => { tSigue.push(setTimeout(() => { if (vivo()) fn(); }, ms)); };
+    const mal = (k, t) => { pend = null; quietos(); if (k !== 'remesa') vaciar(); parar(); marcar(k, 'mal', 'warn'); decir('mal', Icon('warn', '', 16), t); };
+    /* Ya descargó. Si el RNDC contestó antes, lo que falte del descargue no se espera (rn-ya) */
+    const vaciar = () => { if (!carga) return; carga = false; env.style.setProperty('--r', 0.3); env.classList.add('rn-ya', 'rn-vacio'); env.classList.remove('rn-descarga'); };
+    /* Sale para la parada k y le quedan ms; si el RNDC se demora más, sigue despacio, sin llegar: llega cuando conteste */
+    const salir = (k, ms) => { env.classList.add('anda'); ir(P[k] - 0.05, ms, 'cubic-bezier(.35,.4,.6,1)'); luego(ms, () => ir(P[k] - 0.02, 45000, 'linear')); };
+    const clave = k => (k === 'remesa' ? 'cumRemesa' : 'cumManifiesto');
     reloj.textContent = 'Lleva 0:00';
     if (soloMan) marcar('remesa', 'ok', 'check', radRem ? this.radSub(radRem) : 'Ya estaba');
     return {
       paso: (k, t) => {
+        if (!vivo()) return;
+        quietos();
         pend = k;
-        turno(() => {
-          va = k;
-          marcar(k, 'va');
-          env.classList.add('anda');
-          decir('', '<span class="spin"></span>', t);
-          /* Se acerca y después, despacio, sin llegar: llega cuando el RNDC conteste */
-          ir(P[k] - 0.07, 2200, 'cubic-bezier(.3,.6,.4,1)');
-          tSigue = setTimeout(() => { if (va === k && vivo()) ir(P[k] - 0.03, 45000, 'linear'); }, 2200);
-          tLento = setTimeout(() => { if (va === k && vivo()) lento.hidden = false; }, this.LENTO);
-        });
+        desde = Date.now();
+        marcar(k, 'va');
+        decir('', '<span class="spin"></span>', t);
+        tLento = setTimeout(() => { if (vivo()) lento.hidden = false; }, this.LENTO);
+        const dura = this.ritmo(clave(k));
+        if (k === 'remesa' || !carga) { salir(k, dura); return; }
+        /* Llega a la planta, descarga en la mitad de lo que se demora el del manifiesto (hasta 2,25 s) y sigue vacío con lo que queda */
+        const llega = Math.max(0, libre - desde), baja = Math.min(2250, Math.max(400, dura * 0.5));
+        env.style.setProperty('--r', (baja / 2250).toFixed(3));
+        luego(llega, () => { env.classList.remove('anda'); env.classList.add('rn-descarga'); });
+        luego(llega + baja, () => { carga = false; env.classList.add('rn-vacio'); env.classList.remove('rn-descarga'); salir(k, Math.max(300, dura - llega - baja)); });
       },
       ok: (k, t, sub) => {
+        if (!vivo()) return;
+        quietos();
         pend = null;
-        if (k === 'manifiesto') hecho = true;
-        turno(async () => {
-          quietos();
-          marcar(k, 'ok', 'check', sub);
-          decir('bien', Icon('check', '', 16), t);
-          ir(P[k], 700, 'ease-out');
-          await esperar(720);
-          env.classList.remove('anda');
-          if (k !== 'remesa') return;
-          env.classList.add('rn-descarga');
-          await esperar(2250);
-          env.classList.add('rn-vacio');
-          env.classList.remove('rn-descarga');
-          await esperar(450);
-        });
+        this.ritmoPoner(clave(k), Date.now() - desde);
+        marcar(k, 'ok', 'check', sub);
+        decir('bien', Icon('check', '', 16), t);
+        if (k === 'manifiesto') { hecho = true; vaciar(); return; }
+        ir(P[k], 200, 'linear');
+        libre = Date.now() + 200;
       },
-      mal: (k, t) => { pend = null; turno(() => mal(k, t)); },
+      mal: (k, t) => { if (vivo()) mal(k, t); },
       fin: () => {
         listo = true;
         clearInterval(tic);
         if (!vivo()) return false;
         cm._rn = 'mandado';
-        const tardo = 'Tardó ' + mmss(Date.now() - t0), corto = pend, si = hecho;
         const pie = (txt, ic) => { f.innerHTML = '<button type="button" class="btn btn-primary" data-act="cerrarModal">' + (ic ? Icon(ic, '', 14) : '') + txt + '</button>'; $('.btn', f).focus(); if (h) h.textContent = 'Cumplido ' + n; };
-        turno(async () => {
-          if (!si) {
-            /* Algo no salió: el camión se queda donde iba. Si se cortó sin decir en qué paso, se dice aquí */
-            if (corto) mal(corto, 'El envío se interrumpió: revise la ventana del cumplido.');
-            reloj.textContent = '';
-            pie('Volver al cumplido');
-            return;
-          }
-          marcar('rndc', 'va');
-          env.classList.add('anda');
-          ir(P.rndc, 1200, 'ease-in-out');
-          await esperar(1200);
-          env.classList.remove('anda');
-          marcar('rndc', 'ok', 'check');
-          decir('ok', Icon('check', '', 16), 'El ' + n + ' quedó cumplido en el RNDC');
-          reloj.textContent = tardo;
-          pie('Listo', 'check');
-        });
+        if (!hecho) {
+          /* Algo no salió: el camión se queda donde iba. Si se cortó sin decir en qué paso, se dice aquí */
+          if (pend) mal(pend, 'El envío se interrumpió: revise la ventana del cumplido.');
+          reloj.textContent = '';
+          pie('Volver al cumplido');
+          return true;
+        }
+        /* Quedó: la ventana lo dice ya, y el camión da el último tirón hasta «Cumplido» */
+        marcar('rndc', 'ok', 'check');
+        decir('ok', Icon('check', '', 16), 'El ' + n + ' quedó cumplido en el RNDC');
+        reloj.textContent = 'Tardó ' + mmss(Date.now() - t0);
+        pie('Listo', 'check');
+        env.classList.add('anda');
+        ir(P.rndc, this.ULTIMO, 'ease-out');
+        setTimeout(() => env.classList.remove('anda'), this.ULTIMO);
         return true;
       }
     };
