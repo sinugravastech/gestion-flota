@@ -2922,6 +2922,18 @@ table.tbl tbody tr.rn-dia:hover{background:none}
   transition:opacity .16s ease,transform .16s ease,visibility .16s}
 .rn-desde small{display:block;font-size:11.5px;font-weight:500;color:var(--text-3);margin-top:1px}
 .rn-desde:hover > span,.rn-desde:focus > span{opacity:1;visibility:visible;transform:none}
+/* El usuario del RNDC con el que manda Flota: en ese globito, debajo de «Las primeras», y en «Datos del RNDC» › Empresa */
+.rn-desde small.rn-desde-u{display:flex;align-items:center;gap:6px;margin-top:7px;padding-top:7px;border-top:1px solid var(--border)}
+.rn-desde small.rn-desde-u[hidden]{display:none}
+.rn-desde-u svg{flex:none}
+.rn-desde-u b{font-family:var(--mono);font-size:11.5px;font-weight:700;color:var(--text-2);overflow-wrap:anywhere}
+.rn-usr{display:flex;align-items:center;gap:11px;margin:0 0 16px;padding:10px 13px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2)}
+.rn-usr > svg{flex:none;color:var(--accent)}
+.rn-usr > div{flex:1;min-width:0}
+.rn-usr span{display:block;font-size:11.5px;font-weight:600;color:var(--text-3)}
+.rn-usr b{font-family:var(--mono);font-size:14px;overflow-wrap:anywhere}
+.rn-usr b.rn-usr-no{font-family:inherit;font-size:13px;font-weight:600;color:var(--text-2)}
+.rn-usr small{display:block;margin-top:2px;font-size:11.5px;color:var(--text-3)}
 .rn-pap{display:flex;align-items:center;gap:9px;margin:-2px 0 14px;padding:8px 8px 8px 12px;min-height:46px;border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text-2)}
 .rn-pap>span{flex:1;min-width:0}
 .rn-pap b{color:var(--text);font-weight:600}
@@ -7552,7 +7564,7 @@ const UI = {
             : '<span class="txt-3">' + esc(o.flota_id || '—') + '</span>') + '</td>' : '') +
           '<td class="trunc" style="max-width:280px" title="' + attr(r) + '">' + esc(r) + '</td>' +
           '<td class="trunc" style="max-width:220px" title="' + attr(o.proveedor) + '">' + esc(o.proveedor || '—') + '</td>' +
-          '<td>' + Compras.pill(o) + '</td><td class="num">' + Money.format(o.valor) + (o.dos && o.entero ? '<div class="txt-3 fs11 nowrap">la mitad de ' + esc(Money.format(o.entero)) + '</div>' : '') +
+          '<td>' + Compras.pill(o) + '</td><td class="num">' + Money.format(o.valor) + (o.dos && o.entero ? '<div class="txt-3 fs11 nowrap">' + esc(Compras.deCuanto(o)) + '</div>' : '') +
             '</td><td class="tr txt-3">' + Icon('chevR', '', 14) + '</td></tr>';
       }).join('') + (extra || '') + '</tbody></table></div>';
   }
@@ -9694,16 +9706,28 @@ const Compras = {
       hoja: /^orden\/[^/]+\/hoja-[0-9a-z]+\.(webp|jpg)$/.test(txt(o.hoja)) ? txt(o.hoja) : null,
       hoja_actualizada: txt(o.hoja_actualizada) || null, actualizado: txt(o.actualizado) || null, conHoja: 'hoja' in o,
       /* La empresa (el 221 de Facturación, 20/12/2026): sin ella, SINUGRAVAS, como antes. «conEmpresa»: Facturación ya la manda */
-      empresa: txt(o.empresa).toUpperCase() === 'JDPR' ? 'JDPR' : 'SINUGRAVAS', conEmpresa: 'empresa' in o
+      empresa: txt(o.empresa).toUpperCase() === 'JDPR' ? 'JDPR' : 'SINUGRAVAS', conEmpresa: 'empresa' in o,
+      /* Cuánto es del camión y cuánto del remolque, en la de los dos (el 223 de Facturación, 30/12/2026): lo escribe Juan allá al poner la
+         factura. Sirven las dos juntas, sin negativos y si suman el valor; si no, null y va mitad y mitad. 0 vale: todo fue de uno.
+         «conPartes»: Facturación ya las manda */
+      ...this.partesDe(o, num(o.valor != null ? o.valor : o.total)), conPartes: 'parte_camion' in o
     };
   },
+  partesDe(o, valor) {
+    const [a, b] = [o.parte_camion, o.parte_remolque].map(x => (x == null || x === '' ? NaN : Number(x)));
+    const va = valor > 0 && a >= 0 && b >= 0 && Math.abs(a + b - valor) < 0.005;
+    return { parte_camion: va ? a : null, parte_remolque: va ? b : null };
+  },
+  repartida: o => o.parte_camion != null && o.parte_remolque != null,
+  /* «la mitad de $ 480.000» o, si la repartieron en Facturación, «su parte de $ 480.000» */
+  deCuanto(o) { return (this.repartida(o) ? 'su parte de ' : 'la mitad de ') + Money.format(o.entero); },
   /* El consecutivo es uno solo para OC, OS y OP («OS-401-26»): las del mismo
      día se ordenan por año y número, sin la sigla (Facturación) */
   consecutivo(o) { const x = /(\d+)-(\d+)\s*$/.exec(o.codigo); return x ? +x[2] * 1e6 + +x[1] : -1; },
   todas() {
     return this.lista.slice().sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '') || this.consecutivo(b) - this.consecutivo(a) || b.codigo.localeCompare(a.codigo));
   },
-  /* Con las de los dos (ver parte): cada vehículo ve la suya con su mitad */
+  /* Con las de los dos (ver parte): cada vehículo ve la suya con lo que le toca */
   de(u) {
     const l = this.mapaDos();
     return this.todas().map(o => {
@@ -9713,7 +9737,8 @@ const Compras = {
   },
   /* ---------------- La orden de los dos ---------------- */
   /* Una sola orden para el camión y su remolque (Juan, 30/12/2026; ver OrdenDos): está en los dos ingresos enlazados. En Facturación va una
-     vez, con su valor completo; aquí cuenta la mitad en cada uno (el peso que sobra, en el camión), para no sumarla dos veces.
+     vez, con su valor completo; aquí cuenta en cada uno lo que se repartió allá al poner la factura (parte_camion y parte_remolque) o, si no se
+     repartió, la mitad (el peso que sobra, en el camión), para no sumarla dos veces.
      El otro ingreso de un arreglo, si uno es de un camión y el otro de un remolque. También con lo que se va a imprimir (ver Leer) */
   par(x) {
     const s = x && x.enlace ? MantRemolque.suyo(x) : null, u = s && (x.unidad && typeof x.unidad === 'object' ? x.unidad : Q.unidad(x.unidad));
@@ -9724,14 +9749,17 @@ const Compras = {
     if (p === undefined) p = this.par(x);
     return Boolean(o && p && (p.o.ordenes || []).includes(o.orden_id) && (o.flota_id === p.yo.id || o.flota_id === p.u.id));
   },
-  /* La orden con lo que le toca a ese arreglo: «valor», su mitad; «entero», lo que vale; «dos», de quiénes es. Si no es de los dos, tal cual */
+  /* La orden con lo que le toca a ese arreglo: «valor», su parte; «entero», lo que vale; «dos», de quiénes es. Si no es de los dos, tal cual */
   parte(o, x, p) {
     if (p === undefined) p = this.par(x);
     if (!this.esDos(o, x, p)) return o;
     const r = Datos.mantenimientos.find(m => m.id === p.o.enlace) || x;
     return this.conParte(o, p.rem ? { a: r, b: p.o, cam: p.yo, rem: p.u } : { a: p.o, b: r, cam: p.u, rem: p.yo }, !p.rem);
   },
-  conParte: (o, d, rem) => Object.assign({}, o, { valor: rem ? Math.floor(o.valor / 2) : o.valor - Math.floor(o.valor / 2), entero: o.valor, dos: d }),
+  conParte(o, d, rem) {
+    const [a, b] = this.repartida(o) ? [o.parte_camion, o.parte_remolque] : [o.valor - Math.floor(o.valor / 2), Math.floor(o.valor / 2)];
+    return Object.assign({}, o, { valor: rem ? b : a, entero: o.valor, dos: d });
+  },
   /* Todas las de los dos, de una pasada: { orden → { a: el ingreso del camión, b: el del remolque, cam, rem } } */
   mapaDos() {
     const de = new Map(Datos.mantenimientos.filter(m => m.enlace && (m.ordenes || []).length).map(m => [m.id, m])), l = new Map();
@@ -9776,7 +9804,7 @@ const Compras = {
   otra: u => (Q.empresa(u) === 'JDPR' ? 'SINUGRAVAS' : 'JDPR'),
   suyas(u, l) { const e = Q.empresa(u); return l.filter(o => o.empresa === e); },
   /* Para el Dashboard: lo que ya cuenta como gasto, con su fecha y su vehículo */
-  /* La de los dos, la mitad en cada uno */
+  /* La de los dos, en cada uno lo suyo (ver conParte) */
   gastos() {
     const l = this.mapaDos(), g = [];
     this.lista.filter(o => o.es_gasto && o.fecha).forEach(o => {
@@ -9924,7 +9952,7 @@ const Compras = {
           '<input type="checkbox" value="' + attr(o.orden_id) + '"' + (marcadas.includes(o.orden_id) ? ' checked' : '') + '>' +
           '<span class="t"><span><b class="mono">' + esc(o.codigo) + '</b>' + this.marca(o) + ' · ' + esc(o.fecha ? Fecha.num(o.fecha) : 'sin fecha') + ' · ' + esc(o.proveedor || this.resumen(o)) + '</span>' +
           (ya ? '<span class="ya-n"><span class="ya-tag">' + esc(ya) + '</span>' + (pasa ? '<span class="ya-pasa">' + esc(pasa) + '</span>' : '') + '</span>' : '') +
-          (o.dos ? '<span class="ya-n"><span class="od2-t">Es de los dos' + (o.entero ? ': la mitad de ' + esc(Money.format(o.entero)) : '') + '</span></span>' : '') + '</span>' +
+          (o.dos ? '<span class="ya-n"><span class="od2-t">Es de los dos' + (o.entero ? ': ' + esc(Compras.deCuanto(o)) : '') + '</span></span>' : '') + '</span>' +
           '<span class="v">' + esc(Money.format(o.valor)) + '</span>' + this.pill(o) +
           '<button type="button" class="btn btn-sm btn-ghost btn-icon oc-ver" data-act="verOrden" data-o="' + attr(o.orden_id) + '" title="Ver la orden: lo que dice en Facturación" aria-label="Ver la orden">' +
             Icon('eye', '', 14) + '</button></label>';
@@ -10588,7 +10616,7 @@ const ExcelMant = {
   },
   ordenes(m) {
     const u = Q.unidad(m.unidad), veh = u ? this.vehiculo(u) : '(sin vehículo)';
-    return this.ordenesDe(m).map(o => [m.numero || m.id, veh, o.codigo, (Compras.TIPOS[o.tipo] || o.tipo) + (o.dos ? ' · de los dos, la mitad' : ''), o.proveedor, o.fecha || '', o.valor,
+    return this.ordenesDe(m).map(o => [m.numero || m.id, veh, o.codigo, (Compras.TIPOS[o.tipo] || o.tipo) + (o.dos ? ' · de los dos, ' + (Compras.repartida(o) ? 'su parte' : 'la mitad') : ''), o.proveedor, o.fecha || '', o.valor,
       (Compras.ESTADOS[o.estado] || [])[1] || o.estado, o.es_gasto ? 'Sí' : 'No', o.factura_numero || '']);
   },
   componentes(m) {
@@ -24790,7 +24818,8 @@ Object.assign(Ventanas, {
               (x.valor ? ' · ' + Money.format(x.valor) : '')) + '</option>').join('') +
         '</select><div class="hint">' + (o.es_gasto ? 'Cuenta la orden y no el valor del arreglo.' : 'Cuando pase a contabilidad, contará la orden y no el valor del arreglo.') +
           ' Esto queda en Flota: en Facturación la orden no cambia.</div></div>' +
-          (dd ? '<div class="od2-de mt8">' + Icon('enlace2', '', 12) + esc(OrdenDos.deQuien(dd)) + '</div>' + OrdenDos.mitades(o.valor) : '')
+          (dd ? '<div class="od2-de mt8">' + Icon('enlace2', '', 12) + esc(OrdenDos.deQuien(dd)) + '</div>' + OrdenDos.mitades(o) +
+            (o.conPartes && o.es_gasto ? '<div class="txt-3 fs12">' + (Compras.repartida(o) ? 'Se cambia en Facturación, con «Cambiar el reparto».' : 'Si no es mitad y mitad, en Facturación se reparte con «Repartir».') + '</div>' : '') : '')
       : '<div class="txt-3" style="font-size:13px">Este vehículo no tiene arreglos registrados en Flota.</div>');
     const m = Modal.abrir({
       titulo: (Compras.TIPOS[o.tipo] || 'Orden') + ' ' + o.codigo,
@@ -33973,6 +34002,7 @@ const Router = {
     Shell.nav(v === 'pronto' ? 'pronto/' + id : v === 'rndc' ? 'rndc/' + (id || 'remesas') : v === 'logistica' ? 'logistica/' + (id || 'viajes') : v === 'unidad' ? 'flota' : v === 'gastos' ? 'logistica/anticipos' : v);
     /* El semáforo del RNDC, arriba, solo en Remesas y manifiestos, Cumplidos y Datos del RNDC */
     RndcSemaforo.ver(v === 'rndc');
+    if (v === 'rndc') Rndc.traerUsuario();
     $('#sidebar').classList.remove('open');
     $('#scrim').classList.remove('on');
     window.scrollTo(0, mantener ? y : 0);
@@ -39061,7 +39091,7 @@ const HacerOrden = {
           '<input class="inp" id="hoN" autocomplete="off" placeholder="Ej.: la cotización está en el caso"></div>' +
         '<div id="hoAviso"></div>' +
         '<div class="hor-nota">' + Icon('info', '', 13) + '<span>La orden se crea de una vez en Facturación, a nombre suyo, en «Esperando cotización» y con el ' +
-          'número que siga' + (r.form ? this.notaPrev(r, u) : dos ? '. Es una sola para los dos: allá va con su valor completo y aquí queda en los dos ingresos, mitad y mitad.' : '. Aquí queda relacionada enseguida.') + ' Lo demás lo cambia allá.</span></div>',
+          'número que siga' + (r.form ? this.notaPrev(r, u) : dos ? '. Es una sola para los dos: allá va con su valor completo y aquí queda en los dos ingresos, mitad y mitad' + (Compras.lista.some(o => o.conPartes) ? ', hasta que la reparta en Facturación con la factura.' : '.') : '. Aquí queda relacionada enseguida.') + ' Lo demás lo cambia allá.</span></div>',
       pie: '<button type="button" class="btn" data-act="cerrarModal">Cancelar</button><button type="button" class="btn btn-primary" data-act="hacerOrdenSi" disabled>' +
         Icon('send', '', 14) + '<span id="hoBt"></span></button>'
     });
@@ -39300,8 +39330,8 @@ const OrdenAbrir = {
    y se crea una orden de servicio o una orden de compra, en el módulo de facturación debe verse claramente que esa orden… es tanto del
    trailer como del cabezote… que haya un botón… que diga hacer orden de servicio para los dos, hacer orden de compra para los dos, o un
    botón individual también para cada uno»). Reemplaza a «Hacer las órdenes de los dos», que hacía dos. La orden queda en los dos ingresos
-   (m.ordenes de cada uno). En Facturación va una sola vez, con la placa del camión y su valor completo; en Flota cuenta la mitad en cada uno
-   (ver Compras.parte). Facturación sabe cuáles son con public.flota_ordenes_de_los_dos() (SQL 076). Una que ya estaba hecha se marca en el
+   (m.ordenes de cada uno). En Facturación va una sola vez, con la placa del camión y su valor completo; en Flota cuenta en cada uno lo
+   que se repartió allá o, si no se repartió, la mitad (ver Compras.parte). Facturación sabe cuáles son con public.flota_ordenes_de_los_dos() (SQL 076). Una que ya estaba hecha se marca en el
    caso con «¿Es de los dos?» ---- */
 const OrdenDos = {
   QUIEN: ['dos', 'cam', 'rem'],
@@ -39313,9 +39343,12 @@ const OrdenDos = {
     return s.rem ? { a: yo, b: otro } : { a: otro, b: yo };
   },
   deQuien: d => 'Es de los dos: ' + UI.placaTxt(d.cam) + ' y ' + UI.placaTxt(d.rem),
-  /* «Mitad y mitad: $ 240.000 para cada uno»; si no da exacto, el peso que sobra va en el camión */
-  mitades(v) {
+  /* «Mitad y mitad: $ 240.000 para cada uno»; si no da exacto, el peso que sobra va en el camión. Repartida en Facturación: «$ 100.000 el
+     camión y $ 50.000 el remolque» */
+  mitades(o) {
+    const v = o.entero != null ? o.entero : o.valor;
     if (!v) return '';
+    if (Compras.repartida(o)) return '<div class="od2-v">Repartida en Facturación: ' + esc(Money.format(o.parte_camion) + ' el camión y ' + Money.format(o.parte_remolque) + ' el remolque') + '</div>';
     const b = Math.floor(v / 2), a = v - b;
     return '<div class="od2-v">Mitad y mitad: ' + esc(a === b ? Money.format(a) + ' para cada uno' : Money.format(a) + ' el camión y ' + Money.format(b) + ' el remolque') + '</div>';
   },
@@ -39339,7 +39372,7 @@ const OrdenDos = {
     const p = this.par(r), link = (act, t, tit) => '<span class="link od2-l' + (o.dos ? ' od2-g' : '') + '" data-act="' + act + '" data-m="' + attr(r.id) + '" data-o="' + attr(o.orden_id) + '" title="' + attr(tit) + '">' + esc(t) + '</span>';
     if (o.dos) {
       const u = Q.unidad(o.flota_id), t = '¿Es solo del ' + (u.tipo === 'remolque' ? 'remolque ' : 'camión ') + UI.placaTxt(u) + '?';
-      return '<div class="od2-de">' + Icon('enlace2', '', 12) + esc(this.deQuien(o.dos)) + '</div>' + this.mitades(o.entero) + link('ordenDosNo', t, 'Tóquelo si esta orden no es de los dos');
+      return '<div class="od2-de">' + Icon('enlace2', '', 12) + esc(this.deQuien(o.dos)) + '</div>' + this.mitades(o) + link('ordenDosNo', t, 'Tóquelo si esta orden no es de los dos');
     }
     return p ? link('ordenDosSi', '¿Es de los dos?', 'Tóquelo si esta orden es del camión ' + UI.placaTxt(p.a.u) + ' y del remolque ' + UI.placaTxt(p.b.u)) : '';
   },
@@ -39762,7 +39795,8 @@ const RemesaPdf = {
    · Cumplidos: cuando el viaje termina, la cantidad entregada (la de la báscula, sin pasar de la remesa) y las seis fechas, que salen de
      las citas de la remesa, con las horas a mano (Juan, 29/12/2026; ver citas). El peso que pone el conductor en su app («pc») no se usa
      mientras no se prenda en «Datos del RNDC» (Juan, 11/12/2026).
-   · Anular pide el permiso de configurar o uno propio (condición 5 del panel). Lo cumplido no se anula desde Flota.
+   · Anular pide el permiso de configurar o uno propio (condición 5 del panel). Lo cumplido no se anula: primero se anula su cumplido, el
+     del manifiesto y después el de la remesa (Juan, 30/12/2026; función v3.5).
    · Los valores del manifiesto no se suman a los gastos de Flota (condición 7 del panel).
    · Los municipios: la lista DIVIPOLA del DANE (datos.gov.co, gdxc-w37w, al 30/12/2024; bajada con permiso de Juan el 12/12/2026) */
 const Rndc = {
@@ -39847,7 +39881,9 @@ const Rndc = {
      demás se explica en la observación */
   MOTIVOS: [['Se digitó algo mal', 'D'], ['Cambió el camión o el conductor', 'D'], ['El viaje no se hizo', 'S']],
   MOTIVO_RNDC: { D: 'Error en la digitación', S: 'Cancelación del servicio' },
-  /* Anular (9 y 32): quien puede configurar o tiene el permiso propio (condición 5 del panel) */
+  /* Y los de anular un cumplido (28 y 29), que solo recibe D y O (otro): el RNDC pide además la observación */
+  MOTIVOS_CUM: [['Se digitó algo mal', 'D'], ['Otro motivo', 'O']],
+  /* Anular (9 y 32, y los cumplidos): quien puede configurar o tiene el permiso propio (condición 5 del panel) */
   puedeAnular: () => Cuenta.admin || !Cuenta.rol || ['configurar', 'rndc_anular'].some(a => Cuenta.acciones.includes(a)),
   /* Preguntarle al RNDC (la función flota-rndc lo pide) y cambiar lo de la empresa: el permiso de configurar */
   puedeComparar: () => Cuenta.admin || !Cuenta.rol || Cuenta.acciones.includes('configurar'),
@@ -39869,7 +39905,32 @@ const Rndc = {
     if (!x) return '';
     const dia = +f[2] + ' de ' + ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'][+f[1] - 1] + ' de ' + f[0];
     return '<span class="rn-desde" tabindex="0">' + Icon('sello', '', 17) + '<span>Se hacen en Flota desde el ' + dia +
-      '<small>Las primeras: ' + esc(x.n) + (v ? ' · ' + esc(Rutas.placa(v.unidad)) : '') + '</small></span></span>';
+      '<small>Las primeras: ' + esc(x.n) + (v ? ' · ' + esc(Rutas.placa(v.unidad)) : '') + '</small>' +
+      '<small class="rn-desde-u" data-rn-usr="sello"' + (this._usr.u ? '' : ' hidden') + '>' + this.usuarioHtml('sello') + '</small></span></span>';
+  },
+  /* El usuario del RNDC con el que manda Flota (Juan, 30/12/2026: «obviamente sin contraseña, pero que salga el usuario»). Lo contesta la
+     función (v3.5), que es quien lo usa, y solo a quien puede configurar. Queda solo en la memoria de esta página: ni en la nube, ni en la
+     caché, ni en las copias, ni escrito aquí, porque este archivo es público. La clave no sale de Supabase */
+  _usr: { u: '', mal: '', va: false, t: 0 },
+  async traerUsuario() {
+    const z = this._usr;
+    if (z.u || z.va || z.mal === 'accion_invalida' || !this.puedeComparar() || Date.now() - z.t < 60000) return;
+    z.va = true;
+    z.t = Date.now();
+    try {
+      const j = await this.pedir({ accion: 'usuario' });
+      z.u = String(j.usuario || '').trim().slice(0, 80);
+      z.mal = z.u ? '' : 'faltan_secretos';
+    } catch (e) { z.mal = e.codigo || 'red'; }
+    z.va = false;
+    $$('[data-rn-usr]').forEach(x => { x.innerHTML = this.usuarioHtml(x.dataset.rnUsr); x.hidden = !x.innerHTML; });
+  },
+  usuarioHtml(donde) {
+    const z = this._usr;
+    if (donde === 'sello') return z.u ? Icon('user', '', 12) + 'Usuario del RNDC: <b>' + esc(z.u) + '</b>' : '';
+    return Icon('user', '', 18) + '<div><span>Usuario del RNDC</span>' + (z.u ? '<b>' + esc(z.u) + '</b>' : '<b class="rn-usr-no">' + (z.mal ? 'No se pudo consultar' : 'Consultando…') + '</b>') +
+      '<small>' + (!z.mal ? 'Con este manda Flota las remesas, los manifiestos y los cumplidos. Se cambia en Supabase.'
+        : z.mal === 'accion_invalida' ? 'Falta publicar en Supabase la versión nueva de la función flota-rndc (la v3.5).' : esc(this.errorTxt({ codigo: z.mal }))) + '</small></div>';
   },
   APAGADO: 'Todavía no se manda nada al RNDC desde Flota: por ahora solo se compara.',
   CUM_APAGADO: 'Los cumplidos, por ahora, se siguen haciendo en la página del RNDC.',
@@ -39996,7 +40057,8 @@ const Rndc = {
     if (a === 'enviando' || b === 'enviando') return 'duda';
     return a === 'error' || b === 'error' ? 'error' : a === 'ok' && b === 'ok' ? 'ok' : 'guardada';
   },
-  /* El cumplido de uno que ya está en el RNDC: ok · duda (se cortó mientras se mandaba: no se sabe si llegó) · error · listo (para cumplir)
+  /* El cumplido de uno que ya está en el RNDC: ok · anulando (se cortó mientras se anulaba: no se sabe si quedó anulado) · duda (se cortó
+     mientras se mandaba: no se sabe si llegó) · error · listo (para cumplir, también si se anuló)
      · viaje (su cita de descargue todavía no llega; también se puede cumplir) · no (en Rutas quedó «No se hizo»).
      No mira si en Rutas quedó «Salió» o «Hecho» (Juan, 29/12/2026: «en rutas viejas yo no era tan aplicado para poner todos los estados…
      mejor que no tome esos estados, sino que tome si se hizo su remesa y su manifiesto… quiere decir que ese viaje se realizó y por lo
@@ -40005,6 +40067,7 @@ const Rndc = {
   cumEstado(v) {
     const c = (this.doc(v) || {}).cumplido || {};
     if (this.cumOk(v)) return 'ok';
+    if ((c.remesa || {}).estado === 'anulando' || (c.manifiesto || {}).estado === 'anulando') return 'anulando';
     if ((c.remesa || {}).estado === 'cumpliendo' || (c.manifiesto || {}).estado === 'cumpliendo') return 'duda';
     if ((c.remesa || {}).estado === 'error' || (c.manifiesto || {}).estado === 'error') return 'error';
     return v.estado === 'no' ? 'no' : v.estado !== 'hecho' && this.sinDescargar(v) ? 'viaje' : 'listo';
@@ -40015,11 +40078,19 @@ const Rndc = {
     return !d.f ? (v.fecha || '') >= hoyISO : d.h ? d.f + 'T' + d.h > this.ahora().slice(0, 16) : d.f > hoyISO;
   },
   porCumplir(v) { return this.estado(v) === 'ok' && !this.cumOk(v); },
-  /* ¿Tiene algo del cumplido en el RNDC, o se está mandando? Entonces no se anula: el RNDC no anula lo cumplido */
-  algoCumplido(v) { const c = (this.doc(v) || {}).cumplido || {}; return ['remesa', 'manifiesto'].some(p => ['ok', 'cumpliendo'].includes((c[p] || {}).estado)); },
+  /* ¿Tiene algo del cumplido en el RNDC, o se está mandando o anulando? Entonces no se anulan la remesa ni el manifiesto: el RNDC no anula
+     lo cumplido. Primero se anula el cumplido (ver anularCum) */
+  algoCumplido(v) { const c = (this.doc(v) || {}).cumplido || {}; return ['remesa', 'manifiesto'].some(p => ['ok', 'cumpliendo', 'anulando'].includes((c[p] || {}).estado)); },
   /* ¿El cumplido de la parte p lo mandó Flota (o lo tomó del RNDC al mandarlo)? Lo hecho en la página del RNDC llega con «Revisar en el RNDC» */
   cumDeFlota(d, p) {
-    return Boolean(d) && ((d.cumplido || {})[p] || {}).estado === 'ok' && (d.hist || []).some(h => h.p === 'cumplido' && h.parte === p && h.ok && h.rad && !h.portal);
+    const x = (d && (d.cumplido || {})[p]) || {};
+    return x.estado === 'ok' && (d.hist || []).some(h => h.p === 'cumplido' && h.parte === p && h.ok && h.rad && !h.portal && !h.anular && String(h.rad) === String(x.radicado));
+  },
+  /* El cumplido que trajo el RNDC al comparar (x), si sirve: el que ya se anuló, que el RNDC puede seguir mostrando, no; y mientras se está
+     anulando, tampoco se toca */
+  cumVale(d, p, x) {
+    const c = d.cumplido || {}, rad = x && String(x.ingresoid || '');
+    return !x || (c[p] || {}).estado === 'anulando' || (c.anulados || []).some(a => a.p === p && a.rad && String(a.rad) === rad) ? null : x;
   },
   /* Lo anulado se vuelve a hacer con un número nuevo: el anulado queda como estaba y se empieza otro */
   rehacer(v) {
@@ -40485,10 +40556,11 @@ const Rndc = {
     if (g.man && !fl.manifiesto) d.manifiesto = parte(g.man);
     /* Lo mismo con los cumplidos: los que mandó Flota siguen siendo de Flota */
     const flC = { remesa: this.cumDeFlota(d, 'remesa'), manifiesto: this.cumDeFlota(d, 'manifiesto') };
-    if (g.cumR || g.cumM) {
+    const cR = this.cumVale(d, 'remesa', g.cumR), cM = this.cumVale(d, 'manifiesto', g.cumM);
+    if (cR || cM) {
       const c = d.cumplido = Object.assign({}, d.cumplido, flC.remesa || flC.manifiesto ? {} : { portal: true });
-      if (g.cumR && !flC.remesa) c.remesa = parte(g.cumR);
-      if (g.cumM && !flC.manifiesto) c.manifiesto = parte(g.cumM);
+      if (cR && !flC.remesa) c.remesa = parte(cR);
+      if (cM && !flC.manifiesto) c.manifiesto = parte(cM);
       c.f = [(c.remesa || {}).f, (c.manifiesto || {}).f].filter(Boolean).sort().pop() || c.f || '';
     }
     d.f = (d.remesa || {}).f || (d.manifiesto || {}).f || d.f || '';
@@ -41619,7 +41691,7 @@ const Rndc = {
     const pdfMan = e === 'ok' && this.pdfDe(v), pdfRem = e === 'ok' && this.remesaDe(v);
     const pdf = (pdfRem ? this.remesaBoton(v, 'btn-ghost rn-pie-pdf' + (pdfMan ? ' rn-pie-pdf0' : '')) : '') + (pdfMan ? this.pdfBoton(v, 'btn-ghost rn-pie-pdf') : ''),
       izq = 'mf-left' + (pdf ? ' rn-mf-pdf' : '');
-    const anular = ce === 'ok' || (quieto && this.algoCumplido(v)) ? '<span class="txt-3 fs12 ' + izq + '">' + (ce === 'ok' ? 'Ya está cumplido' : 'Tiene parte del cumplido') + ': no se anula</span>'
+    const anular = ce === 'ok' || (quieto && this.algoCumplido(v)) ? '<span class="txt-3 fs12 ' + izq + '">' + (ce === 'ok' ? 'Ya está cumplido' : 'Tiene parte del cumplido') + ': primero se anula el cumplido</span>'
       : d && d.portal ? '<span class="txt-3 fs12 ' + izq + '">Se hizo en la página del RNDC: se anula allá</span>'
       : this.puedeAnular() ? '<button type="button" class="btn btn-ghost btn-del ' + izq + '" data-act="rnAnular">' + Icon('x', '', 14) + 'Anular</button>'
       : '<span class="' + izq + '" title="' + attr(this.SIN_ANULAR) + '"><button type="button" class="btn btn-ghost btn-del" disabled>' + Icon('x', '', 14) + 'Anular</button></span>';
@@ -42581,7 +42653,7 @@ const Rndc = {
     if (this.compara()) { Toast.show(this.APAGADO, 'warn'); return; }
     if (d.portal) { Toast.show('Lo hecho en la página del RNDC se anula allá.', 'warn'); return; }
     if (!this.puedeAnular()) { Toast.show(this.SIN_ANULAR, 'warn'); return; }
-    if (this.algoCumplido(v)) { Toast.show('Ya tiene cumplido en el RNDC (o se está mandando): no se anula desde Flota.', 'warn'); return; }
+    if (this.algoCumplido(v)) { Toast.show('Ya está cumplido en el RNDC, o se está mandando: primero se anula el cumplido.', 'warn'); return; }
     if (this.enCurso(v, d)) { Toast.show('Ese viaje se está mandando o anulando: espere a que termine.', 'warn'); return; }
     const ya = (d.manifiesto || {}).estado === 'anulado', sola = !this.manEntro(d), ant = d.anular || {}, n = d.numero;
     const m = Modal.abrir({
@@ -42645,7 +42717,7 @@ const Rndc = {
         }
         fin = r.como;
         if (r.como === 'rechazo') this.pasoMal(li, 'El RNDC no l' + a + ' anuló: «' + r.msg + '»');
-        else if (r.como === 'duda') this.pasoMal(li, 'Se cortó mientras se anulaba ' + de + ': no se sabe si quedó anulad' + a + '. Use «Anular otra vez».');
+        else if (r.como === 'duda') this.pasoMal(li, r.msg ? 'No se sabe si ' + de + ' quedó anulad' + a + '. ' + r.msg + ' Use «Anular otra vez» en un rato.' : 'Se cortó mientras se anulaba ' + de + ': no se sabe si quedó anulad' + a + '. Use «Anular otra vez».');
         else this.pasoMal(li, 'No se anuló ' + de + ': ' + r.msg.replace(/\.$/, '') + '.');
         break;
       }
@@ -42679,6 +42751,9 @@ const Rndc = {
   /* Una parte por la función (accion «anular», con el motivo D o S). Antes queda «anulando» en la nube, que es lo que la función revisa.
      Devuelve { ok, radicado, ya } o { ok: false, como, msg }: «rechazo» (el RNDC no la anuló: queda como estaba, en el RNDC), «duda» (se
      cortó: queda «anulando», para anular otra vez) o «nada» (no salió: queda como estaba) */
+  /* Al anular, si el RNDC lo rechazó y no se pudo confirmar si ya estaba anulado, la función contesta «duda» con lo que dijo el RNDC: se
+     muestra, para no decir que se cortó */
+  dudaMsg(j) { const m = String((j && j.msg) || ''); return /^El RNDC contestó «.*no se pudo confirmar/.test(m) ? m.slice(0, 500) : ''; },
   async anularParte(d, v, p, cod, obs) {
     const n = d.numero, antes = Object.assign({}, d[p]), a = p === 'remesa' ? 'a' : 'o', P = p === 'remesa' ? 'Remesa ' : 'Manifiesto ';
     /* Siempre sube antes (también al anular otra vez): sin la fila «anulando» en la nube, la función no anula */
@@ -42703,7 +42778,7 @@ const Rndc = {
       r = { ok: false, como: 'rechazo', msg };
     } else if (!this.noSalio(k)) {
       /* No se sabe si lo anuló: queda «anulando». Anular otra vez no hace daño: la función le pregunta antes al RNDC si ya está anulado */
-      r = { ok: false, como: 'duda' };
+      r = { ok: false, como: 'duda', msg: this.dudaMsg(j) };
     } else {
       d[p] = antes;
       r = { ok: false, como: 'nada', msg: this.errorTxt(e || { codigo: 'sin_radicado', j }) };
@@ -42967,6 +43042,8 @@ const Rndc = {
     const x = this.cumValores(v);
     const est = e === 'ok' ? UI.pill('ok', 'Cumplido') : e === 'error' ? UI.pill('bad', 'Rechazado')
       : e === 'duda' ? '<span title="Se cortó mientras se mandaba: no se sabe si llegó">' + UI.pill('warn', '¿Llegó?') + '</span>'
+      : e === 'anulando' ? '<span title="Se cortó mientras se anulaba: no se sabe si quedó anulado">' + UI.pill('warn', '¿Anulado?') + '</span>'
+      : this.cumAnulado(c) ? '<span title="' + attr('El cumplido se anuló el ' + Rutas.cuando(this.cumAnulado(c).f) + ': falta hacerlo otra vez') + '">' + UI.pill('warn', 'Anulado: por cumplir') + '</span>'
       : c.datos ? '<span title="Guardado en Flota: todavía no está en el RNDC">' + UI.pill('info', 'Guardado') + '</span>'
       : e === 'listo' ? UI.pill('warn', 'Por cumplir') : e === 'viaje' ? '<span title="La cita de descargue de la remesa todavía no llega">' + UI.pill('nr', 'Por descargar') + '</span>'
       : '<span title="Así quedó el viaje en Rutas">' + UI.pill('nr', Rutas.ESTADOS.no[0]) + '</span>';
@@ -42975,7 +43052,7 @@ const Rndc = {
     const plazo = e === 'ok' ? '<div class="rn-sub">' + (c.portal ? 'En la página del RNDC' : 'Desde Flota') + '</div>'
       : !pz ? '' : hoyISO > pz ? '<div class="rn-sub rn-tarde">' + Icon('warn', '', 11) + 'Atrasado: venció el ' + esc(this.diaTxt(pz)) + '</div>'
       : '<div class="rn-sub' + (pz <= manana ? ' rn-pronto' : '') + '">' + (pz === hoyISO ? 'Vence hoy' : pz === manana ? 'Vence mañana' : 'Hasta el ' + esc(this.diaTxt(pz))) + '</div>';
-    const b = e === 'ok' || this.compara() || !this.CUMPLIR ? ['Ver', 'btn-ghost'] : e === 'error' || e === 'duda' ? ['Revisar', ''] : e === 'listo' || e === 'viaje' ? [c.datos ? 'Seguir' : 'Cumplir', e === 'listo' ? 'btn-primary' : ''] : ['Ver', 'btn-ghost'];
+    const b = e === 'ok' || this.compara() || !this.CUMPLIR ? ['Ver', 'btn-ghost'] : ['error', 'duda', 'anulando'].includes(e) ? ['Revisar', ''] : e === 'listo' || e === 'viaje' ? [c.datos ? 'Seguir' : 'Cumplir', e === 'listo' ? 'btn-primary' : ''] : ['Ver', 'btn-ghost'];
     const hace = fin.f ? Math.round((Fecha.parse(hoyISO) - Fecha.parse(fin.f)) / 864e5) : null;
     return '<tr class="row-click" data-act="rnCumplir" data-v="' + attr(v.id) + '">' +
       '<td class="rn-num">' + esc(d.numero) + '</td>' +
@@ -42991,10 +43068,10 @@ const Rndc = {
   abrirCumplido(id, trajo) {
     const v = Rutas.viaje(id), d = v && this.doc(v);
     if (!v || !d || this.estado(v) !== 'ok') { Toast.show('Ese viaje no tiene la remesa y el manifiesto en el RNDC.', 'warn'); return; }
-    const e = this.cumEstado(v), c = d.cumplido || {}, x = this.cumValores(v), quieto = e === 'ok', trae = !quieto && !trajo && Boolean(this.baseCum(v).sinCitas) && !this.compara() && this.puedeComparar(),
+    const e = this.cumEstado(v), c = d.cumplido || {}, x = this.cumValores(v), quieto = e === 'ok' || e === 'anulando', trae = !quieto && !trajo && Boolean(this.baseCum(v).sinCitas) && !this.compara() && this.puedeComparar(),
       dis = quieto || trae ? ' disabled' : '', disR = quieto || trae || (c.remesa || {}).estado === 'ok' ? ' disabled' : '';
     const u = Q.unidad(v.unidad), rem = u && u.remolque ? Q.unidad(u.remolque) : null, r = this.ruta(v), co = Rutas.conductor(v), ter = Q.tercero(u), cfg = this.cfg();
-    const pillC = p => { const z = c[p] || {}; return z.estado === 'ok' ? UI.pill('ok', 'En el RNDC') : z.estado === 'error' ? UI.pill('bad', 'Rechazado') : c.datos ? UI.pill('info', 'Guardado') : UI.pill('nr', 'Sin hacer'); };
+    const pillC = p => { const z = c[p] || {}; return z.estado === 'ok' ? UI.pill('ok', 'En el RNDC') : z.estado === 'error' ? UI.pill('bad', 'Rechazado') : z.estado === 'anulando' ? UI.pill('warn', '¿Anulado?') : !z.estado && this.cumAnulado(c, p) ? UI.pill('nr', 'Anulado') : c.datos ? UI.pill('info', 'Guardado') : UI.pill('nr', 'Sin hacer'); };
     const toca = matchMedia('(pointer: coarse)').matches, pinta = t => (toca || !t ? t : this.horaTxt(t));
     const hora = h => {
       const k = h[0], f = x[k + 'F'], hh = x[k + 'H'];
@@ -43014,12 +43091,21 @@ const Rndc = {
       (c.portal ? ' Lo de aquí abajo es lo que Flota habría puesto.' : ''));
     else if (this.compara()) alerta = this.alerta('a-info', 'search', '<b>Por ahora Flota solo compara:</b> el cumplido se hace en la página del RNDC. Lo de aquí abajo es lo que Flota pondría.');
     else if (!this.CUMPLIR) alerta = this.alerta('a-info', 'info', '<b>Por ahora el cumplido se hace en la página del RNDC.</b> Lo de aquí abajo es lo que Flota pondría.');
+    else if (e === 'anulando') {
+      const de = (c.manifiesto || {}).estado === 'anulando' ? 'del manifiesto ' : 'de la remesa ';
+      alerta = this._enviando.has(v.id) ? this.alerta('a-info', 'x', '<b>Se está anulando el cumplido ' + de + esc(d.numero) + '.</b> Espere a que termine.')
+        : this.alerta('a-warn', 'warn', '<b>No se sabe si el cumplido ' + de + esc(d.numero) + ' quedó anulado.</b> Se cortó mientras se anulaba. Use «Anular otra vez»: si ya estaba anulado, Flota lo toma.');
+    }
     else if (e === 'duda') alerta = this.alerta('a-warn', 'warn', '<b>Se cortó mientras se mandaba: no se sabe si el cumplido llegó al RNDC.</b> Use «Mandar otra vez»: ' +
       'Flota primero le pregunta al RNDC si ya lo tiene y, si está, lo toma sin mandarlo de nuevo.');
     else if (e === 'error') {
       const p = (c.remesa || {}).estado === 'error' ? 'remesa' : 'manifiesto';
       alerta = '<div class="alert a-err mb12">' + Icon('warn') + '<div><b>El RNDC no recibió el cumplido ' + (p === 'remesa' ? 'de la remesa' : 'del manifiesto') + '.</b> Contestó: «' + esc(c[p].msg) + '»<br>' +
         (p === 'remesa' ? 'El del manifiesto no se mandó: va después. Corrija y use «Mandar otra vez».' : 'El de la remesa sí quedó: al mandarlo otra vez solo va el del manifiesto.') + '</div></div>';
+    } else if (this.cumAnulado(c)) {
+      const a = this.cumAnulado(c), solo = (c.remesa || {}).estado === 'ok';
+      alerta = this.alerta('a-info', 'info', '<b>El cumplido ' + (solo ? 'del manifiesto ' + esc(d.numero) + ' ' : '') + 'se anuló el ' + esc(a.obs ? Rutas.cuando(a.f) : this.cuando(a.f)) + '</b>' + (a.obs ? ' («' + esc(a.obs) + '»)' : '') + '. ' +
+        (solo ? 'El de la remesa sigue en el RNDC: al cumplirlo otra vez va solo el del manifiesto.' : 'Corrija lo que estaba mal y cúmplalo otra vez.'));
     } else if (c.datos) alerta = this.alerta('a-info', 'info', '<b>Guardado en Flota' + (c.f ? ' el ' + esc(this.cuando(c.f)) : '') + '.</b> Todavía no está en el RNDC.');
     const cd = this.citas(v).d;
     if (e === 'viaje' && cd.f) alerta += this.alerta('a-info', 'truck', '<b>La cita de descargue es el ' + esc(this.diaTxt(cd.f) + (cd.h ? ' a las ' + this.horaTxt(cd.h) : '')) + ' y todavía no llega.</b> ' +
@@ -43064,8 +43150,9 @@ const Rndc = {
       (ter && ds.flete ? this.alerta('a-info', 'pesos', '<b>Camión de un tercero:</b> el saldo de ' + esc(Money.format(k.saldo)) + ' se le paga en ' + esc(cfg.pagoMun || '—') +
         (ds.pagoF ? ' el ' + esc(Rutas.dia(ds.pagoF)) : '') + ', como dice el manifiesto.', 'mb0') : '') + '</div>';
     const edita = this.puedeEditar();
-    const pie = quieto ? '<button type="button" class="btn" data-act="cerrarModal">Cerrar</button>'
-      : '<span class="txt-3 fs12 mf-left"><span id="ckFaltan"></span><span id="ckCambios" hidden>Hay cambios sin guardar</span></span><button type="button" class="btn" data-act="cerrarModal">Cancelar</button>' +
+    const pie = e === 'anulando' ? '<button type="button" class="btn" data-act="cerrarModal">Cerrar</button>' + (this._enviando.has(v.id) ? '' : this.anularCumBoton(v, 'btn-danger', 'Anular otra vez'))
+      : quieto ? this.anularCumBoton(v, 'btn-ghost btn-del mf-left', 'Anular el cumplido') + '<button type="button" class="btn" data-act="cerrarModal">Cerrar</button>'
+      : this.anularCumBoton(v, 'btn-ghost btn-del mf-left rn-mf-pdf', 'Anular el de la remesa') + '<span class="txt-3 fs12 mf-left"><span id="ckFaltan"></span><span id="ckCambios" hidden>Hay cambios sin guardar</span></span><button type="button" class="btn" data-act="cerrarModal">Cancelar</button>' +
         '<button type="button" class="btn" data-act="rnGuardarCum" disabled' + (edita ? '' : ' title="Guardar necesita el permiso de editar"') + '>' + Icon('save', '', 14) + 'Guardar</button>' +
         '<button type="button" class="btn btn-primary" data-act="rnMandarCum">' + Icon('send', '', 14) + (e === 'error' || e === 'duda' ? 'Mandar otra vez' : 'Cumplir en el RNDC') + '</button>';
     const m = Modal.abrir({
@@ -43193,9 +43280,9 @@ const Rndc = {
       ancho: 'wide m-hoja', sinFoco: true,
       cuerpo: '<div class="rn-va-top">' + Icon('send', '', 15) + '<span>' + (soloMan ? 'Va solo el cumplido del manifiesto <b>' + esc(d.numero) + '</b>: el de la remesa ya está en el RNDC.'
           : 'Van los dos cumplidos del <b>' + esc(d.numero) + '</b>: primero el de la remesa y, si queda, el del manifiesto.') +
-        ' Esto queda en el RNDC de verdad y lo cumplido no se anula desde Flota: revíselo antes de mandarlo.</span></div>' +
+        ' Esto queda en el RNDC de verdad: revíselo antes de mandarlo.</span></div>' +
         this.avisosHtml(this.avisosCum(v, x), 'Antes de cumplirlo, revise:', 'Si está bien así, puede cumplirlo igual.') + this.cumArmadoHtml(v, a, soloMan, x.prop),
-      pie: '<span class="txt-3 fs12 mf-left">Lo cumplido no se anula desde Flota</span><button type="button" class="btn" data-act="cerrarModal">Volver</button>' +
+      pie: '<span class="txt-3 fs12 mf-left">Si algo queda mal, se anula desde Flota</span><button type="button" class="btn" data-act="cerrarModal">Volver</button>' +
         '<button type="button" class="btn btn-primary" data-act="rnCumplirYa">' + Icon('send', '', 14) + (soloMan ? 'Cumplir el manifiesto' : 'Cumplirlos en el RNDC') + '</button>'
     });
     Object.assign(cm, { _rn: 'cumplir', _viaje: m, _id: v.id, _x: x, _a: a, _solo: soloMan });
@@ -43363,6 +43450,151 @@ const Rndc = {
     await guardar();
     return r;
   },
+  /* ---------------- Anular el cumplido (29 y 28): primero el del manifiesto y después el de la remesa ---------------- */
+  /* Lo último que se anuló (de la parte p, si se dice), mientras no se haya cumplido otra vez */
+  cumAnulado(c, p) { return ((c || {}).anulados || []).filter(a => (!p || a.p === p) && !((c[a.p] || {}).estado)).slice(-1)[0] || null; },
+  /* Los cumplidos de este viaje que se pueden anular, en orden. Mientras no se sepa si el del manifiesto llegó, ninguno */
+  porAnularCum(v) {
+    const c = (this.doc(v) || {}).cumplido || {}, e = p => (c[p] || {}).estado;
+    return this.estado(v) !== 'ok' || [e('remesa'), e('manifiesto')].includes('cumpliendo') ? [] : ['manifiesto', 'remesa'].filter(p => ['ok', 'anulando'].includes(e(p)));
+  },
+  anularCumBoton(v, cls, txt) {
+    if (this.compara() || !this.CUMPLIR || !this.porAnularCum(v).length) return '';
+    return '<button type="button" class="btn ' + cls + '" data-act="rnAnularCum"' + (this.puedeAnular() ? '' : ' disabled title="' + attr(this.SIN_ANULAR) + '"') + '>' + Icon('x', '', 14) + txt + '</button>';
+  },
+  /* La ventana, como la de anular la remesa y el manifiesto. Con los dos en el RNDC se escoge si se anulan los dos o solo el del manifiesto:
+     el de la remesa solo no se puede, porque el RNDC pide que el manifiesto no esté cumplido */
+  anularCum(el) {
+    const vm = el.closest('.modal-bd'), v = vm && Rutas.viaje(vm._id), d = v && this.doc(v);
+    if (!d || el.disabled || vm._mandando) return;
+    if (this.compara()) { Toast.show(this.APAGADO, 'warn'); return; }
+    if (!this.puedeAnular()) { Toast.show(this.SIN_ANULAR, 'warn'); return; }
+    if (this._enviando.has(v.id)) { Toast.show('Ese viaje se está mandando o anulando: espere a que termine.', 'warn'); return; }
+    const ps = this.porAnularCum(v);
+    if (!ps.length) { Toast.show('Ese viaje ya no tiene el cumplido en el RNDC.', 'warn'); return; }
+    const n = esc(d.numero), dos = ps.length === 2, ant = (d.cumplido || {}).anular || {}, plazo = this.plazoCum(v);
+    const dice = solo => '<b>' + (dos && !solo ? 'Se anulan en el RNDC el cumplido del manifiesto ' + n + ' y el de su remesa.' : 'Se anula en el RNDC el cumplido ' + (ps[0] === 'remesa' ? 'de la remesa ' : 'del manifiesto ') + n + '.') + '</b> ' +
+      (solo ? 'El de la remesa sigue allá. ' : 'La remesa y el manifiesto siguen como están. ') + 'El viaje vuelve a «Por cumplir»' + ((d.cumplido || {}).datos ? ', con lo que usted había escrito' : '') + ', para corregirlo y cumplirlo otra vez.' +
+      (plazo && hoyISO > plazo ? ' El plazo venció el ' + esc(this.diaTxt(plazo)) + ': mientras tanto cuenta como atrasado.' : '');
+    const m = Modal.abrir({
+      titulo: 'Anular el cumplido ' + (dos ? d.numero : (ps[0] === 'remesa' ? 'de la remesa ' : 'del manifiesto ') + d.numero), sub: esc(Rutas.placa(v.unidad) + ' · ' + Rutas.diaSem(v.fecha).toLowerCase() + ' ' + Rutas.dia(v.fecha)),
+      ancho: 'm-hoja', sinFoco: true,
+      cuerpo: '<div class="alert a-warn mb12">' + Icon('warn') + '<div id="acDice"></div></div><div class="rn-pasos" id="acPasos" hidden></div>' +
+        (dos ? this.campo('Qué se anula', '<select class="inp" id="acCual"><option value="">Los dos cumplidos</option><option value="man"' + (ant.solo ? ' selected' : '') + '>Solo el del manifiesto</option></select>',
+          'Solo el del manifiesto, si lo malo fue la entrega de los documentos, la retención o la observación') : '') +
+        this.campo('Motivo', '<select class="inp" id="acMot"><option value="">Escoja el motivo</option>' + this.MOTIVOS_CUM.map(x => '<option' + (x[0] === ant.motivo ? ' selected' : '') + '>' + esc(x[0]) + '</option>').join('') + '</select>') +
+        this.campo('Observación', '<input class="inp" id="acObs" maxlength="200" autocomplete="off" placeholder="Ej.: la hora de salida del descargue quedó mal" value="' + attr(ant.obs || '') + '">', 'El RNDC la pide siempre', 'mb0'),
+      pie: '<button type="button" class="btn" data-act="cerrarModal">Cancelar</button>' +
+        '<button type="button" class="btn btn-danger" data-act="rnAnularCumYa" disabled>' + Icon('x', '', 14) + 'Anular en el RNDC</button>'
+    });
+    Object.assign(m, { _id: v.id, _vm: vm });
+    const revisar = () => {
+      $('#acDice', m).innerHTML = dice(Boolean(($('#acCual', m) || {}).value));
+      if (!m._mandando) $('[data-act="rnAnularCumYa"]', m).disabled = !$('#acMot', m).value || !this.latin($('#acObs', m).value, 200);
+    };
+    m.addEventListener('change', revisar);
+    m.addEventListener('input', revisar);
+    revisar();
+  },
+  /* Los pasos, en esa ventana. Al terminar, la del cumplido se abre otra vez con su estado: si quedó anulado, lista para corregir */
+  async anularCumYa(el) {
+    const m = el.closest('.modal-bd'), v = m && Rutas.viaje(m._id);
+    if (!v || m._mandando || el.disabled) return;
+    const mot = this.MOTIVOS_CUM.find(x => x[0] === $('#acMot', m).value), obs = this.latin($('#acObs', m).value, 200), solo = Boolean(($('#acCual', m) || {}).value);
+    if (!mot || !obs) return;
+    m._mandando = true;
+    $$('.modal-f .btn, .modal-b select, .modal-b input', m).forEach(b => { b.disabled = true; });
+    const caja = $('#acPasos', m), hechos = [];
+    caja.hidden = false;
+    caja.innerHTML = '';
+    let fin = '', n = '';
+    Sincro.trabajos++;
+    this._enviando.add(v.id);
+    try {
+      await Sincro.ahora().catch(() => {});
+      /* El viaje se busca otra vez: pudo cambiar desde otro equipo */
+      const d = this.doc(v), ps = d ? this.porAnularCum(v) : [];
+      if (!ps.length) {
+        fin = 'nada';
+        this.pasoMal(this.paso(caja, 'Revisando el viaje…'), 'Ese viaje cambió desde otro equipo: su cumplido ya no está para anular. No se anuló nada.');
+        return;
+      }
+      n = d.numero;
+      d.cumplido = Object.assign({}, d.cumplido, { anular: { motivo: mot[0], obs, solo } });
+      for (const p of ps) {
+        if (p === 'remesa' && solo) continue;
+        const de = (p === 'remesa' ? 'de la remesa ' : 'del manifiesto ') + n, li = this.paso(caja, 'Anulando el cumplido ' + de + '…');
+        const r = await this.anularCumParte(d, v, p, mot, obs);
+        if (r.ok) {
+          hechos.push(p);
+          this.pasoOk(li, 'El cumplido ' + de + (r.ya ? ' ya estaba anulado en el RNDC: Flota lo tomó' : ' quedó anulado') + ' · radicado ' + r.radicado);
+          continue;
+        }
+        fin = r.como;
+        if (r.como === 'rechazo') this.pasoMal(li, 'El RNDC no anuló el cumplido ' + de + ': «' + r.msg + '»');
+        else if (r.como === 'duda') this.pasoMal(li, r.msg ? 'No se sabe si el cumplido ' + de + ' quedó anulado. ' + r.msg + ' Use «Anular otra vez» en un rato.'
+          : 'Se cortó mientras se anulaba el cumplido ' + de + ': no se sabe si quedó anulado. Use «Anular otra vez».');
+        else this.pasoMal(li, 'No se anuló el cumplido ' + de + ': ' + String(r.msg || '').replace(/\.$/, '') + '.');
+        break;
+      }
+      if (fin !== 'duda') delete d.cumplido.anular;
+      await this.conSincro(() => this.subirFila(d)).catch(() => Sincro.tocar());
+    } finally {
+      this._enviando.delete(v.id);
+      Sincro.trabajos--;
+      m._mandando = false;
+      Sincro.tocar();
+      const pasos = caja.innerHTML, vm = m._vm, pl = esc(Rutas.placa(v.unidad));
+      Modal.cerrar(m);
+      Router.pintar(true);
+      if (vm && vm.isConnected) { $('#ckPasos', vm).innerHTML = pasos; this.reabrirCum(vm, v); }
+      if (!fin) Toast.show('<b>' + (hechos.length === 2 ? 'Los dos cumplidos del ' + esc(n) + ' quedaron anulados.' : 'El cumplido ' + (hechos[0] === 'remesa' ? 'de la remesa ' : 'del manifiesto ') + esc(n) + ' quedó anulado.') +
+        '</b> Corrija lo que estaba mal y cúmplalo otra vez.');
+      else if (fin === 'rechazo') Toast.show('El RNDC no anuló ' + (hechos.length ? 'todo el cumplido' : 'el cumplido') + ' de ' + pl + ': revise la ventana.', 'warn');
+      else if (fin === 'duda') Toast.show('No se sabe si quedó anulado el cumplido de ' + pl + ': use «Anular otra vez».', 'warn');
+    }
+  },
+  /* Un cumplido por la función (accion «anular_cumplido»). Antes queda «anulando» en la nube, que es lo que la función revisa. Lo anulado
+     queda en cumplido.anulados con sus dos radicados: con eso Flota y la función saben que ese cumplido ya no cuenta, aunque el RNDC lo
+     siga mostrando. Devuelve lo mismo que anularParte */
+  async anularCumParte(d, v, p, mot, obs) {
+    const n = d.numero, de = (p === 'remesa' ? 'de la remesa ' : 'del manifiesto ') + n, c = d.cumplido = Object.assign({}, d.cumplido), antes = Object.assign({}, c[p]);
+    if (antes.estado !== 'anulando') c[p] = Object.assign({}, antes, { estado: 'anulando', fa: this.ahora() });
+    try { await this.conSincro(() => this.subirFila(d)); }
+    catch (e) { c[p] = antes; return { ok: false, como: 'nada', msg: 'no se pudo guardar en la nube (' + (e.red ? 'no hay conexión' : e.message || 'error') + ')' }; }
+    let j = null, e = null;
+    try { j = await this.pedir({ accion: 'anular_cumplido', nit: this.dig(this.cfg().nit), numero: n, viaje: v.id, parte: p, motivo: mot[1], obs }); }
+    catch (z) { e = z; j = z.j || null; }
+    const k = e ? e.codigo : null, t = this.ahora();
+    let r;
+    d.hist = d.hist || [];
+    if (!e && j && j.radicado) {
+      const rad = String(j.radicado);
+      c.anulados = (c.anulados || []).concat({ p, rad: String(antes.radicado || ''), radAnula: rad, f: t, motivo: mot[0], obs });
+      delete c[p];
+      /* Sin ninguno en el RNDC, ya no es «hecho en la página»: el que sigue lo hace Flota */
+      if (!c.remesa && !c.manifiesto) delete c.portal;
+      d.hist.push({ f: t, p: 'cumplido', parte: p, anular: true, ok: true, n, rad, t: 'Cumplido ' + de + (j.ya ? ' ya estaba anulado en el RNDC: Flota lo tomó' : ' anulado') + ' · radicado ' + rad });
+      r = { ok: true, radicado: rad, ya: Boolean(j.ya) };
+    } else if (k === 'rechazado') {
+      const msg = String((j && j.msg) || 'sin explicación').slice(0, 400), sigue = Object.assign({}, antes, { estado: 'ok' });
+      delete sigue.fa;
+      c[p] = sigue;
+      d.hist.push({ f: t, p: 'cumplido', parte: p, anular: true, ok: false, n, msg, t: 'El RNDC no anuló el cumplido ' + de + ': «' + msg + '»' });
+      r = { ok: false, como: 'rechazo', msg };
+    } else if (!this.noSalio(k)) {
+      /* No se sabe si lo anuló: queda «anulando». Anular otra vez no hace daño: la función le pregunta antes al RNDC si ya está anulado */
+      const msg = this.dudaMsg(j);
+      if (msg) d.hist.push({ f: t, p: 'cumplido', parte: p, anular: true, ok: false, n, msg, t: 'No se sabe si el cumplido ' + de + ' quedó anulado. ' + msg });
+      r = { ok: false, como: 'duda', msg };
+    } else {
+      c[p] = antes;
+      r = { ok: false, como: 'nada', msg: k === 'accion_invalida' ? 'falta publicar en Supabase la versión nueva de la función flota-rndc (la v3.5)'
+        : k === 'sin_registro' ? 'no se pudo anotar en la nube (revise que el SQL 077 esté corrido)' : this.errorTxt(e || { codigo: 'sin_radicado', j }) };
+    }
+    await this.conSincro(() => this.subirFila(d)).catch(() => Sincro.tocar());
+    return r;
+  },
   /* «Revisar en el RNDC» (en «Cumplidos»): le pregunta al RNDC (comparar: solo consultas) por los cumplidos de los viajes que en Flota siguen
      por cumplir, desde el más viejo hasta hoy. Los que ya están allá (se hicieron en la página del RNDC) quedan como cumplidos. Lo que Flota
      mandó, o se está mandando, no se toca */
@@ -43401,7 +43633,7 @@ const Rndc = {
     const c = d.cumplido = Object.assign({}, d.cumplido), parte = x => ({ estado: 'ok', radicado: String(x.ingresoid || ''), f: this.fh(x.fechaing, x.fechaing) || '' });
     let cambio = false;
     [['remesa', g.cumR], ['manifiesto', g.cumM]].forEach(([p, x]) => {
-      if (!x || ['ok', 'cumpliendo'].includes((c[p] || {}).estado)) return;
+      if (!this.cumVale(d, p, x) || ['ok', 'cumpliendo'].includes((c[p] || {}).estado)) return;
       c[p] = parte(x);
       d.hist = (d.hist || []).concat({ f: c[p].f, p: 'cumplido', parte: p, ok: true, portal: true,
         t: 'Cumplido ' + (p === 'remesa' ? 'de la remesa ' : 'del manifiesto ') + d.numero + ' hecho en la página del RNDC · radicado ' + c[p].radicado });
@@ -43504,6 +43736,7 @@ const Rndc = {
         '<button type="button" class="btn btn-primary" data-act="rcGuardar" data-parte="' + k + '" disabled>' + Icon('save', '', 14) + 'Guardar</button></div></div></div>';
     const empresa = parte('empresa', '<div class="rd-2">' +
       '<div class="rn-cfg-c"><div class="rn-cfg-t">' + Icon('briefcase', '', 15) + '<b>La empresa</b></div>' +
+        (puede ? '<div class="rn-usr" data-rn-usr="datos">' + this.usuarioHtml('datos') + '</div>' : '') +
         this.campo('Nombre', '<input class="inp" id="rcNom" autocomplete="off" value="' + attr(c.nombre) + '"' + ro + '>', 'Sale de titular en los manifiestos de los camiones propios') +
         this.campo('NIT', '<input class="inp" id="rcNit" inputmode="numeric" autocomplete="off" value="' + attr(c.nit) + '"' + ro + '>', 'Con el dígito de verificación pegado al final, sin guion') +
         this.campo('NIT de monitoreo de flota', '<input class="inp" id="rcMon" inputmode="numeric" autocomplete="off" value="' + attr(c.monitoreo || '') + '"' + ro +
@@ -45342,7 +45575,7 @@ const RndcSemaforo = {
      sin revisar, se revisa enseguida (pero no más de una vez cada 20 s) */
   vio(cuerpo, ok, codigo) {
     try {
-      if (!cuerpo || cuerpo.accion === 'alcance') return;
+      if (!cuerpo || cuerpo.accion === 'alcance' || cuerpo.accion === 'usuario') return;
       if (ok ? !['caido', 'medias', 'error'].includes(this.estado()) : codigo !== 'rndc_no_contesta' && codigo !== 'tarde') return;
       this.prox = Math.min(this.prox, Math.max(Date.now() + 1500, (this.x ? this.x.t : 0) + 20000));
       this.urge = true;
@@ -45526,6 +45759,8 @@ Object.assign(Acciones, {
   rnGuardarCum(el) { Rndc.guardarCum(el); },
   rnMandarCum(el) { Rndc.mandarCum(el); },
   rnCumplirYa(el) { Rndc.cumplirYa(el); },
+  rnAnularCum(el) { Rndc.anularCum(el); },
+  rnAnularCumYa(el) { Rndc.anularCumYa(el); },
   rnRevisarCum(el) { Rndc.revisarCum(el); },
   rcGuardar(el) { Rndc.guardarCfg(el); },
   raGuardar(el) { Rndc.guardarAlertas(el); },
