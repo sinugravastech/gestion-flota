@@ -3038,6 +3038,33 @@ table.tbl tbody tr.rn-dia:hover{background:none}
 @keyframes rnLatido{0%{transform:scale(1);opacity:.6}100%{transform:scale(1.8);opacity:0}}
 @media (max-width:560px){.rn-via{--cam:96px}.rn-parada{width:80px;margin-left:-40px}.rn-parada b{font-size:11.5px}.rn-radp{display:none}}
 @media (prefers-reduced-motion:reduce){.rn-carretera line,.rn-envio.anda .rn-cuerpo,.rn-envio.anda .rn-rueda,.rn-parada.va .rn-pt::after{animation:none}}
+/* Cumpliendo en el RNDC: el camión llega, descarga y sigue vacío (Juan, 29/12/2026; ver Rndc.descargue). La planta va detrás del camión, a
+   su misma escala, y la caja se levanta por la bisagra de atrás */
+.rn-cumple .rn-via{height:176px}
+.rn-cumple .rn-carretera{top:142px}
+.rn-cumple .rn-parada::after{height:69px}
+.rn-planta{position:absolute;bottom:12px;width:calc(var(--cam) * .4231);margin-left:calc(var(--cam) * -.86)}
+.rn-planta svg{display:block;width:100%;height:auto;overflow:visible}
+.rn-caja{transform-box:view-box;transform-origin:8px 34px;transition:transform .9s cubic-bezier(.45,.05,.3,1)}
+.rn-carga{transition:transform .9s ease-in .35s,opacity .35s ease-in .95s}
+.rn-gato,.rn-manga{opacity:0;transition:opacity .3s}
+.rn-monton{transform:translateY(19px);transition:transform 1.2s ease-out .75s}
+.rn-nivel{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(.1);transition:transform 1.8s ease-in-out .15s}
+.rn-cae > g{opacity:0}
+.rn-descarga .rn-caja{transform:rotate(-30deg)}
+.rn-descarga .rn-carga{transform:translateX(-30px);opacity:0}
+.rn-descarga .rn-gato,.rn-descarga .rn-manga{opacity:1}
+.rn-descarga .rn-cae > g{animation:rnCae .75s ease-in both;animation-delay:calc(.55s + var(--i) * .11s)}
+.rn-descarga .rn-flujo{animation:rnFlujo .5s linear infinite}
+.rn-descarga .rn-monton,.rn-vacio .rn-monton{transform:none}
+.rn-descarga .rn-nivel,.rn-vacio .rn-nivel{transform:none}
+.rn-vacio .rn-carga{transition:none;transform:translateX(-30px);opacity:0}
+.rn-vacio .rn-caja{transition-duration:.7s}
+.rn-cumple .rn-parada[data-k="rndc"].ok .rn-pt{animation:rnSella .5s cubic-bezier(.3,1.3,.5,1)}
+@keyframes rnCae{0%{transform:none;opacity:0}15%{opacity:1}55%{transform:translate(-11px,1px)}80%{opacity:1}100%{transform:translate(-18px,4px);opacity:0}}
+@keyframes rnFlujo{to{stroke-dashoffset:-8}}
+@keyframes rnSella{0%{transform:scale(.6)}60%{transform:scale(1.14)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.rn-caja,.rn-carga,.rn-monton,.rn-nivel{transition:none}.rn-descarga .rn-caja{transform:none}.rn-descarga .rn-cae > g,.rn-descarga .rn-flujo,.rn-cumple .rn-parada .rn-pt{animation:none !important}}
 /* Lo que trajo «comparar», para usarlo con un clic */
 .rn-visto{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;margin-top:6px;font-size:12px;line-height:1.35;color:var(--text-2)}
 .rn-visto > span{flex:0 1 auto;min-width:0}
@@ -3211,6 +3238,9 @@ table.tbl.rn-lista td.vj-tm .rn-pend{width:auto;height:auto;background:none;opac
 /* En el celular, lo vacío y lo que no aplica no salen */
 @media (max-width:760px){.rn-conv .rn-c-pc{display:none}}
 .rn-dif{display:block;width:max-content;margin:3px auto 0;padding:0 7px;border-radius:6px;font-size:11.5px;line-height:17px;font-weight:600;background:var(--ok-50);color:var(--ok-700)}
+/* En pantallas angostas, más pequeña y sin ensanchar la columna, para que las rutas largas sigan en un renglón */
+.rn-dif i{font-style:normal}
+@media (min-width:761px) and (max-width:1480px){.rn-dif{padding:0 5px;font-size:11px;letter-spacing:-.02em;position:relative;left:50%;margin:3px -16px 0 0;transform:translateX(-50%)}.rn-dif i{display:none}}
 /* En rojo si llegó con menos de lo normal (Juan, 29/12/2026: «si supera el 0,3 %… que salga en rojo»); lo normal, en Catálogo */
 .rn-dif-m{background:var(--dang-50);color:var(--dang-700)}
 html[data-theme="dark"] .rn-dif:not(.rn-dif-m){color:var(--ok-500)}
@@ -35159,7 +35189,8 @@ const Rutas = {
   TOL_LLEGA: 0.3,
   tolLlega(tipo) { const d = parseFloat(this.estilo(tipo).dif); return isFinite(d) && d >= 0 ? d : this.TOL_LLEGA; },
   tolTxt(tipo) { return String(this.tolLlega(tipo)).replace('.', ','); },
-  pctTxt: p => (p < 10 ? p.toFixed(2) : p.toFixed(1)).replace('.', ',') + ' %',
+  /* Con dos decimales; si es menos de 0,01 %, con tres, para que 1 kg no salga como «0,00 %» */
+  pctTxt: p => (p > 0 && p < 0.01 ? p.toFixed(3) : p < 10 ? p.toFixed(2) : p.toFixed(1)).replace('.', ',') + ' %',
   /* «−130 kg · 0,38 %»; largo: «Llegó con 130 kg menos que al salir (0,38 %)» y, si es más de lo normal, «…; lo normal, hasta 0,3 %» */
   llegaTxt(d, largo) {
     if (!d) return '';
@@ -39853,7 +39884,7 @@ const Rndc = {
   /* Lo de la empresa (Config.rndc, en la configuración de Flota) */
   cfg() {
     return Object.assign({ nombre: 'SINUGRAVAS S.A.S.', nit: '9006464143', rete: 1, ica: 0.7, fopat: 0.1, pagoMun: '', pagoCod: '', diasPago: 3,
-      cargue: 'Destinatario', descargue: 'Destinatario', siguiente: null, conexion: null, app: false, mandar: false, sinRem: [], monitoreo: '', aceptacion: false,
+      cargue: 'Destinatario', descargue: 'Destinatario', siguiente: null, kgAceite: 34000, conexion: null, app: false, mandar: false, sinRem: [], monitoreo: '', aceptacion: false,
       impNombre: '', impDir: '', impTel1: '', impTel2: '', impCiudad: '' }, Config.rndc || {});
   },
   /* El peso de báscula de Rutas para el cumplido (la remesa no: ver valores): el que puso el conductor en su app (v.pc), solo si está
@@ -41114,9 +41145,13 @@ const Rndc = {
   },
   /* Los kilos programados: los del viaje o, si no, los de la ruta */
   kgProg(v) { const r = this.ruta(v); return v.ton != null ? Math.round(v.ton * 1000) : r && r.ton != null ? Math.round(r.ton * 1000) : null; },
-  /* Debajo de la cantidad de la remesa: si es la programada en Rutas o, si se escribió otra, cuál era la programada */
+  /* Los kilos fijos de un viaje (Juan, 29/12/2026: el aceite, «fijo, 34.000 siempre», en la remesa, el manifiesto y el cumplido, sin importar la
+     báscula). Se cambian en «Datos del RNDC» → «Envío»; vacío o en otra carga, null */
+  kgFijo(v) { const n = +this.cfg().kgAceite; return n > 0 && this.carga(this.cargaV(v)) === 'aceite' ? n : null; },
+  /* Debajo de la cantidad de la remesa: si es la programada en Rutas o, si se escribió otra, cuál era la programada; en el aceite, la fija */
   kgNota(v, kg) {
-    const p = this.kgProg(v);
+    const p = this.kgProg(v), fijo = this.kgFijo(v);
+    if (fijo != null) return kg === fijo ? 'La fija del aceite' : '<span class="rn-tope">El aceite va siempre con ' + Rutas.miles(fijo) + ' kg</span>';
     if (p == null) return '';
     return kg === p ? 'La programada en Rutas' : 'La programada es ' + Rutas.miles(p) + ' kg';
   },
@@ -41227,7 +41262,8 @@ const Rndc = {
      llegada de la fruta): va en verde y con su chulito, para que se note (Juan, 26/12/2026) */
   pesoLista(v) { return UIState.rndc.pesos ? '<div data-act="rnPesoAqui">' + this.pesoCasilla(v) + '</div>' : this.pesoCuadro(v.pesoReal, true); },
   pesoCuadro(p, factura) { return p == null ? '' : '<span class="rn-pz' + (factura ? ' rn-pz-f' : '') + '">' + (factura ? Icon('check', '', 13) : '') + Rutas.miles(Rutas.kg(p)) + '</span>'; },
-  difCuadro(d) { return d ? '<span class="rn-dif' + (d.mucho ? ' rn-dif-m' : '') + '">' + (d.kg ? (d.kg < 0 ? '−' : '+') + Rutas.miles(Math.abs(d.kg)) + ' kg' : 'Igual') + '</span>' : ''; },
+  /* «−10 kg · 0,03 %», siempre con el porcentaje (Juan, 29/12/2026). En pantallas angostas, sin «kg»: ya está en el título */
+  difCuadro(d) { return d ? '<span class="rn-dif' + (d.mucho ? ' rn-dif-m' : '') + '">' + esc(Rutas.llegaTxt(d)).replace(' kg', '<i> kg</i>') + '</span>' : ''; },
   racLista(v) { return v.racimos != null && Rutas.conRacimos(v) ? '<small>' + esc(Rutas.racTxt(v.racimos)) + '</small>' : ''; },
   salidaCeldas(v) {
     const a = Rutas.aplica(v), t = Rutas.toca(v), f = Rutas.fechas3(v), fr = Rutas.pesosDe(v).l, pesos = !fr && UIState.rndc.pesos, rad = Rutas.radNom(v);
@@ -41376,8 +41412,9 @@ const Rndc = {
     const r = this.ruta(v), dr = this.deRuta(r) || {}, t = (u && u.tercero) || null, cfg = this.cfg(), h = v.hora || '06:00';
     const pc = dr.pactoC != null ? dr.pactoC : 6, pd = dr.pactoD != null ? dr.pactoD : 2, fin = this.sumar(v.fecha, h, pc + (dr.horasViaje != null ? dr.horasViaje : 3));
     /* La cantidad arranca con la programada en Rutas: el peso real de la báscula es aparte y no la cambia (Juan, 19/12/2026: «El peso
-       real que yo pongo en esa ventana… no es el peso con el que se tiene que ir la remesa y el manifiesto»; escogió la programada) */
-    const kg = this.kgProg(v);
+       real que yo pongo en esa ventana… no es el peso con el que se tiene que ir la remesa y el manifiesto»; escogió la programada). El
+       aceite, con los suyos (ver kgFijo) */
+    const fijo = this.kgFijo(v), kg = fijo != null ? fijo : this.kgProg(v);
     const x = { kg, ccF: v.fecha, ccH: h, cdF: fin.f, cdH: fin.h, pc, pd, flete: t ? null : 0, anticipo: 0, pagoF: Rutas.mas(v.fecha, +cfg.diasPago || 0),
       cargue: cfg.cargue, descargue: cfg.descargue, destino: null, conRem: true };
     Object.assign(x, cam, this.plDestino(v, d));
@@ -41750,7 +41787,7 @@ const Rndc = {
       this.ttPintarFlete(m, v, y);
       this.pintarCuenta(m, y);
       const kn = $('#rnKgN', m);
-      if (kn) kn.textContent = this.kgNota(Rutas.viaje(m._id) || v, y.kg);
+      if (kn) kn.innerHTML = this.kgNota(Rutas.viaje(m._id) || v, y.kg);
       if (quieto) return;
       const f = this.faltan(v, y), b = $('[data-act="rnMandar"]', m), a = this.avisos(v, y), bl = cmp ? [] : this.bloqueos(v, y);
       if (b && !m._mandando) {
@@ -42033,7 +42070,7 @@ const Rndc = {
     caja.innerHTML = '';
     let li = null, d = null, fin = '';
     /* Cada paso va a la ventana del viaje, como siempre, y al camión */
-    const d0 = this.doc(v), cam = this.camion(cm, n, soloMan, soloMan && d0 ? (d0.remesa || {}).radicado : '', (Rutas.ruta(v.ruta) || {}).tipo);
+    const d0 = this.doc(v), cam = this.camion(cm, n, soloMan, soloMan && d0 ? (d0.remesa || {}).radicado : '', this.cargaV(v));
     const va = (k, t) => { li = this.paso(caja, t); cam.paso(k, t); };
     const bien = (k, t, sub) => { this.pasoOk(li, t); cam.ok(k, t, sub); };
     const mal = (k, t) => { this.pasoMal(li, t); cam.mal(k, t); };
@@ -42148,17 +42185,29 @@ const Rndc = {
     });
     ver();
   },
+  /* Qué carga es, por el nombre. No se mira primero la casilla «Racimos» de Catálogo: esa dice si se anota el número de racimos, y sin ella
+     la fruta salía con la carpa gris (Juan, 29/12/2026) */
+  carga(t) { return /aceit/i.test(t || '') ? 'aceite' : /almendr|palmist/i.test(t || '') ? 'almendra' : /frut|racim/i.test(t || '') || Rutas.racimos(t) ? 'fruta' : ''; },
+  /* La de un viaje: por su tipo de operación y, si el nombre no lo dice, por el producto de la remesa */
+  cargaV(v) {
+    const r = this.ruta(v), t = (r && r.tipo) || '';
+    return this.carga(t) ? t : [t, (((r && this.deRuta(r)) || {}).producto || {}).nombre].filter(Boolean).join(' ');
+  },
+  vehRacimo(x, y, g) {
+    return '<g transform="translate(' + Math.round(x * 100) / 100 + ' ' + y + ') rotate(' + g + ')"><ellipse rx="5.2" ry="4.1" fill="#B9391B"/><g fill="#F0702F">' + [[-2.6, -1.3], [0, -2.2], [2.6, -1.2], [-1.3, 0.6], [1.4, 0.7]].map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="1.25"/>').join('') +
+      '</g><g fill="#6B1D12"><circle cx="-3.7" cy=".9" r=".8"/><circle cx="3.7" cy=".9" r=".8"/><circle cx="0" cy="2.2" r=".8"/></g></g>';
+  },
   /* El vehículo, a color y según la carga (Juan, 28/12/2026: el de antes parecía «un vehículo de entrega de paquetería»; de tres propuestas
-     escogió la B): tanque para el aceite, y volco con los racimos, con la almendra o con la carpa para lo demás. Mira a la derecha */
-  vehiculo(tipo, col) {
+     escogió la B): tanque para el aceite, y volco con los racimos, con la almendra o con la carpa para lo demás. Mira a la derecha. des: el que descarga
+     en el cumplido (ver descargue), con la caja aparte, para levantarla, con el gato debajo y con lo que va cayendo */
+  vehiculo(tipo, col, des) {
     /* M: el color de una parte más claro o más oscuro; con el de siempre, el tono exacto del dibujo aprobado (d) */
     const co = col || this.vehColores(), id = (this._veh = (this._veh || 0) + 1), M = (k, p, d) => (this.vehIgual(co[k], this.VEH[k]) ? d : p ? this.vehMezcla(co[k], p) : co[k]);
     const letra = k => (this.vehClaro(co[k]) ? '#1D3D88' : '#fff');
-    const ace = /aceit/i.test(tipo || ''), fru = Rutas.racimos(tipo), alm = /almendr/i.test(tipo || ''), n = x => Math.round(x * 100) / 100;
+    const cg = this.carga(tipo), ace = cg === 'aceite', fru = cg === 'fruta', alm = cg === 'almendra', n = x => Math.round(x * 100) / 100;
     const gr = (k, cs, h) => '<linearGradient id="rnV' + k + id + '" x1="0" y1="0" x2="' + (h ? 1 : 0) + '" y2="1">' + cs.map(c => '<stop offset="' + c[0] + '" stop-color="' + c[1] + '"/>').join('') + '</linearGradient>';
     const marca = (y, c) => '<text x="45" y="' + y + '" text-anchor="middle" font-size="6.2" font-weight="800" letter-spacing=".5" fill="' + c + '">SINUGRAVAS</text>';
-    const racimo = (x, y, g) => '<g transform="translate(' + n(x) + ' ' + y + ') rotate(' + g + ')"><ellipse rx="5.2" ry="4.1" fill="#B9391B"/><g fill="#F0702F">' + [[-2.6, -1.3], [0, -2.2], [2.6, -1.2], [-1.3, 0.6], [1.4, 0.7]].map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="1.25"/>').join('') +
-      '</g><g fill="#6B1D12"><circle cx="-3.7" cy=".9" r=".8"/><circle cx="3.7" cy=".9" r=".8"/><circle cx="0" cy="2.2" r=".8"/></g></g>';
+    const racimo = this.vehRacimo;
     const racimos = () => [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => racimo(11 + i * 8.6, 11.6, [-12, 8, -4, 14][i % 4])).join('') + [1, 3, 4, 6, 7].map(i => racimo(6.8 + i * 8.6, 7, [10, -8, 4][i % 3])).join('');
     /* Los granos van repartidos siempre igual, sin azar */
     const granos = () => '<path d="M7 13.6C16 5.600 28 4.600 38 7.600S59 3.600 69 6.600S81 10.600 84 13.600z" fill="#7A4A25"/>' + Array.from({ length: 30 }, (_, i) => {
@@ -42172,11 +42221,33 @@ const Rndc = {
     const volco = '<path d="M4 13.500H86.500L84.500 34H8z" fill="url(#rnVv' + id + ')" stroke="' + M('volco', -0.36, '#155C37') + '" stroke-width=".7"/><path d="M3.500 12.600H87v2.200H3.500z" fill="' + M('volco', -0.36, '#155C37') + '"/><path d="M14 15.500v18M23 15.500v18M67 15.500v18M76 15.500v18" stroke="' + M('volco', -0.36, '#155C37') + '" stroke-width="1.500" opacity=".55"/>' + marca(26.5, letra('volco'));
     const rueda = c => '<g class="rn-rueda"><circle class="ll" cx="' + c + '" cy="41.400" r="5.600"/><circle class="ri" cx="' + c + '" cy="41.400" r="2.900"/><circle cx="' + c + '" cy="39.700" r=".6"/><circle cx="' + n(c + 1.5) + '" cy="42.300" r=".6"/><circle cx="' + n(c - 1.5) + '" cy="42.300" r=".6"/></g>';
     return '<svg viewBox="0 0 130 50" aria-hidden="true"><defs>' + (ace ? gr('t', [[0, M('tanque', 0.4, '#DCE3EA')], [0.22, M('tanque', 0.75, '#fff')], [0.55, M('tanque', 0, '#C3CDD7')], [1, M('tanque', -0.35, '#7F8D9B')]]) : gr('v', [[0, M('volco', 0.12, '#37A86B')], [1, M('volco', -0.2, '#1C7547')]])) + gr('c', [[0, M('cab', 0.22, '#4E7BE0')], [0.5, M('cab', 0, '#2A53B0')], [1, M('cab', -0.25, '#1D3D88')]]) + gr('g', [[0, '#EAF4FF'], [1, '#9CC0E6']], true) + '</defs>' +
-      '<ellipse cx="65" cy="47.200" rx="62" ry="1.800" fill="#0F172A" opacity=".14"/><g class="rn-cuerpo">' + (ace ? tanque : (fru ? racimos() : alm ? granos() : carpa) + volco) +
+      '<ellipse cx="65" cy="47.200" rx="62" ry="1.800" fill="#0F172A" opacity=".14"/><g class="rn-cuerpo">' + (ace ? tanque : des ? '<path class="rn-gato" d="M62 35.500L55.500 9" stroke="#8795A3" stroke-width="2.600"/><g class="rn-caja"><g class="rn-carga">' + (fru ? racimos() : alm ? granos() : carpa) + '</g>' + volco + '</g>'
+        : (fru ? racimos() : alm ? granos() : carpa) + volco) +
       '<path d="M8 35.500H92" stroke="#333E4B" stroke-width="2.600"/><path d="M48 36v7M52 36v7" stroke="#5B6876" stroke-width="1.200"/><rect x="87.600" y="5" width="2.200" height="30" rx="1.100" fill="#B9C4CF" stroke="#7C8996" stroke-width=".4"/>' +
       '<path d="M91 36V14.500C91 12 92.400 10.500 95 10.500h8.200c1.700 0 2.800.7 3.600 2.200L111 21h9.400c3.200 0 5 1.600 5.400 4.600l.7 5.400v5z" fill="url(#rnVc' + id + ')"/><path d="M99.300 13.800h3.600c.7 0 1.200.3 1.500.9l3.400 6.300h-8.500z" fill="url(#rnVg' + id + ')"/>' +
       '<path d="M98 13v22M112 23.500h12" stroke="' + M('cab', -0.4, '#16306C') + '" stroke-width=".7" opacity=".7"/><rect x="100" y="24" width="3" height="1" rx=".5" fill="#DCE6F8"/><rect x="123.500" y="24.500" width="2.600" height="8" rx=".8" fill="#C9D3DD"/><circle cx="121.300" cy="28" r="1.500" fill="#FFE08A"/>' +
-      '<rect x="90" y="35" width="37.500" height="2.800" rx="1" fill="#333E4B"/><rect x="123" y="34.500" width="5.500" height="3.600" rx="1" fill="#C9D3DD"/><rect x="4" y="33" width="2.400" height="2.200" rx=".6" fill="#E5484D"/></g>' + [13, 25.5, 38, 77, 89.5, 117].map(rueda).join('') + '</svg>';
+      '<rect x="90" y="35" width="37.500" height="2.800" rx="1" fill="#333E4B"/><rect x="123" y="34.500" width="5.500" height="3.600" rx="1" fill="#C9D3DD"/><rect x="4" y="33" width="2.400" height="2.200" rx=".6" fill="#E5484D"/></g>' + [13, 25.5, 38, 77, 89.5, 117].map(rueda).join('') + (des && !ace ? '<g class="rn-cae">' + this.vehCae(fru, alm) + '</g>' : '') + '</svg>';
+  },
+  /* Lo que cae de la caja a la tolva */
+  vehCae(fru, alm) {
+    return Array.from({ length: fru ? 8 : 16 }, (_, i) => '<g style="--i:' + (fru ? i : i / 2) + '">' + (fru ? this.vehRacimo(-5 - (i % 2) * 2, 18 + (i % 3) * 1.5, [-12, 20, 5][i % 3])
+      : '<ellipse cx="' + (-5 - (i * 7) % 5) + '" cy="' + (17 + (i * 5) % 7) + '" rx="1.6" ry="1.2" fill="' + (alm ? ['#B07A45', '#56321A', '#C99A63', '#8F5B30'] : ['#E8ECF0', '#C9D3DD', '#F4F6F8', '#B4C0CB'])[i % 4] + '"/>') + '</g>').join('');
+  },
+  /* Donde descarga: la tolva o, si es aceite, el tanque de la planta */
+  planta(tipo) {
+    const id = (this._veh = (this._veh || 0) + 1), cg = this.carga(tipo), ace = cg === 'aceite', fru = cg === 'fruta', alm = cg === 'almendra';
+    const gr = (k, cs) => '<linearGradient id="rnP' + k + id + '" x1="0" y1="0" x2="1" y2="0">' + cs.map(c => '<stop offset="' + c[0] + '" stop-color="' + c[1] + '"/>').join('') + '</linearGradient>';
+    if (ace) return '<svg viewBox="0 0 55 50" aria-hidden="true"><defs>' + gr('a', [[0, '#E9A21F'], [0.5, '#F6C453'], [1, '#C97F0C']]) + gr('b', [[0, '#fff'], [0.5, '#EEF2F6'], [1, '#D5DDE5']]) + '</defs>' +
+      '<rect x="4" y="5" width="34" height="42" rx="3" fill="url(#rnPb' + id + ')"/><rect class="rn-nivel" x="4.500" y="11" width="33" height="35.500" rx="2.500" fill="url(#rnPa' + id + ')"/>' +
+      '<rect x="4" y="5" width="34" height="42" rx="3" fill="none" stroke="#6F7D8B" stroke-width="1.100"/><path d="M4 16h34M4 32h34" stroke="#6F7D8B" stroke-width=".7" opacity=".55"/><path d="M6 5c4-3.500 26-3.500 30 0z" fill="#A9B5C1" stroke="#6F7D8B" stroke-width=".8"/>' +
+      '<path class="rn-manga" d="M38 42C44 48 47 46 52.500 37" fill="none" stroke="#333E4B" stroke-width="3.200" stroke-linecap="round"/><path class="rn-manga rn-flujo" d="M52.500 37C47 46 44 48 38 42" fill="none" stroke="#F6C453" stroke-width="1.300" stroke-dasharray="4 4"/></svg>';
+    const granos = cs => '<path d="M4 34C8 20 16 15.500 23 15.500S38 20 41 34z" fill="' + cs[1] + '"/>' + Array.from({ length: 34 }, (_, i) => { const u = (i * 0.618) % 1, x = 8 + u * 30, y = 27 - 10 * Math.sin(Math.PI * u) * (0.4 + ((i * 7) % 10) / 16);
+      return '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="1.350" ry="1" fill="' + cs[i % 4] + '"/>'; }).join('');
+    const mon = fru ? [[10, 25], [18, 25], [26, 25], [34, 25], [14, 20], [22, 19.5], [30, 20], [22, 14.5]].map((p, i) => this.vehRacimo(p[0], p[1], [-12, 9, -5, 15][i % 4])).join('')
+      : granos(alm ? ['#B07A45', '#7A4A25', '#C99A63', '#8F5B30'] : ['#E8ECF0', '#C9D3DD', '#F4F6F8', '#B4C0CB']);
+    return '<svg viewBox="0 0 55 50" aria-hidden="true"><defs>' + gr('t', [[0, '#93A1AF'], [0.5, '#B7C2CD'], [1, '#8391A0']]) + '<clipPath id="rnPc' + id + '"><path d="M-6 -20H52V30H-6z"/></clipPath></defs>' +
+      '<path d="M3 24H42L39 40H6z" fill="#5B6876"/><g clip-path="url(#rnPc' + id + ')"><g class="rn-monton">' + mon + '</g></g>' +
+      '<path d="M2 26.500H43L38 47H7z" fill="url(#rnPt' + id + ')" stroke="#5B6876" stroke-width=".8"/><path d="M1.500 25.500H43.500v2.600H1.500z" fill="#5B6876"/><path d="M12 29l2 17M22.500 29v17M33 29l-2 17" stroke="#5B6876" stroke-width=".9" opacity=".5"/></svg>';
   },
   /* El radicado debajo de su parada (en el celular, sin «Rad.») */
   radSub: rad => '<span class="rn-radp">Rad. </span>' + esc(rad),
@@ -42289,6 +42360,104 @@ const Rndc = {
           if (h) h.textContent = titulo;
           pie('Volver al viaje');
         }
+        return true;
+      }
+    };
+  },
+  /* ---------------- Cumpliendo en el RNDC: el descargue (Juan, 29/12/2026) ---------------- */
+  /* «¿No sería malo que crearas algún tipo de animación para lo que son los cumplidos, para que sea un poquito más interactivo?». El mismo
+     camión, con sus colores y su carga, llega a la planta: cuando el RNDC recibe el cumplido de la remesa, descarga; cuando recibe el del
+     manifiesto, sigue vacío hasta «Cumplido». Como en camion, solo avanza con lo que contesta el RNDC. Lo que se manda no espera a los
+     dibujos: van en fila (turno), y lo que llegue mientras descarga se muestra después. Devuelve lo mismo que camion: paso, ok, mal y fin */
+  PARADAS_CUM: [['remesa', 'Remesa', 'file', 0.36], ['manifiesto', 'Manifiesto', 'clipboard', 0.67], ['rndc', 'Cumplido', 'shieldOk', 0.94]],
+  descargue(cm, n, soloMan, radRem, tipo) {
+    const b = cm && cm.isConnected && $('.modal-b', cm), f = cm && $('.modal-f', cm);
+    if (!b || !f) return { paso() {}, ok() {}, mal() {}, fin: () => false };
+    const h = $('.modal-h h3', cm), P = {}, pos = p => 'calc(33px + (100% - 66px) * ' + p + ')', sinMov = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.PARADAS_CUM.forEach(z => { P[z[0]] = z[3]; });
+    if (h) h.textContent = 'Cumpliendo ' + (soloMan ? 'el manifiesto ' : 'la remesa y el manifiesto ') + n;
+    b.innerHTML = '<div class="rn-envio rn-cumple' + (soloMan ? ' rn-vacio' : '') + '"><div class="rn-via">' +
+      this.PARADAS_CUM.map(([k, t, ic, p]) => '<div class="rn-parada" data-k="' + k + '" style="left:' + pos(p) + '"><span class="rn-pt">' + Icon(ic, '', 15) + '</span><b>' + t + '</b><small></small></div>').join('') +
+      '<div class="rn-carretera"><svg aria-hidden="true"><line x1="0" y1="50%" x2="100%" y2="50%"/></svg></div>' +
+      '<div class="rn-planta" style="left:' + pos(P.remesa) + '">' + this.planta(tipo) + '</div>' +
+      '<div class="rn-camion"' + (soloMan ? ' style="left:' + pos(P.remesa) + '"' : '') + '>' + this.vehiculo(tipo, null, true) + '</div></div>' +
+      '<div class="rn-estado" role="status"><span class="rn-ic"></span><span class="rn-tx"></span><span class="rn-reloj"></span></div>' +
+      '<div class="rn-lento" hidden>' + Icon('clock', '', 14) + '<span>El RNDC está tardando en contestar: a veces se demora hasta 3 minutos. No cierre Flota mientras tanto.</span></div></div>';
+    b.scrollTop = 0;
+    f.innerHTML = '<span class="txt-3 fs12 mf-left">No cierre Flota mientras se manda</span><button type="button" class="btn btn-primary" disabled><span class="spin"></span>Cumpliendo…</button>';
+    const env = $('.rn-envio', b), cam = $('.rn-camion', b), est = $('.rn-estado', b), reloj = $('.rn-reloj', b), lento = $('.rn-lento', b), t0 = Date.now(), vivo = () => cm.isConnected;
+    const pd = k => $('.rn-parada[data-k="' + k + '"]', b), mmss = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+    const esperar = ms => new Promise(z => setTimeout(z, sinMov ? Math.min(ms, 60) : ms));
+    /* pend: el paso que espera respuesta; hecho: ya quedó el manifiesto; va: el paso que se está dibujando */
+    let cola = Promise.resolve(), pend = null, hecho = false, listo = false, va = null, tLento = 0, tSigue = 0;
+    const turno = fn => { cola = cola.then(() => (vivo() ? fn() : null)).catch(e => console.error(e)); };
+    const tic = setInterval(() => { if (listo || !vivo()) clearInterval(tic); else reloj.textContent = 'Lleva ' + mmss(Date.now() - t0); }, 500);
+    const ir = (p, ms, curva) => { cam.style.transition = sinMov ? 'none' : 'left ' + ms + 'ms ' + curva; cam.style.left = pos(p); };
+    const parar = () => { const x = getComputedStyle(cam).left; cam.style.transition = 'none'; cam.style.left = x; env.classList.remove('anda'); };
+    const decir = (cls, ic, t) => { est.className = 'rn-estado' + (cls ? ' ' + cls : ''); $('.rn-ic', est).innerHTML = ic; $('.rn-tx', est).textContent = t; };
+    const marcar = (k, cls, ic, sub) => { const z = pd(k); z.className = 'rn-parada ' + cls; if (ic) $('.rn-pt', z).innerHTML = Icon(ic, '', 15); if (sub != null) $('small', z).innerHTML = sub; };
+    const quietos = () => { va = null; clearTimeout(tLento); clearTimeout(tSigue); lento.hidden = true; };
+    const mal = (k, t) => { quietos(); parar(); marcar(k, 'mal', 'warn'); decir('mal', Icon('warn', '', 16), t); };
+    reloj.textContent = 'Lleva 0:00';
+    if (soloMan) marcar('remesa', 'ok', 'check', radRem ? this.radSub(radRem) : 'Ya estaba');
+    return {
+      paso: (k, t) => {
+        pend = k;
+        turno(() => {
+          va = k;
+          marcar(k, 'va');
+          env.classList.add('anda');
+          decir('', '<span class="spin"></span>', t);
+          /* Se acerca y después, despacio, sin llegar: llega cuando el RNDC conteste */
+          ir(P[k] - 0.07, 2200, 'cubic-bezier(.3,.6,.4,1)');
+          tSigue = setTimeout(() => { if (va === k && vivo()) ir(P[k] - 0.03, 45000, 'linear'); }, 2200);
+          tLento = setTimeout(() => { if (va === k && vivo()) lento.hidden = false; }, this.LENTO);
+        });
+      },
+      ok: (k, t, sub) => {
+        pend = null;
+        if (k === 'manifiesto') hecho = true;
+        turno(async () => {
+          quietos();
+          marcar(k, 'ok', 'check', sub);
+          decir('bien', Icon('check', '', 16), t);
+          ir(P[k], 700, 'ease-out');
+          await esperar(720);
+          env.classList.remove('anda');
+          if (k !== 'remesa') return;
+          env.classList.add('rn-descarga');
+          await esperar(2250);
+          env.classList.add('rn-vacio');
+          env.classList.remove('rn-descarga');
+          await esperar(450);
+        });
+      },
+      mal: (k, t) => { pend = null; turno(() => mal(k, t)); },
+      fin: () => {
+        listo = true;
+        clearInterval(tic);
+        if (!vivo()) return false;
+        cm._rn = 'mandado';
+        const tardo = 'Tardó ' + mmss(Date.now() - t0), corto = pend, si = hecho;
+        const pie = (txt, ic) => { f.innerHTML = '<button type="button" class="btn btn-primary" data-act="cerrarModal">' + (ic ? Icon(ic, '', 14) : '') + txt + '</button>'; $('.btn', f).focus(); if (h) h.textContent = 'Cumplido ' + n; };
+        turno(async () => {
+          if (!si) {
+            /* Algo no salió: el camión se queda donde iba. Si se cortó sin decir en qué paso, se dice aquí */
+            if (corto) mal(corto, 'El envío se interrumpió: revise la ventana del cumplido.');
+            reloj.textContent = '';
+            pie('Volver al cumplido');
+            return;
+          }
+          marcar('rndc', 'va');
+          env.classList.add('anda');
+          ir(P.rndc, 1200, 'ease-in-out');
+          await esperar(1200);
+          env.classList.remove('anda');
+          marcar('rndc', 'ok', 'check');
+          decir('ok', Icon('check', '', 16), 'El ' + n + ' quedó cumplido en el RNDC');
+          reloj.textContent = tardo;
+          pie('Listo', 'check');
+        });
         return true;
       }
     };
@@ -42726,7 +42895,8 @@ const Rndc = {
   cumValores(v) {
     const c = (this.doc(v) || {}).cumplido || {}, ci = this.citas(v);
     const pr = this.peso(v), kg = this.baseCum(v).kg, top = kg != null ? Math.round(+kg) : null;
-    const x = c.datos ? Object.assign({}, c.datos) : { ent: pr == null ? top : top != null ? Math.min(Rutas.kg(pr), top) : Rutas.kg(pr), docF: '', obs: '' };
+    /* El aceite, los mismos de la remesa (ver kgFijo). Lo demás, los de la báscula sin pasar de los de la remesa */
+    const fijo = this.kgFijo(v), x = c.datos ? Object.assign({}, c.datos) : { ent: fijo != null ? (top != null ? top : fijo) : pr == null ? top : top != null ? Math.min(Rutas.kg(pr), top) : Rutas.kg(pr), docF: '', obs: '' };
     this.HORAS.forEach(([k]) => { if (!x[k + 'F']) x[k + 'F'] = this.citaDe(ci, k).f; if (!x[k + 'H']) x[k + 'H'] = ''; });
     if (!x.docF) x.docF = this.docsF(x.hechoF);
     return x;
@@ -42746,9 +42916,11 @@ const Rndc = {
   entTxt(v, ent) {
     const kg = this.baseCum(v).kg, pr = this.peso(v), p = pr != null ? Rutas.kg(pr) : null, dif = kg != null && ent ? Math.round(+kg) - ent : 0;
     if (dif < 0) return '<span class="rn-tope">No puede pasar de los ' + esc(Rutas.miles(kg)) + ' kg de la remesa</span>';
+    if (this.kgFijo(v) != null) return (kg == null ? 'Los fijos del aceite' : dif ? 'El aceite va con los ' + esc(Rutas.miles(kg)) + ' kg de la remesa' : 'Los de la remesa: el aceite va fijo') +
+      (dif > 0 && ent ? ' · ' + esc(Rutas.miles(dif)) + ' kg menos (' + Rutas.pctTxt(dif * 100 / +kg) + ')' : '');
     if (p != null && kg != null && p > kg && ent === Math.round(+kg)) return 'La báscula pesó ' + esc(Rutas.miles(p)) + ': va el tope de la remesa';
     const de = p == null ? (this.pesoApp(v) ? 'El peso del conductor no se usa todavía' : 'Sin peso de báscula') : ent === p ? 'Los de la báscula' : 'La báscula pesó ' + esc(Rutas.miles(p));
-    return de + (dif > 0 ? ' · ' + esc(Rutas.miles(dif)) + ' kg menos que la remesa' : '');
+    return de + (dif > 0 ? ' · ' + esc(Rutas.miles(dif)) + ' kg menos que la remesa (' + Rutas.pctTxt(dif * 100 / +kg) + ')' : '');
   },
   leerCum(m) {
     const x = Object.assign({}, m._x), val = s => { const el = $(s, m); return el ? el.value.trim() : null; };
@@ -43107,35 +43279,43 @@ const Rndc = {
     if (!cm || el.disabled || cm._rn !== 'cumplir') return;
     el.disabled = true;
     const m = cm._viaje, v = Rutas.viaje(cm._id);
-    Modal.cerrar(cm);
-    if (!v || !m || !m.isConnected) { Toast.show('Se cerró la ventana del cumplido: no se mandó nada.', 'warn'); return; }
-    this.cumplir(m, v, cm._x, cm._a, cm._solo);
+    if (!v || !m || !m.isConnected) { Modal.cerrar(cm); Toast.show('Se cerró la ventana del cumplido: no se mandó nada.', 'warn'); return; }
+    /* La ventana no se cierra: se vuelve la del camión que descarga (ver descargue) */
+    cm._rn = 'mandando';
+    this.cumplir(m, v, cm._x, cm._a, cm._solo, cm);
   },
   /* Los pasos, en la ventana del cumplido: primero el de la remesa y, si quedó, el del manifiesto (el RNDC no recibe el del manifiesto sin
-     el de su remesa). Al final la ventana se abre otra vez con su estado */
-  async cumplir(m, v, x, a, soloMan) {
+     el de su remesa). Al final la ventana se abre otra vez con su estado. cm: la ventana donde se oprimió «Cumplirlos en el RNDC», que
+     mientras tanto muestra el camión (ver descargue) */
+  async cumplir(m, v, x, a, soloMan, cm) {
     const caja = $('#ckPasos', m), d = this.doc(v), n = d.numero, de = p => (p === 'remesa' ? 'de la remesa ' : 'del manifiesto ') + n;
     m._mandando = true;
     this._enviando.add(v.id);
     $$('[data-act="rnMandarCum"], [data-act="rnGuardarCum"]', m).forEach(b => { b.disabled = true; });
     caja.innerHTML = '';
-    let fin = '';
+    let fin = '', li = null;
+    const desc = this.descargue(cm, n, soloMan, (((d.cumplido || {}).remesa) || {}).radicado, this.cargaV(v));
+    const mal = (p, t) => { this.pasoMal(li, t); desc.mal(p, t); };
     Sincro.trabajos++;
     try {
       /* Lo que se escribió queda con el viaje antes de mandarlo: si algo falla, no se pierde */
       d.cumplido = Object.assign({}, d.cumplido, { datos: x, f: this.ahora() });
       for (const p of soloMan ? ['manifiesto'] : ['remesa', 'manifiesto']) {
-        const li = this.paso(caja, 'Mandando el cumplido ' + de(p) + '…');
+        const t = 'Mandando el cumplido ' + de(p) + '…';
+        li = this.paso(caja, t);
+        desc.paso(p, t);
         const r = await this.cumplirParte(d, v, p, p === 'remesa' ? a.rem : a.man);
         if (r.ok) {
-          this.pasoOk(li, (r.ya ? 'El cumplido ' + de(p) + ' ya estaba en el RNDC: Flota lo tomó' : 'Cumplido ' + de(p) + ' recibido') + ' · radicado ' + r.radicado);
+          const bien = (r.ya ? 'El cumplido ' + de(p) + ' ya estaba en el RNDC: Flota lo tomó' : 'Cumplido ' + de(p) + ' recibido') + ' · radicado ' + r.radicado;
+          this.pasoOk(li, bien);
+          desc.ok(p, bien, this.radSub(r.radicado));
           fin = 'ok';
           continue;
         }
         fin = r.como;
-        if (r.como === 'rechazo') this.pasoMal(li, 'El RNDC no recibió el cumplido ' + de(p) + ': «' + r.msg + '»' + (p === 'remesa' ? '. El del manifiesto no se mandó: va después.' : ''));
-        else if (r.como === 'duda') this.pasoMal(li, 'Se cortó mientras se mandaba el cumplido ' + de(p) + ': no se sabe si llegó. Use «Mandar otra vez».');
-        else this.pasoMal(li, 'No se mandó el cumplido ' + de(p) + ': ' + String(r.msg || '').replace(/\.$/, '') + '.');
+        if (r.como === 'rechazo') mal(p, 'El RNDC no recibió el cumplido ' + de(p) + ': «' + r.msg + '»' + (p === 'remesa' ? '. El del manifiesto no se mandó: va después.' : ''));
+        else if (r.como === 'duda') mal(p, 'Se cortó mientras se mandaba el cumplido ' + de(p) + ': no se sabe si llegó. Use «Mandar otra vez».');
+        else mal(p, 'No se mandó el cumplido ' + de(p) + ': ' + String(r.msg || '').replace(/\.$/, '') + '.');
         break;
       }
     } finally {
@@ -43144,11 +43324,15 @@ const Rndc = {
       m._mandando = false;
       Sincro.tocar();
       Router.pintar(true);
-      this.reabrirCum(m, v);
-      const pl = Rutas.placa(v.unidad);
-      if (fin === 'ok') Toast.show('Cumplidos del ' + esc(n) + ' en el RNDC (' + esc(pl) + ').');
-      else if (fin === 'rechazo') Toast.show('El RNDC no recibió todo el cumplido de ' + esc(pl) + ': revise la ventana.', 'warn');
-      else if (fin === 'duda') Toast.show('No se sabe si llegó al RNDC el cumplido de ' + esc(pl) + ': use «Mandar otra vez».', 'warn');
+      /* Con la ventana del camión abierta, dice cómo terminó y el cumplido se abre otra vez al cerrarla («Listo»). Si se cerró, como antes */
+      if (desc.fin()) cm._alCerrar = () => this.reabrirCum(m, v);
+      else {
+        this.reabrirCum(m, v);
+        const pl = Rutas.placa(v.unidad);
+        if (fin === 'ok') Toast.show('Cumplidos del ' + esc(n) + ' en el RNDC (' + esc(pl) + ').');
+        else if (fin === 'rechazo') Toast.show('El RNDC no recibió todo el cumplido de ' + esc(pl) + ': revise la ventana.', 'warn');
+        else if (fin === 'duda') Toast.show('No se sabe si llegó al RNDC el cumplido de ' + esc(pl) + ': use «Mandar otra vez».', 'warn');
+      }
     }
   },
   /* La ventana del cumplido otra vez, con su estado nuevo y con los pasos de lo que se hizo */
@@ -43292,7 +43476,7 @@ const Rndc = {
      al cambiar de pestaña no se pinta otra vez ni se pierde lo escrito */
   RD_PARTES: [
     { k: 'empresa', t: 'Empresa', ic: 'briefcase', campos: ['nombre', 'nit', 'monitoreo', 'aceptacion', 'impNombre', 'impDir', 'impTel1', 'impTel2', 'impCiudad'] },
-    { k: 'envio', t: 'Envío', ic: 'send', campos: ['mandar', 'siguiente', 'app', 'sinRem'] },
+    { k: 'envio', t: 'Envío', ic: 'send', campos: ['mandar', 'siguiente', 'kgAceite', 'app', 'sinRem'] },
     { k: 'terceros', t: 'Terceros', ic: 'truck', campos: ['rete', 'ica', 'fopat', 'pagoMun', 'diasPago', 'cargue', 'descargue'] },
     { k: 'rutas', t: 'Rutas', ic: 'ruta' },
     { k: 'alertas', t: 'Alertas', ic: 'warn' }
@@ -43373,6 +43557,9 @@ const Rndc = {
             (c.ultRndc ? ' (el ' + esc(c.ultRndc.numero) + ')' : '') + '. Así no se cruzan el día que empiece con Flota.'
           : 'Sigue la serie de ahora. Mientras las haga en la página del RNDC, deje aquí el que sigue al último que hizo allá. ' +
             'Desde el día que empiece con Flota, hágalas solo aquí, para que no se crucen.') + '</span></div>' +
+        '<div class="rn-cfg-t rn-cfg-t2">' + Icon('medidor', '', 15) + '<b>Kilos del aceite</b></div>' +
+        this.campo('Cantidad fija (kg)', '<input class="inp" id="rcKgAce" inputmode="numeric" autocomplete="off" maxlength="7" value="' + attr(c.kgAceite ? Rutas.miles(c.kgAceite) : '') + '"' + ro + '>',
+          'Va siempre en la remesa, el manifiesto y el cumplido del aceite, pese lo que pese en la báscula. Vacía, la programada en Rutas') +
         /* Lo de la app de los conductores, apagado hasta que Juan lo prenda (11/12/2026: primero lo socializa y lo aprueba su jefe) */
         '<div class="rn-cfg-t rn-cfg-t2">' + Icon('shieldOk', '', 15) + '<b>Cumplidos</b></div>' +
         '<label class="rn-app"><input type="checkbox" id="rcApp"' + (c.app ? ' checked' : '') + ro + '>Usar en el cumplido el peso que pone el conductor en su app</label>' +
@@ -43588,7 +43775,7 @@ const Rndc = {
   },
   leerCfg() {
     const v = s => { const el = $(s); return el ? el.value.trim() : ''; }, n = s => (v(s) === '' ? null : +v(s).replace(',', '.'));
-    return { nombre: v('#rcNom'), nit: v('#rcNit').replace(/\D/g, ''), siguiente: n('#rcSig'), rete: n('#rcRete'), ica: n('#rcIca'), fopat: n('#rcFopat'),
+    return { nombre: v('#rcNom'), nit: v('#rcNit').replace(/\D/g, ''), siguiente: n('#rcSig'), kgAceite: +v('#rcKgAce').replace(/\D/g, '') || null, rete: n('#rcRete'), ica: n('#rcIca'), fopat: n('#rcFopat'),
       pagoMun: v('#rcPago'), diasPago: n('#rcDias'), cargue: v('#rcCp'), descargue: v('#rcDp'), app: Boolean(($('#rcApp') || {}).checked), aceptacion: Boolean(($('#rcAcep') || {}).checked),
       monitoreo: v('#rcMon').replace(/\D/g, ''), mandar: Boolean(($('#rcMandar') || {}).checked),
       impNombre: v('#rcImpNom'), impDir: v('#rcImpDir'), impTel1: v('#rcImpTel1'), impTel2: v('#rcImpTel2'), impCiudad: v('#rcImpCiu'),
@@ -43621,6 +43808,7 @@ const Rndc = {
       else if (x.nit.length !== 10) a.empresa.push('El RNDC pide el NIT con el dígito de verificación pegado al final: son 10 números.');
       if (x.siguiente != null && usados.has(x.siguiente)) a.envio.push('La ' + x.siguiente + (cmp ? ' ya está en el RNDC' : ' ya salió de Flota') + ': el RNDC no recibe dos veces el mismo número.');
       else if (mal) a.envio.push('El siguiente número no es mayor que la última ' + (cmp ? 'que está en el RNDC' : 'que salió de Flota') + ' (la ' + ult + ').');
+      if (x.kgAceite && x.kgAceite < 1000) a.envio.push('Los kilos del aceite se escriben en kilos: 34 toneladas son 34.000.');
       if (x.pagoMun && !dn) a.terceros.push('El lugar de pago del saldo no está en la lista de municipios.');
       if (x.impCiudad && !dc) a.empresa.push('La ciudad de la remesa no está en la lista de municipios: sale como está escrita.');
       if (x.mandar && !x.monitoreo) ['envio', 'empresa'].forEach(k => a[k].push('Para mandar al RNDC falta el NIT de monitoreo de flota de los camiones propios.'));
@@ -43632,7 +43820,7 @@ const Rndc = {
       });
       this.rdMarcar();
     };
-    card.addEventListener('input', revisar);
+    card.addEventListener('input', ev => { if (ev.target.id === 'rcKgAce') Rutas.kgFormatear(ev.target); revisar(); });
     card.addEventListener('change', revisar);
     card._ini = ini;
     revisar();
