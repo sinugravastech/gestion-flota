@@ -1136,7 +1136,7 @@ html[data-theme="dark"] .tbl-busca mark{background:rgba(250,204,21,.32);color:va
   .mp-lf,.mp-lf.chico{height:380px}
 }
 /* El mapa en vivo del GPS (ver EnVivo): la lista a la izquierda y el mapa grande. En pantalla completa ocupa toda la ventana */
-.envivo{position:relative;isolation:isolate;display:grid;grid-template-columns:282px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+.envivo{position:relative;isolation:isolate;display:grid;grid-template-columns:308px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
   grid-template-areas:"barra barra" "lista mapa" "pie pie";height:calc(100vh - 232px);min-height:520px;background:var(--surface);
   border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--sh-1);overflow:hidden}
 html.en-pantalla .envivo{position:fixed;inset:0;z-index:100;height:auto;min-height:0;border:0;border-radius:0}
@@ -1166,6 +1166,10 @@ html.en-pantalla .en-tit{display:inline}
 .en-ft{min-width:0;flex:1;display:grid;gap:1px}
 .en-ft b{font-family:var(--mono);font-size:12.5px;font-weight:650;letter-spacing:.03em;color:var(--text)}
 .en-ft span{font-size:11.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.en-pn{display:flex;align-items:baseline;gap:8px;min-width:0}
+.en-pn b{flex:0 0 auto}
+.en-pn em{min-width:0;font-style:normal;font-size:12px;font-weight:600;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.en-pn em.no{font-weight:500;color:var(--text-3)}
 .en-k{font-size:11.5px;color:var(--text-2);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;font-weight:600}
 .en-nada{padding:18px 14px;font-size:12.5px;color:var(--text-3)}
 .en-mapa{grid-area:mapa;position:relative;min-height:0;background:#e8edf1}
@@ -13699,7 +13703,7 @@ const EnVivo = {
   },
   visibles() { const vs = this.vehiculos(); return this.filtro ? vs.filter(v => v.k === this.filtro) : vs; },
   norm: t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ''),
-  buscable(v) { const c = this.conductor(v); return this.norm(v.pl + ' ' + v.e.nombre + ' ' + (c ? c.nombre : '') + ' ' + this.dondeTxt(v.e)); },
+  buscable(v) { const c = this.conductor(v), d = this.chofer(v); return this.norm(v.pl + ' ' + v.e.nombre + ' ' + (c ? c.nombre : '') + ' ' + (d && d !== c ? d.nombre : '') + ' ' + this.dondeTxt(v.e)); },
   dondeTxt(e) { if (e.la == null) return 'Sin posición'; const l = GPS.lugarDe(e.la, e.lo); return l ? l.n : GPS.pueblo(e.la, e.lo); },
   /* Cuánto lleva quieto, como lo manda el GPS («1h 10min 5s», «25min 0s» o en segundos), corto: «1 h 10 min», «25 min». Es lo que la
      página del GPS llama «duración de estacionamiento»: cuánto lleva estacionado, no cuánto lleva el motor encendido (Juan, 15/12/2026).
@@ -13743,8 +13747,8 @@ const EnVivo = {
       'Sin señal: no se sabe si el motor está encendido';
   },
   linea(v) {
-    const e = v.e, d = this.dondeTxt(e), c = this.conductor(v);
-    if (v.k === 'ok') return d + (c ? ' · ' + Rutas.cortoNombre(c.nombre) : '');
+    const e = v.e, d = this.dondeTxt(e);
+    if (v.k === 'ok') return d;
     if (v.k === 'warn') return 'Estacionado · ' + d;
     if (v.k === 'gris') return 'Apagado' + (this.durTxt(e.parado) ? ' hace ' + this.durTxt(e.parado) : '') + ' · ' + d;
     return 'Sin señal' + (e.ts ? ' desde ' + this.cuando(e.ts) : '') + (e.la != null ? ' · ' + d : '');
@@ -13756,6 +13760,13 @@ const EnVivo = {
     return vs.find(x => x.estado !== 'prog' && x.estado !== 'hecho') || vs.filter(x => x.estado === 'hecho').pop() || vs[0] || null;
   },
   conductor(v) { const x = this.viaje(v); return (x && Rutas.conductor(x)) || (v.u ? Q.conductorDe(v.u) : null) || null; },
+  /* El que sale siempre al lado de la placa, en la lista (Juan, 30/12/2026: «relacionar la placa con el nombre del conductor que está
+     asociado en el área de flota y listo»). Si no tiene uno asociado, el del viaje de hoy */
+  chofer(v) { return (v.u && Q.conductorDe(v.u)) || this.conductor(v); },
+  choferHtml(v) {
+    const c = this.chofer(v);
+    return c ? '<em title="' + attr(c.nombre) + '">' + esc(Rutas.cortoNombre(c.nombre)) + '</em>' : v.u && v.u.tipo === 'carga' ? '<em class="no" title="Se le pone en su ficha, en Flota">Sin conductor</em>' : '';
+  },
 
   /* ---------------- Lo que se pinta ---------------- */
   area() {
@@ -13791,8 +13802,8 @@ const EnVivo = {
     return this.ORDEN.map(k => {
       const xs = vs.filter(v => v.k === k);
       return xs.length ? '<div class="en-g"><i class="en-d ' + k + '"></i>' + this.ESTADOS[k][0] + ' · ' + xs.length + '</div>' + xs.map(v =>
-        '<div class="en-f' + (v.id === this.sel ? ' on' : '') + '" data-act="vivoSel" data-id="' + attr(v.id) + '"><i class="en-d ' + v.k + '" title="' + attr(this.motorTxt(v)) + '"></i><div class="en-ft"><b>' +
-        esc(v.pl) + '</b><span>' + esc(this.linea(v)) + '</span>' + Falta.lineaHtml(v) + '</div><span class="en-k">' + esc(this.corto(v)) + '</span></div>').join('') : '';
+        '<div class="en-f' + (v.id === this.sel ? ' on' : '') + '" data-act="vivoSel" data-id="' + attr(v.id) + '"><i class="en-d ' + v.k + '" title="' + attr(this.motorTxt(v)) + '"></i><div class="en-ft"><div class="en-pn"><b>' +
+        esc(v.pl) + '</b>' + this.choferHtml(v) + '</div><span>' + esc(this.linea(v)) + '</span>' + Falta.lineaHtml(v) + '</div><span class="en-k">' + esc(this.corto(v)) + '</span></div>').join('') : '';
     }).join('');
   },
   fichaHtml() {
@@ -35385,8 +35396,7 @@ const Rutas = {
     return { papeles: c.papeles || b, salio: c.salio || b, pesoSale: !p.l || p.otro, tqSale: t.s, radicado: Boolean(this.radDe(v)),
       llego: c.llego || b, pesoLlega: p.l || p.otro, tqLlega: t.l, racimos: this.conRacimos(v) };
   },
-  /* Qué ya debería estar lleno (Juan, 26/12/2026: que lo que no han llenado se vea como pendiente). Si falta, en las listas sale el relojito
-     (ver Rndc.pend); antes de su momento, la raya. Lo de la salida: con los papeles listos, si ya salió o si pasó el día del viaje; la hora de
+  /* Qué ya debería estar lleno, para lo que se factura (ver Facturar.entra); el relojito de las listas va con pide. Lo de la salida: con los papeles listos, si ya salió o si pasó el día del viaje; la hora de
      salida, solo si ya salió. Lo de la llegada: si ya llegó o quedó hecho; en los que se facturan con el peso de llegada (la fruta), también
      si pasó el día, menos la hora de llegada. Qué lleva cada viaje lo dice aplica(v). Solo avisa: no impide nada */
   toca(v) {
@@ -35394,12 +35404,12 @@ const Rutas = {
     const salio = !no && (llego || e === 'ruta'), carga = !no && (salio || paso || e === 'papeles'), des = !no && (llego || (paso && this.pesosDe(v).l));
     return { papeles: carga, salio, pesoSale: carga, tqSale: carga, radicado: carga, llego, pesoLlega: des, tqLlega: des };
   },
-  /* Lo que se pide en las listas de Remesas y de Viajes: lo de toca y, apenas el viaje tiene su remesa y su manifiesto en el RNDC, todo lo que
-     le falte (Juan, 30/12/2026: «apenas yo haga la remesa y manifiesto de ese viaje, automáticamente ya me debe pedir el resto de cosas»).
-     Lo que se factura sigue mirando toca */
+  /* Lo que se pide en las listas de Remesas y de Viajes (Juan, 30/12/2026): con la remesa y el manifiesto en el RNDC, todo lo que le falte al
+     viaje; sin los dos, nada: «si no tiene remesa y manifiesto no se tiene por qué poner los relojitos aunque haya pasado una semana». Lo que
+     se factura no sale de aquí sino de toca */
   pide(v) {
-    const t = this.toca(v), d = v.estado === 'no' ? null : Rndc.doc(v), ok = p => (d[p] || {}).estado === 'ok';
-    return d && !d.anulada && ok('remesa') && ok('manifiesto') ? Object.fromEntries(Object.keys(t).map(k => [k, true])) : t;
+    const d = v.estado === 'no' ? null : Rndc.doc(v), ok = p => (d[p] || {}).estado === 'ok', si = Boolean(d && !d.anulada && ok('remesa') && ok('manifiesto'));
+    return Object.fromEntries(Object.keys(this.toca(v)).map(k => [k, si]));
   },
   /* En la lista de rutas: cuáles da */
   tqTxt(r) { const t = this.tqRuta(r); return t.s && t.l ? 'Salida y llegada' : t.l ? 'Llegada' : t.s ? 'Salida' : ''; },
@@ -41307,7 +41317,7 @@ const Rndc = {
   },
   /* Las cuatro señales de las dos listas, al pie (Juan, 26/12/2026) */
   convenciones(sello) {
-    return '<div class="rn-conv"><span><i class="rn-c-ok">' + Icon('check', '', 13) + '</i>Registrado</span><span class="rn-c-pc"><i>—</i>Sin información: todavía no es el momento</span>' +
+    return '<div class="rn-conv"><span><i class="rn-c-ok">' + Icon('check', '', 13) + '</i>Registrado</span><span class="rn-c-pc"><i>—</i>Sin información: aún sin remesa y manifiesto</span>' +
       '<span><i class="rn-c-pe">' + Icon('clock', '', 13) + '</i>Pendiente: falta llenarlo</span><span class="rn-c-pc"><i class="rn-c-na"></i>No aplica en ese viaje</span>' +
       (sello ? '<span>' + this.selloSvg(18) + 'Cumplido en el RNDC</span>' : '') + '</div>';
   },
@@ -47811,7 +47821,7 @@ const GastosViaje = {
       (gente ? '<div class="field"><label for="anCo">Conductor</label><select class="inp" id="anCo"><option value="">Escójalo…</option>' +
         (prox.size ? '<optgroup label="Con viajes estos días">' + ops(gente.filter(c => prox.has(c.id))) + '</optgroup><optgroup label="Los demás">' + ops(gente.filter(c => !prox.has(c.id))) + '</optgroup>' : ops(gente)) + '</select></div>' : '') +
       '<div id="anFa"></div><div class="gv-fm">' + this.campo(parte ? 'Con cuánto queda este viaje' : 'Valor consignado', '<input class="inp" id="gvVal" inputmode="numeric" autocomplete="off" placeholder="0" value="' + attr(Money.campo(nuevo0)) + '">') +
-        this.campo('Fecha', '<input class="inp" type="date" id="gvFec" value="' + attr((f && f.girado_fecha) || hoyISO) + '" max="' + hoyISO + '">') +
+        this.campo('Fecha', '<input class="inp" type="date" id="gvFec" value="' + attr((f && f.girado_fecha) || hoyISO) + '"' + (cta && !(corrige && f.girado_fecha < this.inicio) ? ' min="' + attr(this.inicio) + '"' : '') + ' max="' + hoyISO + '">') +
         this.campo('Referencia' + op, '<input class="inp" id="gvRef" maxlength="60" autocomplete="off" placeholder="Ej.: 8842" value="' + attr(f ? f.girado_ref : '') + '">') +
         this.campo('Nota' + op, '<input class="inp" id="gvNota" maxlength="300" autocomplete="off" placeholder="Ej.: para la báscula y la lavada" value="' + attr(f ? f.girado_nota : '') + '">') + '</div><div id="anVi"></div>' +
       '<div class="gv-nt" style="margin-top:14px">' + Icon('shield', '', 12) + '<span>Gire solo a la cuenta que la empresa ya tiene del conductor. El formulario nunca pide cuenta.</span></div>';
@@ -47980,7 +47990,7 @@ const GastosViaje = {
     if (!hay) { Toast.show('Ya no tiene saldo a favor de ese viaje.', 'warn'); this.repintar(); return; }
     const m = Modal.abrir({ titulo: 'Devolvió la plata · ' + f.conductor, sub: esc(f.numero + ' · ' + this.motivoFavor(f)), sinFoco: true,
       cuerpo: '<div class="gv-fm">' + this.campo('¿Cuánto devolvió?', '<input class="inp" id="gvVal" inputmode="numeric" autocomplete="off" value="' + attr(Money.campo(hay)) + '"><div class="gv-dif" id="gvDif"></div>') +
-        this.campo('Fecha', '<input class="inp" type="date" id="gvFec" value="' + hoyISO + '" min="' + attr(f.fecha) + '" max="' + hoyISO + '">') + '</div><div class="gv-nt">' + Icon('info', '', 12) + '<span>Solo si la entregó. Si no, le queda a favor y se descuenta sola en lo próximo que se le gire.</span></div>',
+        this.campo('Fecha', '<input class="inp" type="date" id="gvFec" value="' + hoyISO + '" min="' + attr(this.arranco() && this.inicio > f.fecha ? this.inicio : f.fecha) + '" max="' + hoyISO + '">') + '</div><div class="gv-nt">' + Icon('info', '', 12) + '<span>Solo si la entregó. Si no, le queda a favor y se descuenta sola en lo próximo que se le gire.</span></div>',
       pie: '<button type="button" class="btn" data-act="cerrarModal">Cancelar</button><button type="button" class="btn btn-primary" data-act="gvDevolvioSi">' + Icon('check', '', 14) + 'Devolvió</button>' });
     m._gv = { id: f.id, visto: f.estado };
     const el = x => $(x, m), pintar = () => {
@@ -48012,6 +48022,16 @@ const GastosViaje = {
     const l = $$('#modals .modal-bd'), i = l.map(m => Boolean(m._ct)).lastIndexOf(true);
     if (i < 0) Modal.cerrarTodo(); else l.slice(i + 1).reverse().forEach(m => Modal.cerrar(m));
   },
+  /* Lo de antes de que arrancaran las cuentas ya está en el saldo de cada conductor (el panel, 30/12/2026; SQL 079) */
+  deAntes(id, motivo, accion, datos, listo, ya) {
+    const f = this.filas.get(id);
+    if (!f) return;
+    const m = Modal.abrir({ titulo: 'Es de antes de que arrancaran las cuentas', sub: esc(f.conductor + ' · ' + f.numero), sinFoco: true,
+      cuerpo: '<div class="alert a-warn mb0">' + Icon('warn') + '<div>' + esc(motivo) + '</div></div>',
+      pie: '<button type="button" class="btn" data-act="cerrarModal">Cancelar</button><button type="button" class="btn btn-primary" data-act="gvAntesSi">Seguir y revisar el saldo</button>' });
+    m._gv = { id, visto: f.estado };
+    m._enviar = btn => this.accion(btn, id, accion, Object.assign({}, datos, { antes: 'true' }), g => { listo(g); Viaticos.saldos(f.conductor_id); }, ya);
+  },
   async accion(el, id, accion, datos, listo, ya) {
     const m = el.closest('.modal-bd'), visto = m && m._gv ? m._gv.visto : (this.filas.get(id) || {}).estado || '';
     if (el.disabled) return;
@@ -48021,6 +48041,7 @@ const GastosViaje = {
       const g = r && r.fila;
       [g].concat((r && r.filas) || []).forEach(x => { if (x) this.filas.set(x.id, x); });
       this.olvidar();
+      if (r && !r.ok && r.confirmar) { el.disabled = false; this.deAntes(id, r.motivo, accion, datos, listo, ya); return; }
       if ((!r || !r.ok) && !(g && ya && ya(g))) {
         Toast.show(g ? 'Otra persona ya la cambió: está «' + esc(this.estTxt(g, this.est(g))) + '». No se hizo nada.' : esc((r && r.motivo) || 'No se pudo guardar.'), 'warn');
         if (g) this.cerrar(); else el.disabled = false;
@@ -48256,7 +48277,8 @@ const Viaticos = {
     if (!G.arranco()) {
       const n = Array.from(G.movs.values()).filter(m => m.tipo === 'inicial' && !m.anulado).length;
       return '<div class="card ct-ini' + (favor ? ' mb12' : '') + '">' + Icon('pesos', '', 22) + '<div>' + (G.inicio ? '<b>Las cuentas arrancan el ' + esc(G.diaLargo(G.inicio).toLowerCase()) + '</b><span>Ya ' + (n === 1 ? 'está puesto el saldo de 1 conductor' : 'están puestos los saldos de ' + n + ' conductores') + '. Hasta ese día todo sigue como antes.</span>'
-        : '<b>Aquí va la cuenta de viáticos de cada conductor</b><span>Para que arranquen, ponga con cuánto queda cada uno en el Excel. Mientras tanto todo sigue como antes.</span>') + '</div>' + bt('ctSaldos', '', G.inicio ? 'Ver los saldos' : 'Poner los saldos', !G.inicio) + '</div>' + (favor || '');
+        : '<b>Aquí va la cuenta de viáticos de cada conductor</b><span>' + (hoyISO < this.PRIMERA ? 'Los saldos del Excel se ponen el ' + esc(G.diaLargo(this.PRIMERA).toLowerCase()) + ' o el primer día que trabaje, no antes: así no se queda por fuera lo que se gire en estos días. Mientras tanto todo sigue como antes.'
+          : 'Para que arranquen, ponga con cuánto quedó cada uno en el Excel. Mientras tanto todo sigue como antes.') + '</span>') + '</div>' + (G.inicio || hoyISO >= this.PRIMERA ? bt('ctSaldos', '', G.inicio ? 'Ver los saldos' : 'Poner los saldos', !G.inicio) : '') + '</div>' + (favor || '');
     }
     const q = this.quincena(), cs = this.todas(q), ce = Rndc.celdaLista, su = k => cs.reduce((s, c) => s + c[k], 0), tie = cs.reduce((s, c) => s + Math.max(0, c.saldo), 0), deb = cs.reduce((s, c) => s + Math.max(0, -c.saldo), 0);
     const fl = (n, ic, t, si) => '<button type="button" class="btn btn-sm btn-icon" data-act="ctIr" data-v="' + Producido.otra(q, n) + '" title="' + t + '" aria-label="' + t + '"' + (si ? '' : ' disabled') + '>' + Icon(ic, '', 14) + '</button>', dis = cs.length ? '' : ' disabled';
@@ -48374,15 +48396,15 @@ const Viaticos = {
   /* ---- Los saldos con que arrancan ---- */
   /* «-27.000» es que se le deben, como en el Excel */
   leer(t) { const n = Money.leer(t); return n == null ? null : /^\s*[-−]/.test(t) ? -n : n; },
-  saldos() {
-    const G = GastosViaje, cs = G.conds(), ini = new Map(), f0 = G.inicio || (hoyISO < this.PRIMERA ? this.PRIMERA : hoyISO.slice(0, 8) + '01');
+  saldos(cid) {
+    const G = GastosViaje, cs = G.conds(), ini = new Map(), mes = hoyISO.slice(0, 8) + '01', f0 = G.inicio || (hoyISO < this.PRIMERA ? hoyISO : mes < this.PRIMERA ? this.PRIMERA : mes);
     G.movs.forEach(x => { if (x.tipo === 'inicial' && !x.anulado) ini.set(x.conductor_id, x); });
     ini.forEach((x, id) => { if (!cs.some(c => c.id === id)) cs.push({ id, nombre: x.conductor }); });
     /* Primero los que tienen anticipos o ya tienen saldo; los demás, después */
     const con = new Set([...ini.keys(), ...G.lista().map(f => f.conductor_id)]), orden = c => (con.has(c.id) || (G.asignados(c.id) || []).length ? 0 : 1);
     cs.sort((a, b) => orden(a) - orden(b) || a.nombre.localeCompare(b.nombre, 'es'));
     const m = Modal.abrir({ titulo: G.inicio ? 'Con cuánto arrancó cada uno' : 'Poner los saldos', sub: 'El saldo de cada conductor en la hoja de viáticos del Excel', ancho: 'm-hoja fac-modal', sinFoco: true,
-      cuerpo: '<div class="ct-des"><div class="field mb0"><label for="ctDe">Arrancan el</label><input class="inp" type="date" id="ctDe" min="2026-12-01" max="' + Rutas.mas(hoyISO, 31) + '" value="' + attr(f0) + '"></div><p>Ponga lo que tenía cada uno la noche antes. Si la empresa le debe, con el signo menos: <b>-27.000</b>. Al que no ponga, arranca en ceros.</p></div>' +
+      cuerpo: '<div class="ct-des"><div class="field mb0"><label for="ctDe">Arrancan el</label><input class="inp" type="date" id="ctDe" min="2026-12-01" max="' + hoyISO + '" value="' + attr(f0) + '"></div><p>Ponga lo que tenía cada uno la noche antes. Si la empresa le debe, con el signo menos: <b>-27.000</b>. Al que no ponga, arranca en ceros.</p></div>' +
         '<div class="fac-caja"><table class="ct-r ct-sa"><thead><tr><th>Conductor</th><th class="d">Saldo</th><th></th></tr></thead><tbody id="ctSa"></tbody></table></div>',
       pie: '<button type="button" class="btn" data-act="cerrarModal">Cancelar</button><button type="button" class="btn btn-primary" data-act="ctSi" disabled>' + Icon('check', '', 14) + 'Guardar</button>' });
     const el = s => $(s, m), v = new Map(cs.map(c => [c.id, ini.has(c.id) ? this.txtCampo(+ini.get(c.id).valor) : ''])), si = new Map();
@@ -48391,12 +48413,12 @@ const Viaticos = {
     const dice = t => { const n = this.leer(t); return n == null ? '' : n > 0 ? '<span class="ant-ok">Tiene ' + this.$m(n) + '</span>' : n < 0 ? '<span class="ct-deb">Se le deben ' + this.$m(-n) + '</span>' : 'En ceros'; };
     const pinta = () => {
       el('#ctSa').innerHTML = cs.map(c => '<tr><td>' + esc(c.nombre) + viejos(c.id).map(f => {
-        if (!si.has(f.id)) si.set(f.id, !G.inicio && G.limite(f) < hoyISO);
+        if (!si.has(f.id)) si.set(f.id, !G.inicio && G.limite(f) < el('#ctDe').value);
         return '<label class="ct-ch"><input type="checkbox" data-f="' + attr(f.id) + '"' + (si.get(f.id) ? ' checked' : '') + '><span>Ya entregó los recibos de ' + this.$m(G.valor(f)) + ' (' + esc(G.recorrido(G.viajeDe(f) || f) + ', ' + G.dia(G.fechaDe(f))) + ') y están en ese saldo</span></label>';
       }).join('') + '</td><td class="d"><input class="inp" data-c="' + attr(c.id) + '" inputmode="text" autocomplete="off" placeholder="0" aria-label="' + attr('Saldo de ' + c.nombre) + '" value="' + attr(v.get(c.id)) + '"></td><td class="ct-dc">' + dice(v.get(c.id)) + '</td></tr>').join('');
     };
     const huella = () => [el('#ctDe').value, ...cs.map(c => v.get(c.id)), ...Array.from(si).filter(x => x[1]).map(x => x[0])].join('|');
-    const ver = () => { el('[data-act="ctSi"]').disabled = !el('#ctDe').value || !cs.some(c => ini.has(c.id) || this.leer(v.get(c.id)) != null) || (Boolean(G.inicio) && huella() === m._antes); };
+    const ver = () => { el('[data-act="ctSi"]').disabled = !el('#ctDe').value || el('#ctDe').value > hoyISO || !cs.some(c => ini.has(c.id) || this.leer(v.get(c.id)) != null) || (Boolean(G.inicio) && huella() === m._antes); };
     m.addEventListener('input', e => {
       const i = e.target;
       if (!i.dataset.c) return;
@@ -48411,6 +48433,8 @@ const Viaticos = {
     pinta();
     m._antes = huella();
     ver();
+    const suyo = cid ? $$('[data-c]', m).find(i => i.dataset.c === cid) : null;
+    if (suyo) { suyo.scrollIntoView({ block: 'center' }); suyo.focus({ preventScroll: true }); suyo.select(); }
     m._enviar = btn => {
       const xs = cs.map(c => ({ conductor: c.id, valor: this.leer(v.get(c.id)) })).filter(x => x.valor != null || ini.has(x.conductor)).map(x => ({ conductor: x.conductor, valor: String(x.valor || 0) })), f = el('#ctDe').value;
       const ce = [].concat(...cs.map(c => viejos(c.id))).filter(x => si.get(x.id)).map(x => x.id);
@@ -50990,6 +51014,7 @@ Object.assign(Acciones, {
   gvImprimir(el) { GastosViaje.imprimir(el.dataset.g); },
   gvGirarSi(el) { el.closest('.modal-bd')._enviar(el); },
   gvRecibosSi(el) { el.closest('.modal-bd')._enviar(el); },
+  gvAntesSi(el) { el.closest('.modal-bd')._enviar(el); },
   gvDevolvioSi(el) { el.closest('.modal-bd')._enviar(el); },
   gvDevolvio(el) { const f = GastosViaje.filas.get(el.dataset.g); Modal.cerrarTodo(); if (f) GastosViaje.devolvio(f); },
   gvAFavor(el) { GastosViaje.accion(el, el.dataset.g, 'viaje', { viaje: '', favor: 'true' }, f => Toast.show('<b>' + esc(Money.format(GastosViaje.arranco() ? f.girado_valor - (+f.devuelto || 0) : GastosViaje.favor(f))) + '</b> quedaron ' + (GastosViaje.arranco() ? 'en la cuenta' : 'a favor') + ' de ' + esc(Rutas.cortoNombre(f.conductor)) + '.')); },
@@ -51012,6 +51037,13 @@ Object.assign(Acciones, {
   gvDevolver(el) {
     const f = GastosViaje.filas.get(el.dataset.g);
     if (!f) return;
+    if (f.estado === 'legalizado' && f.gastado == null && f.recibos_nota === 'Legalizado en el Excel') {
+      const m = Modal.abrir({ titulo: 'Quitar los recibos', sub: esc(f.conductor + ' · ' + Money.format(f.girado_valor)), sinFoco: true,
+        cuerpo: '<div class="alert a-warn mb0">' + Icon('warn') + '<div><b>Se cerró porque lo que gastó ya estaba en el saldo del Excel.</b> Quítelos solo si se marcó por error: el anticipo vuelve a «Faltan los recibos».</div></div>',
+        pie: '<button type="button" class="btn" data-act="cerrarModal">Cancelar</button><button type="button" class="btn btn-danger" data-act="gvDevolverSi" data-g="' + attr(f.id) + '">' + Icon('back', '', 13) + 'Quitar los recibos</button>' });
+      m._gv = { id: f.id, visto: f.estado };
+      return;
+    }
     /* Deshacer un giro de varios viajes, o uno que puso la oficina, no deja nada en «Por girar»: se pregunta antes */
     if (f.estado !== 'girado' || +f.devuelto || !(f.grupo || f.manual)) { Acciones.gvDevolverSi(el); return; }
     const g = f.grupo ? GastosViaje.grupo(f) : null, m = Modal.abrir({ titulo: 'Deshacer el giro', sub: esc(f.conductor + ' · ' + Money.format(g ? g.nuevo : f.girado_valor)), sinFoco: true,
