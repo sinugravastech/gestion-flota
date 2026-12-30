@@ -13837,7 +13837,7 @@ const EnVivo = {
         '<span class="en-x" data-act="vivoSel" data-id="" title="Cerrar">' + Icon('x', '', 16) + '</span></div>' +
       '<div class="en-fc-e">' + pill + '<span>' + esc(v.k === 'ok' ? rumbo : v.k !== 'bad' && quieto ? 'Hace ' + quieto : '') + '</span></div>' +
       '<dl class="en-dl">' + f.map(([a, b]) => '<dt>' + a + '</dt><dd>' + b + '</dd>').join('') + '</dl>' + Falta.html(v) +
-      '<div class="en-fc-b"><button type="button" class="btn btn-sm' + (this.ruta ? ' on' : '') + '" data-act="vivoRuta">' + Icon('ruta', '', 13) + 'Recorrido de hoy</button>' +
+      '<div class="en-fc-b"><button type="button" class="btn btn-sm' + (this.conRuta() ? ' on' : '') + '" data-act="vivoRuta" title="Por dónde ha andado hoy">' + Icon('ruta', '', 13) + 'Recorrido de hoy</button>' +
         '<button type="button" class="btn btn-sm' + (this.seguir ? ' on' : '') + '" data-act="vivoSeguir" title="Que el mapa lo siga">' + Icon('pin', '', 13) + 'Seguirlo</button>' +
         (u ? '<button type="button" class="btn btn-sm" data-act="irUnidad" data-u="' + attr(u.id) + '" data-tab="gps">' + Icon('truck', '', 13) + 'Ficha</button>' : '') + '</div></div>';
   },
@@ -14023,15 +14023,27 @@ const EnVivo = {
       '<div data-id="' + attr(v.id) + '"><i class="en-d ' + v.k + '" title="' + attr(this.motorTxt(v)) + '"></i>' + esc(v.pl) + '<small>' + esc(v.k === 'warn' ? (this.corto(v) ? 'Estacionado ' + this.corto(v) : 'Motor encendido') : this.ESTADOS[v.k][1]) +
       '</small></div>').join('') + '</div></div>';
   },
+  /* Si va el recorrido de hoy del escogido. Con un destino en «¿Cuánto le falta?», solo la ruta que falta (Juan, 30/12/2026: «solo estoy
+     pidiendo lo que demora en llegar de la ubicación actual a un punto»), salvo que lo prendan con su botón (_rutaDe) */
+  conRuta() { return this.sel && Falta.destinos[this.sel] ? this._rutaDe === this.sel : this.ruta; },
+  /* El recorrido, por pedazos: donde el GPS perdió la señal o mandó un punto fuera de orden no se pone una raya recta. El GPS manda un
+     punto cada 30 s, así que dos seguidos a más de 5 km no son de la misma vía (total: los que había antes de aligerarlo) */
+  pedazos(rc) {
+    const ps = rc.puntos, max = 5 * Math.max(1, (rc.total || 0) / ps.length), r = [[ps[0]]];
+    for (let i = 1; i < ps.length; i++) {
+      if (GPS.dist(ps[i - 1][0], ps[i - 1][1], ps[i][0], ps[i][1]) > max) r.push([ps[i]]); else r[r.length - 1].push(ps[i]);
+    }
+    return r.filter(x => x.some(p => GPS.dist(x[0][0], x[0][1], p[0], p[1]) > .05));
+  },
   dibujarRuta() {
     const m = this._m, L = m.L;
     m.ruta.clearLayers();
-    const rc = this.sel && this.ruta ? this.recorridos[this.sel] : null;
+    const rc = this.conRuta() ? this.recorridos[this.sel] : null;
     if (!rc || !rc.puntos || rc.puntos.length < 2) return;
-    const azul = this.color('--brand-500', '#2a52ad');
-    L.polyline(rc.puntos, { color: '#fff', weight: 8, opacity: .9, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(m.ruta);
-    L.polyline(rc.puntos, { color: azul, weight: 4.5, opacity: .9, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(m.ruta);
-    L.circleMarker(rc.puntos[0], { radius: 5, color: azul, weight: 2.5, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(m.ruta);
+    const azul = this.color('--brand-500', '#2a52ad'), ps = this.pedazos(rc);
+    ps.forEach(p => L.polyline(p, { color: '#fff', weight: 8, opacity: .9, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(m.ruta));
+    ps.forEach(p => L.polyline(p, { color: azul, weight: 4.5, opacity: .9, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(m.ruta));
+    L.circleMarker(ps.length ? ps[0][0] : rc.puntos[0], { radius: 5, color: azul, weight: 2.5, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(m.ruta);
   },
   /* Que se vean todos (o el escogido con su recorrido), sin quedar debajo de la tarjeta ni de la tarjeta de la base */
   margenes() {
@@ -14509,7 +14521,7 @@ const EnVivo = {
     const v = this.sel && this.vehiculos().find(x => x.id === this.sel);
     if (!v || !this._m) return;
     const rc = this.recorridos[v.id];
-    if (this.ruta && rc && rc.puntos && rc.puntos.length > 1) this.encuadrarRuta();
+    if (this.conRuta() && rc && rc.puntos && rc.puntos.length > 1) this.encuadrarRuta();
     else if (v.e.la != null) this._m.mapa.setView([v.e.la, v.e.lo], Math.max(this._m.mapa.getZoom(), 10), { animate: true });
     if (this.ruta) this.traerRuta(v.id);
   },
@@ -14519,19 +14531,20 @@ const EnVivo = {
     this.recorridos[id] = Object.assign({}, rc, { cargando: true });
     this.pintarFicha();
     this.pedir({ accion: 'recorrido', equipo: v.e.id }).then(j => {
-      this.recorridos[id] = { puntos: j.puntos || [], km: j.km, arranque: j.arranque, hora: Date.now() };
+      this.recorridos[id] = { puntos: j.puntos || [], total: j.total, km: j.km, arranque: j.arranque, hora: Date.now() };
     }, e => {
       this.recorridos[id] = { error: e.codigo || 'red', hora: Date.now() };
     }).then(() => {
       if (this.sel !== id) return;
       this.pintarFicha();
-      if (this._m && this.ruta) { this.dibujarRuta(); if (!this.seguir) this.encuadrarRuta(); }
+      if (this._m && this.conRuta()) { this.dibujarRuta(); if (!this.seguir) this.encuadrarRuta(); }
     });
   },
   alternarRuta() {
-    this.ruta = !this.ruta;
+    if (this.sel && Falta.destinos[this.sel]) this._rutaDe = this.conRuta() ? null : this.sel;
+    else this.ruta = !this.ruta;
     this.pintar();
-    if (this.ruta && this.sel) { this.traerRuta(this.sel); this.encuadrarRuta(); }
+    if (this.conRuta() && this.sel) { this.traerRuta(this.sel); this.encuadrarRuta(); }
   },
   alternarSeguir() {
     this.seguir = !this.seguir;
@@ -14653,6 +14666,7 @@ const Falta = {
   adentro(d, la, lo) { return GPS.dist(la, lo, d.la, d.lo) <= d.r; },
   poner(id, x) {
     if (!id || !x) return;
+    EnVivo._rutaDe = null;
     this.destinos[id] = Object.assign({ id, fuente: null, ruta: null, pp: null, pidiendo: false, pregunta: false, pedida: 0, porque: '', codigo: '',
       llego: null, ya: false, km: null, s: null, fuera: 0, fuera0: 0, sinPos: false }, x);
     if (this.escoger) { this.escoger = null; if (!(EnVivo.cz && EnVivo.cz.edita)) EnVivo.cursor(false); }
@@ -39996,20 +40010,22 @@ const Rndc = {
   compara() { return !this.MANDAR || !this.cfg().mandar; },
   /* Desde cuándo se hacen en Flota (Juan, 28/12/2026: «una marca que nos diga desde cuándo iniciamos a mandar remesas y manifiestos desde el
      programa… un avisito bonito»; y, ya publicada: «más sutil y pequeño… solamente un icono pequeñito, en donde si uno pone el cursor pues se
-     sabe desde cuándo»): el primer manifiesto que mandó Flota y recibió el RNDC. Sale del historial, no está escrito aquí */
-  desde() {
+     sabe desde cuándo»): el primer manifiesto que mandó Flota y recibió el RNDC. Sale del historial, no está escrito aquí.
+     Con cum, lo mismo en Cumplidos (Juan, 30/12/2026): el primer cumplido que mandó Flota, sin los que ya estaban hechos en la página del RNDC */
+  desde(cum) {
     let x = null;
+    const es = h => (cum ? h.p === 'cumplido' && !/ya estaba en el RNDC/.test(h.t || '') : h.p === 'manifiesto');
     (Datos.rndc || []).forEach(d => (d.hist || []).forEach(h => {
-      if (h.p === 'manifiesto' && h.ok && !h.portal && !h.anular && h.f && (!x || h.f < x.f)) x = { f: h.f, n: String(h.n || d.numero || ''), v: d.viaje };
+      if (es(h) && h.ok && !h.portal && !h.anular && h.f && (!x || h.f < x.f)) x = { f: h.f, n: String(h.n || d.numero || ''), v: d.viaje };
     }));
     return x;
   },
-  desdeHtml() {
-    const x = this.desde(), v = x && Rutas.viaje(x.v), f = x && x.f.slice(0, 10).split('-');
+  desdeHtml(cum) {
+    const x = this.desde(cum), v = x && Rutas.viaje(x.v), f = x && x.f.slice(0, 10).split('-');
     if (!x) return '';
     const dia = +f[2] + ' de ' + ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'][+f[1] - 1] + ' de ' + f[0];
     return '<span class="rn-desde" tabindex="0">' + Icon('sello', '', 17) + '<span>Se hacen en Flota desde el ' + dia +
-      '<small>Las primeras: ' + esc(x.n) + (v ? ' · ' + esc(Rutas.placa(v.unidad)) : '') + '</small>' +
+      '<small>' + (cum ? 'El primero: ' : 'Las primeras: ') + esc(x.n) + (v ? ' · ' + esc(Rutas.placa(v.unidad)) : '') + '</small>' +
       '<small class="rn-desde-u" data-rn-usr="sello"' + (this._usr.u ? '' : ' hidden') + '>' + this.usuarioHtml('sello') + '</small></span></span>';
   },
   /* El usuario del RNDC con el que manda Flota (Juan, 30/12/2026: «obviamente sin contraseña, pero que salga el usuario»). Lo contesta la
@@ -43127,7 +43143,8 @@ const Rndc = {
       n = k => todos.filter(v => ce(v) === k).length;
     const FIL = { pend: v => ce(v) !== 'ok', error: v => ce(v) === 'error', hechos: v => ce(v) === 'ok' };
     const ver = FIL[s.verCum] ? s.verCum : 'pend', vs = todos.filter(FIL[ver]);
-    const head = UI.head('Cumplidos', 'Cuando el viaje termina, se cumplen en el RNDC la remesa y el manifiesto. Las fechas salen de las citas de la remesa');
+    const head = UI.head('Cumplidos', 'Cuando el viaje termina, se cumplen en el RNDC la remesa y el manifiesto. Las fechas salen de las citas de la remesa')
+      .replace('</h1>', (this.compara() || !this.CUMPLIR ? '' : this.desdeHtml(true)) + '</h1>');
     const kpis = '<div class="grid g4 mb16">' +
       UI.kpi({ label: 'Listos para cumplir', valor: n('listo'), icono: 'shieldOk', color: 'var(--warn-500)', vcolor: n('listo') ? 'var(--warn-500)' : '', act: 'rnVerCum', v: 'pend',
         meta: n('listo') ? 'Con la remesa y el manifiesto en el RNDC' : 'Nada pendiente' }) +
