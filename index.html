@@ -3482,10 +3482,13 @@ html[data-theme="dark"] .rn-dif:not(.rn-dif-m){color:var(--ok-500)}
 .rn-hora + .rn-hora{margin-top:8px}
 .rn-hora > label,.rn-hora > span{font-size:12px;font-weight:600}
 .rn-hora > span{color:var(--text-3)}
+.rn-prop{display:block;margin-top:-1px;font-size:10px;font-weight:600;line-height:1.2;color:var(--accent)}
+.rn-prop[hidden]{display:none}
 .rn-hora .inp-fijo{color:var(--text-2);font-variant-numeric:tabular-nums}
 .rn-hora .rn-ci-f{flex:1 1 140px;min-width:0}
 .rn-hora .rn-ci-h{flex:0 0 124px}
 .rn-hora .rn-fh .inp[type=time]{flex:0 0 124px}
+.rn-hora .rn-fh .rn-hh{flex:0 0 124px;width:124px;min-width:0;font-variant-numeric:tabular-nums}
 .rn-tope{color:var(--dang-700);font-weight:600}
 .rn-min{margin-top:10px;padding-top:9px;border-top:1px dashed var(--border);font-size:12px;color:var(--text-3)}
 .rn-min b{font-weight:600;color:var(--ok-700)}
@@ -39886,7 +39889,7 @@ const Rndc = {
   /* Lo de la empresa (Config.rndc, en la configuración de Flota) */
   cfg() {
     return Object.assign({ nombre: 'SINUGRAVAS S.A.S.', nit: '9006464143', rete: 1, ica: 0.7, fopat: 0.1, pagoMun: '', pagoCod: '', diasPago: 3,
-      cargue: 'Destinatario', descargue: 'Destinatario', siguiente: null, kgAceite: 34000, conexion: null, app: false, mandar: false, sinRem: [], monitoreo: '', aceptacion: false,
+      cargue: 'Destinatario', descargue: 'Destinatario', siguiente: null, kgAceite: 34000, sobraC: 60, sobraD: 15, conexion: null, app: false, mandar: false, sinRem: [], monitoreo: '', aceptacion: false,
       impNombre: '', impDir: '', impTel1: '', impTel2: '', impCiudad: '' }, Config.rndc || {});
   },
   /* El peso de báscula de Rutas para el cumplido (la remesa no: ver valores): el que puso el conductor en su app (v.pc), solo si está
@@ -42860,13 +42863,27 @@ const Rndc = {
      eso me da una idea a mí de que las horas yo las he puesto bien»). Se cuentan desde la llegada hasta la salida, como los «tiempos
      ejecutados» del cumplido del 2449 en el PDF del RNDC (8:00 a 13:00: 300; 15:00 a 16:45: 105). Si llegó antes de la cita, la espera
      cuenta desde la cita (la resolución de 2026, en «Horas de espera para el cargue»), y si además entró antes de la cita, desde la entrada. ks: la llegada, la entrada y la salida; q: la cita con sus minutos */
+  desdeCum(x, ks, q, a, b) {
+    const ci = q.f && q.h ? new Date(q.f + 'T' + q.h + ':00').getTime() : null, d0 = ci == null || ci <= a ? a : b != null && b < ci ? b : ci,
+      [f0, h0] = d0 === a ? [x[ks[0] + 'F'], x[ks[0] + 'H']] : d0 === ci ? [q.f, q.h] : [x[ks[1] + 'F'], x[ks[1] + 'H']];
+    return { ci, d0, f0, h0 };
+  },
+  /* La salida propuesta (Juan, 30/12/2026): con la llegada y la entrada escritas, la que deja sin gastar los minutos de «Datos del RNDC» →
+     «Envío» → «Cumplidos» (60 en el cargue y 15 en el descargue; vacío, no propone), de cinco en cinco. Es una hora calculada, no la que se
+     vio: en la ventana, en lo que se revisa antes de mandar y en lo guardado (x.prop) queda como «propuesta» hasta que se escriba otra. Si no
+     da al menos 15 minutos después de la entrada, null: se escribe a mano */
+  proponeCum(x, ks, q, sobra) {
+    const t = k => (x[k + 'F'] && x[k + 'H'] ? new Date(x[k + 'F'] + 'T' + x[k + 'H'] + ':00').getTime() : null), [a, b] = ks.map(t);
+    if (sobra == null || sobra === '' || q.min == null || a == null || b == null || b < a) return null;
+    const { f0, h0 } = this.desdeCum(x, ks, q, a, b), usa = q.min - sobra, s = this.sumar(f0, h0, usa / 60), r = this.sumar(s.f, s.h, -(+s.h.slice(3) % 5) / 60);
+    return usa > 0 && new Date(r.f + 'T' + r.h + ':00').getTime() - b >= 15 * 6e4 ? r : null;
+  },
   minCum(x, ks, q) {
     const t = k => (x[k + 'F'] && x[k + 'H'] ? new Date(x[k + 'F'] + 'T' + x[k + 'H'] + ':00').getTime() : null), [a, b, c] = ks.map(t), min = q.min;
     const de = min != null ? ' de ' + Rutas.miles(min) : '', mins = n => Rutas.miles(n) + (n === 1 ? ' minuto' : ' minutos');
     if (a == null) return { p: 0, t: min != null ? 'Los ' + mins(min) + ' cuentan desde la llegada' : 'El tiempo cuenta desde la llegada' };
     if ((b != null && b < a) || (c != null && (c < a || (b != null && c < b)))) return { p: 0, t: 'Las horas no van en orden' };
-    const ci = q.f && q.h ? new Date(q.f + 'T' + q.h + ':00').getTime() : null, d0 = ci == null || ci <= a ? a : b != null && b < ci ? b : ci,
-      [f0, h0] = d0 === a ? [x[ks[0] + 'F'], x[ks[0] + 'H']] : d0 === ci ? [q.f, q.h] : [x[ks[1] + 'F'], x[ks[1] + 'H']];
+    const { ci, d0, f0, h0 } = this.desdeCum(x, ks, q, a, b);
     const usa = Math.max(0, Math.round(((c != null ? c : b != null ? b : d0) - d0) / 6e4)), cita = d0 === a ? '' : d0 === ci ? ' (desde la cita)' : ' (desde la entrada)', queda = min != null ? min - usa : null, p = min ? Math.min(100, usa / min * 100) : 0;
     if (c != null) return { p, pasa: queda < 0, t: 'Usó ' + (min != null ? Rutas.miles(usa) + de + ' minutos' : mins(usa)) + (queda == null ? '' : queda < 0 ? ' · <b>se pasa por ' + Rutas.miles(-queda) + '</b>' : queda ? ' · <b>' + (queda === 1 ? 'queda 1' : 'quedan ' + Rutas.miles(queda)) + '</b>' : ' · <b>justos</b>') + cita };
     if (queda == null) return { p, t: usa ? 'Van ' + mins(usa) : 'El tiempo cuenta desde la llegada' };
@@ -42906,7 +42923,7 @@ const Rndc = {
     const pr = this.peso(v), kg = this.baseCum(v).kg, top = kg != null ? Math.round(+kg) : null;
     /* El aceite, los mismos de la remesa (ver kgFijo). Lo demás, los de la báscula sin pasar de los de la remesa */
     const fijo = this.kgFijo(v), x = c.datos ? Object.assign({}, c.datos) : { ent: fijo != null ? (top != null ? top : fijo) : pr == null ? top : top != null ? Math.min(Rutas.kg(pr), top) : Rutas.kg(pr), docF: '', obs: '' };
-    this.HORAS.forEach(([k]) => { if (!x[k + 'F']) x[k + 'F'] = this.citaDe(ci, k).f; if (!x[k + 'H']) x[k + 'H'] = ''; });
+    this.HORAS.forEach(([k]) => { if (!x[k + 'F']) x[k + 'F'] = this.citaDe(ci, k).f; if (!x[k + 'H']) x[k + 'H'] = k === 'sitio' || k === 'destino' ? this.citaDe(ci, k).h : ''; });
     if (!x.docF) x.docF = this.docsF(x.hechoF);
     return x;
   },
@@ -42931,12 +42948,39 @@ const Rndc = {
     const de = p == null ? (this.pesoApp(v) ? 'El peso del conductor no se usa todavía' : 'Sin peso de báscula') : ent === p ? 'Los de la báscula' : 'La báscula pesó ' + esc(Rutas.miles(p));
     return de + (dif > 0 ? ' · ' + esc(Rutas.miles(dif)) + ' kg menos que la remesa (' + Rutas.pctTxt(dif * 100 / +kg) + ')' : '');
   },
+  /* La hora como se escribe (Juan, 30/12/2026: «cuando yo coloco 8:30, él entienda que es AM»): «8:30», «830», «8», «18:30» o «4:50 p» → HH:MM;
+     si no es una hora, ''. Sin «a» ni «p»: de 1 a 11 es a. m., salvo que así quede antes de la hora anterior del viaje (antes, con su fecha),
+     que entonces es p. m., si no queda a más de «tope» horas (si llegó a las 7:50, «7:10» no es de la noche: va así y se avisa); las 12 son del mediodía y de 13 en adelante, p. m. Si todavía no hay ninguna hora antes, la que quede más cerca de
+     la cita: con cita a las 2:00 p. m., «1:50» es p. m. */
+  horaDe(t, f, antes, cita, tope) {
+    const z = String(t || '').trim().toLowerCase(), r = z.match(/^(\d{1,2})\s*[:.,h\s]\s*(\d{1,2})?\s*([ap])?[\s.m]*$/) || z.match(/^(\d{1,2}?)(\d{2})?\s*([ap])?[\s.m]*$/);
+    if (!r) return '';
+    let h = +r[1];
+    const mi = +(r[2] || 0), dos = n => String(n).padStart(2, '0'), arma = n => dos(n) + ':' + dos(mi);
+    if (h > 23 || mi > 59) return '';
+    if (r[3] && h <= 12) h = h % 12 + (r[3] === 'p' ? 12 : 0);
+    else if (!r[3] && h >= 1 && h <= 11) {
+      const T = n => new Date(f + 'T' + arma(n) + ':00').getTime(), c = cita ? new Date(cita + ':00').getTime() : null;
+      if (antes ? f + 'T' + arma(h) < antes && f + 'T' + arma(h + 12) >= antes && T(h + 12) - new Date(antes + ':00').getTime() <= (tope || 24) * 36e5 : c != null && cita.slice(0, 10) === f && Math.abs(T(h + 12) - c) < Math.abs(T(h) - c)) h += 12;
+    }
+    return arma(h);
+  },
+  /* Ya se sabe qué hora es, sin esperar a que salga del campo: con los dos números de los minutos, o con la «a» o la «p» */
+  horaLista: t => /^\s*(\d{1,2}\s*[:.,h\s]\s*\d{2}|\d{4}|[3-9]\d{2}|\d.*[ap][\s.m]*)\s*$/i.test(t),
   leerCum(m) {
     const x = Object.assign({}, m._x), val = s => { const el = $(s, m); return el ? el.value.trim() : null; };
     if ($('#ckEnt', m)) { const g = val('#ckEnt').replace(/\D/g, ''); x.ent = g ? +g : null; }
-    this.HORAS.forEach(([k]) => { if ($('#ck_' + k + 'F', m)) { x[k + 'F'] = val('#ck_' + k + 'F'); x[k + 'H'] = val('#ck_' + k + 'H'); } });
+    const v = Rutas.viaje(m._id), ci = v && this.citas(v), cita = k => { const q = ci && this.citaDe(ci, k); return q && q.f && q.h ? q.f + 'T' + q.h : ''; };
+    let antes = '';
+    this.HORAS.forEach(([k]) => {
+      if ($('#ck_' + k + 'F', m)) { const F = x[k + 'F'] = val('#ck_' + k + 'F'); x[k + 'H'] = m._medio === 'ck_' + k + 'H' ? '' : this.horaDe(val('#ck_' + k + 'H'), F, antes, cita(k), k === 'destino' ? 24 : 10); }
+      if (x[k + 'F'] && x[k + 'H']) antes = x[k + 'F'] + 'T' + x[k + 'H'];
+    });
     if ($('#ckDoc', m)) x.docF = val('#ckDoc');
     if ($('#ckObs', m)) x.obs = val('#ckObs');
+    /* Las salidas que siguen como las propuso Flota */
+    delete x.prop;
+    if (m._prop && Object.keys(m._prop).length) x.prop = Object.assign({}, m._prop);
     return x;
   },
   faltanCum(x) {
@@ -43052,10 +43096,12 @@ const Rndc = {
       dis = quieto || trae ? ' disabled' : '', disR = quieto || trae || (c.remesa || {}).estado === 'ok' ? ' disabled' : '';
     const u = Q.unidad(v.unidad), rem = u && u.remolque ? Q.unidad(u.remolque) : null, r = this.ruta(v), co = Rutas.conductor(v), ter = Q.tercero(u), cfg = this.cfg();
     const pillC = p => { const z = c[p] || {}; return z.estado === 'ok' ? UI.pill('ok', 'En el RNDC') : z.estado === 'error' ? UI.pill('bad', 'Rechazado') : c.datos ? UI.pill('info', 'Guardado') : UI.pill('nr', 'Sin hacer'); };
+    const toca = matchMedia('(pointer: coarse)').matches, pinta = t => (toca || !t ? t : this.horaTxt(t));
     const hora = h => {
       const k = h[0], f = x[k + 'F'], hh = x[k + 'H'];
-      return '<div class="rn-hora"><label for="ck_' + k + 'H">' + h[1] + '</label><div class="rn-fh"><input class="inp" type="date" id="ck_' + k + 'F" value="' + attr(f || '') + '" aria-label="' + attr('Fecha de ' + h[2]) + '"' + disR + '>' +
-        '<input class="inp" type="time" id="ck_' + k + 'H" value="' + attr(hh || '') + '"' + disR + '></div></div>';
+      return '<div class="rn-hora"><label for="ck_' + k + 'H">' + h[1] + (k === 'carg' || k === 'hecho' ? '<small class="rn-prop" id="ckPr_' + k + '" hidden>propuesta</small>' : '') + '</label><div class="rn-fh"><input class="inp" type="date" id="ck_' + k + 'F" value="' + attr(f || '') + '" aria-label="' + attr('Fecha de ' + h[2]) + '"' + disR + '>' +
+        (toca ? '<input class="inp" type="time" id="ck_' + k + 'H" value="' + attr(hh || '') + '"' : '<input class="inp rn-hh" id="ck_' + k + 'H" autocomplete="off" maxlength="12" placeholder="8:30" value="' + attr(hh ? this.horaTxt(hh) : '') + '"') +
+        disR + '></div></div>';
     };
     /* Como en la página del RNDC: arriba la cita de la remesa, que no se cambia, y debajo la llegada, la entrada y la salida */
     const ci = this.citas(v), fijo = (t, cls) => '<div class="inp inp-fijo ' + cls + '"><span>' + esc(t || '—') + '</span>' + Icon('lock', '', 13) + '</div>';
@@ -43101,7 +43147,8 @@ const Rndc = {
         this.campo('Kilogramos entregados', '<input class="inp" id="ckEnt" inputmode="numeric" autocomplete="off" value="' + attr(x.ent != null ? Rutas.miles(x.ent) : '') + '"' + disR + '>',
           '<span id="ckEntT"></span>') + '</div>' +
       '<div class="rn-horas">' + grupo('En el cargue', 'upload', this.HORAS.slice(0, 3), ci.c, si.c, 'ckMinC') + grupo('En el descargue', 'download', this.HORAS.slice(3), ci.d, si.d, 'ckMinD') + '</div>' +
-      '<div class="rn-hint">' + (trae ? '<span class="spin"></span> Trayendo del RNDC las citas de la remesa…' : disR && !quieto ? 'El cumplido de la remesa ya está en el RNDC: esto ya no se cambia.' : quieto || this.baseCum(v).sinCitas ? '' : 'Las fechas ya vienen de las citas de la remesa. Usted escribe las horas.') +
+      '<div class="rn-hint">' + (trae ? '<span class="spin"></span> Trayendo del RNDC las citas de la remesa…' : disR && !quieto ? 'El cumplido de la remesa ya está en el RNDC: esto ya no se cambia.' : quieto || this.baseCum(v).sinCitas ? '' : 'Las fechas y la llegada vienen de las citas de la remesa. Usted escribe la entrada' +
+        (cfg.sobraC != null || cfg.sobraD != null ? '; la salida se propone. Todo se puede cambiar.' : ' y la salida.')) +
       '</div><div class="rn-horas-c rn-cam-c"><div class="rn-horas-t">' + Icon('ruta', '', 13) + '<span>En el camino' + (si.c.corto && si.d.corto ? ' · ' + esc(si.c.corto) + ' a ' + esc(si.d.corto) : '') + '</span></div>' +
         '<div class="rn-cam-d" id="ckVia" aria-live="polite"></div></div></div>';
     const ds = this.valores(v), k = this.cuenta(ds), rtC = this.reteCum(v);
@@ -43130,6 +43177,7 @@ const Rndc = {
     });
     m._id = v.id;
     m._x = x;
+    m._prop = Object.assign({}, x.prop);
     if (trae) this.traerCitas(v.id, m);
     const ini = JSON.stringify(this.leerCum(m));
     const revisar = () => {
@@ -43139,6 +43187,7 @@ const Rndc = {
       $('#ckDocT', m).innerHTML = trae ? '' : this.docsTxt(y);
       /* Los minutos pactados que quedan en cada sitio y lo que se demoró en el camino */
       const ks = this.HORAS.map(h => h[0]);
+      ['carg', 'hecho'].forEach(k => { $('#ckPr_' + k, m).hidden = !m._prop[k]; });
       [['#ckMinC', ks.slice(0, 3), ci.c], ['#ckMinD', ks.slice(3), ci.d]].forEach(([s, k3, q]) => {
         const e = $(s, m), z = this.minCum(y, k3, q);
         e.hidden = trae;
@@ -43160,16 +43209,37 @@ const Rndc = {
       t.textContent = fc ? ' · Sin guardar' : 'Hay cambios sin guardar';
       $('#ckEnt', m).classList.toggle('rn-mal', pasa);
       /* La hora que no va en orden, marcada en su campo */
-      this.HORAS.forEach(([k]) => ['F', 'H'].forEach(s => $('#ck_' + k + s, m).classList.toggle('rn-mal', Boolean(o && o.k === k))));
+      this.HORAS.forEach(([k]) => ['F', 'H'].forEach(s => { const c = $('#ck_' + k + s, m); c.classList.toggle('rn-mal', Boolean(o && o.k === k) || (s === 'H' && c !== document.activeElement && Boolean(c.value) && !y[k + 'H'])); }));
       $('#ckAvisos', m).innerHTML = this.avisosHtml(this.avisosCum(v, y), 'Antes de cumplirlo, revise:', 'Si está bien así, puede cumplirlo igual.');
     };
-    m.addEventListener('input', ev => { if (ev.target.id === 'ckEnt') Rutas.kgFormatear(ev.target); revisar(); });
     /* Si cambia el día de la salida del descargue, la entrega de los documentos lo sigue, mientras no se haya cambiado a mano */
+    const docs = () => { const f = $('#ckDoc', m), n = this.docsF($('#ck_hechoF', m).value); if (n && !f.disabled && (!f.value || f.value === m._docs)) f.value = n; m._docs = n || m._docs; };
+    /* La salida se propone al escribir la llegada o la entrada, si está vacía o si sigue siendo la propuesta. La que se escribe a mano no se toca */
+    const esHora = t => t.classList.contains('rn-hh');
+    const proponer = id => {
+      const i = this.HORAS.findIndex(([k]) => id === 'ck_' + k + 'F' || id === 'ck_' + k + 'H');
+      if (i < 0) return;
+      const g = i < 3 ? 0 : 3, ks = this.HORAS.slice(g, g + 3).map(h => h[0]), k = ks[2], F = $('#ck_' + k + 'F', m), H = $('#ck_' + k + 'H', m), y = this.leerCum(m), ya = y[k + 'F'] + 'T' + y[k + 'H'];
+      if (i === g + 2) { if (m._prop[k] !== ya) delete m._prop[k]; return; }
+      if (H.disabled || (H.value && m._prop[k] !== ya)) return;
+      const c = this.cfg(), p = this.proponeCum(y, ks, g ? ci.d : ci.c, g ? c.sobraD : c.sobraC);
+      if (!p && !m._prop[k]) return;
+      H.value = p ? pinta(p.h) : '';
+      if (p) { F.value = p.f; m._prop[k] = p.f + 'T' + p.h; } else delete m._prop[k];
+      if (g) docs();
+    };
+    m.addEventListener('input', ev => { if (ev.target.id === 'ckEnt') Rutas.kgFormatear(ev.target);
+      /* m._medio: la hora que se está escribiendo y todavía no se sabe cuál es («1» puede ser 1:00 o 10:30): mientras tanto no cuenta */
+      const t = ev.target; m._medio = esHora(t) && t.value && !this.horaLista(t.value) ? t.id : ''; if (!m._medio) proponer(t.id); revisar(); });
+    /* Al salir del campo, la hora queda escrita completa («8:30 a. m.»), y la que no es una hora, marcada (ver revisar) */
     m.addEventListener('change', ev => {
-      const f = $('#ckDoc', m);
-      if (ev.target.id === 'ck_hechoF') { const n = this.docsF(ev.target.value); if (n && !f.disabled && (!f.value || f.value === m._docs)) f.value = n; m._docs = n || m._docs; }
+      const t = ev.target;
+      m._medio = '';
+      if (esHora(t)) { const h = this.leerCum(m)[t.id.slice(3)]; if (h) t.value = this.horaTxt(h); proponer(t.id); }
+      if (t.id === 'ck_hechoF') docs();
       revisar();
     });
+    m.addEventListener('focusin', ev => { if (esHora(ev.target)) ev.target.select(); });
     m._docs = this.docsF(x.hechoF);
     /* El promedio de la ruta llega del GPS: mientras tanto la ventana ya se puede llenar */
     m._camino = !Camino.de(v);
@@ -43225,7 +43295,7 @@ const Rndc = {
       cuerpo: '<div class="rn-va-top">' + Icon('send', '', 15) + '<span>' + (soloMan ? 'Va solo el cumplido del manifiesto <b>' + esc(d.numero) + '</b>: el de la remesa ya está en el RNDC.'
           : 'Van los dos cumplidos del <b>' + esc(d.numero) + '</b>: primero el de la remesa y, si queda, el del manifiesto.') +
         ' Esto queda en el RNDC de verdad y lo cumplido no se anula desde Flota: revíselo antes de mandarlo.</span></div>' +
-        this.avisosHtml(this.avisosCum(v, x), 'Antes de cumplirlo, revise:', 'Si está bien así, puede cumplirlo igual.') + this.cumArmadoHtml(v, a, soloMan),
+        this.avisosHtml(this.avisosCum(v, x), 'Antes de cumplirlo, revise:', 'Si está bien así, puede cumplirlo igual.') + this.cumArmadoHtml(v, a, soloMan, x.prop),
       pie: '<span class="txt-3 fs12 mf-left">Lo cumplido no se anula desde Flota</span><button type="button" class="btn" data-act="cerrarModal">Volver</button>' +
         '<button type="button" class="btn btn-primary" data-act="rnCumplirYa">' + Icon('send', '', 14) + (soloMan ? 'Cumplir el manifiesto' : 'Cumplirlos en el RNDC') + '</button>'
     });
@@ -43262,7 +43332,7 @@ const Rndc = {
   fopat(flete) { return this.cuenta({ flete: +flete || 0, anticipo: 0 }).fo; },
   fopatTxt() { return String(this.cfg().fopat).replace('.', ',') + ' %'; },
   /* Lo que va, en palabras: los dos cumplidos, uno al lado del otro. Sale de lo armado (armarCum), no de la ventana */
-  cumArmadoHtml(v, a, soloMan) {
+  cumArmadoHtml(v, a, soloMan, prop) {
     const R = a.rem, M = a.man, fila = (t, b, s, cls) => '<div class="rn-va-f' + (cls ? ' ' + cls : '') + '"><span>' + t + '</span><b>' + b + (s ? '<small>' + s + '</small>' : '') + '</b></div>';
     const iso = f => String(f || '').split('/').reverse().join('-'), dia = f => f ? Rutas.diaSem(iso(f)).toLowerCase() + ' ' + Rutas.dia(iso(f)) : '—';
     const cu = (f, h) => esc(dia(f) + ' · ' + this.horaTxt(h));
@@ -43271,8 +43341,8 @@ const Rndc = {
       fila('Tipo', 'Normal', 'Se entregó la carga') +
       fila('Entregó', esc(Rutas.miles(kgE) + ' kg'), esc('De ' + Rutas.miles(kgC) + ' kg cargados' + (dif ? ': ' + Rutas.miles(Math.abs(dif)) + ' kg ' + (dif > 0 ? 'menos' : 'más') : ', los mismos'))) +
       fila('Llegó al cargue', cu(R.FECHALLEGADACARGUE, R.HORALLEGADACARGUEREMESA)) + fila('Entró a cargar', cu(R.FECHAENTRADACARGUE, R.HORAENTRADACARGUEREMESA)) +
-      fila('Salió cargado', cu(R.FECHASALIDACARGUE, R.HORASALIDACARGUEREMESA)) + fila('Llegó a descargar', cu(R.FECHALLEGADADESCARGUE, R.HORALLEGADADESCARGUECUMPLIDO)) +
-      fila('Entró a descargar', cu(R.FECHAENTRADADESCARGUE, R.HORAENTRADADESCARGUECUMPLIDO)) + fila('Salió descargado', cu(R.FECHASALIDADESCARGUE, R.HORASALIDADESCARGUECUMPLIDO)) + '</div>';
+      fila('Salió cargado', cu(R.FECHASALIDACARGUE, R.HORASALIDACARGUEREMESA), (prop || {}).carg ? 'La propuso Flota' : '') + fila('Llegó a descargar', cu(R.FECHALLEGADADESCARGUE, R.HORALLEGADADESCARGUECUMPLIDO)) +
+      fila('Entró a descargar', cu(R.FECHAENTRADADESCARGUE, R.HORAENTRADADESCARGUECUMPLIDO)) + fila('Salió descargado', cu(R.FECHASALIDADESCARGUE, R.HORASALIDADESCARGUECUMPLIDO), (prop || {}).hecho ? 'La propuso Flota' : '') + '</div>';
     const man = '<div class="rn-va-c"><div class="rn-va-h">' + Icon('clipboard', '', 15) + '<span>Cumplido del manifiesto</span><span class="rn-num">' + esc(M.NUMMANIFIESTOCARGA) + '</span></div>' +
       fila('Tipo', 'Normal', 'El viaje se hizo como dice el manifiesto') +
       fila('Documentos', esc(dia(M.FECHAENTREGADOCUMENTOS).replace(/^./, z => z.toUpperCase())), 'El día que el conductor los entregó') +
@@ -43485,7 +43555,7 @@ const Rndc = {
      al cambiar de pestaña no se pinta otra vez ni se pierde lo escrito */
   RD_PARTES: [
     { k: 'empresa', t: 'Empresa', ic: 'briefcase', campos: ['nombre', 'nit', 'monitoreo', 'aceptacion', 'impNombre', 'impDir', 'impTel1', 'impTel2', 'impCiudad'] },
-    { k: 'envio', t: 'Envío', ic: 'send', campos: ['mandar', 'siguiente', 'kgAceite', 'app', 'sinRem'] },
+    { k: 'envio', t: 'Envío', ic: 'send', campos: ['mandar', 'siguiente', 'kgAceite', 'sobraC', 'sobraD', 'app', 'sinRem'] },
     { k: 'terceros', t: 'Terceros', ic: 'truck', campos: ['rete', 'ica', 'fopat', 'pagoMun', 'diasPago', 'cargue', 'descargue'] },
     { k: 'rutas', t: 'Rutas', ic: 'ruta' },
     { k: 'alertas', t: 'Alertas', ic: 'warn' }
@@ -43571,6 +43641,9 @@ const Rndc = {
           'Va siempre en la remesa, el manifiesto y el cumplido del aceite, pese lo que pese en la báscula. Vacía, la programada en Rutas') +
         /* Lo de la app de los conductores, apagado hasta que Juan lo prenda (11/12/2026: primero lo socializa y lo aprueba su jefe) */
         '<div class="rn-cfg-t rn-cfg-t2">' + Icon('shieldOk', '', 15) + '<b>Cumplidos</b></div>' +
+        '<div class="row">' + this.campo('Quedan en el cargue', num('rcSobC', c.sobraC, 'minutos', ' min="0" max="600" step="5"')) +
+          this.campo('Quedan en el descargue', num('rcSobD', c.sobraD, 'minutos', ' min="0" max="600" step="5"')) + '</div>' +
+        '<div class="rn-hint rn-hint0">Al escribir la entrada, Flota propone la salida dejando sin gastar estos minutos de los pactados. Vacío, no la propone.</div>' +
         '<label class="rn-app"><input type="checkbox" id="rcApp"' + (c.app ? ' checked' : '') + ro + '>Usar en el cumplido el peso que pone el conductor en su app</label>' +
         '<div class="rn-hint">Mientras esté apagado, solo cuenta el peso de báscula que se pone en Rutas. Las fechas salen siempre de las citas de la remesa.</div></div></div>' +
       this.remolquesHtml(c, ro));
@@ -43784,7 +43857,7 @@ const Rndc = {
   },
   leerCfg() {
     const v = s => { const el = $(s); return el ? el.value.trim() : ''; }, n = s => (v(s) === '' ? null : +v(s).replace(',', '.'));
-    return { nombre: v('#rcNom'), nit: v('#rcNit').replace(/\D/g, ''), siguiente: n('#rcSig'), kgAceite: +v('#rcKgAce').replace(/\D/g, '') || null, rete: n('#rcRete'), ica: n('#rcIca'), fopat: n('#rcFopat'),
+    return { nombre: v('#rcNom'), nit: v('#rcNit').replace(/\D/g, ''), siguiente: n('#rcSig'), kgAceite: +v('#rcKgAce').replace(/\D/g, '') || null, sobraC: n('#rcSobC'), sobraD: n('#rcSobD'), rete: n('#rcRete'), ica: n('#rcIca'), fopat: n('#rcFopat'),
       pagoMun: v('#rcPago'), diasPago: n('#rcDias'), cargue: v('#rcCp'), descargue: v('#rcDp'), app: Boolean(($('#rcApp') || {}).checked), aceptacion: Boolean(($('#rcAcep') || {}).checked),
       monitoreo: v('#rcMon').replace(/\D/g, ''), mandar: Boolean(($('#rcMandar') || {}).checked),
       impNombre: v('#rcImpNom'), impDir: v('#rcImpDir'), impTel1: v('#rcImpTel1'), impTel2: v('#rcImpTel2'), impCiudad: v('#rcImpCiu'),
