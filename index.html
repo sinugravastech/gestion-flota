@@ -4968,17 +4968,44 @@ html.tv,html.tv body{height:100%;overflow:hidden;background:var(--bg)}
 .tvp-sh .rt-c > * + *{margin-top:5px}
 .tvp-sh .rt-v span > * + *,.tvp-sh .rt-cola > * + *{margin-left:4px}
 .tvp-sh .rt-v span > .rt-ei,.tvp-sh .rt-v span > .rt-pb{margin-left:auto}
-.tvp-sh .rt-u .thumb{margin-right:9px}
 .tvp-sh .rt-u span > svg,.tvp-sh .rt-u i > svg{margin-right:4px}
 .tvp-sh .rt-real{margin-left:3px}
 .tvp-sh .rt-real > svg{margin-right:2px}
 .tvp-sm .rt-v .rt-car u:first-child{display:none}
 /* Antes de 2018 la letra solo tiene gruesos de cien en cien: los de 650, en 700 */
 .tvp-sm .rt-real,.tvp-sm .rt-v .rt-cd.otro,.tvp-sm .rt-u .rt-ter{font-weight:700}
-/* Sin cuadrícula (el LG de la oficina): las 8 casillas de cada camión, en una fila que se parte sola */
-.tvp-sg .rt-tab{display:flex;flex-wrap:wrap}
-.tvp-sg .rt-tab > *{box-sizing:border-box;flex:0 0 auto;width:calc((100% - 210.5px) / 7);min-width:0}
-.tvp-sg .rt-tab > .rt-u,.tvp-sg .rt-tab > .rt-hu{width:210px}
+/* El tablero en filas de 8 casillas que se parten solas, sin cuadrícula: el LG de la oficina (Chrome 53) no la conoce */
+.tvp .rt-tab{display:flex;flex-wrap:wrap;min-width:0}
+.tvp .rt-tab > *{box-sizing:border-box;flex:0 0 auto;min-width:0}
+/* La letra más grande (30/12/2026): menos aire alrededor y los grises más oscuros, para verla de lejos */
+.tvp{--text-2:#2b3645;--text-3:#47566a}
+.tvp-h{height:70px}
+.tvp-h > img{width:46px;height:46px}
+.tvp-h h1{font-size:27px}
+.tvp-h p{font-size:19px;white-space:pre}
+.tvp-hr{font-size:44px}
+.tvp-b{padding:12px 28px 16px}
+.tvp .rt-h{padding:5px 8px;font-size:11.5px}
+.tvp .rt-h b{font-size:13px}
+.tvp .rt-u{padding:4px 7px}
+.tvp .rt-u b{font-size:15px}
+.tvp .rt-u span{font-size:12px}
+.tvp .rt-c{padding:3px;min-height:0}
+.tvp .rt-v{padding:3px 6px;line-height:1.28}
+.tvp .rt-v b{font-size:12.5px}
+.tvp .rt-v span{font-size:12px}
+.tvp-ti{display:flex;flex-wrap:wrap}
+.tvp-ti > span{margin-right:8px}
+.tvp .rt-cola{font-size:11.5px}
+.tvp .rt-v .rt-car{container-type:normal}
+.tvp .rt-v .rt-car u:first-child{display:none}
+.tvp .rt-v .rt-sal{flex-wrap:nowrap}
+.tvp .rt-u .rt-cdu{align-items:flex-start}
+.tvp .rt-u .rt-cdu i{white-space:normal}
+.tvp .rt-u .rt-cdu svg{margin-top:2px}
+.tvp-h > div{min-width:0}
+.tvp-h p{overflow:hidden;text-overflow:ellipsis}
+.tvp-r{flex:0 0 auto;padding-left:24px}
 /* La ventana «Televisor» de Rutas */
 .modal.tvc-m{max-width:560px}
 .tvc-p{display:flex;gap:13px;padding:2px 0 16px}
@@ -36444,7 +36471,7 @@ const Rutas = {
       (t[0] === 'rutas' ? '<span class="tb-count">' + Datos.rutas.filter(r => r.activa !== false).length + '</span>' : '') +
       (t[0] === 'app' && this.rcPendientes() ? '<span class="tb-count rc-tb" title="Tiquetes por revisar">' + this.rcPendientes() + '</span>' : '') + '</div>').join('') + '</div>';
     return { titulo, sub, html: head + tabs + (s.tab === 'rutas' ? this.maestro() : s.tab === 'historico' ? this.historico() : s.tab === 'app' ? this.rcHtml() : this.semanaHtml()),
-      despues: () => { this.arrastre(); this.rcDespues(); RutasCel.alPintar(); Tele.alDia(); } };
+      despues: () => { this.arrastre(); this.rcDespues(); RutasCel.alPintar(); } };
   },
 
   /* ---- La ventana de un viaje: todo lo suyo, lo que hay que revisar y su
@@ -51372,7 +51399,7 @@ const Tele = {
   CADA: 10000,
   /* Lo más pequeño que puede quedar el tablero (1 = las letras de siempre en una pantalla de 1.920 de ancho). Si ni así caben todos los
      camiones, se reparten en páginas que pasan solas */
-  MINIMO: 0.72,
+  MINIMO: 1.05,
   PAGINA: 20000,
   activo: () => new URLSearchParams(location.search).has('tv'),
 
@@ -51404,7 +51431,6 @@ const Tele = {
     this._sinMezcla = !(window.CSS && CSS.supports && CSS.supports('color', 'color-mix(in srgb,red 50%,blue)'));
     if (this._sinHueco) p.classList.add('tvp-sh');
     if (this._sinMezcla) p.classList.add('tvp-sm');
-    if (!(window.CSS && CSS.supports && CSS.supports('display', 'grid'))) p.classList.add('tvp-sg');
     /* La planta a la que va cada viaje llega resuelta del servidor, sin los datos del RNDC de la ruta */
     Rutas.rutaV = v => { const r = v && Rutas.ruta(v.ruta); return r && v.destinoTv ? Object.assign({}, r, { destino: v.destinoTv }) : r; };
     this._llave = this.guardado('tv.llave');
@@ -51498,19 +51524,14 @@ const Tele = {
   },
 
   /* ---- Los viajes ---- */
-  recibir(d) {
-    /* «fotos» es otra cosa en las tablas (el registro fotográfico) */
+  /* Devuelve una promesa, para que un error al dibujar se diga en la pantalla (ver vuelta) */
+  recibir(d) { return Promise.resolve().then(() => this.mostrar(d)); },
+  mostrar(d) {
+    /* «fotos» es otra cosa en las tablas (el registro fotográfico). Las de los camiones no se usan: el SQL 080 las deja listas, por si vuelven */
     const x = Mapa.aDatos(Object.assign({}, d, { fotos: [] }));
     Object.keys(Datos).forEach(k => { delete Datos[k]; });
     Object.assign(Datos, x.datos);
     ['tiposRuta', 'rutasLiq', 'req', 'catalogos'].forEach(k => { Config[k] = x.config[k]; });
-    /* Las fotos, aparte: solo si alguna cambió */
-    const fk = JSON.stringify(d.fotos || {});
-    return (fk === this._fk ? Promise.resolve() : (fk === '{}' ? Promise.resolve({}) : this.rpc('tv_fotos', { p_llave: this._llave }))
-      .then(f => { this._fotos = f; this._fk = fk; }, () => { this._marca = ''; /* se piden otra vez a la próxima */ })).then(() => this.mostrar(d));
-  },
-  mostrar(d) {
-    Datos.unidades.forEach(u => { u.mini = (this._fotos || {})[u.id] || null; });
     /* Lo que cambió desde la última vez se resalta unos segundos */
     const antes = this._datos ? this._filas : null, brillo = this._brillo || (this._brillo = {});
     this._filas = {};
@@ -51525,14 +51546,15 @@ const Tele = {
   BRILLO: 24000,
   pintar() {
     const l = this._datos.semana, caja = document.createElement('div');
-    $('.tvp-h h1').textContent = Rutas.titulo();
-    $('.tvp-h p').textContent = 'Semana ' + Rutas.semanaTxt(l);
     caja.innerHTML = Rutas.tablero(l);
     const t = $('.rt-tab', caja), b = $('.tvp-b');
-    if (!t) { b.innerHTML = '<div class="tvp-c"><h2>No hay camiones en Flota</h2></div>'; this.ajustar(); return; }
+    $('.tvp-h h1').textContent = Rutas.titulo();
+    $('.tvp-h p').textContent = 'Semana ' + Rutas.semanaTxt(l) + this.libres(t);
+    if (!t || !$('.rt-v', t)) { b.innerHTML = '<div class="tvp-c"><h2>Todavía no hay viajes esta semana</h2></div>'; clearInterval(this._pasa); $('.tvp-pg').textContent = ''; this.ajustar(); return; }
     /* Es para ver: sin el «+» de cada casilla ni lo que se toca o se arrastra */
     $$('.rt-mas', t).forEach(e => e.remove());
     $$('[data-act],[title],[draggable],[tabindex]', t).forEach(e => ['data-act', 'title', 'draggable', 'tabindex', 'role'].forEach(a => e.removeAttribute(a)));
+    this.grande(t, l);
     if (this._sinMezcla) this.colores(t);
     b.innerHTML = '<div class="tvp-z"><div class="rt-wrap"></div></div>';
     $('.rt-wrap', b).appendChild(t);
@@ -51541,8 +51563,44 @@ const Tele = {
       if (pasado < this.BRILLO) { e.classList.add('tvp-nu'); e.style.animationDelay = -pasado + 'ms'; }
     });
     this.ajustar();
-    /* Las fotos pueden llegar después de medir: no cambian el alto, que es fijo */
   },
+  /* La letra más grande, sin quitar nada de lo que se sabe (Juan, 30/12/2026: «que se vean un poquito más grandes las letras sin perder tanta
+     información»; solo en el televisor): en cada ficha sale una sola vez lo que ya dice la fila o la columna. El conductor, si es el del camión
+     (está al lado de la placa); el día, si es el de la columna («salió 14:30»). Los tiempos, seguidos; los camiones libres, arriba; y los días
+     sin viajes, angostos */
+  libres(t) {
+    const u = t ? $$('.rt-u.libre b.mono', t).map(e => e.textContent.trim()) : [];
+    return u.length ? '   ·   ' + (u.length > 1 ? 'Libres' : 'Libre') + ' esta semana: ' + u.join(', ') : '';
+  },
+  U: 116,
+  grande(t, l) {
+    const cel = Array.from(t.children), dias = [0, 1, 2, 3, 4, 5, 6].map(i => Rutas.mas(l, i)), hay = dias.map(() => 0);
+    /* Sin las fotos de los camiones, para ganar espacio (Juan, 30/12/2026) */
+    const sacar = $$('.rt-u .thumb', t);
+    enLotes(cel.slice(8), 8).forEach(f => {
+      if (f[0].classList.contains('libre')) { sacar.push.apply(sacar, f); return; }
+      f.slice(1).forEach((c, i) => {
+        if (c.children.length) hay[i]++;
+        const d = Rutas.diaFicha(dias[i]) + ' · ';
+        $$('.rt-v', c).forEach(v => {
+          $$('.rt-cd', v).forEach(e => { if (!e.classList.contains('otro') && !e.classList.contains('sin')) sacar.push(e); });
+          const ti = $$('.rt-sal,.rt-esp,.rt-ant', v);
+          ti.forEach(e => { const w = document.createTreeWalker(e, 4); while (w.nextNode()) w.currentNode.nodeValue = w.currentNode.nodeValue.replace(d, ''); });
+          /* «en punto de cargue mié 30 · 15:30» viene en pedazos */
+          $$('.rt-car i', v).forEach(e => { const p = e.textContent.split(d); if (p.length === 2) e.textContent = 'en punto ' + p[1]; });
+          if (ti.length) { const g = document.createElement('div'); g.className = 'tvp-ti'; v.insertBefore(g, ti[0]); ti.forEach(e => g.appendChild(e)); }
+        });
+      });
+    });
+    sacar.forEach(e => e.parentNode.removeChild(e));
+    const hoy = dias.indexOf(hoyISO), pesos = hay.map((n, i) => (n ? 1 : i === hoy ? 0.62 : 0.32)), suma = pesos.reduce((a, b) => a + b, 0);
+    Array.from(t.children).forEach((e, i) => { const k = i % 8; e.style.width = k ? 'calc((100% - ' + (this.U + 0.5) + 'px) * ' + (pesos[k - 1] / suma).toFixed(5) + ')' : this.U + 'px'; });
+    /* Los días angostos, con el nombre corto: «Sáb» */
+    pesos.forEach((p, i) => { const b = p < 0.5 ? $('b', t.children[i + 1]) : null; if (b) b.textContent = b.textContent.slice(0, 3); });
+    this._tope = 1864 / (this.U + this.ANGOSTA * suma);
+  },
+  /* Lo más angosta que puede quedar la columna de un día con viajes, en px del tablero */
+  ANGOSTA: 146,
   /* Sin color-mix, el fondo de cada ficha con su color y su transparencia */
   colores(t) {
     const rgba = (h, a) => { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(h).trim()); return m ? 'rgba(' + [1, 2, 3].map(i => parseInt(m[i], 16)).join(',') + ',' + a + ')' : 'rgba(110,122,140,' + a + ')'; };
@@ -51559,15 +51617,14 @@ const Tele = {
     clearInterval(this._pasa);
     const z = $('.tvp-z'), t = z && $('.rt-tab', z);
     if (!t) return;
-    const w = $('.rt-wrap', z), an = 1864, al = alto - 84 - 38, cel = Array.from(t.children), cab = cel.slice(0, 8), filas = enLotes(cel.slice(8), 8);
+    const w = $('.rt-wrap', z), an = 1864, al = alto - 70 - 28, cel = Array.from(t.children), cab = cel.slice(0, 8), filas = enLotes(cel.slice(8), 8);
     const ver = pag => filas.forEach((f, i) => f.forEach(e => { e.style.display = pag.includes(i) ? '' : 'none'; }));
     const mide = e => { z.style.width = an / e + 'px'; return w.offsetHeight * e <= al; };
     const mejor = pag => {
       ver(pag);
-      let a = 0.25, b = 1.47;
-      if (mide(b)) return b;
-      for (let i = 0; i < 8; i++) { const m = (a + b) / 2; if (mide(m)) a = m; else b = m; }
-      return a;
+      /* De grande a pequeño: al achicar, los nombres de las rutas caben en un renglón y de pronto todo cabe */
+      for (let x = this._tope; x > 0.3; x *= 0.98) if (mide(x)) return x;
+      return 0.3;
     };
     let n = 1, pags = [filas.map((f, i) => i)], e = mejor(pags[0]);
     while (e < this.MINIMO && n < 4 && filas.length > n * 3) {
@@ -51578,6 +51635,7 @@ const Tele = {
     /* Las flechas bajan algunas fichas: si con eso no cabe, un poquito menos */
     const poner = pag => {
       ver(pag);
+      filas.forEach(f => { f[0].style.minHeight = ''; });
       for (let i = 0; i < 12; i++) {
         z.style.width = an / e + 'px';
         z.style.transform = 'scale(' + e + ')';
@@ -51585,13 +51643,20 @@ const Tele = {
         if (w.offsetHeight * e <= al + 1) break;
         e *= 0.98;
       }
+      /* Si sobra alto, se reparte entre las filas */
+      const sobra = al / e - w.offsetHeight;
+      if (sobra > 8) {
+        const alt = pag.map(i => filas[i][0].offsetHeight);
+        pag.forEach((i, j) => { filas[i][0].style.minHeight = alt[j] + (sobra - 2) / pag.length + 'px'; });
+        Rutas.alinearFlechas();
+      }
     };
     /* Con páginas, primero la que tiene lo que acaba de cambiar */
     const nueva = pags.findIndex(p => p.some(i => filas[i].some(c => $('.tvp-nu', c))));
     this._pag = nueva >= 0 ? nueva : Math.min(this._pag || 0, pags.length - 1);
     this._escala = e;
     this._pags = pags.length;
-    const pasar = () => { poner(pags[this._pag]); $('.tvp-pg').textContent = pags.length > 1 ? (this._pag + 1) + ' de ' + pags.length : ''; };
+    const pasar = () => { poner(pags[this._pag]); $('.tvp-pg').textContent = pags.length > 1 ? 'Camiones ' + (pags[this._pag][0] + 1) + ' a ' + (pags[this._pag][pags[this._pag].length - 1] + 1) + ' de ' + filas.length : ''; };
     pasar();
     if (pags.length > 1) this._pasa = setInterval(() => {
       z.classList.add('pasa');
@@ -51631,7 +51696,6 @@ const Tele = {
           ' · conectado el ' + esc(dia(t.conectado).split(' · ')[0]) + '</span></div><button type="button" class="btn btn-sm" data-act="tvQuitar" data-id="' + attr(t.id) + '">Quitar</button></div>').join('')
         : '<span class="tvc-0">Todavía no hay ningún televisor conectado.</span>';
     }
-    if (r && r.televisores.length) this.fotos(r.fotos || {});
     return r;
   },
   async conectar() {
@@ -51649,43 +51713,6 @@ const Tele = {
     try { await this.pedir('televisor_quitar', { p_id: id }); } catch (e) { Toast.show(esc(this.fallo(e)), 'warn'); return; }
     Toast.show('Ese televisor ya no ve los viajes. Para volver a conectarlo, escriba el número que le salga.');
     this.lista();
-  },
-  /* Las fotos de los camiones, pequeñitas (unos 4 KB cada una): el televisor no entra a los archivos de Flota. Solo las que falten o cambiaron */
-  async fotos(ya) {
-    if (this._subiendo || !this.puede()) return;
-    this._subiendo = true;
-    try {
-      for (const u of Datos.unidades.filter(x => x.tipo === 'carga')) {
-        const fi = u.fotoInfo, ts = fi ? String(fi.ts || fi.tam || 1) : '';
-        if (!fi) { if (ya[u.id] != null) await this.pedir('televisor_foto', { p_unidad: u.id, p_ts: '', p_img: null }); continue; }
-        if (ya[u.id] === ts) continue;
-        const img = await Archivos.traer((fi.mini ? 'mini:' : 'foto:') + u.id).then(b => (b ? this.chica(b) : ''), () => '');
-        if (img) await this.pedir('televisor_foto', { p_unidad: u.id, p_ts: ts, p_img: img });
-      }
-    } catch (e) { /* a la próxima: mientras tanto, sale el dibujo del camión */ }
-    this._subiendo = false;
-  },
-  chica(blob) {
-    return new Promise(ok => {
-      const url = URL.createObjectURL(blob), im = new Image();
-      im.onload = () => {
-        const k = Math.min(1, 176 / im.naturalWidth), c = document.createElement('canvas');
-        c.width = Math.max(1, Math.round(im.naturalWidth * k));
-        c.height = Math.max(1, Math.round(im.naturalHeight * k));
-        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-        URL.revokeObjectURL(url);
-        const s = c.toDataURL('image/webp', 0.8);
-        ok(s.length <= 40000 ? s : '');
-      };
-      im.onerror = () => { URL.revokeObjectURL(url); ok(''); };
-      im.src = url;
-    });
-  },
-  /* Al abrir Rutas, una vez: si hay algún televisor, que tenga las fotos de hoy */
-  alDia() {
-    if (this._visto || !this.puede()) return;
-    this._visto = true;
-    setTimeout(() => this.pedir('televisores_lista').then(r => { if (r && r.televisores.length) this.fotos(r.fotos || {}); }).catch(() => { /* sin el SQL 080 */ }), 6000);
   }
 };
 Object.assign(Acciones, {
