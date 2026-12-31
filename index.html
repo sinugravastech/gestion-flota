@@ -4949,7 +4949,7 @@ html.tv,html.tv body{height:100%;overflow:hidden;background:var(--bg)}
 .tvp-v u{text-decoration:none}
 .tvp-v.mal i{background:var(--dang-500)}
 .tvp-hr{font-size:40px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
-.tvp-b{flex:1 1 auto;min-height:0;overflow:hidden;padding:16px 28px 22px}
+.tvp-b{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;padding:16px 28px 22px}
 .tvp-z{transform-origin:0 0;transition:opacity .45s ease}
 .tvp-z.pasa{opacity:0}
 .tvp-z .rt-wrap{overflow:hidden}
@@ -4957,7 +4957,7 @@ html.tv,html.tv body{height:100%;overflow:hidden;background:var(--bg)}
 .tvp-z .rt-v{cursor:default}
 .tvp-nu{animation:tvpNu 24s ease-in-out both}
 @keyframes tvpNu{0%{box-shadow:0 0 0 0 var(--c)}6%,80%{box-shadow:0 0 0 3px var(--c)}100%{box-shadow:0 0 0 0 var(--c)}}
-.tvp-c{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-bottom:60px}
+.tvp-c{position:absolute;left:0;top:0;width:100%;height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-bottom:60px}
 .tvp-c h2{margin:0;font-size:46px;font-weight:600}
 .tvp-c p{margin:0;font-size:29px;color:var(--text-2)}
 .tvp-c .tvp-ay{margin-top:22px;font-size:23px;color:var(--text-3)}
@@ -4973,6 +4973,12 @@ html.tv,html.tv body{height:100%;overflow:hidden;background:var(--bg)}
 .tvp-sh .rt-real{margin-left:3px}
 .tvp-sh .rt-real > svg{margin-right:2px}
 .tvp-sm .rt-v .rt-car u:first-child{display:none}
+/* Antes de 2018 la letra solo tiene gruesos de cien en cien: los de 650, en 700 */
+.tvp-sm .rt-real,.tvp-sm .rt-v .rt-cd.otro,.tvp-sm .rt-u .rt-ter{font-weight:700}
+/* Sin cuadrícula (el LG de la oficina): las 8 casillas de cada camión, en una fila que se parte sola */
+.tvp-sg .rt-tab{display:flex;flex-wrap:wrap}
+.tvp-sg .rt-tab > *{box-sizing:border-box;flex:0 0 auto;width:calc((100% - 210.5px) / 7);min-width:0}
+.tvp-sg .rt-tab > .rt-u,.tvp-sg .rt-tab > .rt-hu{width:210px}
 /* La ventana «Televisor» de Rutas */
 .modal.tvc-m{max-width:560px}
 .tvc-p{display:flex;gap:13px;padding:2px 0 16px}
@@ -5714,14 +5720,34 @@ O5Q3k5UAEw8HibiOt3LNyoJifybnQ8m5US2cvADYMKGngADHg8LNoQ8RTxwnh2K2YY9JuQgAMejM0tt3
     F.UTC = R.UTC;
     window.Date = F;
   }
+  if (!Object.entries) Object.entries = function (o) { return Object.keys(o).map(function (k) { return [k, o[k]]; }); };
+  if (!Object.values) Object.values = function (o) { return Object.keys(o).map(function (k) { return o[k]; }); };
+  if (!String.prototype.padStart) String.prototype.padStart = function (n, c) { var s = String(this); c = c === undefined ? ' ' : String(c); while (s.length < n) s = c + s; return s; };
   if (!Object.fromEntries) Object.fromEntries = function (l) { var o = {}; Array.from(l).forEach(function (x) { o[x[0]] = x[1]; }); return o; };
   if (!Array.prototype.flatMap) Object.defineProperty(Array.prototype, 'flatMap', { value: function (f, t) { return Array.prototype.concat.apply([], this.map(f, t)); } });
   if (!String.prototype.trimEnd) String.prototype.trimEnd = String.prototype.trimRight;
+  /* Los de antes de 2017 (el LG de la oficina, un Chrome 53) no conocen async ni await, y con uno solo ya no leen nada de la plataforma. Aquí se
+     toma ese mismo texto, se le quitan y se abre. Lo que esperaba con await queda mal, pero el televisor no usa nada de eso (ver Tele) */
+  var fallo = '', abre = document.createElement('div');
+  abre.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;padding:60px;box-sizing:border-box;background:#eff3f7;color:#66758b;font:28px/1.5 sans-serif;z-index:9';
+  abre.textContent = 'Abriendo Rutas…';
+  (document.body || document.documentElement).appendChild(abre);
+  window.addEventListener('error', function (e) { if (!window.TV_LISTO && !/SyntaxError/.test(e.message)) fallo = fallo || e.message + ' (' + e.lineno + ')'; });
   window.addEventListener('load', function () {
+    var viejo = false, i, t, n;
+    try { new Function('return async function () {}'); } catch (e) { viejo = true; }
+    for (i = 0; viejo && i < document.scripts.length; i++) {
+      t = document.scripts[i].textContent;
+      if (t.length < 1000000 || !/^\s*'use strict';/.test(t)) continue;
+      n = document.createElement('script');
+      n.text = t.replace(/(^|[^.\w$'"])async\s+(?=[A-Za-z_$(])/g, '$1').replace(/(^|[^.\w$'"])await\s+/g, '$1');
+      viejo = false;
+      document.body.appendChild(n);
+    }
     setTimeout(function () {
       if (window.TV_LISTO) return;
       document.body.innerHTML = '<div style="padding:60px;font:32px/1.5 sans-serif;color:#1c2733">El navegador de este televisor es muy viejo y no puede mostrar Rutas.' +
-        '<div style="margin-top:24px;font-size:20px;color:#66758b">Tome una foto de este renglón: ' + String(navigator.userAgent).replace(/[<&]/g, ' ') + '</div></div>';
+        '<div style="margin-top:24px;font-size:20px;color:#66758b">Tome una foto de este renglón: ' + String(fallo + ' · ' + navigator.userAgent).replace(/[<&]/g, ' ') + '</div></div>';
     }, 8000);
   });
 })();
@@ -9876,6 +9902,7 @@ const Compras = {
     const items = Array.isArray(o.items) ? o.items.filter(i => i && typeof i === 'object').map(i => ({
       descripcion: txt(i.descripcion), cantidad: num(i.cantidad), unidad: txt(i.unidad), valor_unitario: num(i.valor_unitario),
       descuento_pct: num(i.descuento_pct), valor: num(i.valor) })) : [];
+    const partes = this.partesDe(o, num(o.valor != null ? o.valor : o.total));
     return {
       orden_id: txt(o.orden_id), codigo: txt(o.codigo || o.numero), tipo: txt(o.tipo), fecha: dia(o.fecha), estado: txt(o.estado),
       es_gasto: o.es_gasto === true, flota_id: txt(o.flota_id), proveedor: txt(o.proveedor), nit: txt(o.nit), concepto: txt(o.concepto), items,
@@ -9892,7 +9919,7 @@ const Compras = {
       /* Cuánto es del camión y cuánto del remolque, en la de los dos (el 223 de Facturación, 30/12/2026): lo escribe Juan allá al poner la
          factura. Sirven las dos juntas, sin negativos y si suman el valor; si no, null y va mitad y mitad. 0 vale: todo fue de uno.
          «conPartes»: Facturación ya las manda */
-      ...this.partesDe(o, num(o.valor != null ? o.valor : o.total)), conPartes: 'parte_camion' in o
+      parte_camion: partes.parte_camion, parte_remolque: partes.parte_remolque, conPartes: 'parte_camion' in o
     };
   },
   partesDe(o, valor) {
@@ -51338,6 +51365,8 @@ document.addEventListener('keydown', e => {
    Cada 10 segundos pregunta si algo cambió (tv_datos; si no, la respuesta es «igual», que casi no pesa).
    El navegador de un televisor puede ser viejo y tener corrida la hora: el guion pequeño de antes de este (el de «?tv») pone lo que le falte y la
    hora de Colombia, que llega con cada respuesta.
+   El de la oficina es un LG con un Chrome de 2016 (el 53), que no conoce async ni await: ese guion se los quita a la plataforma antes de abrirla.
+   Por eso, de aquí hasta «En la plataforma», nada puede esperar con await ni llamar algo de la plataforma que lo use: con .then
    ========================================================================== */
 const Tele = {
   CADA: 10000,
@@ -51352,14 +51381,13 @@ const Tele = {
   guardado(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
   guardar(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { /* sin guardar: pide otro número al volver a abrir */ } },
 
-  async rpc(nombre, args) {
+  rpc(nombre, args) {
     const ctl = typeof AbortController === 'function' ? new AbortController() : null, reloj = ctl ? setTimeout(() => ctl.abort(), 20000) : 0;
-    try {
-      const r = await fetch(NUBE.url + '/rest/v1/rpc/' + nombre, Object.assign({ method: 'POST', body: JSON.stringify(args || {}),
-        headers: { apikey: NUBE.llave, Authorization: 'Bearer ' + NUBE.llave, 'Content-Type': 'application/json' } }, ctl ? { signal: ctl.signal } : {}));
+    return fetch(NUBE.url + '/rest/v1/rpc/' + nombre, Object.assign({ method: 'POST', body: JSON.stringify(args || {}),
+      headers: { apikey: NUBE.llave, Authorization: 'Bearer ' + NUBE.llave, 'Content-Type': 'application/json' } }, ctl ? { signal: ctl.signal } : {})).then(r => {
       if (!r.ok) throw Object.assign(new Error('Error ' + r.status), { status: r.status });
-      return await r.json();
-    } finally { clearTimeout(reloj); }
+      return r.json();
+    }).then(x => { clearTimeout(reloj); return x; }, e => { clearTimeout(reloj); throw e; });
   },
 
   iniciar() {
@@ -51376,6 +51404,7 @@ const Tele = {
     this._sinMezcla = !(window.CSS && CSS.supports && CSS.supports('color', 'color-mix(in srgb,red 50%,blue)'));
     if (this._sinHueco) p.classList.add('tvp-sh');
     if (this._sinMezcla) p.classList.add('tvp-sm');
+    if (!(window.CSS && CSS.supports && CSS.supports('display', 'grid'))) p.classList.add('tvp-sg');
     /* La planta a la que va cada viaje llega resuelta del servidor, sin los datos del RNDC de la ruta */
     Rutas.rutaV = v => { const r = v && Rutas.ruta(v.ruta); return r && v.destinoTv ? Object.assign({}, r, { destino: v.destinoTv }) : r; };
     this._llave = this.guardado('tv.llave');
@@ -51424,32 +51453,30 @@ const Tele = {
   },
 
   /* ---- Preguntar ---- */
-  async vuelta() {
+  vuelta() {
     let sig = this.CADA;
-    try {
-      if (!this._llave) {
-        const n = await this.rpc('tv_pedir');
-        this._llave = n.llave;
-        this.guardar('tv.llave', n.llave);
-        this.esperar(n.codigo);
-      }
-      const r = await this.rpc('tv_datos', { p_llave: this._llave, p_marca: this._marca || null });
+    (this._llave ? Promise.resolve() : this.rpc('tv_pedir').then(n => {
+      this._llave = n.llave;
+      this.guardar('tv.llave', n.llave);
+      this.esperar(n.codigo);
+    })).then(() => this.rpc('tv_datos', { p_llave: this._llave, p_marca: this._marca || null })).then(r => {
       this._bien = Date.now();
       if (r.estado === 'no') { this._llave = ''; this.guardar('tv.llave', ''); this.esperar(''); sig = 500; }
       else if (r.estado === 'espera') { this.esperar(r.codigo); sig = 4000; }
       else {
         this.estado(true, 'En vivo');
-        if (r.estado === 'ok') { this._marca = r.marca; await this.recibir(r.datos); }
+        if (r.estado === 'ok') { this._marca = r.marca; return this.recibir(r.datos).then(() => this.reloj(r.hora), e => { throw Object.assign(e, { dibujo: true }); }); }
       }
       this.reloj(r.hora);
-    } catch (e) {
+    }).catch(e => {
+      /* Si no se pudo dibujar, dice qué fue: con una foto se sabe qué corregir */
+      if (e && e.dibujo) { this.esperar('', 'No se pudo mostrar el tablero. Tome una foto de este renglón: ' + (e.message || e)); this._marca = ''; sig = 60000; return; }
       /* Lo último que llegó se queda en la pantalla; al volver la conexión, sigue solo */
       const falta = e && e.status === 404;
       if (this._datos) { if (Date.now() - (this._bien || 0) > 25000) this.estado(false, 'Sin conexión'); }
-      else this.esperar('', falta ? 'Todavía no está listo: falta correr el SQL 080 en Supabase.' : 'Sin conexión. Se vuelve a intentar solo.');
+      else this.esperar('', falta ? 'Todavía no está listo: falta correr el SQL 080 en Supabase.' : 'Sin conexión con Flota. Se vuelve a intentar solo.');
       if (falta) sig = 30000;
-    }
-    setTimeout(() => this.vuelta(), sig);
+    }).then(() => { setTimeout(() => this.vuelta(), sig); });
   },
 
   /* ---- El número para conectarlo ---- */
@@ -51471,7 +51498,7 @@ const Tele = {
   },
 
   /* ---- Los viajes ---- */
-  async recibir(d) {
+  recibir(d) {
     /* «fotos» es otra cosa en las tablas (el registro fotográfico) */
     const x = Mapa.aDatos(Object.assign({}, d, { fotos: [] }));
     Object.keys(Datos).forEach(k => { delete Datos[k]; });
@@ -51479,10 +51506,10 @@ const Tele = {
     ['tiposRuta', 'rutasLiq', 'req', 'catalogos'].forEach(k => { Config[k] = x.config[k]; });
     /* Las fotos, aparte: solo si alguna cambió */
     const fk = JSON.stringify(d.fotos || {});
-    if (fk !== this._fk) {
-      try { this._fotos = fk === '{}' ? {} : await this.rpc('tv_fotos', { p_llave: this._llave }); this._fk = fk; }
-      catch (e) { this._marca = ''; /* se piden otra vez a la próxima */ }
-    }
+    return (fk === this._fk ? Promise.resolve() : (fk === '{}' ? Promise.resolve({}) : this.rpc('tv_fotos', { p_llave: this._llave }))
+      .then(f => { this._fotos = f; this._fk = fk; }, () => { this._marca = ''; /* se piden otra vez a la próxima */ })).then(() => this.mostrar(d));
+  },
+  mostrar(d) {
     Datos.unidades.forEach(u => { u.mini = (this._fotos || {})[u.id] || null; });
     /* Lo que cambió desde la última vez se resalta unos segundos */
     const antes = this._datos ? this._filas : null, brillo = this._brillo || (this._brillo = {});
